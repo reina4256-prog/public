@@ -69,6 +69,21 @@ test('mentor TTS accepts only the latest main-owned line and keeps companion and
     assert.match(voiceRules.design.prompt(settings,'mentor-adventurer'),/adult woman adventurer/);
 });
 
+test('current save generation excludes every retired profile and retains only new progress on restart',t=>{
+    const {createProfiles,createCurrentProfiles,CURRENT_SAVE_GENERATION}=require('../scripts/experimental/native_store'),dir=directory(t);
+    const old=createProfiles(dir);assert.ok(old.save(core.create({...character,name:'Retired'},'en')).ok);
+    assert.ok(old.create(core.create({...character,name:'Retired second'},'ja')).ok);const oldId=old.list().selected;
+    const voice=path.join(dir,'native-voice-designs.json'),evidence=path.join(dir,'native-playtest.jsonl');fs.writeFileSync(voice,'voice');fs.writeFileSync(evidence,'original evidence');
+    const fresh=createCurrentProfiles(dir);assert.ok(fresh.load().ok);assert.equal(fresh.load().value,null);assert.deepEqual(fresh.list().characters,[]);assert.equal(fresh.select(oldId).ok,false);
+    assert.ok(fresh.file.startsWith(path.join(dir,CURRENT_SAVE_GENERATION)+path.sep));const value=core.create({...character,name:'New'},'en');assert.ok(fresh.save(value).ok);
+    const reopened=createCurrentProfiles(dir);assert.deepEqual(reopened.load().value,value);assert.deepEqual(reopened.list().characters,[{id:'original',name:'New'}]);
+    assert.equal(fs.readFileSync(voice,'utf8'),'voice');assert.equal(fs.readFileSync(evidence,'utf8'),'original evidence');
+});
+test('corrupt retired data does not prevent starting fresh, while corrupt current data still blocks overwrite',t=>{
+    const {createCurrentProfiles}=require('../scripts/experimental/native_store'),dir=directory(t);fs.writeFileSync(path.join(dir,'native-memory.json'),'{bad');fs.writeFileSync(path.join(dir,'native-active-character.json'),'{bad');
+    const fresh=createCurrentProfiles(dir);assert.deepEqual(fresh.load(),{ok:true,value:null});fs.writeFileSync(fresh.file,'{current bad');
+    const broken=createCurrentProfiles(dir);assert.equal(broken.load().ok,false);assert.equal(broken.save(core.create(character,'en')).ok,false);assert.equal(fs.readFileSync(fresh.file,'utf8'),'{current bad');
+});
 test('native profiles preserve the original save and shared voice data across new characters and restart',t=>{
     const {createProfiles}=require('../scripts/experimental/native_store'),dir=directory(t),first=core.create(character,'en'),second=core.create({...character,name:'B'},'ja');
     const original=createStore(dir);assert.ok(original.save(first).ok);const oldBytes=fs.readFileSync(original.file);

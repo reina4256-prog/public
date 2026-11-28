@@ -3,6 +3,10 @@ const fs = require('node:fs'), path = require('node:path');
 const base = require('../../experimental_word_llm_native');
 const core = require('../../experimental_word_llm_native_runtime');
 const MAX_BYTES = 16*1024*1024;
+const CURRENT_SAVE_GENERATION='native-storage-v1';
+// The player retired all pre-storage saves. Production can only enumerate this
+// new generation. Voice preferences and original playtest evidence stay outside.
+function createCurrentProfiles(directory){return createProfiles(path.join(directory,CURRENT_SAVE_GENERATION));}
 function createStore(directory) {
     fs.mkdirSync(directory,{recursive:true});
     const file=path.join(directory,'native-memory.json'), backup=file+'.backup', temp=file+'.tmp';
@@ -266,4 +270,4 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         responder.dispose();
     }};
 }
-module.exports={createStore,createProfiles,createSession,MAX_BYTES};
+module.exports={createStore,createProfiles,createCurrentProfiles,CURRENT_SAVE_GENERATION,createSession,MAX_BYTES};

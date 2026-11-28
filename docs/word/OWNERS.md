@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-11-29[旧セーブ終了と新規開始](../specs/core/word_llm_native_system.md#旧セーブの終了と新規開始2026-11-29)：native_store.createCurrentProfilesが保存世代の一覧／選択／読込、native_electronが製品起動と旧ログ回復を使わない入口を所有。声と試遊証拠の所有は変更しない。収納本体の独立基盤はexperimental_word_llm_native_storage.jsで、本編接続は未完。
+
 2026-11-29収納の将来仕様は[新方式正本](../specs/core/word_llm_native_system.md#手持ち収納箱と家具の回収配置2026-11-29)を参照。手持ちと箱のマス管理・LV成長／家具分解配置の合意で、未実装。画像と屋内表示は既存myhome_map_core.js、現物／保存／送信との具体接続は次の設計対象。旧収納や旧学習語付与を流用する合意ではない。
 
 2026-11-29ベッド利用：[正本](../specs/core/word_llm_native_system.md#ベッドへ歩いて休む2026-11-29)。root homeが原依頼／途中保存・室内経路と方向／回復、gameがtickと停止、perception／runtimeが既存枠内の実状態と本人引受検査、storeが原子的進行保存と読込／離席停止を所有。myhome_map_coreが旧4方向・寝床、sceneが既存アクション窓のsleep表示と凍結時計、island UIが既存休息表示、既存resumeが一報内の実停止状態を持つ。日記・知識／技能・他家具・コンシェルジュは解放しない。

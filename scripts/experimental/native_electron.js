@@ -3,7 +3,7 @@ const {app}=require('electron');
 const fs=require('node:fs'),path=require('node:path');
 const core=require('../../experimental_word_llm_native_runtime');
 const {randomUUID}=require('node:crypto');
-const {createProfiles,createSession}=require('./native_store');
+const {createCurrentProfiles,createSession}=require('./native_store');
 const directory=path.join(app.getPath('appData'),'AIPetGame-WordLearning-LLMNative');
 app.setPath('userData',directory);
 if(!app.requestSingleInstanceLock()){
@@ -14,7 +14,7 @@ else {
     app.on('second-instance',()=>{if(window){window.show();window.focus();}});
     app.whenReady().then(async()=>{
         console.log('[word-native] Preparing the native window.');
-        const store=createProfiles(directory);
+        const store=createCurrentProfiles(directory);
         const suppliedVoiceKey=process.env.WORD_GEMINI_TTS_KEY;delete process.env.WORD_GEMINI_TTS_KEY;
         const voiceKey=suppliedVoiceKey||await require('./native_voice_key').loadKey(directory,{executable:process.execPath});
         // Reuse the existing CLI's dedicated login. Never copy/read its token or a game save.
@@ -37,8 +37,7 @@ else {
             'experimental_word_llm_native_calendar.js','experimental_word_llm_native_compass.js','experimental_word_llm_native_practice.js','scripts/experimental/native_practice.js']});
         const sessionId=randomUUID();let sequence=0;
         recorder.append({sessionId,sequence:++sequence,event:{kind:'session',at:Date.now(),mode:'llm-native',runtime:recorder.version}});
-        session=createSession({store,responder,mentorResponder,practiceResponder,resumeResponder,
-            recoverMentor:state=>require('./native_mentor').recoverLegacyFile(state,path.join(directory,'native-playtest.jsonl')),record:event=>{
+        session=createSession({store,responder,mentorResponder,practiceResponder,resumeResponder,record:event=>{
             fs.appendFileSync(path.join(directory,'native-playtest.jsonl'),JSON.stringify(event)+'\n','utf8');
             recorder.append({sessionId,sequence:++sequence,event:event.kind.startsWith('mentor_')?event:event.kind==='input'?{...event,kind:'player',text:event.packet.input}:{...event,kind:'native_result'}});
         }});
