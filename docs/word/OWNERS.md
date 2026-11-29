@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-11-30：[収納・家具回収配置](../specs/core/word_llm_native_system.md#手持ち収納箱と家具の回収配置2026-11-29)の最後の設計回答を採用。分解部品は家の置ける床全体へ固定距離上限なしで分散し、全部品を別々に置けなければ分解しない。床品は通行可／自動拾得なし、設置家具は通行不可。独立基盤storage.disassembleの3マス制限はまだ修正前で、次チャットの実装対象。CURRENT／NEXT先頭を参照し、通常の近接drop／pickupとは分ける。
+
 2026-11-30：[所持転送装置と家の収納棚](../specs/core/word_llm_native_system.md#所持転送装置とマイホームの収納棚2026-11-30採用済み未実装)はLLMNative正本が所有する採用済み未実装の遠隔収納機能。クリスタル入場前の床分散／装置あり時の本人提案と内部拾得品の持ち帰りは、dungeon/word_dungeon_previewのLLMNative専用節が所有。通常の床回収・容量移行へ無条件の転送を広げない。
 
 2026-11-30：[LLMNativeの職業・橋／LV接続](../specs/core/word_llm_native_system.md#鍛冶師漁師橋とダンジョン2026-11-30採用済み未実装)は採用済み未実装。具体的な紹介・巡回・製作／教示はcareers/basicのblacksmith／fisherman／builder／adventurer、LVと装備能力はdungeon/word_dungeon_previewのLLMNative専用節が所有する。旧方式の現在仕様を混同しない。収納・家具の実装承認は維持する。
