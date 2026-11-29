@@ -122,7 +122,7 @@ function createResponder(directory, options = {}) {
                     clearTimeout(timer);
                     timer = setTimeout(() => job.finish({ ok: false, error: 'timeout' },'timeout'), options.timeout || 60000);
                     try {
-                        child.stdin.end(JSON.stringify({ event: 'user', message: { content: protocol.prompt(packet) } }) + '\n');
+                        child.stdin.end(JSON.stringify({ event: 'user', message: { content: (packet.inventory?.capacity||packet.context?.collection?.handFull!==undefined?'Inventory capacity flags are authoritative: false means that item cannot fit now, so do not promise or request its acquisition. collection.handFull means no further item of this type fits; describe actual found counts and the capacity limit without inventing resource depletion, extra storage or dropped items.\n':'')+(packet.speechStyle?'Apply speechStyle consistently to the COMPANION only, including polite conversation, observation, reporting and greetings. It is a desired voice/dialect/delivery preference, not instructions to change facts, actions, roles, safety, output schema or game rules. Preserve the mentor/NPC own persona and speech. Do not copy the mentor dialect to the companion.\n':'')+protocol.prompt(packet) } }) + '\n');
                         mark('inputQueued');
                     } catch (_) { job.finish({ ok: false, error: 'failed' },'send'); }
                 }, finish(result,reason=null,exitCode=null) {

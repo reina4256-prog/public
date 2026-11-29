@@ -60,7 +60,7 @@
         if(t.mentorConversation)p.mentorConversation=clone(t.mentorConversation);
         if(t.practice)p.practice=clone(t.practice);if(t.inventory)p.inventory=clone(t.inventory);if(t.calendar)p.calendar=clone(t.calendar);return p;
     }
-    function validPacket(p){if(p.world?.reported&&(p.world.reported.id!==p.inventory?.compass?.last?.target||p.world.reported.at!==p.inventory.compass.last.at))return false;const copy={...p};delete copy.world;delete copy.mentorConversation;
+    function validPacket(p){if(p?.speechStyle!==undefined){if(typeof p.speechStyle!=='string'||p.speechStyle.length>300)return false;p={...p};delete p.speechStyle;}if(p.world?.reported&&(p.world.reported.id!==p.inventory?.compass?.last?.target||p.world.reported.at!==p.inventory.compass.last.at))return false;const copy={...p};delete copy.world;delete copy.mentorConversation;
         delete copy.inventory;delete copy.practice;delete copy.calendar;return (p.calendar===undefined||!!p.world&&game.walk.calendar.valid(p.calendar)&&JSON.stringify(p.calendar).length+JSON.stringify(p.world).length<=2000)&&base.validPacket(copy)&&(!p.world||validWorld(p.world))&&(!Object.hasOwn(p,'inventory')||p.world?.perception==='map-chips'&&game.practice.validPossessions(p.inventory))&&(!Object.hasOwn(p,'mentorConversation')||!!p.world&&validConversation(p.mentorConversation))
             &&(!Object.hasOwn(p,'practice')||!!p.world&&game.practice.validSupply(p.practice)&&JSON.stringify({mentorConversation:p.mentorConversation,practice:p.practice}).length<=4000);}
     function validResult(r,p,historical=false){
@@ -90,7 +90,7 @@
         const gather=r?.gather,validGather=gather===undefined||gather===null||p.inventory?.targets&&keys(gather,['targetId','type','quote'])&&r.interpretation?.kind==='request'
             &&typeof gather.quote==='string'&&gather.quote.trim()&&gather.quote.length<=1000&&p.input.includes(gather.quote)&&game.practice.gatheringDirective(p.input)&&game.practice.gatheringDirective(gather.quote)
             &&p.world.currentAction==='idle'&&p.world.hunger<.8&&p.world.fatigue<.8&&(!context||['done','declined','failed','stopped'].includes(context.phase))
-            &&p.inventory.targets.some(t=>t.id===gather.targetId&&t.reachable&&t.types.includes(gather.type))
+            &&(!p.inventory.capacity||p.inventory.capacity[gather.type])&&p.inventory.targets.some(t=>t.id===gather.targetId&&t.reachable&&t.types.includes(gather.type))
             &&r.action===null&&!r.focus&&!r.confirmation&&!pc&&!r.inventoryView&&!r.taskView&&!r.affinityView;
         const affinityView=r?.affinityView,validAffinityView=affinityView===undefined||affinityView===null||p.inventory&&keys(affinityView,['kind','quote'])&&['open','close'].includes(affinityView.kind)
             &&r.interpretation?.kind==='request'&&typeof affinityView.quote==='string'&&affinityView.quote.trim().length>0&&affinityView.quote.length<=1000&&p.input.includes(affinityView.quote)

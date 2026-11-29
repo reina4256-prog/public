@@ -2,6 +2,13 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const core=require('../experimental_word_llm_native'),{createStore,createSession}=require('../scripts/experimental/native_store');
 const character={name:'A',self:'I',player:'you'};
+test('selected voice speech preference is attached to normal replies without changing saved originals or actions',async t=>{
+    const runtime=require('../experimental_word_llm_native_runtime'),packets=[],store=createStore(directory(t));
+    const session=createSession({store,speechStyle:()=> 'Japanese, Kansai dialect',responder:{cancel(){},dispose(){},async reply(p){packets.push(p);return {ok:true,proposal:{reply:'Hello.',interpretation:{kind:'social',summary:'Greeting.'},memories:[],references:[],terms:[],action:null,focus:null,confirmation:null}};}}});
+    assert.ok(session.create(character,'en',[0,0,0,0,0,0,0]).ok);assert.ok((await session.submit('Hello','en')).ok);
+    assert.equal(packets.length,1);assert.equal(packets[0].speechStyle,'Japanese, Kansai dialect');assert.ok(runtime.validPacket(packets[0]));
+    assert.equal(session.load().state.turns[0].input,'Hello');assert.equal(session.load().state.turns[0].result.action,null);session.dispose();
+});
 
 test('practice audio uses only a current saved main-owned line and preserves the two selected speaker voices',async t=>{
     const calls=[],state={locale:'en',game:{origin:{appearance:'robot'}}};let active=true,speaker='mentor';
@@ -276,6 +283,7 @@ test('voice design sends only an explicit description, persists a candidate, and
     assert.ok((await service.generate(request)).ok);assert.equal(calls.length,1,'same explicit design reuses the candidate sample');
     assert.equal(service.save({version:1,enabled:true,voices:{robot:made.design.id}}).ok,false,'cannot assign another species registry entry');
     assert.ok(service.save({version:1,enabled:true,voices:{dragon:made.design.id}}).ok);
+    assert.equal(service.speechStyle('dragon'),settings.extra);assert.equal(service.speechStyle('mentor-adventurer'),'');
     const reopened=nativeVoice.createVoice(options);assert.deepEqual(reopened.load().designs[0].settings,settings);
     assert.equal(reopened.load().value.voices.dragon,made.design.id);assert.equal(calls.length,1,'restart does not generate');
     assert.ok((await reopened.generate(request)).ok);assert.equal(calls.filter(c=>c.url.endsWith('/voices')).length,1,'never create the same design again after restart');

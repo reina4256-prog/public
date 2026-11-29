@@ -51,3 +51,8 @@ body.entry-active{background:radial-gradient(ellipse at 50% 40%,#102635,#030912 
 .inventory-item{margin:0;padding:5px 3px;border:1px solid #8e633b;border-radius:5px;background:linear-gradient(#fff0c38a,#b68a5129);box-shadow:inset 0 1px 4px #62401c44;text-align:center;min-width:0}
 .inventory-icon{display:block;width:100%;max-width:76px;height:auto;aspect-ratio:9/8;margin:auto;filter:drop-shadow(0 2px 1px #51341e55)}
 .inventory-item figcaption{font-size:clamp(9px,1.05vw,13px);line-height:1.25;font-weight:bold}
+#inventory-items.hand-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(var(--hand-rows,3),minmax(0,1fr));gap:0;min-height:0;width:100%;aspect-ratio:4 / var(--hand-rows,3);box-sizing:border-box;background-image:linear-gradient(to right,#8e633b88 1px,transparent 1px),linear-gradient(to bottom,#8e633b88 1px,transparent 1px);background-size:25% calc(100%/var(--hand-rows,3));border:1px solid #8e633b}
+.hand-grid .inventory-item{position:relative;border-radius:3px;padding:2px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;min-height:0}
+.hand-grid .inventory-icon{width:100%;max-width:100%;height:0;max-height:none;min-height:0;flex:1 1 0;aspect-ratio:auto;object-fit:contain}
+.hand-grid .inventory-item figcaption{font-size:10px;line-height:12px;max-height:24px;overflow:hidden}
+.hand-rotate{position:absolute;right:0;top:0;padding:0 3px!important;min-width:16px;font-size:13px!important;line-height:16px;border-radius:3px;opacity:.8}

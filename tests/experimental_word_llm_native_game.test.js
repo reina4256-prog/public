@@ -262,6 +262,36 @@ function gatheringState(offset={x:0,y:0}){const assets={};for(let x=100;x<=650;x
 function freely(s,type,input='Gather in the forest'){const target=runtime.game.practice.targets(s.game).find(t=>t.types.includes(type)&&t.reachable);assert.ok(target,'available '+type);
     return directed(s,input,{gather:{type,targetId:target.id,quote:input}});}
 function finishLine(g,slot,extra={}){const p=runtime.game.practice.current(g);p.attempts[slot]='pending';runtime.game.practice.finish(g,slot,{text:'Actual '+slot,choice:null,...extra});}
+test('compass proposal continues once into an independently validated acceptance or refusal and survives serialization',()=>{
+    for(const accept of [true,false]){let s=gatheringState();const pr=runtime.game.practice,w=runtime.game.walk;w.roam(s.game,Date.now());const target=s.game.walk.roaming.target;
+        s=directed(s,'Which forest?',{focus:{targetId:target,quote:'Which forest?'}});s=directed(s,'Yes',{confirmation:{targetId:target,quote:'Yes'}});s=arrived(s,target);
+        const p=pr.create(s.game,s.game.walk.encounter,true);s.game.storage=pr.storage.migrationPlan(s.game).storage;
+        for(let n=0;n<4000&&p.phase!=='receive';n++){const slot=pr.due(p);if(slot)finishLine(s.game,slot,{choice:slot==='decision'?'accept':null,...(slot==='feedback'?{text:'Take my spare compass.',linkOffer:{quote:'Take my spare compass.'}}:{})});runtime.game.tick(s.game,.1);}
+        assert.equal(p.phase,'receive');assert.equal(pr.due(p),'receive');assert.equal(pr.compass.received(s.game),false);assert.ok(runtime.validState(s));
+        const protocol=require('../scripts/experimental/native_practice'),packet=protocol.packet(s,p,'receive');assert.ok(protocol.protocol.valid(packet));assert.match(protocol.protocol.prompt(packet),/Independently accept or decline/);
+        const r={text:accept?'I will receive your compass.':'I decline for now.',choice:accept?'accept':'decline',linkAccept:accept?{quote:'receive your compass'}:null};
+        assert.ok(protocol.validResult(r,'receive',packet.context));assert.equal(protocol.validResult({...r,linkAccept:{quote:'unspoken'}},'receive',packet.context),false);
+        finishLine(s.game,'receive',r);assert.equal(p.phase,'done');assert.equal(pr.due(p),null);assert.equal(pr.compass.received(s.game),accept);assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+        assert.equal(!!s.game.storage.locations[pr.storage.COMPASS],accept);assert.equal(p.lines.filter(l=>l.slot==='receive').length,1);
+    }
+});
+
+test('native hand capacity preserves acquisition evidence and returns an away collector when twelve cells are full',()=>{
+    const s=awayFixture(),g=s.game,pr=runtime.game.practice;g.storage=pr.storage.migrationPlan(g).storage;absence.depart(g,epoch);absence.resume(g,epoch+30*3600000);
+    assert.equal(g.inventory.items.length,6);assert.equal(absence.current(g).status,'done');assert.deepEqual({x:g.x,y:g.y},absence.current(g).home);assert.ok(pr.storage.valid(g));assert.ok(runtime.validState(s));
+    assert.ok(absence.current(g).cursor-g.absence.acquisitions.at(-1).utc<60000,'full hand returns without an extra ten-minute attempt');
+    const count=g.absence.acquisitions.length,ids=g.inventory.items.map(i=>i.id);assert.equal(pr.storage.canAcquire(g,'wood'),false);
+    assert.equal(absence.acquire(g,absence.current(g).target,'wood','extra',1,g.absence.now),null);assert.equal(g.absence.acquisitions.length,count);assert.deepEqual(g.inventory.items.map(i=>i.id),ids);
+    const restored=JSON.parse(JSON.stringify(s));assert.deepEqual(restored.game.storage,g.storage);assert.ok(runtime.validState(restored));
+});
+test('a same-response bottle award reserves its footprint before a compass proposal',()=>{
+    const pr=runtime.game.practice,p={id:'event-1',gather:true,exchange:true,linkEnabled:true,events:[{kind:'observed'},{kind:'observed'},{kind:'returned'}]},g={practices:[p],inventory:{items:Array.from({length:5},(_,n)=>({id:'wood-'+n,type:'wood',practice:n<2?p.id:'other'}))}};
+    g.storage=pr.storage.migrationPlan(g).storage;assert.ok(pr.storage.canAcquire(g,'bottle'));assert.ok(pr.storage.canAcquire(g,'compass'));
+    const before=JSON.stringify(g);assert.equal(pr.compass.face(g,p,'feedback'),null);assert.equal(JSON.stringify(g),before);
+    const contacts={mode:'idle',receipts:[],inventory:{items:[]},practices:[{id:'event-1',linkOffer:{grant:true},linkAccept:{}},{id:'event-2',npc:'building',homeTarget:'forest',phase:'done',linkOffer:{grant:false}}],walk:{encounter:{id:'event-2'},builder:{target:'forest'}}};
+    contacts.storage=pr.storage.migrationPlan(contacts).storage;const compass=structuredClone(contacts.storage.locations[pr.storage.COMPASS]);
+    assert.ok(pr.compass.create(contacts,{kind:'receive',quote:'Exchange contacts'},'turn-1',0));assert.deepEqual(contacts.storage.locations[pr.storage.COMPASS],compass,'exchanging another contact must not move the existing compass');
+});
 function compassFixture(){let s=gatheringState();const w=runtime.game.walk,pr=runtime.game.practice;w.roam(s.game,Date.now());const target=s.game.walk.roaming.target;
     s=directed(s,'Which forest?',{focus:{targetId:target,quote:'Which forest?'}});s=directed(s,'Yes',{confirmation:{targetId:target,quote:'Yes'}});s=arrived(s,target);const p=pr.create(s.game,s.game.walk.encounter);assert.ok(p);
     for(let i=0;i<3000&&p.phase!=='done';i++){const slot=pr.due(p);if(slot)finishLine(s.game,slot,{choice:slot==='decision'?'accept':null,...(slot==='feedback'?{text:'Take my spare compass and exchange contacts.',linkOffer:{quote:'Take my spare compass and exchange contacts.'}}:{})});runtime.game.tick(s.game,.1);}
@@ -368,6 +398,37 @@ function homeFixture(materials=true){const pr=runtime.game.practice;let s=introd
     for(let n=1;n<=3;n++){absence.advance(s.game,epoch+n*2*absence.HOUR);s=freely(s,'wood');completeCollection(s.game);}
     s=freely(s,'stone');completeCollection(s.game);assert.ok(runtime.validState(s));return s;}
 function homeOrder(s,input,kind){const b=runtime.begin(s,input,'en');assert.ok(runtime.game.practice.home.validRequest({kind,quote:input},b.packet),JSON.stringify({kind,home:b.packet.inventory.home,action:b.packet.world.currentAction,phase:b.packet.practice?.context.phase}));return directed(s,input,{home:{kind,quote:input}});}
+test('capacity installation never hides excess current-save possessions on an unrendered floor or overwrites their save',()=>{
+    const fs=require('node:fs'),path=require('node:path'),{createStore,createSession}=require('../scripts/experimental/native_store');
+    for(const inside of [false,true]){let s=inside?bedFixture():homeFixture();const pr=runtime.game.practice;
+        if(inside){s=homeOrder(s,'Leave my house','exit');for(let n=0;n<500&&s.game.home.exit;n++)runtime.game.tick(s.game,.1);
+            for(let n=0;n<7;n++){absence.advance(s.game,s.game.absence.now+2*absence.HOUR);s=freely(s,'wood');completeCollection(s.game);}
+            s=homeOrder(s,'Enter my house','enter');for(let n=0;n<2000&&!s.game.home.inside;n++)runtime.game.tick(s.game,.1);assert.ok(s.game.home.inside);assert.ok(pr.storage.migrationPlan(s.game).ok);
+        }
+        const folder=fs.mkdtempSync(path.resolve('docs/.local-history/verification-runs/capacity-guard-')),store=createStore(folder);assert.ok(store.save(s).ok);const before=fs.readFileSync(store.file);
+        const session=createSession({store,handCapacity:true,responder:{cancel(){},dispose(){}}});assert.equal(session.enter().error,'save');assert.deepEqual(fs.readFileSync(store.file),before);assert.equal(store.load().value.game.storage,undefined);session.dispose();
+    }
+});
+test('small hand builds a home through real partial deposits without losing IDs or charging deposits twice',()=>{
+    const pr=runtime.game.practice;let s=homeFixture(false);s.game.storage=pr.storage.migrationPlan(s.game).storage;
+    for(const [type,quantity]of [['wood',2],['wood',2],['wood',2],['stone',2]]){
+        absence.advance(s.game,s.game.absence.now+2*absence.HOUR);s=freely(s,type);completeCollection(s.game);assert.ok(pr.storage.valid(s.game));
+        s=builderMeeting(s);const offer='I agree to hold these materials for your house.';builderLine(s,'offer',{text:offer,choice:null,homeConsent:{quote:offer}});
+        const answer='I hand over these materials now for my house.',deposit={wood:type==='wood'?quantity:0,stone:type==='stone'?quantity:0,quote:answer};
+        builderLine(s,'decision',{text:answer,choice:'decline',homeDeposit:deposit});pr.storage.sync(s.game);
+        builderLine(s,'feedback',{text:'I am holding your materials. No construction has started.',choice:null});assert.equal(s.game.home.phase,'planning');assert.ok(runtime.validState(s));
+        s=directed(s,'Hello',{terms:[]});assert.ok(runtime.validState(s));
+    }
+    assert.deepEqual(pr.home.held(s.game,pr),{wood:8,stone:4});assert.equal(s.game.home.deposits.length,4);
+    const paid=s.game.home.deposits.flatMap(d=>d.items);assert.equal(new Set(paid).size,8);assert.ok(paid.every(id=>!s.game.inventory.items.some(i=>i.id===id)));
+    s=homeConsult(s);s=homeOrder(s,'Mark a place for my house','site');s=homeOrder(s,'Yes','confirm');s=homeApprove(s);
+    assert.equal(s.game.home.phase,'building');assert.deepEqual(s.game.home.payment.items,[]);assert.deepEqual(s.game.home.payment.held,{wood:8,stone:4});assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+    const negative=structuredClone(s);negative.game.home.deposits[0].at=-1;assert.equal(runtime.validState(negative),false);
+    s=freely(s,'flower');completeCollection(s.game);assert.ok(runtime.validState(s));
+    const hidden=structuredClone(s),i=hidden.game.inventory.items.findIndex(i=>i.type==='flower'),flower=hidden.game.inventory.items.splice(i,1)[0],d=hidden.game.home.deposits[0];
+    d.items.push(flower.id);hidden.game.inventory.spent.push({by:'house-deposit-'+d.practice,item:flower});pr.storage.sync(hidden.game);
+    assert.equal(runtime.validState(hidden),false,'construction custody cannot become hidden storage for non-building items');
+});
 function homePlan(){let s=homeFixture();s=homeOrder(s,'Mark a place for my house','site');s=homeOrder(s,'Yes','confirm');s=homeOrder(s,'Build my house','build');assert.equal(s.game.home.phase,'planning');assert.ok(runtime.validState(s));return s;}
 function homeApprove(s,accept=true){s=builderMeeting(s);
     const offer='I approve this hut: total 8 wood and 4 stone, including your deposits; ten minutes, no cancellation after start.';

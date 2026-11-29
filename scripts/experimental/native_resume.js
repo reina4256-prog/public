@@ -1,6 +1,6 @@
 'use strict';
 const core=require('../../experimental_word_llm_native_runtime');
-function valid(p){return !!p&&p.kind==='resume'&&typeof p.id==='string'&&core.locales.includes(p.locale)&&p.character&&typeof p.character.name==='string'
+function valid(p){if(p?.speechStyle!==undefined){if(typeof p.speechStyle!=='string'||p.speechStyle.length>300)return false;p={...p};delete p.speechStyle;}return !!p&&p.kind==='resume'&&typeof p.id==='string'&&core.locales.includes(p.locale)&&p.character&&typeof p.character.name==='string'
     &&core.game.practice.validPossessions(p.inventory)&&JSON.stringify(p.inventory).length<=1200&&p.inventory.absence&&JSON.stringify(p.inventory.absence).length<=800
     &&(!p.inventory.home||JSON.stringify({absence:p.inventory.absence,home:p.inventory.home}).length<=800)
     &&core.game.walk.calendar.valid(p.calendar)&&Object.keys(p).every(k=>['kind','id','locale','character','inventory','calendar'].includes(k));}

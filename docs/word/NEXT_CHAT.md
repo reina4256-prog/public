@@ -1,5 +1,13 @@
 # 次チャットの開始文
 
+## 三件の修正と分割納入（2026-11-29）
+
+全回帰eTZuJbは162file／4072test・全49check成功。原incompleteは静的未分類10fileで保持し、別のthree-fixes-manual-review.jsonへ実読／現在hash・実renderer、最終owner9V1NJPの313test／9check・reviewRequired=[]と差分hash一致を記録。新設1testを含め重複なし合計4073、実読後未解決0。原status／reading.statusは書換えない。実rendererは三件mermuVの3check、七言語2幅のcompass-rLeoPAの6check、給水・贈り物／保存再開gathering-Kxyphcの7checkが成功、errors=[]。i18n15740message／7言語と変更JS構文・差分検査成功。既存roadmapアンカー18参照欠落は新規エラーと区別して保持。発行hashはCURRENT／Git／最終報告を参照。
+
+本人が関西弁の全会話への継続、コンパスの受取・辞退一段（最大1生成1声追加）を回答承認し、手持ち4×3と合わせて修正。native_voiceの選択済みextra→session全responder→speechStyleの限定供給、practice／compass／UIのreceive、storageの本編手持ち・取得前空き検査・保存／回転IPCを接続。木2×1／石花コンパス1×1／水筒1×2・水は同じ容器。満杯留守番は実帰路、現物証拠はitems／spentを維持。12マスで家の追加材を同時運搬できないため、資格成立後の実対面でhomeDepositを本人が選び、実数・原引用・対面ID・現物IDで分割納入する。全預かりを費用へ充当し、場所と最後の相互了承前に着工しない。箱・家具の製作／回収配置はまだ未接続。検証／発行の最終結果はCURRENT。
+
+discovery-three-fixes.jsonはpending15session／errorなし、新たに未読をackしていない。前turnの2ebe4331原1..44／hash付きackを維持。他pending未読。本人セーブを検証用に操作しない。実モデルでの方言品質や全本人受入を模擬検証成功と混同しない。
+
 ## 音声エラー詳細のローカル記録（2026-11-29）
 
 本人の追加指示でmain native_voiceのHTTP失敗へnative-voice-error-details.jsonlを追加。16KiB内の完全取得本文をJSON再直列化・キー一致伏せ付きで保存し、未知の説明／構造も保持する。入力引用等は残り得る私用資料。日時で分類ログと照合、JSON不正も本文保存、超過／読取不能はnull。ゲーム画面／通常console／IPCへは返さず追加生成／自動再送しない。過去05:06の400原文は復元不可、原因や関西弁対応の成功は未確定。製品再起動後の新たな失敗から調査可能。本人セーブ／声設定／鍵は改変しない。検証と発行結果はCURRENT。収納承認と残作業は維持する。

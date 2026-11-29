@@ -64,7 +64,10 @@ function createProfiles(directory){
     }catch(_){return fail();}}
     return {load:()=>blocked?fail():store.load(),save:value=>blocked?fail():store.save(value),list,select,create,get file(){return store?.file;}};
 }
-function createSession({store,responder,mentorResponder=null,practiceResponder=null,resumeResponder=null,recoverMentor=null,record=()=>{},clock=()=>performance.now(),wallClock=()=>Date.now(),islandFactory=()=>require('./native_island').createIsland()}) {
+function createSession({store,responder,mentorResponder=null,practiceResponder=null,resumeResponder=null,recoverMentor=null,speechStyle=()=>'',handCapacity=false,record=()=>{},clock=()=>performance.now(),wallClock=()=>Date.now(),islandFactory=()=>require('./native_island').createIsland()}) {
+    const stylePacket=p=>{const style=speechStyle(state?.game?.origin.appearance);return typeof style==='string'&&style.trim()&&style.length<=300?{...p,speechStyle:style}:p;};
+    const styled=r=>r?{reply:p=>r.reply(stylePacket(p)),prepare:()=>r.prepare?.()||{ok:true},cancel:()=>r.cancel?.(),dispose:()=>r.dispose?.()}:null;
+    responder=styled(responder);mentorResponder=styled(mentorResponder);practiceResponder=styled(practiceResponder);resumeResponder=styled(resumeResponder);
     const talk=require('./native_mentor').createTalk(mentorResponder,(kind,data)=>log(kind,data),()=>state?.game?.walk?.roaming?core.game.walk.calendar.snapshot(wallClock(),state.game.calendarSettings,state.locale):null);
     const practice=core.game.practice,practiceProtocol=require('./native_practice');
     let practiceArmed=false,practicePending=false,practiceTicket=0;
@@ -75,7 +78,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
     let mainActive=false,resumeTicket=0,resumeReady=null,resumeAudio=null;
     const copy=()=>state ? structuredClone(state) : null;
     const log=(kind,data)=>{ try { record({kind,at:Date.now(),...data}); } catch (_) { /* Save remains the primary evidence. */ } };
-    const persist=(value,stage,id=null,result=null)=>{const saved=store.save(value);if(!saved.ok)log('save_error',{id,stage,reason:saved.reason||'unknown',code:saved.code||null,result});return saved;};
+    const persist=(value,stage,id=null,result=null)=>{if(value?.game&&(handCapacity||value.game.storage)){const s=practice.storage;if(!value.game.storage){const plan=s.migrationPlan(value.game);if(!plan.ok||Object.values(plan.storage.locations).some(l=>l.where!=='hand'))return {ok:false,error:'save',reason:'capacity'};value.game.storage=plan.storage;}s.sync(value.game);}const saved=store.save(value);if(!saved.ok)log('save_error',{id,stage,reason:saved.reason||'unknown',code:saved.code||null,result});return saved;};
     function syncRoaming(){if(!state?.game||blocked)return;const next=copy(),now=wallClock(),p=practice.current(next.game);let changed=false;
         if(!next.game.home&&practice.home.eligible(next.game,practice)||next.game.home?.phase==='building'&&now>=next.game.home.readyAt){practice.home.refresh(next.game,now,practice);changed=true;}
         if(!busy&&next.game.walk?.roaming&&now>=next.game.walk.roaming.nextAt&&p&&!p.free&&!p.remote&&p.npc!=='building'&&['offer','decision','consult'].includes(p.phase)&&p.choice!=='accept'){practice.stop(next.game);changed=true;}
@@ -151,7 +154,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
     function createCharacter(character,locale,answers){
         load();if(blocked||busy||!state||!store.create)return {ok:false,error:'input'};
         if(!leave().ok)return {ok:false,error:'save'};
-        try{const value=core.create(character,locale,answers,islandFactory());
+        try{const value=core.create(character,locale,answers,islandFactory());if(handCapacity)value.game.storage=practice.storage.migrationPlan(value.game).storage;
             practice.suspend(state.game);core.game.walk.searchStop(state.game,'switch');if(!persist(state,'character-switch').ok)return {ok:false,error:'save'};practiceArmed=false;
             responder.cancel();const result=store.create(value);if(!result.ok)return result;
             state=value;absence.install(state.game,wallClock());mainActive=true;syncRoaming();freshArrival=freshWalkCause=null;lastClock=lastSave=clock();return blocked?{ok:false,error:'save'}:{ok:true,state:copy()};
@@ -261,7 +264,9 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             return {ok:false,error:blocked?'save':'failed'};
         }finally{practicePending=false;if(ticket===practiceTicket)busy=!!introOwner;lastClock=clock();}}
     function practiceLine(id,slot){const p=practice.current(state?.game),line=p?.lines.at(-1);return practiceArmed&&!p.suspended&&p.id===id&&line?.slot===slot?{...line,locale:state.locale}:null;}
-    return {load,create,prepare,characters,selectCharacter,createCharacter,calendarSettings,warmup,pulse,submit,enter,leave,resumeReport,resumeLine,mentorIntro,mentorStart,mentorNext,mentorStop,mentorLine:talk.line,practiceNext,practiceLine,cancel:()=>{resumeTicket++;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();practiceCancel();mentorStop();responder.cancel();},dispose:()=>{
+    function storageRotate(id){load();if(blocked||busy||practicePending||typeof id!=='string'||!state?.game?.storage||state.game.storage.locations[id]?.where!=='hand')return {ok:false,error:'input'};
+        const next=copy();if(!practice.storage.rotate(next.game,id))return {ok:false,error:'input'};next.revision++;const saved=persist(next,'hand-rotate');if(!saved.ok)return saved;state=next;return {ok:true,state:copy()};}
+    return {load,create,prepare,characters,selectCharacter,createCharacter,calendarSettings,warmup,pulse,submit,enter,leave,resumeReport,resumeLine,mentorIntro,mentorStart,mentorNext,mentorStop,mentorLine:talk.line,practiceNext,practiceLine,storageRotate,cancel:()=>{resumeTicket++;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();practiceCancel();mentorStop();responder.cancel();},dispose:()=>{
         leave();resumeResponder?.dispose();
         practiceCancel();practiceResponder?.dispose();
         mentorStop();

@@ -28,7 +28,7 @@ if(!process.versions.electron){
     app.whenReady().then(async()=>{
         const {createProfiles,createSession}=require('./native_store'),store=createProfiles(path.join(directory,'save'));assert.ok(store.save(initial()).ok);
         // Accelerate only the fixture world clock; utterance/audio waits stay real.
-        session=createSession({store,clock:()=>performance.now()*4,responder:{cancel(){},dispose(){},async reply(p){requests.push(p);const type=p.input==='Collect flowers'?'flower':p.input==='Fetch water'?'water':null;
+        session=createSession({store,handCapacity:true,clock:()=>performance.now()*4,responder:{cancel(){},dispose(){},async reply(p){requests.push(p);const type=p.input==='Collect flowers'?'flower':p.input==='Fetch water'?'water':null;
             const target=type&&p.inventory.targets.find(t=>t.types.includes(type)&&t.reachable);return {ok:true,proposal:{reply:type?'I will go and look.':'Here are my belongings.',interpretation:{kind:'request',summary:'Received.'},memories:[],references:[],terms:[],focus:null,confirmation:null,
                 action:p.input==='walk there'?{kind:'walk',targetId:p.world.confirmed,quote:p.input}:null,
                 gather:target?{targetId:target.id,type,quote:p.input}:null,inventoryView:p.input==='Show inventory'?{kind:'open',quote:p.input}:null}};}},
@@ -58,11 +58,11 @@ if(!process.versions.electron){
         await send('Show inventory');await until('!document.getElementById("inventory").hidden');
         for(const locale of core.locales)for(const width of [1160,420]){window.setSize(width,850);await evaluate('GameI18n.setLanguage('+JSON.stringify(locale)+');document.getElementById("locale").value='+JSON.stringify(locale)+';document.getElementById("locale").dispatchEvent(new Event("change"))');
             const catalog=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../locales',locale+'.json'),'utf8')),text=await evaluate('document.getElementById("inventory-items").textContent');
-            assert.ok(text.includes(catalog['花']+' × 2'));assert.ok(text.includes(catalog['空の水筒']+' × 1'));
-            assert.equal(await evaluate('document.querySelectorAll("#inventory button,#inventory a,#inventory input").length'),0);
+            assert.equal(await evaluate('[...document.querySelectorAll("#inventory-items figcaption")].filter(e=>e.textContent==='+JSON.stringify(catalog['花'])+').length'),2);assert.ok(text.includes(catalog['空の水筒']));
+            assert.equal(await evaluate('document.querySelectorAll("#inventory a,#inventory input,#inventory button:not(.hand-rotate)").length'),0);
             assert.ok(await evaluate('(()=>{const a=document.getElementById("inventory").getBoundingClientRect(),b=document.getElementById("gameCanvas").getBoundingClientRect();return a.left>=b.left&&a.right<=b.right&&a.top>=b.top&&a.bottom<=b.bottom})()'));
             if(locale==='ja')await capture('inventory-flowers-'+width+'.png');}
-        checks.push('flower and empty canteen icons/localized counts stay inside the island in seven locales and two widths, with no direct controls');
+        checks.push('individual flower and canteen grid artwork stays inside the island in seven locales and two widths with only saved hand rotation controls');
         window.setSize(1160,850);await evaluate('GameI18n.setLanguage("en");document.getElementById("locale").value="en";document.getElementById("locale").dispatchEvent(new Event("change"))');
         await send('Fetch water');const water=await settled();assert.equal(water.free,true);assert.equal(practice.possessions(session.load().state.game).water,1);assert.equal(practice.bottle(session.load().state.game),'full');
         await capture('inventory-water-1160.png');assert.equal(water.lines.length,2);checks.push('real water collection fills the awarded canteen once and the second stop cannot overfill it');

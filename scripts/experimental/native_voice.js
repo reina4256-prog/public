@@ -103,6 +103,7 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
         if(!rules.valid(value)||Object.entries(value.voices).some(([species,id])=>rules.design.validId(id)&&!prior.designs.some(e=>e.id===id&&e.species===species)))return {ok:false,error:'input'};
         return preferences.save(value);}
     function resolveVoice(id){if(rules.validVoice(id))return id;const d=designs.load();return d.ok?d.entries.find(e=>e.id===id)?.cloudId:null;}
+    function speechStyle(species){const p=load();return p.ok?p.designs.find(d=>d.species===species&&d.id===p.value.voices[species])?.settings.extra||'':'';}
     function cancel(){current?.abort();}
     function cacheFile(voice,locale){return path.join(cacheDir,createHash('sha256').update(JSON.stringify([rules.model,voice,locale,rules.samples[locale]])).digest('hex')+'.wav');}
     function readSample(file){try{if(fs.statSync(file).size>MAX_AUDIO)return null;const b=fs.readFileSync(file);return validWav(b)?b:null;}catch(_){return null;}}
@@ -226,6 +227,6 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
         }catch(_){return {ok:false,error:controller.signal.aborted?'cancelled':'failed'};}
         finally{if(controller.signal.aborted)diagnostic.stage=timedOut?'timeout':'cancelled';clearTimeout(timer);if(current===controller)current=null;}
     }
-    return {load,save,generate,cancel,dispose(){closed=true;cancel();replyCache=null;designAudio=null;}};
+    return {load,save,generate,cancel,speechStyle,dispose(){closed=true;cancel();replyCache=null;designAudio=null;}};
 }
 module.exports={createVoice,createPreferences,validWav,MAX_AUDIO};

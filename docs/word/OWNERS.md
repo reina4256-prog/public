@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-11-29三修正：[正本](../specs/core/word_llm_native_system.md#話し方の継続コンパス受取手持ちグリッド2026-11-29)。native_voiceが選択声の任意文、native_storeが各生成へのspeechStyle供給、gemini_replyが本人だけへの限定指示、各protocolが300字検査を所有。practice／compass／mentor_uiがreceive一段、storageが手持ち配置・占有／取得可否、absenceが満杯実帰路、store／window／preloadが回転と原子的保存、island_uiが4×3個別表示を所有。homeは実対面分割納入の現物・原引用／預かり証拠と費用全充当、practiceは歴史所持品とspent整合を持つ。箱・家具は独立基盤の残作業。
+
 2026-11-29[旧セーブ終了と新規開始](../specs/core/word_llm_native_system.md#旧セーブの終了と新規開始2026-11-29)：native_store.createCurrentProfilesが保存世代の一覧／選択／読込、native_electronが製品起動と旧ログ回復を使わない入口を所有。声と試遊証拠の所有は変更しない。収納本体の独立基盤はexperimental_word_llm_native_storage.jsで、本編接続は未完。
 
 2026-11-29収納の将来仕様は[新方式正本](../specs/core/word_llm_native_system.md#手持ち収納箱と家具の回収配置2026-11-29)を参照。手持ちと箱のマス管理・LV成長／家具分解配置の合意で、未実装。画像と屋内表示は既存myhome_map_core.js、現物／保存／送信との具体接続は次の設計対象。旧収納や旧学習語付与を流用する合意ではない。

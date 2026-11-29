@@ -22,7 +22,7 @@ else {
         const mentorResponder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{protocol:require('./native_mentor').protocol});
         const practiceResponder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{protocol:require('./native_practice').protocol});
         const resumeResponder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{protocol:require('./native_resume').protocol});
-        const recorder=require('./playtest_store').createRecorder({files:['experimental_word_llm_native_home.js','myhome_map_core.js','dungeon_render.js','experimental_word_llm_native_absence.js','scripts/experimental/native_resume.js','experimental_word_llm_native.js','experimental_word_llm_native_ui.js',
+        const recorder=require('./playtest_store').createRecorder({files:['experimental_word_llm_native_storage.js','experimental_word_llm_native_home.js','myhome_map_core.js','dungeon_render.js','experimental_word_llm_native_absence.js','scripts/experimental/native_resume.js','experimental_word_llm_native.js','experimental_word_llm_native_ui.js',
             'experimental_word_llm_native.html','experimental_word_llm_native.css','scripts/experimental/native_store.js',
             'scripts/experimental/native_electron.js','scripts/experimental/native.js','scripts/experimental/native_preload.js','scripts/experimental/native_window.js','scripts/experimental/gemini_reply.js',
             'scripts/experimental/antigravity_install.js','scripts/experimental/playtest_store.js','experimental_word_reply_awareness.js',
@@ -37,12 +37,13 @@ else {
             'experimental_word_llm_native_calendar.js','experimental_word_llm_native_compass.js','experimental_word_llm_native_practice.js','scripts/experimental/native_practice.js']});
         const sessionId=randomUUID();let sequence=0;
         recorder.append({sessionId,sequence:++sequence,event:{kind:'session',at:Date.now(),mode:'llm-native',runtime:recorder.version}});
-        session=createSession({store,responder,mentorResponder,practiceResponder,resumeResponder,record:event=>{
+        let voice;
+        session=createSession({store,responder,mentorResponder,practiceResponder,resumeResponder,handCapacity:true,speechStyle:species=>voice?.speechStyle(species)||'',record:event=>{
             fs.appendFileSync(path.join(directory,'native-playtest.jsonl'),JSON.stringify(event)+'\n','utf8');
             recorder.append({sessionId,sequence:++sequence,event:event.kind.startsWith('mentor_')?event:event.kind==='input'?{...event,kind:'player',text:event.packet.input}:{...event,kind:'native_result'}});
         }});
         // The cloud voice key belongs to this main process, never the CLI or renderer.
-        const voice=require('./native_voice').createVoice({directory,session,key:()=>voiceKey});
+        voice=require('./native_voice').createVoice({directory,session,key:()=>voiceKey});
         window=require('./native_window').openWindow(session,{voice});
         window.on('show',()=>console.log('[word-native] Window visibility: '+String(window.isVisible())));
         window.webContents.on('did-fail-load',(_event,code)=>console.error('[word-native] Page load failed: '+code));

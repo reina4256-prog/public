@@ -1,18 +1,17 @@
-// Independent storage groundwork. Not loaded by the native game yet: source
-// evidence, migration persistence, authorization and renderer wiring remain owned
-// by their existing modules and must be connected before enabling this model.
+// Shared cell-set storage. Native hand capacity is connected; chest and furniture
+// operations remain groundwork until their authorized interaction flows are wired.
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.NativeStorage=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
     'use strict';
     const copy=x=>structuredClone(x),integer=Number.isSafeInteger;
     const keys=(v,a)=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>a.includes(k));
     const rectangle=(w,h)=>Array.from({length:w*h},(_,n)=>[n%w,Math.floor(n/w)]);
-    const SHAPES={wood:rectangle(2,1),stone:[[0,0]],flower:[[0,0]],bottle:rectangle(1,2),
+    const SHAPES={compass:[[0,0]],wood:rectangle(2,1),stone:[[0,0]],flower:[[0,0]],bottle:rectangle(1,2),
         bed_frame:rectangle(2,3),bed_head:rectangle(2,2),bed_linen:rectangle(2,2),bed_legs:rectangle(1,2),
         chest_body:rectangle(2,2),chest_lid:rectangle(2,2),chest_fittings:rectangle(1,2)};
     const PARTS={bed:['bed_frame','bed_head','bed_linen','bed_legs'],chest:['chest_body','chest_lid','chest_fittings']};
     const COSTS=[{wood:4,stone:0,ms:180000},{wood:2,stone:1,ms:60000},{wood:3,stone:1,ms:120000},{wood:4,stone:2,ms:180000}];
-    const BOTTLE='bottle:owned',DOOR={x:5,y:8};
+    const COMPASS='compass:owned',BOTTLE='bottle:owned',DOOR={x:5,y:8};
     function shape(type,rotation=0){const source=Object.hasOwn(SHAPES,type)?SHAPES[type]:null;if(!source||![0,1,2,3].includes(rotation))return null;
         const rotated=source.map(([x,y])=>{for(let n=0;n<rotation;n++)[x,y]=[-y,x];return [x,y];}),mx=Math.min(...rotated.map(c=>c[0])),my=Math.min(...rotated.map(c=>c[1]));
         return rotated.map(([x,y])=>[x-mx,y-my]);}
@@ -29,7 +28,7 @@
     // Existing acquisition records remain untouched. Locations describe custody,
     // not a second acquisition, and water remains inside the one awarded bottle.
     function owned(g){return [...(g.inventory?.items||[]).filter(i=>i.type!=='water').map(i=>({id:i.id,type:i.type})),
-        ...(bottle(g)?[{id:BOTTLE,type:'bottle'}]:[]),...(g.storage?.parts||[]).map(p=>({id:p.id,type:p.type}))];}
+        ...(bottle(g)?[{id:BOTTLE,type:'bottle'}]:[]),...((g.practices||[]).some(p=>p.linkOffer?.grant&&p.linkAccept)?[{id:COMPASS,type:'compass'}]:[]),...(g.storage?.parts||[]).map(p=>({id:p.id,type:p.type}))];}
     function carried(g,id){return !g.storage||g.storage.locations[id]?.where==='hand';}
     function handItems(g){return (g.inventory?.items||[]).filter(i=>carried(g,i.type==='water'?BOTTLE:i.id));}
     function footprint(f){return f.kind==='bed'?{w:f.rotation?3:2,h:f.rotation?2:3}:{w:2,h:2};}
@@ -129,7 +128,7 @@
         if(!keys(s,['version','hand','locations','parts','furniture','orders','history','migration','open'])||s.version!==1||!keys(s.hand,['width','height'])||s.hand.width!==4||!integer(s.hand.height)||s.hand.height<3||s.hand.height>100
             ||!Array.isArray(s.parts)||!Array.isArray(s.furniture)||!Array.isArray(s.orders)||s.orders.length||!Array.isArray(s.history)||s.history.length||!keys(s.locations,Object.keys(s.locations||{}))
             ||!keys(s.migration,['version','status','ids'])||s.migration.version!==1||s.migration.status!=='complete'||!Array.isArray(s.migration.ids)||s.migration.ids.some(id=>typeof id!=='string')||new Set(s.migration.ids).size!==s.migration.ids.length)return false;
-        const provenance=new Set([...(g.inventory?.items||[]),...(g.inventory?.spent||[]).map(s=>s.item)].filter(i=>i.type!=='water').map(i=>i.id));if(bottle(g))provenance.add(BOTTLE);
+        const provenance=new Set([...(g.inventory?.items||[]),...(g.inventory?.spent||[]).map(s=>s.item)].filter(i=>i.type!=='water').map(i=>i.id));if(bottle(g))provenance.add(BOTTLE);if((g.practices||[]).some(p=>p.linkOffer?.grant&&p.linkAccept))provenance.add(COMPASS);
         if(s.migration.ids.some(id=>!provenance.has(id)))return false;
         const ids=new Set(),fids=new Set(),blocks=new Set();for(const f of s.furniture){if(!keys(f,['id','kind','state','x','y','rotation','level'])||typeof f.id!=='string'||!f.id||fids.has(f.id)||!Object.hasOwn(PARTS,f.kind)||!['placed','parts'].includes(f.state)||!floorCell(f.x,f.y)||![0,1].includes(f.rotation)||!integer(f.level)||f.level<0||f.level>3||f.kind==='bed'&&f.level!==0)return false;fids.add(f.id);
             if(f.state==='placed')for(const [x,y]of furnitureCells(f)){const k=cellKey(x,y);if(!floorCell(x,y)||blocks.has(k)||x>=4&&x<=6&&y===8)return false;blocks.add(k);}}
@@ -144,5 +143,5 @@
         if(Object.keys(s.locations).length!==ids.size)return false;
         for(const f of s.furniture){const parts=s.parts.filter(p=>p.furniture===f.id);if(f.state==='parts'&&(parts.length!==PARTS[f.kind].length||new Set(parts.map(p=>p.type)).size!==parts.length)||f.state==='placed'&&parts.length)return false;}
         return s.open===undefined||s.furniture.some(f=>f.id===s.open&&f.kind==='chest'&&f.state==='placed');}
-    return {SHAPES,PARTS,COSTS,BOTTLE,DOOR,rectangle,shape,cells,fits,pack,owned,carried,handItems,footprint,furnitureCells,solid,reachable,floorSlots,migrationPlan,grid,vacancy,canAcquire,sync,acquired,transfer,rotate,nearby,adjacent,drop,pickup,disassemble,roomPath,placementPlan,assemble,transaction,valid};
+    return {SHAPES,PARTS,COSTS,BOTTLE,COMPASS,DOOR,rectangle,shape,cells,fits,pack,owned,carried,handItems,footprint,furnitureCells,solid,reachable,floorSlots,migrationPlan,grid,vacancy,canAcquire,sync,acquired,transfer,rotate,nearby,adjacent,drop,pickup,disassemble,roomPath,placementPlan,assemble,transaction,valid};
 });

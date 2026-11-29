@@ -1,5 +1,5 @@
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.NativeAbsence=api;
-})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./experimental_word_llm_native_storage'):root.NativeStorage);if(typeof module==='object'&&module.exports)module.exports=api;else root.NativeAbsence=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(storage){
     'use strict';
     const HOUR=3600000, GATHER=600000, copy=x=>structuredClone(x), time=x=>Number.isFinite(x)&&x>=0&&x<=Number.MAX_SAFE_INTEGER;
     const kinds=id=>/^chip:palms_/.test(id)?['wood','flower','water']:/^chip:mountain_/.test(id)?['stone','water']:[];
@@ -17,11 +17,11 @@
         const recover=t=>{if(next!==null&&t>=next){const add=Math.min(2-n,1+Math.floor((t-next)/HOUR));n+=add;next=n===2?null:next+add*HOUR;}};
         for(const r of a.acquisitions.slice(0,count)){if(r.item.target!==target||r.item.type!==type)continue;recover(r.utc);if(n<=0)return null;n--;if(next===null)next=r.utc+HOUR;}
         recover(at);return {available:n,next};}
-    function acquire(g,target,type,practice,step,utc){const a=g.absence,s=slot(g,target,type,utc);if(!s.available)return null;
+    function acquire(g,target,type,practice,step,utc){const a=g.absence,s=slot(g,target,type,utc);if(!s.available||!storage.canAcquire(g,type))return null;
         if(!Number.isSafeInteger(s.serial+1))throw Error('capacity');
         const item={id:target+':'+type+':r'+(++s.serial),type,target,practice,step,at:g.elapsed};
         s.available--;if(s.next===null)s.next=utc+HOUR;
-        a.acquisitions.push({item:copy(item),utc});(g.inventory||(g.inventory={version:1,open:false,items:[]})).items.push(item);return item;}
+        a.acquisitions.push({item:copy(item),utc});(g.inventory||(g.inventory={version:1,open:false,items:[]})).items.push(item);storage.acquired(g,item);return item;}
     function directive(input,kind='start'){if(typeof input!=='string'||/[?？「」『』“”"]/u.test(input))return false;const s=input.normalize('NFKC').toLowerCase();
         if(/ないで|しない|意味|とは|don't|do not|\bnot\b|\bno\b|не |não|nicht|不要|别|不用/u.test(s))return false;
         if(kind==='cancel')return /取り消して|やめて|中止して|cancel|stop|取消|отмени|cancela|cancele|abbrechen/u.test(s);
@@ -69,6 +69,7 @@
                 j.trip=Math.min(2,slot(g,j.target,j.type,j.cursor).available,j.quantity===null?2:j.quantity-j.total);j.timer=0;j.phase='gather';j.reason='gather';
             }
             if(j.phase==='gather'){
+                if(!storage.canAcquire(g,j.type)){j.returnOnly=true;j.trip=0;j.phase='return';j.route=copy(j.plans.find(p=>p.target===j.target).back);j.reason='capacity';continue;}
                 if(j.trip>0){const dt=Math.min(GATHER-j.timer,now-j.cursor);j.timer+=dt;j.cursor+=dt;if(j.timer<GATHER)break;
                     // Safe storage limits stop at the event, preserving the unprocessed range.
                     if(bytes>4*1024*1024){j.status='paused';j.reason='capacity';j.unsettled={from:j.cursor,to:now};break;}

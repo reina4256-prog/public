@@ -1,4 +1,4 @@
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.NativeCompass=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./experimental_word_llm_native_storage'):root.NativeStorage);if(typeof module==='object'&&module.exports)module.exports=api;else root.NativeCompass=api;})(typeof globalThis!=='undefined'?globalThis:this,function(storage){
     'use strict';
     const clone=x=>structuredClone(x),keys=(o,a)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>a.includes(k));
     const text=(s,n=120)=>typeof s==='string'&&s.trim()&&s.length<=n&&!/[\u0000-\u001f\u007f]/.test(s);
@@ -6,18 +6,22 @@
     const received=g=>(g.practices||[]).some(p=>p.linkOffer?.grant&&p.linkAccept);
     const contacts=g=>[...new Set((g.practices||[]).filter(p=>p.linkAccept).map(npc))];
     const source=g=>(g.practices||[]).find(p=>p.gather&&!p.free&&p.events.some(e=>e.kind==='returned')&&p.events.filter(e=>e.kind==='observed').length===2&&[...(g.inventory?.items||[]),...(g.inventory?.spent||[]).map(s=>s.item)].filter(i=>i.practice===p.id).length===2);
-    function face(g,p,stage){if(p.free||p.remote||!p.linkEnabled)return null;const owned=received(g),who=npc(p);
-        if(!['offer','decision','report','feedback'].includes(stage)||contacts(g).includes(who))return null;
+    function face(g,p,stage){if(p.free||p.remote||!p.linkEnabled||!received(g)&&!storage.canAcquire(g,'compass'))return null;const owned=received(g),who=npc(p);
+        if(!owned&&g.storage&&stage==='feedback'&&p.exchange&&source({...g,practices:[p]})&&!g.practices.some(q=>q.bottleAward)&&storage.canAcquire(g,'bottle')){
+            // This same response awards a bottle first; reserve its real footprint
+            // before proposing another object, without changing source evidence.
+            const probe=clone(g);probe.practices.find(q=>q.id===p.id).bottleAward={};storage.acquired(probe,{id:storage.BOTTLE,type:'bottle'});if(!storage.canAcquire(probe,'compass'))return null;}
+        if(!['offer','decision','report','feedback','receive'].includes(stage)||contacts(g).includes(who))return null;
         if(['offer','feedback'].includes(stage)){if(p.linkOffer||!owned&&(who!=='adventurer'||!source(g)))return null;
             return {grant:!owned,contact:who};}
         return p.linkOffer&&!p.linkAccept?{grant:p.linkOffer.grant,contact:who,quote:p.linkOffer.quote}:null;
     }
     function applyFace(g,p,slot,r,at){const offer=face(g,p,slot);
         if(offer&&!offer.quote&&r.linkOffer&&text(r.linkOffer.quote)&&r.text.includes(r.linkOffer.quote))p.linkOffer={slot,quote:r.linkOffer.quote,grant:offer.grant,at,...(offer.grant?{source:source(g).id}:{})};
-        if(offer?.quote&&r.linkAccept&&r.choice!=='ask'&&text(r.linkAccept.quote)&&r.text.includes(r.linkAccept.quote))p.linkAccept={slot,quote:r.linkAccept.quote,at};
+        if(offer?.quote&&r.linkAccept&&r.choice!=='ask'&&(slot!=='receive'||r.choice==='accept')&&text(r.linkAccept.quote)&&r.text.includes(r.linkAccept.quote)){p.linkAccept={slot,quote:r.linkAccept.quote,at};if(offer.grant)storage.acquired(g,{id:storage.COMPASS,type:'compass'});}
     }
     function canReceive(g){const p=g.practices?.at(-1),r=p?.npc==='building'?g.walk?.builder:g.walk?.roaming;
-        return !!p?.linkOffer&&!p.linkAccept&&!p.remote&&g.mode==='idle'&&g.walk?.encounter?.id===p.id&&(!r||r.target===p.homeTarget)
+        return (received(g)||storage.canAcquire(g,'compass'))&&!!p?.linkOffer&&!p.linkAccept&&!p.remote&&g.mode==='idle'&&g.walk?.encounter?.id===p.id&&(!r||r.target===p.homeTarget)
             &&!g.receipts.some(e=>['walk_start','walk'].includes(e.kind)&&Number(e.id.slice(6))>Number(p.id.slice(6)))&&['declined','done'].includes(p.phase);}
     function snapshot(g){const calls=(g.practices||[]).filter(p=>p.remote?.target&&Number.isSafeInteger(p.remote.replyAt)),last=calls.at(-1)?.remote;
         return {owned:received(g),contacts:contacts(g),...(canReceive(g)?{offer:{contact:npc(g.practices.at(-1)),grant:g.practices.at(-1).linkOffer.grant,quote:g.practices.at(-1).linkOffer.quote}}:{}),
@@ -31,7 +35,7 @@
         &&p.inventory?.compass&&(r.kind==='receive'?!!p.inventory.compass.offer&&r.contact===p.inventory.compass.offer.contact&&r.purpose===undefined:
             p.inventory.compass.owned&&p.inventory.compass.contacts.includes(r.contact)&&['location','meet'].includes(r.purpose))&&p.world.currentAction==='idle'
         &&(!p.practice||['done','declined','failed','stopped'].includes(p.practice.context.phase));}
-    function create(g,r,turn,at){if(r.kind==='receive'){if(!canReceive(g))return false;g.practices.at(-1).linkAccept={slot:'chat',turn,quote:r.quote,at};return true;}
+    function create(g,r,turn,at){if(r.kind==='receive'){if(!canReceive(g))return false;g.practices.at(-1).linkAccept={slot:'chat',turn,quote:r.quote,at};if(g.practices.at(-1).linkOffer.grant)storage.acquired(g,{id:storage.COMPASS,type:'compass'});return true;}
         if(!received(g)||!contacts(g).includes(r.contact))return false;
         const p={id:'compass-'+turn,remote:{npc:r.contact,purpose:r.purpose,quote:r.quote,at},phase:'offer',suspended:false,attempts:{},lines:[]};g.practices.push(p);return true;}
     function context(g,p){return {id:p.id,goal:'compass-call',phase:p.phase,suspended:p.suspended,contact:p.remote.npc,purpose:p.remote.purpose,
@@ -49,8 +53,8 @@
         if(!o||p.free||p.remote||!p.linkEnabled||!keys(o,['slot','quote','grant','at','source'])||!['offer','feedback'].includes(o.slot)||!text(o.quote)||!Number.isSafeInteger(o.at)||o.at<0||!p.lines.find(l=>l.slot===o.slot)?.text.includes(o.quote)
             ||contacts(prior).includes(npc(p))||o.grant!==!received(prior)||(o.grant?npc(p)!=='adventurer'||!s||o.source!==s.id:o.source!==undefined))return false;
         const a=p.linkAccept;if(!a)return true;
-        return keys(a,['slot','quote','at','turn'])&&['decision','report','chat'].includes(a.slot)&&text(a.quote,1000)&&Number.isSafeInteger(a.at)&&a.at>=o.at
-            &&(a.slot==='chat'?/^turn-[1-9]\d*$/.test(a.turn):a.turn===undefined&&o.slot==='offer'&&(a.slot!=='decision'||p.decisionAudience==='mentor')&&!!p.lines.find(l=>l.slot===a.slot)?.text.includes(a.quote));}
+        return keys(a,['slot','quote','at','turn'])&&['decision','report','chat','receive'].includes(a.slot)&&text(a.quote,1000)&&Number.isSafeInteger(a.at)&&a.at>=o.at
+            &&(a.slot==='chat'?/^turn-[1-9]\d*$/.test(a.turn):a.turn===undefined&&(a.slot==='receive'?o.slot==='feedback':o.slot==='offer'&&(a.slot!=='decision'||p.decisionAudience==='mentor'))&&!!p.lines.find(l=>l.slot===a.slot)?.text.includes(a.quote));}
     function validRemote(g,p,index){const r=p.remote,prior={...g,practices:g.practices.slice(0,index)};
         return keys(p,['id','remote','phase','suspended','attempts','lines'])&&/^compass-turn-[1-9]\d*$/.test(p.id)&&keys(r,['npc','purpose','quote','at','target','replyAt','agree','until','agreedAt'])
             &&received(prior)&&contacts(prior).includes(r.npc)&&['location','meet'].includes(r.purpose)&&text(r.quote,1000)&&Number.isSafeInteger(r.at)&&r.at>=0
