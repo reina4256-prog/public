@@ -53,6 +53,15 @@ function setup(t, options = {}) {
     } });
     return { directory, responder, calls, finish(value, code = 0) { const child = calls.at(-1).child; child.stdout.write(JSON.stringify({ event: 'result', result: { status: 'SUCCESS', ...value } })+'\n'); child.exitCode = code; child.emit('close', code); } };
 }
+test('CLI capacity preface permits only supplied normal gathering preparations and keeps all other full-hand limits',async t=>{
+    for(const kind of ['prepare','empty','ordinary','observation']){const s=setup(t,{protocol:{valid:()=>true,prompt:()=> 'actual protocol',maxLength:1000,decode:text=>({proposal:{reply:text}})}}),input=packet();
+        if(kind==='observation')input.context={collection:{handFull:true}};else input.inventory={capacity:{wood:false,stone:false,flower:false,water:false},...(kind==='ordinary'?{}:{handling:{prepare:kind==='prepare'?[[1,0,1]]:[]}})};
+        input.speechStyle='Kansai dialect';const before=structuredClone(input),pending=s.responder.reply(input),sent=JSON.parse(s.calls[0].input).message.content;
+        if(kind==='prepare'){assert.match(sent,/BEFORE preparation/);assert.match(sent,/matching drop plus gather/);assert.match(sent,/SAME reply/);assert.ok(!sent.includes('so do not promise or request its acquisition'));}
+        else {assert.match(sent,/so do not promise or request its acquisition/);assert.ok(!sent.includes('matching drop plus gather'));}
+        assert.match(sent,/Apply speechStyle consistently/);assert.ok(sent.endsWith('actual protocol'));assert.deepEqual(input,before);assert.equal(s.calls.length,1);
+        s.finish({response:'Ready.'});assert.equal((await pending).ok,true);s.responder.dispose();}
+});
 test('response-only CLI uses a dedicated home and session overrides that prohibit extra credits, paid providers, and tool actions', t => {
     const s = setup(t), config = configuration(s.directory, { GEMINI_API_KEY: 'never-transfer', GOOGLE_API_KEY: 'never-transfer', AGY_ADC_AUTH: 'true', GOOGLE_CLOUD_PROJECT: 'never-transfer', KEEP: 'yes' });
     assert.equal(config.env.GEMINI_API_KEY, undefined); assert.equal(config.env.GOOGLE_API_KEY, undefined); assert.equal(config.env.KEEP, 'yes');

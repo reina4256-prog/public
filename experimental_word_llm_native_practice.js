@@ -113,7 +113,7 @@
     const heard=(lines,audience)=>lines.filter(l=>['offer','report','feedback'].includes(l.slot)||l.slot==='decision'&&audience==='mentor');
     const inventory=g=>g.inventory||(g.inventory={version:1,open:false,items:[]});
     function possessions(g,details=true,report=false){const items=carriedItems(g),counts=Object.fromEntries(types.map(t=>[t,items.filter(i=>i.type===t).length])),result={open:g.inventory?.open||false,...counts,bottle:bottle(g)};
-        if(g.storage)result.handling=ground.supply(g);
+        if(g.storage)result.handling=ground.supply(g,true);
         if(g.storage)result.capacity=Object.fromEntries(types.map(t=>[t,storage.canAcquire(g,t)]));
         if(g.absence){const info=absence.summary(g);if(info){if(JSON.stringify(info).length>800)throw Error('absence_budget');result.absence=info;}}
         if(report){if(g.home?.rest){result.home=home.summary(g,walk,{building,possessions});

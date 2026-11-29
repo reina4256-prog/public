@@ -1,5 +1,11 @@
 # 次チャットの開始文
 
+## 満杯時の整理から通常採集への接続（2026-11-30）
+
+本人依頼で、満杯の通常採集依頼に対し本人が不要な木材／石／花を選び、同じ返答／声で配置内容を伝えて出発する接続を実装・検証。ground.prepare候補は実形状と周囲の別床セルで検査、runtimeがdrop→createFreeをclone上で実行し開始失敗は全取消、既存原子的保存を通す。gemini_replyの最終容量指示も候補がある通常依頼だけ例外へ揃えた。水／道具・留守番・屋内・進行中作業・疑問／否定／引用／肯定単体は例外にしない。追加生成／音声なし。全回帰XDgyjCは4084test／全29check成功、最終owner1Qskuxは325test／11check成功。後者の新CLI1caseだけを加えて重複なし4085。renderer Lxeh8Rは4check、七言語15742messageも成功。最終hashと工具の実読は別紙gather-tidy-manual-review.json、発行はCURRENT／Gitを参照。実モデル品質は未検証、箱・家具の承認済み未完と全保留を維持。
+
+最新a993dc42はtotal111／ack6、前質問で原1..6と94..111を実読。7..93は入力一覧だけで本文未読、94..111は非連続なのでackを進めていない。今回discoveryも追加なし。他pending未読、一括ackなし。本人セーブと無関係な%SystemDrive%/は非操作。
+
 ## 地面への置き直し・冒険家への現物引渡し（2026-11-29）
 
 本人回答を受け、品が消失しない画像付き床置き／近接回収と本人の同じ台詞・音声通知、冒険家への既存品・分割引渡しを実装・検証済み。root ground、storage.history／ground所在、通常handlingChoiceと既存practice slot、p.delivery／spent.adventureと当時moves cursor、床品を遠隔支払しない手持ち選択を接続。水筒・コンパス本体／水は整理対象外、追加slotなし。旧「見せる」履歴を改変せず次の新しい実対面から。全回帰AcNpKXの4077test／全39check通過、原incompleteは静的未分類6で保持。最終ownerAApHfRは333test／11check通過、追加三caseのみを加えて重複なし4080。別紙ground-delivery-manual-review.jsonに実読／最終hashとrenderer照合、未解決0を保存。七言語15742message、最終rendererIOO6vmは6check・VEb75oは7check成功。コンパス最終再確認と発行はCURRENTを参照。箱・家具の承認済み未完、LV等と全保留は維持。

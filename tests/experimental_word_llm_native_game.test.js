@@ -8,6 +8,36 @@ const response=(p,action=null)=>({reply:'I will try.',interpretation:{kind:'requ
 
 const absence=runtime.game.practice.absence,epoch=Date.UTC(2026,10,27);
 function groundFixture(){let s=gatheringState(),pr=runtime.game.practice;absence.install(s.game,epoch);s.game.storage=pr.storage.migrationPlan(s.game).storage;s=freely(s,'wood');completeCollection(s.game);assert.ok(runtime.validState(s));return s;}
+function fullGatherHand(){let s=groundFixture();for(let n=1;n<=2;n++){absence.advance(s.game,epoch+n*2*absence.HOUR);s=freely(s,'wood');completeCollection(s.game);}absence.advance(s.game,epoch+6*absence.HOUR);assert.ok(runtime.validState(s));assert.equal(runtime.game.practice.possessions(s.game).capacity.stone,false);return s;}
+function preparedGather(s,input='Collect stone'){const b=runtime.begin(s,input,'en'),target=b.packet.inventory.targets.find(t=>t.types.includes('stone')&&t.reachable);
+    return {b,r:{...response(b.packet),terms:[],action:null,focus:null,confirmation:null,reply:'I put down one wood piece here for later pickup, then go to collect stone.',handlingChoice:{kind:'drop',type:'wood',count:1,quote:'put down one wood piece here'},gather:{type:'stone',targetId:target.id,quote:input}}};}
+test('a full-hand collection request atomically places an announced existing item before starting the real outing and survives reload',()=>{
+    const pr=runtime.game.practice,s=fullGatherHand(),ids=s.game.inventory.items.map(i=>i.id),before=structuredClone(s),{b,r}=preparedGather(s);
+    assert.ok(b.packet.inventory.handling.prepare.some(a=>JSON.stringify(a)==='[1,0,1]'));assert.ok(runtime.validPacket(b.packet));assert.ok(runtime.validResult(r,b.packet));assert.match(runtime.prompt(b.packet),/BOTH handlingChoice/);
+    let next=runtime.finish(b.state,b.packet.id,b.state.revision,r);assert.deepEqual(s,before);assert.equal(next.turns.at(-1).actionCheck.accepted,true);assert.equal(pr.current(next.game).material,'stone');assert.equal(pr.possessions(next.game).wood,5);
+    assert.equal(next.game.storage.locations[ids[0]].where,'ground');assert.deepEqual(next.game.inventory.items.map(i=>i.id),ids);assert.equal(pr.ground.history(next.game).length,1);assert.ok(runtime.validState(next));
+    next=JSON.parse(JSON.stringify(next));assert.ok(runtime.validState(next));completeCollection(next.game);assert.equal(pr.possessions(next.game).stone,2);assert.equal(pr.ground.history(next.game).length,1);assert.ok(runtime.validState(next));
+    const reloaded=JSON.parse(JSON.stringify(next));assert.ok(runtime.validState(reloaded));assert.equal(pr.possessions(reloaded.game).wood,5);assert.equal(reloaded.game.inventory.items.length,8);assert.deepEqual(reloaded.game.inventory.items.slice(0,6).map(i=>i.id),ids);
+});
+test('full-hand preparation keeps imperative guards, target checks, essential tools and action exclusivity',()=>{
+    const s=fullGatherHand();for(const input of ['Can you collect stone?','Do not collect stone','"Collect stone"','Yes','石を集められる？','石を集めないで','「石を集めて」']){const {b,r}=preparedGather(s,input);assert.equal(runtime.validResult(r,b.packet),false,input);}
+    const {b,r}=preparedGather(s);for(const change of [{gather:null},{gather:{...r.gather,type:'water'}},{gather:{...r.gather,targetId:'chip:mountain_fake'}},{handlingChoice:{...r.handlingChoice,type:'compass'}},{handlingChoice:{...r.handlingChoice,kind:'pickup'}},{handlingChoice:{...r.handlingChoice,count:2}},{reply:'I will not put down one wood piece here.'},{inventoryView:{kind:'open',quote:b.packet.input}}])assert.equal(runtime.validResult({...r,...change},b.packet),false,JSON.stringify(change));
+    assert.equal(runtime.validResult(r,{...b.packet,inventory:{...b.packet.inventory,handling:{...b.packet.inventory.handling,prepare:[]}}}),false);
+    assert.equal(runtime.validResult(r,{...b.packet,world:{...b.packet.world,currentAction:'move'}}),false);assert.equal(runtime.validResult({...r,handlingChoice:null},b.packet),false);
+});
+test('preparation supply tests original shapes and actual nearby floor space without moving any item',()=>{
+    const ground=runtime.game.practice.ground,storage=runtime.game.practice.storage,g=gatheringState().game;g.inventory={items:Array.from({length:12},(_,n)=>({id:'flower-'+n,type:'flower'}))};g.storage=storage.migrationPlan(g).storage;const original=structuredClone(g);
+    const s=ground.supply(g,true);assert.ok(s.prepare.some(a=>JSON.stringify(a)==='[0,2,2]'));assert.ok(!s.prepare.some(a=>JSON.stringify(a)==='[0,2,1]'));assert.deepEqual(g,original);
+    [g.storage.locations['flower-1'],g.storage.locations['flower-11']]=[g.storage.locations['flower-11'],g.storage.locations['flower-1']];assert.ok(!ground.supply(g,true).prepare.some(a=>a[0]===0&&a[1]===2));
+    for(const cell of ground.slots(g))g.storage.locations['occupied:'+cell.cell]=cell;assert.deepEqual(ground.supply(g,true).prepare,[]);
+});
+test('failed or cancelled saving of a combined preparation never leaves dropped items or starts an outing',async()=>{
+    const {createSession}=require('../scripts/experimental/native_store'),pr=runtime.game.practice;
+    for(const kind of ['save','cancel']){let saved=fullGatherHand(),release,calls=0,cancelled=false;const original=structuredClone(saved),store={load:()=>({ok:true,value:structuredClone(saved)}),save:s=>{if(kind==='save'&&pr.ground.history(s.game).length)return {ok:false,reason:'io'};assert.ok(runtime.validState(s));saved=structuredClone(s);return {ok:true};}};
+        const responder={cancel(){cancelled=true;},dispose(){},async reply(p){calls++;if(kind==='cancel')await new Promise(r=>release=r);const {r}=preparedGather(original,p.input);return cancelled?{ok:false,error:"cancelled"}:{ok:true,proposal:r};}},session=createSession({store,responder});assert.ok(session.load().ok);const pending=session.submit('Collect stone','en');
+        if(kind==='cancel'){for(let n=0;n<50&&!release;n++)await new Promise(r=>setImmediate(r));assert.ok(release);session.cancel();release();}const result=await pending;assert.equal(result.ok,false);assert.equal(pr.ground.history(saved.game).length,0);assert.equal(pr.possessions(saved.game).wood,6);assert.equal(saved.game.practices.length,original.game.practices.length);assert.equal(calls,1);session.dispose();
+        const reopened=createSession({store,responder});assert.ok(reopened.load().ok);assert.equal(pr.ground.history(reopened.load().state.game).length,0);reopened.dispose();assert.equal(calls,1);}
+});
 test('visible ground placement keeps both physical IDs and source evidence, announces custody and reloads pickup',()=>{
     let s=groundFixture();const pr=runtime.game.practice,ids=s.game.inventory.items.map(i=>i.id),original=structuredClone(s.game.absence.acquisitions);
     s=directed(s,'Put down unnecessary wood',{reply:'I put down two wood pieces.',handlingChoice:{kind:'drop',type:'wood',count:2,quote:'put down two wood pieces'}});
