@@ -2,7 +2,9 @@
 
 ## 満杯時の整理から通常採集への接続（2026-11-30）
 
-本人依頼で、満杯の通常採集依頼に対し本人が不要な木材／石／花を選び、同じ返答／声で配置内容を伝えて出発する接続を実装・検証。ground.prepare候補は実形状と周囲の別床セルで検査、runtimeがdrop→createFreeをclone上で実行し開始失敗は全取消、既存原子的保存を通す。gemini_replyの最終容量指示も候補がある通常依頼だけ例外へ揃えた。水／道具・留守番・屋内・進行中作業・疑問／否定／引用／肯定単体は例外にしない。追加生成／音声なし。全回帰XDgyjCは4084test／全29check成功、最終owner1Qskuxは325test／11check成功。後者の新CLI1caseだけを加えて重複なし4085。renderer Lxeh8Rは4check、七言語15742messageも成功。最終hashと工具の実読は別紙gather-tidy-manual-review.json、発行はCURRENT／Gitを参照。実モデル品質は未検証、箱・家具の承認済み未完と全保留を維持。
+音声待ち競合の追補まで実装・検証済み。island_uiのこのdrop＋gatherに限りNativeVoiceUI.pendingで生成／再生中の実歩行を止める。最終renderer 3sQtGnは実終了0・4check成功、locale検査は音声終了後へ移して途中取消による見かけの成功を防いだ。UI追補版の全回帰fB7HI0は162file／4085test・全27check通過、全fail等0・pending／未実行なし。原incompleteはUI／工具の静的分類外二件で保持し、別紙gather-tidy-audio-followup-review.jsonに実読・最終hashとrenderer／構文の照合、未解決0を記録する。旧Lxeh8Rの4checkだけを最終の音声待機証拠にしない。発行はCURRENT／Gitを参照。
+
+機能本体はc74dacdで先行push済み。本人が不要な木材／石／花を選び、同じ返答／声で配置内容を伝えて出発する。inventory.handling.prepare候補を実形状と周囲の別床セルで検査し、runtimeがdrop→createFreeをclone上で実行、開始失敗は全取消して既存原子的保存を通す。gemini_replyの最終容量指示も候補がある通常依頼だけ例外へ揃えた。水／道具・留守番・屋内・進行中作業・疑問／否定／引用／肯定単体は例外にしない。追加生成／音声なし。七言語15742messageも追補後成功、固定日本語ゲーム表示変更なし。先行の検証／発行はgather-tidy-manual-review.json、音声待ちを含む最終結果は上段とCURRENTを参照。実モデル品質は未検証、箱・家具の承認済み未完と全保留を維持。
 
 最新a993dc42はtotal111／ack6、前質問で原1..6と94..111を実読。7..93は入力一覧だけで本文未読、94..111は非連続なのでackを進めていない。今回discoveryも追加なし。他pending未読、一括ackなし。本人セーブと無関係な%SystemDrive%/は非操作。
 

@@ -209,7 +209,8 @@
         if(screen==='logo'&&!document.hidden)drawLogo(time);
         if(screen==='play'&&state?.game&&!document.hidden){window.NativeScene.draw(state.game,time/1000,reduced.matches);
             const suspended=paused||blocked||document.hidden||$('chat-view').hidden||!!$('input').value.trim();
-            const stop=suspended||busy||window.NativePracticeUI?.pending||passage.active&&state.game.home?.exit?.phase!=='in';
+            const preparation=state.turns.at(-1)?.result;
+            const stop=suspended||busy||window.NativePracticeUI?.pending||!!(preparation?.handlingChoice&&preparation.gather&&window.NativeVoiceUI?.pending)||passage.active&&state.game.home?.exit?.phase!=='in';
             if(time-lastPulse>100&&!pulsing){lastPulse=time;pulsing=true;const owner=state;try{const r=await api.pulse(stop);if(screen==='play'&&state===owner){if(r.game){const before=state.game,island=before.island;state.game={...r.game,island};passage.observe(before,state.game);meters();encounter();
                     const prepare=passage.current?.direction==='enter'&&passage.current.elapsed>=.65&&!suspended&&!busy;
                     window.NativePracticeUI?.poll(state.game,(!stop&&!passage.active||prepare)&&!document.hidden);}if(!r.ok&&r.error==='save'){passage.cancel();blocked=true;$('send').disabled=true;status(errors.save);}}}catch(_){passage.cancel();status(errors.failed);}finally{pulsing=false;}}
