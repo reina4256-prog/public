@@ -3,6 +3,19 @@ const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node
 const rules=require('../../experimental_word_llm_native_voice');
 const endpoint='https://generativelanguage.googleapis.com/v1beta/interactions';
 const MAX_AUDIO=5760044,MAX_RESPONSE=8*1024*1024;
+function writeErrorDetails(directory,diagnostic,body,secret){
+    // Private local evidence requested by the user. Never print it or return it over IPC.
+    try{
+        let text=body;
+        if(typeof text==='string'){
+            // Normalize valid JSON so Unicode-escaped key echoes are also redacted.
+            try{text=JSON.stringify(JSON.parse(text));}catch(_){text=text.replace(/\\u([a-f0-9]{4})/gi,(_m,n)=>String.fromCharCode(parseInt(n,16)));}
+            for(const echo of [...new Set([secret,JSON.stringify(secret).slice(1,-1),encodeURIComponent(secret)])].sort((a,b)=>b.length-a.length))if(echo)text=text.split(echo).join('[REDACTED_KEY]');
+        }
+        fs.mkdirSync(directory,{recursive:true});
+        fs.appendFileSync(path.join(directory,'native-voice-error-details.jsonl'),JSON.stringify({version:1,at:diagnostic.at,kind:diagnostic.kind,httpStatus:diagnostic.httpStatus,bodyState:diagnostic.errorBodyState,body:text??null})+'\n',{encoding:'utf8',flush:true});
+    }catch(_){console.error('[word-native-voice] error_details_write_failed');}
+}
 function classifyExplanation(error,privateTexts=[]){
     // Recognize provider templates, never retain text or arbitrary field names from the body.
     // A generation failure is not evidence of a policy refusal or of a particular forbidden trait.
@@ -168,9 +181,10 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
                 diagnostic.stage='http';
                 // Error messages may echo the player's prompt or key. Extract enums only, within 16 KiB.
                 diagnostic.errorBodyState='reading';
+                let errorBody;
                 try{const reader=response.body.getReader(),chunks=[];let size=0;
                     try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>16384){diagnostic.errorBodyState='too_large';await reader.cancel();break;}chunks.push(Buffer.from(value));}
-                        if(size<=16384){const error=JSON.parse(Buffer.concat(chunks).toString('utf8')).error;
+                        if(size<=16384){errorBody=Buffer.concat(chunks).toString('utf8');const error=JSON.parse(errorBody).error;
                             diagnostic.errorBodyState='parsed';
                             Object.assign(diagnostic,classifyExplanation(error,[secret,creating?rules.design.prompt(request.settings,request.species):text,creating?request.settings.extra:'']));
                             if(['INVALID_ARGUMENT','UNAUTHENTICATED','PERMISSION_DENIED','RESOURCE_EXHAUSTED','FAILED_PRECONDITION','NOT_FOUND','INTERNAL','UNAVAILABLE','DEADLINE_EXCEEDED'].includes(error?.status))diagnostic.providerStatus=error.status;
@@ -179,6 +193,7 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
                         }
                     }finally{reader.releaseLock();}
                 }catch(error){if(diagnostic.errorBodyState!=='too_large')diagnostic.errorBodyState=error instanceof SyntaxError?'invalid_json':'unreadable';}
+                writeErrorDetails(directory,diagnostic,errorBody,secret);
                 return {ok:false,error:[402,403,429].includes(response.status)?'limit':'failed'};
             }
             diagnostic.stage='response_size';

@@ -137,6 +137,34 @@ test('voice diagnostics retain fixed hints for unfamiliar and localized explanat
     for(const forbidden of [secret,settings.extra,'Synthesis could not proceed','入力の音声生成','private-message','private-unknown-type'])assert.equal(raw.includes(forbidden),false);
 });
 
+test('private voice error details preserve provider explanations and redact literal or escaped credentials',async t=>{
+    const dir=directory(t),secret='key.secret/with-symbols',settings={...voiceRules.design.fresh(),extra:'日本語\n関西弁で'};
+    const body={error:{message:'Unfamiliar rejection: please check the voice description.',details:[{reason:'unknown-provider-reason',message:settings.extra,key:secret,url:encodeURIComponent(secret)}]}};
+    let calls=0;
+    const service=nativeVoice.createVoice({directory:dir,session:{},key:()=>secret,fetcher:async()=>{calls++;return new Response(JSON.stringify(body).replaceAll('key.secret','\\u006bey.secret'),{status:400});}});
+    const result=await service.generate({kind:'design',species:'dragon',locale:'ja',settings});
+    assert.equal(result.error,'failed');assert.equal(calls,1);assert.equal(JSON.stringify(result).includes('Unfamiliar'),false);
+    const raw=fs.readFileSync(path.join(dir,'native-voice-error-details.jsonl'),'utf8'),entry=JSON.parse(raw),detail=JSON.parse(entry.body);
+    assert.equal(entry.at,JSON.parse(fs.readFileSync(path.join(dir,'native-voice-diagnostics.jsonl'),'utf8')).at);
+    assert.equal(entry.httpStatus,400);assert.equal(entry.bodyState,'parsed');
+    assert.equal(detail.error.message,body.error.message);assert.equal(detail.error.details[0].reason,'unknown-provider-reason');
+    assert.equal(detail.error.details[0].message,settings.extra);
+    assert.equal(detail.error.details[0].key,'[REDACTED_KEY]');assert.equal(detail.error.details[0].url,'[REDACTED_KEY]');
+    assert.equal(raw.includes(secret),false);assert.equal(raw.includes(encodeURIComponent(secret)),false);
+});
+
+test('voice error details retain malformed bodies, bound oversized bodies and tolerate write failure without retries',async t=>{
+    for(const [body,state,expected]of [['provider raw failure: secret','invalid_json','provider raw failure: [REDACTED_KEY]'],['x'.repeat(17000),'too_large',null]]){
+        const dir=directory(t);let calls=0;const service=nativeVoice.createVoice({directory:dir,session:{},key:()=> 'secret',fetcher:async()=>{calls++;return new Response(body,{status:503});}});
+        assert.equal((await service.generate({kind:'preview',voice:'Kore',locale:'ja'})).error,'failed');assert.equal(calls,1);
+        const entry=JSON.parse(fs.readFileSync(path.join(dir,'native-voice-error-details.jsonl'),'utf8'));assert.equal(entry.bodyState,state);assert.equal(entry.body,expected);
+    }
+    const dir=directory(t);fs.mkdirSync(path.join(dir,'native-voice-error-details.jsonl'));let calls=0;
+    const service=nativeVoice.createVoice({directory:dir,session:{},key:()=> 'secret',fetcher:async()=>{calls++;return new Response('failure',{status:400});}});
+    assert.equal((await service.generate({kind:'preview',voice:'Kore',locale:'ja'})).error,'failed');assert.equal(calls,1);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir,'native-voice-diagnostics.jsonl'),'utf8')).stage,'http');
+});
+
 test('voice diagnostics distinguish generic or missing explanations and body-reading failures',async t=>{
     const cases=[
         {body:JSON.stringify({error:{message:'Request contains an invalid argument.'}}),state:'parsed',classes:['generic_invalid_request'],present:true},
