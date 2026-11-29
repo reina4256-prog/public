@@ -103,7 +103,7 @@
     function held(g,practice){const b=copy(practice.building(g).held);for(const d of g.home?.deposits||[])for(const id of d.items){const item=g.inventory?.spent?.find(s=>s.item.id===id)?.item;if(item)b[item.type]++;}return b;}
     function validDeposit(r,c,text){return r===undefined||r===null||c?.phase==='planning'&&!!c.offer&&keys(r,['wood','stone','quote'])&&quote(r.quote)&&text.includes(r.quote)&&!/^\s*(?:yes|はい|うん)[。.!！\s]*$/iu.test(r.quote)&&['wood','stone'].every(t=>Number.isSafeInteger(r[t])&&r[t]>=0&&r[t]<=c.available[t])&&r.wood+r.stone>0;}
     function deposit(g,p,r,practice){if(!r)return;const h=g.home,c=context(g,practice,p);if(!h||p.npc!=='building'||!validDeposit(r,c,p.lines.at(-1).text))throw Error('deposit');
-        const items=['wood','stone'].flatMap(t=>(g.inventory?.items||[]).filter(i=>i.type===t).slice(0,r[t]));if(items.length!==r.wood+r.stone)throw Error('deposit_items');
+        const items=['wood','stone'].flatMap(t=>(g.inventory?.items||[]).filter(i=>i.type===t&&(!g.storage||g.storage.locations[i.id]?.where==='hand')).slice(0,r[t]));if(items.length!==r.wood+r.stone)throw Error('deposit_items');
         (h.deposits||(h.deposits=[])).push({practice:p.id,quote:r.quote,items:items.map(i=>i.id),at:g.elapsed});for(const item of items){g.inventory.items.splice(g.inventory.items.findIndex(i=>i.id===item.id),1);(g.inventory.spent||(g.inventory.spent=[])).push({by:'house-deposit-'+p.id,item:copy(item)});}}
     function source(g,p){const h=g.home;return h?.request?.turn||(h?.confirmed&&consultation(g,p?.id)?h.confirmed.turn:null);}
     function context(g,practice,p){const h=g.home;if(!h||h.phase!=='planning'&&h.payment?.practice!==p?.id)return null;const b={held:held(g,practice)},bag=practice.possessions(g,false),s=source(g,p),ready=!!s;
@@ -115,7 +115,7 @@
         &&(s.site===undefined||keys(s.site,['id','x','y'])&&point(s.site)&&typeof s.site.id==='string'&&s.site.id.startsWith('site:'))
         &&['confirmed','proposed','requested','consulted','inside'].every(k=>s[k]===undefined||typeof s[k]==='boolean')&&(s.remaining===undefined||Number.isSafeInteger(s.remaining)&&s.remaining>=0&&s.remaining<=600);}
     function commit(g,p,practice){const h=g.home,s=source(g,p);if(!s||h.phase!=='planning'||p.homeConsent?.offer?.source!==s||p.homeConsent?.decision?.source!==s)return false;
-        const b={held:held(g,practice)},items=[];for(const type of ['wood','stone']){const list=(g.inventory?.items||[]).filter(i=>i.type===type).slice(0,COST[type]-b.held[type]);if(list.length!==COST[type]-b.held[type])return false;items.push(...list);}
+        const b={held:held(g,practice)},items=[];for(const type of ['wood','stone']){const list=(g.inventory?.items||[]).filter(i=>i.type===type&&(!g.storage||g.storage.locations[i.id]?.where==='hand')).slice(0,COST[type]-b.held[type]);if(list.length!==COST[type]-b.held[type])return false;items.push(...list);}
         h.payment={source:s,practice:p.id,items:items.map(i=>i.id),held:copy(b.held)};
         for(const item of items){g.inventory.items.splice(g.inventory.items.findIndex(i=>i.id===item.id),1);(g.inventory.spent||(g.inventory.spent=[])).push({by:'house-'+s,item:copy(item)});}
         h.startedAt=h.now;h.readyAt=h.now+DURATION;h.phase='building';return true;

@@ -125,7 +125,7 @@
     const taskPanel=el('section',$('world-stage'));taskPanel.id='task-panel';taskPanel.hidden=true;taskPanel.setAttribute('aria-labelledby','task-title');
     const taskTitle=el('h3',taskPanel,'今の課題');taskTitle.id='task-title';
     const taskDetails=el('div',taskPanel);taskDetails.id='task-details';taskDetails.setAttribute('aria-live','polite');
-    function renderTask(g){const j=NativePractice.absence.current(g),p=(g.practices||[]).findLast(p=>!p.free&&!p.visit&&!p.remote),b=NativePractice.building(g),visit=(g.practices||[]).findLast(p=>p.builderEnabled),key=JSON.stringify([[g.home?.phase,g.home?.site,g.home?.confirmed,g.home?.request,g.home?.deposits,g.home?.inside,g.home?.phase==='building'?Math.ceil((g.home.readyAt-g.home.now)/1000):null],g.taskPanelOpen,j,p?.id,p?.phase,p?.suspended,p?.events,g.inventory?.items,b,g.walk?.builder?.met,visit?.phase,visit?.suspended,$('locale').value]);if(key===taskKey)return;taskKey=key;
+    function renderTask(g){const j=NativePractice.absence.current(g),p=(g.practices||[]).findLast(p=>!p.free&&!p.visit&&!p.remote),b=NativePractice.building(g),visit=(g.practices||[]).findLast(p=>p.builderEnabled),key=JSON.stringify([[g.home?.phase,g.home?.site,g.home?.confirmed,g.home?.request,g.home?.deposits,g.home?.inside,g.home?.phase==='building'?Math.ceil((g.home.readyAt-g.home.now)/1000):null],g.taskPanelOpen,j,p?.id,p?.phase,p?.suspended,p?.events,p?.delivery,g.storage?.history,g.inventory?.items,b,g.walk?.builder?.met,visit?.phase,visit?.suspended,$('locale').value]);if(key===taskKey)return;taskKey=key;
         taskPanel.hidden=g.taskPanelOpen!==true;taskDetails.replaceChildren();
         if(g.walk?.builder?.met){el('p',taskDetails,g.home?'建築相談ができます。':'建築相談には二課題完了と建築士のハート3が必要です。');}
         if(g.home){const h=g.home,b={held:NativePractice.home.held(g,NativePractice)},bag=NativePractice.possessions(g,false);el('p',taskDetails,'マイホーム');
@@ -152,7 +152,8 @@
         const mountain=p.target.startsWith('chip:mountain_'),goal=p.gather?(mountain?'山で石を2個探し、冒険家に報告する':'森で木材を2個探し、冒険家に報告する'):(mountain?'山を探索し、冒険家に報告する':'森を探索し、冒険家に報告する');
         const phases={offer:'冒険家の提案を聞いている',decision:'参加するか考えている',consult:'相談を待っている',outbound:'探索場所へ向かっている',survey:'探している',return:'戻っている',report:'冒険家に報告している',feedback:'冒険家の返事を待っている',receive:'受け取るか考えている',done:'完了',declined:'今回は見送った',stopped:'進行が止まっています。',failed:'進行が止まっています。'};
         const stage=t(p.suspended?'中断しています。':phases[p.phase])+(p.phase==='failed'&&p.lines.at(-1)?.slot==='report'?' / '+t('冒険家の返事を待っている'):'');
-        el('p',taskDetails,t('内容：{{0}}',t(goal)),'',true);el('p',taskDetails,t('進行：{{0}}',stage),'',true);
+        if(p.delivery){const d=NativePractice.deliveryContext(g,p);el('p',taskDetails,t('冒険家へ渡す：{{0}} {{1}} / 2',t(d.type==='wood'?'木材':'石'),d.delivered),'',true);}
+        el('p',taskDetails,t('内容：{{0}}',p.delivery?t('手持ちの品も使い、不足分を集めて渡す'):t(goal)),'',true);el('p',taskDetails,t('進行：{{0}}',stage),'',true);
         el('p',taskDetails,t('探索した場所：{{0}} / 2',p.events.filter(e=>e.kind==='observed').length),'',true);
         if(p.gather)el('p',taskDetails,t('今回見つけた数：{{0}} / 2',NativePractice.allItems(g).filter(i=>i.practice===p.id).length),'',true);
     }
@@ -165,6 +166,7 @@
         if(['water','canteen'].includes(type))svg.innerHTML='<g stroke="#654b30" stroke-width="2" stroke-linejoin="round"><path fill="#bd9768" d="M28 6h16v13q13 4 13 18v12q0 11-21 11T15 49V37q0-14 13-18z"/><path fill="'+(type==='water'?'#75bdd1':'#e1cf9e')+'" d="M22 38q0-14 14-14t14 14v10q0 7-14 7t-14-7z"/><path fill="#8c6842" d="M26 6h20v10H26z"/><path fill="none" d="M17 35h38M18 49h36M23 17Q3 8 10 42"/></g>';
         if(type==='compass')svg.innerHTML='<g stroke="#654b30" stroke-width="2" stroke-linejoin="round"><circle cx="36" cy="9" r="6" fill="none"/><path fill="#9b7040" d="M31 12h10v8H31z"/><circle cx="36" cy="37" r="23" fill="#c59a52"/><circle cx="36" cy="37" r="18" fill="#f5e5b6"/><path fill="none" stroke="#9c7c4f" d="M36 21v5m0 22v5M20 37h5m22 0h5M25 26l3 3m16 16 3 3m0-22-3 3M28 45l-3 3"/><path fill="#b54d42" d="m36 23-6 14 6 3 6-3z"/><path fill="#567d85" d="m36 51 6-14-6 3-6-3z"/><circle cx="36" cy="37" r="3" fill="#d4ac61"/></g>';
         return svg;}
+    const groundImages=new Map();window.NativeGroundArt={draw(context,g,project,size){for(const item of g.inventory?.items||[]){const l=g.storage?.locations[item.id],p=project(l);if(!p)continue;let picture=groundImages.get(item.type);if(!picture){picture=new Image();picture.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(materialIcon(item.type)));groundImages.set(item.type,picture);}if(picture.complete&&picture.naturalWidth){context.save();context.fillStyle='#f2dbac';context.strokeStyle='#6a4d30';context.fillRect(p.x-size/2,p.y-size/2,size,size);context.strokeRect(p.x-size/2,p.y-size/2,size,size);context.drawImage(picture,p.x-size/2,p.y-size/2,size,size);context.restore();}}}};
     const searchNotice=el('p',$('world-stage'));searchNotice.id='search-notice';searchNotice.setAttribute('role','status');searchNotice.hidden=true;
     const searchLabels={active:'{{0}}を探しています。',found:'{{0}}に会えました。',exhausted:'今回見て回れた範囲では、{{0}}に会えませんでした。',stopped:'{{0}}を探すのを中断しました。'};
     function meters(){if(!state?.game)return;const g=state.game,p=NativePractice.current(g);renderTask(g);renderAffinity(g);let label=activity[g.mode];

@@ -7,6 +7,57 @@ const make=()=>({...base.create({name:'Pico',self:'I',player:'you'},'en'),versio
 const response=(p,action=null)=>({reply:'I will try.',interpretation:{kind:'request',summary:'A request.'},memories:[],references:[],terms:[{word:p.input,quote:p.input}],action});
 
 const absence=runtime.game.practice.absence,epoch=Date.UTC(2026,10,27);
+function groundFixture(){let s=gatheringState(),pr=runtime.game.practice;absence.install(s.game,epoch);s.game.storage=pr.storage.migrationPlan(s.game).storage;s=freely(s,'wood');completeCollection(s.game);assert.ok(runtime.validState(s));return s;}
+test('visible ground placement keeps both physical IDs and source evidence, announces custody and reloads pickup',()=>{
+    let s=groundFixture();const pr=runtime.game.practice,ids=s.game.inventory.items.map(i=>i.id),original=structuredClone(s.game.absence.acquisitions);
+    s=directed(s,'Put down unnecessary wood',{reply:'I put down two wood pieces.',handlingChoice:{kind:'drop',type:'wood',count:2,quote:'put down two wood pieces'}});
+    assert.equal(pr.possessions(s.game).wood,0);assert.equal(s.game.inventory.items.length,2);assert.equal(pr.ground.history(s.game).length,2);
+    const ground=ids.map(id=>s.game.storage.locations[id]);assert.ok(ground.every(l=>l.where==='ground'));assert.equal(new Set(ground.map(l=>l.cell)).size,2);assert.ok(runtime.validState(s));
+    s=JSON.parse(JSON.stringify(s));s=directed(s,'Pick up the wood',{reply:'I picked up two wood pieces.',handlingChoice:{kind:'pickup',type:'wood',count:2,quote:'picked up two wood pieces'}});
+    assert.equal(pr.possessions(s.game).wood,2);assert.deepEqual(s.game.inventory.items.map(i=>i.id),ids);assert.deepEqual(s.game.absence.acquisitions,original);assert.ok(runtime.validState(s));
+    for(const alter of [g=>g.storage.locations[ids[0]]={...ground[0],cell:'fake'},g=>g.storage.history[0].source='turn-999',g=>g.storage.history[0].to.x+=100,g=>g.practices='bad']){const bad=structuredClone(s);alter(bad.game);assert.equal(runtime.validState(bad),false);}
+});
+test('floor handling never follows capability questions, negation, quotes or a bare yes, and protects essential tools',()=>{
+    const s=groundFixture(),pr=runtime.game.practice;assert.ok(runtime.prompt(runtime.begin(s,'Put down wood','en').packet).includes('"handlingChoice":null'));assert.equal(pr.ground.validChoice({kind:'drop',type:'wood',count:1,quote:'put down wood'},pr.ground.supply(s.game),undefined),false);assert.equal(pr.validDelivery({count:1,quote:'hand over wood'},{available:1,delivered:0,type:'wood'},undefined),false);for(const input of ['Can you drop wood?','Do not drop wood','"Drop wood"','Yes','捨てられる？','捨てないで','「捨てて」']){
+        const b=runtime.begin(s,input,'en'),r={...response(b.packet),terms:[],reply:'I put down wood.',handlingChoice:{kind:'drop',type:'wood',count:1,quote:'put down wood'}};assert.equal(runtime.validResult(r,b.packet),false,input);}
+    for(const text of ['I will not put down wood.','He said "put down wood".'])assert.equal(pr.ground.validChoice({kind:'drop',type:'wood',count:1,quote:'put down wood'},pr.ground.supply(s.game),text),false);
+    assert.equal(pr.validDelivery({count:1,quote:'hand over wood'},{available:1,delivered:0,type:'wood'},'I will not hand over wood.'),false);
+    for(const type of ['water','bottle','compass'])assert.equal(pr.ground.validChoice({kind:'drop',type,count:1,quote:'put down wood'},pr.ground.supply(s.game),'I put down wood.'),false);
+    const full=structuredClone(s.game);for(const n of pr.ground.slots(full)){full.storage.locations['fixture:'+n.cell]=n;}assert.deepEqual(pr.ground.slots(full),[]);
+});
+function adventurerDeliveryFixture(s=groundFixture()){const pr=runtime.game.practice,w=runtime.game.walk;w.roam(s.game,epoch);s.game.walk.roaming.target='chip:mountain_gift';s=arrived(s,'chip:mountain_gift');const p=pr.create(s.game,s.game.walk.encounter,false);assert.ok(p.delivery);finishLine(s.game,'offer');return s;}
+test('new adventurer delivery still acquires two actual items when the hand starts empty and preserves the first canteen award',()=>{
+    let s=gatheringState();const pr=runtime.game.practice;absence.install(s.game,epoch);s.game.storage=pr.storage.migrationPlan(s.game).storage;runtime.game.walk.roam(s.game,epoch);s.game.walk.roaming.target='chip:mountain_gift';s=arrived(s,'chip:mountain_gift');const p=pr.create(s.game,s.game.walk.encounter,false);completeCollection(s.game);
+    assert.equal(pr.allItems(s.game).filter(i=>i.practice===p.id).length,2);assert.equal(pr.bottle(s.game),'empty');assert.equal(p.bottleAward.source,p.id);assert.ok(runtime.validState(s));
+});
+test('a companion may announce a floor placement in an existing observation slot without a new player request or extra generation',()=>{
+    let s=gatheringState();const pr=runtime.game.practice;absence.install(s.game,epoch);s.game.storage=pr.storage.migrationPlan(s.game).storage;runtime.game.walk.roam(s.game,epoch);s.game.walk.roaming.target='chip:mountain_gift';s=arrived(s,'chip:mountain_gift');const p=pr.create(s.game,s.game.walk.encounter,false);finishLine(s.game,'offer');finishLine(s.game,'decision',{choice:'accept'});
+    for(let n=0;n<2000&&pr.due(p)!=='observe1';n++)runtime.game.tick(s.game,.1);
+    const r={text:'I put down one wood piece here.',choice:null,handlingChoice:{kind:'drop',type:'wood',count:1,quote:'put down one wood piece here'}};
+    assert.ok(require('../scripts/experimental/native_practice').validResult(r,'observe1',pr.context(s.game)));finishLine(s.game,'observe1',r);assert.equal(pr.possessions(s.game).wood,0);assert.equal(pr.ground.history(s.game).length,1);assert.equal(pr.ground.history(s.game)[0].slot,'observe1');completeCollection(s.game);
+    assert.equal(pr.allItems(s.game).filter(i=>i.practice===p.id).length,2);assert.equal(pr.possessions(s.game).wood,1);assert.ok(runtime.validState(s));assert.equal(p.lines.length,6);
+});
+test('adventurer takes two existing physical materials without inventing a trip, and does not consume them again on reload',()=>{
+    const s=adventurerDeliveryFixture(),pr=runtime.game.practice,p=pr.current(s.game),before=s.game.inventory.items.map(i=>i.id),c=pr.context(s.game),protocol=require('../scripts/experimental/native_practice');
+    const r={text:'I hand over two wood pieces now.',choice:'accept',taskDelivery:{count:2,quote:'hand over two wood pieces now'}};assert.ok(protocol.protocol.prompt(protocol.packet(s,p,'decision')).includes('"taskDelivery":null'));assert.ok(protocol.validResult(r,'decision',c));finishLine(s.game,'decision',r);
+    assert.equal(p.phase,'feedback');assert.equal(pr.deliveryCount(s.game,p),2);assert.equal(s.game.inventory.items.length,0);assert.equal(s.game.inventory.spent.filter(x=>x.by==='adventure-'+p.id).length,2);assert.equal(p.events.length,0);
+    finishLine(s.game,'feedback');assert.ok(runtime.validState(s));const saved=JSON.parse(JSON.stringify(s));assert.ok(runtime.validState(saved));assert.deepEqual(saved.game.inventory.spent.map(s=>s.item.id),before);
+    assert.throws(()=>pr.finish(saved.game,'decision',r),/stale/);assert.ok(runtime.validState(saved));
+});
+test('adventurer partial handover persists across interruption and the next actual meeting',()=>{
+    let s=adventurerDeliveryFixture();const pr=runtime.game.practice,p=pr.current(s.game);finishLine(s.game,'decision',{text:'I hand over one wood piece now.',choice:'accept',taskDelivery:{count:1,quote:'hand over one wood piece now'}});
+    assert.equal(pr.deliveryCount(s.game,p),1);pr.stop(s.game);s.game.walk.encounter.phase='done';assert.ok(runtime.validState(s));s=JSON.parse(JSON.stringify(s));
+    s=directed(s,'Which forest?',{focus:{targetId:'chip:palms_gift',quote:'Which forest?'}});s=directed(s,'Yes',{confirmation:{targetId:'chip:palms_gift',quote:'Yes'}});s=directed(s,'walk there',{action:{kind:'walk',targetId:'chip:palms_gift',quote:'walk there'}});for(let n=0;n<2000&&s.game.mode==='move';n++)runtime.game.tick(s.game,.1);s.game.walk.encounter.phase='done';
+    s=directed(s,'Which mountain?',{focus:{targetId:'chip:mountain_gift',quote:'Which mountain?'}});s=directed(s,'Yes',{confirmation:{targetId:'chip:mountain_gift',quote:'Yes'}});s=arrived(s,'chip:mountain_gift');
+    const q=pr.create(s.game,s.game.walk.encounter,false);assert.equal(q.delivery.task,p.id);assert.equal(pr.deliveryContext(s.game,q).delivered,1);finishLine(s.game,'offer');finishLine(s.game,'decision',{text:'I hand over the remaining wood now.',choice:'accept',taskDelivery:{count:1,quote:'hand over the remaining wood now'}});finishLine(s.game,'feedback');assert.equal(pr.deliveryCount(s.game,q),2);assert.ok(runtime.validState(s));
+});
+test('one existing unit can be handed over first and only the one missing unit is gathered and delivered',()=>{
+    let s=groundFixture();const pr=runtime.game.practice;s=directed(s,'Put down wood',{reply:'I put down one wood piece.',handlingChoice:{kind:'drop',type:'wood',count:1,quote:'put down one wood piece'}});absence.advance(s.game,epoch+absence.HOUR);
+    s=adventurerDeliveryFixture(s);const p=pr.current(s.game);assert.equal(pr.deliveryContext(s.game,p).available,1);finishLine(s.game,'decision',{text:'I hand over one wood piece now.',choice:'accept',taskDelivery:{count:1,quote:'hand over one wood piece now'}});
+    for(let n=0;n<3000&&p.phase!=='report';n++){const slot=pr.due(p);if(slot)finishLine(s.game,slot);runtime.game.tick(s.game,.1);}
+    assert.equal(pr.allItems(s.game).filter(i=>i.practice===p.id).length,1);assert.equal(pr.deliveryContext(s.game,p).available,1);assert.equal(s.game.absence.attempts.filter(a=>a.practice===p.id&&a.item).length,1);
+    finishLine(s.game,'report',{text:'I hand over the remaining wood now.',taskDelivery:{count:1,quote:'hand over the remaining wood now'}});finishLine(s.game,'feedback');assert.equal(pr.deliveryCount(s.game,p),2);assert.equal(pr.possessions(s.game).wood,0);assert.equal(s.game.inventory.items.length,1);assert.equal(s.game.inventory.spent.length,2);assert.ok(runtime.validState(s));
+});
 function awayFixture(quantity){let s=gatheringState();absence.install(s.game,epoch);const input='Collect wood in known forests while I am away'+(quantity?' '+quantity+' items':'');
     const b=runtime.begin(s,input,'en',epoch),target=b.packet.inventory.targets.find(t=>t.id.startsWith('chip:palms_')&&t.reachable).id;
     const away={kind:'start',type:'wood',targets:[target],quote:input,...(quantity?{quantity}:{})};

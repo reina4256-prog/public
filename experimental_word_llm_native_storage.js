@@ -33,7 +33,7 @@
     function handItems(g){return (g.inventory?.items||[]).filter(i=>carried(g,i.type==='water'?BOTTLE:i.id));}
     function footprint(f){return f.kind==='bed'?{w:f.rotation?3:2,h:f.rotation?2:3}:{w:2,h:2};}
     function furnitureCells(f){const {w,h}=footprint(f);return rectangle(w,h).map(([x,y])=>[x+f.x,y+f.y]);}
-    function solid(g,except=null){const result=new Set();for(const f of g.storage?.furniture||[])if(f.state==='placed'&&f.id!==except)for(const [x,y]of furnitureCells(f))result.add(cellKey(x,y));return result;}
+    function solid(g,except=null){const result=new Set();if(g.home?.phase==='ready'&&!g.storage?.furniture.some(f=>f.kind==='bed'))for(const [x,y]of rectangle(2,3))result.add(cellKey(x+8,y+2));for(const f of g.storage?.furniture||[])if(f.state==='placed'&&f.id!==except)for(const [x,y]of furnitureCells(f))result.add(cellKey(x,y));return result;}
     const floorCell=(x,y)=>integer(x)&&integer(y)&&x>=1&&x<=10&&y>=1&&y<=8;
     function reachable(g,start=DOOR,except=null){const blocked=solid(g,except),queue=[start],found=new Set();
         if(!floorCell(start.x,start.y)||blocked.has(cellKey(start.x,start.y)))return found;
@@ -125,8 +125,9 @@
         if(JSON.stringify(withoutCustody(g))!==JSON.stringify(withoutCustody(draft)))return false;
         g.storage=draft.storage;if(draft.home?.room)g.home.room=draft.home.room;return true;}
     function valid(g){const s=g.storage;if(s===undefined)return true;
+        if(g.practices!==undefined&&(!Array.isArray(g.practices)||g.practices.some(p=>!p||typeof p!=='object'))||g.inventory?.items!==undefined&&!Array.isArray(g.inventory.items)||g.inventory?.spent!==undefined&&!Array.isArray(g.inventory.spent))return false;
         if(!keys(s,['version','hand','locations','parts','furniture','orders','history','migration','open'])||s.version!==1||!keys(s.hand,['width','height'])||s.hand.width!==4||!integer(s.hand.height)||s.hand.height<3||s.hand.height>100
-            ||!Array.isArray(s.parts)||!Array.isArray(s.furniture)||!Array.isArray(s.orders)||s.orders.length||!Array.isArray(s.history)||s.history.length||!keys(s.locations,Object.keys(s.locations||{}))
+            ||!Array.isArray(s.parts)||!Array.isArray(s.furniture)||!Array.isArray(s.orders)||s.orders.length||!Array.isArray(s.history)||s.history.some(r=>!keys(r,['kind','item','from','to','at','pose','inside','source','slot','quote'])||!['drop','pickup'].includes(r.kind)||typeof r.item!=='string'||!r.from||!r.to||typeof r.quote!=='string')||!keys(s.locations,Object.keys(s.locations||{}))
             ||!keys(s.migration,['version','status','ids'])||s.migration.version!==1||s.migration.status!=='complete'||!Array.isArray(s.migration.ids)||s.migration.ids.some(id=>typeof id!=='string')||new Set(s.migration.ids).size!==s.migration.ids.length)return false;
         const provenance=new Set([...(g.inventory?.items||[]),...(g.inventory?.spent||[]).map(s=>s.item)].filter(i=>i.type!=='water').map(i=>i.id));if(bottle(g))provenance.add(BOTTLE);if((g.practices||[]).some(p=>p.linkOffer?.grant&&p.linkAccept))provenance.add(COMPASS);
         if(s.migration.ids.some(id=>!provenance.has(id)))return false;
@@ -135,7 +136,8 @@
         for(const p of s.parts){if(!keys(p,['id','type','furniture']))return false;const f=s.furniture.find(f=>f.id===p.furniture);if(!f||f.state==='placed'||!PARTS[f.kind].includes(p.type)||p.id!==f.id+':part:'+PARTS[f.kind].indexOf(p.type))return false;}
         if(g.home?.inside&&g.home.room&&blocks.has(cellKey(Math.floor(g.home.room.x),Math.floor(g.home.room.y))))return false;
         const occupied=new Map(),access=reachable(g);for(const item of owned(g)){const l=s.locations[item.id];if(ids.has(item.id)||!l)return false;ids.add(item.id);
-            if(l.where==='floor'){if(!keys(l,['where','x','y'])||!access.has(cellKey(l.x,l.y))||!floorCell(l.x,l.y)||l.y===8&&l.x>=4&&l.x<=6)return false;
+            if(l.where==='ground'){if(!keys(l,['where','cell','x','y'])||typeof l.cell!=='string'||!Number.isFinite(l.x)||!Number.isFinite(l.y))return false;const k='ground:'+l.cell;if(occupied.has(k))return false;occupied.set(k,true);}
+            else if(l.where==='floor'){if(!keys(l,['where','x','y'])||!access.has(cellKey(l.x,l.y))||!floorCell(l.x,l.y)||l.y===8&&l.x>=4&&l.x<=6)return false;
                 const k='floor:'+cellKey(l.x,l.y);if(occupied.has(k))return false;occupied.set(k,true);}
             else{if(!keys(l,['where','box','x','y','rotation'])||!['hand','box'].includes(l.where)||l.where==='hand'&&l.box!==undefined)return false;
                 const size=grid(g,l.where,l.box);if(!size)return false;const k=l.where+':'+(l.box||''),used=occupied.get(k)||new Set();if(!fits(item.type,l,size.width,size.height,used))return false;
@@ -143,5 +145,5 @@
         if(Object.keys(s.locations).length!==ids.size)return false;
         for(const f of s.furniture){const parts=s.parts.filter(p=>p.furniture===f.id);if(f.state==='parts'&&(parts.length!==PARTS[f.kind].length||new Set(parts.map(p=>p.type)).size!==parts.length)||f.state==='placed'&&parts.length)return false;}
         return s.open===undefined||s.furniture.some(f=>f.id===s.open&&f.kind==='chest'&&f.state==='placed');}
-    return {SHAPES,PARTS,COSTS,BOTTLE,COMPASS,DOOR,rectangle,shape,cells,fits,pack,owned,carried,handItems,footprint,furnitureCells,solid,reachable,floorSlots,migrationPlan,grid,vacancy,canAcquire,sync,acquired,transfer,rotate,nearby,adjacent,drop,pickup,disassemble,roomPath,placementPlan,assemble,transaction,valid};
+    return {SHAPES,PARTS,COSTS,BOTTLE,COMPASS,DOOR,floorCell,rectangle,shape,cells,fits,pack,owned,carried,handItems,footprint,furnitureCells,solid,reachable,floorSlots,migrationPlan,grid,vacancy,canAcquire,sync,acquired,transfer,rotate,nearby,adjacent,drop,pickup,disassemble,roomPath,placementPlan,assemble,transaction,valid};
 });

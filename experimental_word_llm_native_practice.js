@@ -3,9 +3,10 @@
     typeof module==='object'&&module.exports?require('./experimental_word_llm_native_compass'):root.NativeCompass,
     typeof module==='object'&&module.exports?require('./experimental_word_llm_native_absence'):root.NativeAbsence,
     typeof module==='object'&&module.exports?require('./experimental_word_llm_native_home'):root.NativeHome,
-    typeof module==='object'&&module.exports?require('./experimental_word_llm_native_storage'):root.NativeStorage);
+    typeof module==='object'&&module.exports?require('./experimental_word_llm_native_storage'):root.NativeStorage,
+    typeof module==='object'&&module.exports?require('./experimental_word_llm_native_ground'):root.NativeGround);
     if(typeof module==='object'&&module.exports)module.exports=api;else root.NativePractice=api;
-})(typeof globalThis!=='undefined'?globalThis:this,function(walk,perception,compass,absence,home,storage){
+})(typeof globalThis!=='undefined'?globalThis:this,function(walk,perception,compass,absence,home,storage,ground){
     'use strict';
     const slots=['offer','decision','observe1','observe2','report','feedback','receive'];
     const phases=['offer','decision','consult','outbound','survey','return','report','feedback','receive','done','declined','stopped','failed'];
@@ -21,13 +22,29 @@
     const allItems=g=>[...(Array.isArray(g.inventory?.items)?g.inventory.items:[]),...(Array.isArray(g.inventory?.spent)?g.inventory.spent:[]).map(s=>s?.item).filter(Boolean)];
     const amount=(g,target,type)=>g.absence?2-absence.available(g,target,type):allItems(g).filter(i=>i.target===target&&i.type===type).length;
     const awards=g=>(g.practices||[]).filter(p=>p.bottleAward);
+    const carriedItems=g=>storage.handItems(g);
+    function deliveryCount(g,p){return (g.practices||[]).filter(q=>q.delivery?.task===p.delivery?.task).flatMap(q=>q.delivery.receipts).reduce((n,r)=>n+r.items.length,0);}
+    function deliveryContext(g,p){if(!p?.delivery)return null;const delivered=deliveryCount(g,p);return {type:p.delivery.type,required:2,delivered,available:Math.min(2-delivered,carriedItems(g).filter(i=>i.type===p.delivery.type).length)};}
+    function validDelivery(r,c,text){return r===undefined||r===null||typeof text==='string'&&c&&keys(r,['count','quote'])&&Number.isInteger(r.count)&&r.count>0&&r.count<=c.available&&r.count<=2-c.delivered&&short(r.quote,120)&&!ackOnly(r.quote)&&!/[?？]/.test(r.quote)&&ground.statement('delivery',c.type,text,r.quote);}
+    function deliver(g,p,slot,r,text){if(!r)return;if(!['decision','report'].includes(slot)||!validDelivery(r,deliveryContext(g,p),text))throw Error('delivery');
+        const bag=inventory(g),items=carriedItems(g).filter(i=>i.type===p.delivery.type).slice(0,r.count);
+        p.delivery.receipts.push({slot,quote:r.quote,items:items.map(i=>i.id),at:g.elapsed});
+        for(const item of items){bag.items.splice(bag.items.findIndex(i=>i.id===item.id),1);(bag.spent||(bag.spent=[])).push({by:'adventure-'+p.id,item});}storage.sync(g);}
+    function validDeliveries(g){if(g.practices!==undefined&&!Array.isArray(g.practices))return false;for(const [index,p]of (g.practices||[]).entries()){if(!p)return false;const d=p.delivery;if(!d)continue;if(!Array.isArray(p.lines)||!p.attempts)return false;
+        if(!p.gather||p.free||p.npc||!keys(d,['task','type','receipts'])||!['wood','stone'].includes(d.type)||!Array.isArray(d.receipts)||d.receipts.length>2||new Set(d.receipts.map(r=>r.slot)).size!==d.receipts.length)return false;
+        const prior=g.practices.slice(0,index).filter(q=>q.delivery),latest=prior.at(-1),previous=latest&&deliveryCount({practices:prior},latest)<2?latest:null;
+        if(d.task!==(previous?.delivery.task||p.id)||d.type!==(previous?.delivery.type||material(p.target)))return false;
+        let count=prior.filter(q=>q.delivery.task===d.task).flatMap(q=>q.delivery.receipts).reduce((n,r)=>n+r.items.length,0);
+        for(const r of d.receipts){const line=p.lines.find(l=>l.slot===r.slot);if(!keys(r,['slot','quote','items','at'])||!['decision','report'].includes(r.slot)||p.attempts[r.slot]!=='complete'||!line||!Array.isArray(r.items)||!r.items.length||r.items.length>2||new Set(r.items).size!==r.items.length||!short(r.quote,120)||ackOnly(r.quote)||!ground.statement('delivery',d.type,line.text,r.quote)||!Number.isFinite(r.at)||r.at<0||r.at>g.elapsed)return false;
+            count+=r.items.length;if(count>2)return false;for(const id of r.items){const item=(g.inventory?.spent||[]).find(s=>s.by==='adventure-'+p.id&&s.item?.id===id)?.item;if(!item||item.type!==d.type||item.at>r.at)return false;}}
+    }return true;}
     const bottle=g=>awards(g).length?((g.inventory?.items||[]).some(i=>i.type==='water')?'full':'empty'):'none';
     const sourceTypes=id=>typeof id!=='string'?[]:id.startsWith('chip:mountain_')?['stone','water']:id.startsWith('chip:palms_')?['wood','flower','water']:[];
     const success=p=>p?.gather&&!p.free&&p.events?.some(e=>e.kind==='returned')&&p.events.filter(e=>e.kind==='observed').length===2;
     const canAward=(g,p,slot)=>storage.canAcquire(g,'bottle')&&p.exchange&&!awards(g).length&&(slot==='offer'?(g.practices||[]).some(q=>q!==p&&success(q)&&allItems(g).filter(i=>i.practice===q.id).length===2):slot==='feedback'&&success(p)&&allItems(g).filter(i=>i.practice===p.id).length===2);
     function giftMemory(g){return (g.practices||[]).filter(p=>p.gift?.response).slice(-3).map(p=>{const reception=(g.practices||[]).findLast(q=>q.reception?.source===p.id)?.reception;
         return {id:p.id,type:p.gift.type,accepted:p.gift.response.accepted,text:p.gift.response.quote,...(reception?{thought:reception.text}:{})};});}
-    function giftOptions(g,p,declining=false){const counts=Object.fromEntries(types.map(type=>[type,(g.inventory?.items||[]).filter(i=>i.type===type).length]));
+    function giftOptions(g,p,declining=false){const counts=Object.fromEntries(types.map(type=>[type,carriedItems(g).filter(i=>i.type===type).length]));
         const reserved=p&&!p.free&&p.gather&&!declining&&!terminal.includes(p.phase)?itemType(p):null;if(reserved)counts[reserved]=Math.max(0,counts[reserved]-2);return counts;}
     function validMemory(a){return Array.isArray(a)&&a.length<=3&&a.every(m=>keys(m,['id','type','accepted','text','thought'])&&/^event-[1-9]\d*$/.test(m.id)&&types.includes(m.type)&&typeof m.accepted==='boolean'&&short(m.text,120)&&(m.thought===undefined||short(m.thought,120)));}
     function socialContext(g,p,stage){if(!p.exchange)return undefined;
@@ -95,7 +112,8 @@
     // The mentor heard only direct replies, never a consultation or field remark.
     const heard=(lines,audience)=>lines.filter(l=>['offer','report','feedback'].includes(l.slot)||l.slot==='decision'&&audience==='mentor');
     const inventory=g=>g.inventory||(g.inventory={version:1,open:false,items:[]});
-    function possessions(g,details=true,report=false){const items=g.inventory?.items||[],counts=Object.fromEntries(types.map(t=>[t,items.filter(i=>i.type===t).length])),result={open:g.inventory?.open||false,...counts,bottle:bottle(g)};
+    function possessions(g,details=true,report=false){const items=carriedItems(g),counts=Object.fromEntries(types.map(t=>[t,items.filter(i=>i.type===t).length])),result={open:g.inventory?.open||false,...counts,bottle:bottle(g)};
+        if(g.storage)result.handling=ground.supply(g);
         if(g.storage)result.capacity=Object.fromEntries(types.map(t=>[t,storage.canAcquire(g,t)]));
         if(g.absence){const info=absence.summary(g);if(info){if(JSON.stringify(info).length>800)throw Error('absence_budget');result.absence=info;}}
         if(report){if(g.home?.rest){result.home=home.summary(g,walk,{building,possessions});
@@ -110,19 +128,19 @@
         if(result.absence&&JSON.stringify(result).length>1200)delete result.building;
         while(result.absence?.quote?.length>1&&JSON.stringify(result).length>1200)result.absence.quote=result.absence.quote.slice(0,-1);
         while(result.targets.length&&JSON.stringify(result).length>1200)result.targets.pop();if(JSON.stringify(result).length>1200)throw Error('inventory_budget');return result;}
-    function validPossessions(v){return keys(v,['open',...types,'bottle','reserved','memory','targets','compass','building','absence','home','capacity'])&&(v.capacity===undefined||keys(v.capacity,types)&&types.every(t=>typeof v.capacity[t]==='boolean'))&&(v.home===undefined||home.validSummary(v.home))&&(v.absence===undefined||absence.validSummary(v.absence))&&(v.building===undefined||validBuilding(v.building))&&(v.compass===undefined||compass.validSnapshot(v.compass))&&typeof v.open==='boolean'&&['wood','stone'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0)
+    function validPossessions(v){return keys(v,['open',...types,'bottle','reserved','memory','targets','compass','building','absence','home','capacity','handling'])&&(v.handling===undefined||ground.validSupply(v.handling))&&(v.capacity===undefined||keys(v.capacity,types)&&types.every(t=>typeof v.capacity[t]==='boolean'))&&(v.home===undefined||home.validSummary(v.home))&&(v.absence===undefined||absence.validSummary(v.absence))&&(v.building===undefined||validBuilding(v.building))&&(v.compass===undefined||compass.validSnapshot(v.compass))&&typeof v.open==='boolean'&&['wood','stone'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0)
         &&['flower','water'].every(k=>v[k]===undefined||Number.isSafeInteger(v[k])&&v[k]>=0)&&(v.bottle===undefined||['none','empty','full'].includes(v.bottle))
         &&(v.reserved===undefined||keys(v.reserved,types)&&types.every(t=>Number.isSafeInteger(v.reserved[t])&&v.reserved[t]>=0))&&(v.memory===undefined||validMemory(v.memory))
         &&(v.targets===undefined||JSON.stringify(v).length<=1200&&Array.isArray(v.targets)&&v.targets.length<=6&&v.targets.every(t=>keys(t,['id','types','reachable'])&&/^chip:(?:mountain_|palms_)/.test(t.id)&&t.id.length<=80&&typeof t.reachable==='boolean'&&Array.isArray(t.types)&&new Set(t.types).size===t.types.length&&t.types.every(type=>sourceTypes(t.id).includes(type))));}
     function finding(g,p,step){return allItems(g).find(i=>i.practice===p.id&&i.step===step)||null;}
     function collect(g,p,step){if(!p.gather)return;const bag=inventory(g),type=itemType(p),index=[0,1].find(n=>!allItems(g).some(i=>i.target===p.target&&i.type===type&&i.id.endsWith(':'+n)));
-        if(g.absence){const item=type!=='water'||bottle(g)==='empty'?absence.acquire(g,p.target,type,p.id,step,g.absence.now):null;
+        if(g.absence){const needed=!p.delivery||deliveryCount(g,p)+carriedItems(g).filter(i=>i.type===p.delivery.type).length<2;const item=needed&&(type!=='water'||bottle(g)==='empty')?absence.acquire(g,p.target,type,p.id,step,g.absence.now):null;
             g.absence.attempts.push({practice:p.id,step,at:g.elapsed,utc:g.absence.now,item:item?.id||null});return;}
         if(index===undefined||type==='water'&&bottle(g)!=='empty'||!storage.canAcquire(g,type))return;
         const item={id:p.target+':'+(p.free?type:'material')+':'+index,type,target:p.target,practice:p.id,step,at:g.elapsed};bag.items.push(item);storage.acquired(g,item);}
     function validInventory(g){const expected=[],counts=new Map();
         if(g.practices!==undefined&&!Array.isArray(g.practices))return false;
-        let ownedBottle=false;const remaining=[];let gifts=0;const legacySpent=(g.inventory?.spent||[]).filter(s=>!s.by?.startsWith('house-'));
+        let ownedBottle=false;const remaining=[];let gifts=0;const legacySpent=(g.inventory?.spent||[]).filter(s=>!s.by?.startsWith('house-')&&!s.by?.startsWith('adventure-'));
         for(const r of g.absence?.acquisitions||[])if(r.item.practice.startsWith('away-')){expected.push(r.item);remaining.push(r.item);}
         for(const p of g.practices||[]){if(p?.remote)continue;if(!p||!Array.isArray(p.events))return false;
             if(p.bottleAward){if(ownedBottle||!p.exchange||!['offer','feedback'].includes(p.bottleAward.slot)||p.attempts?.[p.bottleAward.slot]!=='complete'
@@ -145,11 +163,12 @@
                 if(gift.response){const r=gift.response,reply=p.lines?.find(l=>l.slot==='feedback');
                     if(!keys(r,['accepted','quote'])||typeof r.accepted!=='boolean'||!short(r.quote,120)||!reply?.text.includes(r.quote)||p.attempts.feedback!=='complete')return false;
                     if(r.accepted){const item=remaining.splice(i,1)[0],spent=legacySpent[gifts++];if(!spent||spent.by!==p.id||JSON.stringify(spent.item)!==JSON.stringify(item)||!keys(spent,['by','item']))return false;}}}}
+        for(const p of g.practices||[])for(const r of p.delivery?.receipts||[])for(const id of r.items){const i=remaining.findIndex(i=>i.id===id),s=g.inventory?.spent?.find(s=>s.item?.id===id&&s.by==='adventure-'+p.id);if(i<0||!s||!keys(s,['by','item'])||JSON.stringify(s.item)!==JSON.stringify(remaining[i]))return false;remaining.splice(i,1);}
         for(const d of g.home?.deposits||[])for(const id of d.items){const i=remaining.findIndex(i=>i.id===id),s=g.inventory?.spent?.find(s=>s.item?.id===id&&s.by==='house-deposit-'+d.practice);if(i<0||!s||JSON.stringify(s.item)!==JSON.stringify(remaining[i]))return false;remaining.splice(i,1);}
         for(const id of g.home?.payment?.items||[]){const i=remaining.findIndex(i=>i.id===id),s=g.inventory?.spent?.find(s=>s.item?.id===id&&s.by==='house-'+g.home.payment.source);if(i<0||!s||!keys(s,['by','item'])||JSON.stringify(s.item)!==JSON.stringify(remaining[i]))return false;remaining.splice(i,1);}
         if(g.inventory===undefined)return expected.length===0;const bag=g.inventory,byId=new Map((bag.items||[]).map(i=>[i.id,i]));
         return keys(bag,['version','open','items','spent'])&&bag.version===1&&typeof bag.open==='boolean'&&Array.isArray(bag.items)&&bag.items.length===remaining.length
-            &&(bag.spent===undefined||Array.isArray(bag.spent)&&bag.spent.length===gifts+(g.home?.payment?.items.length||0)+(g.home?.deposits||[]).reduce((n,d)=>n+d.items.length,0))&&byId.size===bag.items.length&&remaining.every(e=>{const i=byId.get(e.id);return i&&Object.keys(e).every(k=>i[k]===e[k]);})
+            &&(bag.spent===undefined||Array.isArray(bag.spent)&&bag.spent.length===(g.practices||[]).flatMap(p=>p.delivery?.receipts||[]).reduce((n,r)=>n+r.items.length,0)+gifts+(g.home?.payment?.items.length||0)+(g.home?.deposits||[]).reduce((n,d)=>n+d.items.length,0))&&byId.size===bag.items.length&&remaining.every(e=>{const i=byId.get(e.id);return i&&Object.keys(e).every(k=>i[k]===e[k]);})
             &&new Set(expected.map(i=>i.id)).size===expected.length&&(g.absence||expected.length<=Object.keys(g.island.assets).length*8)
             &&bag.items.every(i=>keys(i,['id','type','target','practice','step','at'])&&typeof i.target==='string'&&/^chip:(?:mountain_|palms_)/.test(i.target)
                 &&!!perception.asset(g,i.target)&&types.includes(i.type)&&[1,2].includes(i.step)
@@ -170,13 +189,15 @@
             &&amount(g,c.id,material(c.id))<2)
             .map(c=>({id:c.id,path:walk.plan(g,c.id)})).filter(c=>c.path&&route({...g,...c.path.at(-1)},home));
         const canVisit=!compass.received(g)&&!!compass.source(g)||!awards(g).length&&(g.practices||[]).some(q=>success(q)&&allItems(g).filter(i=>i.practice===q.id).length===2)||types.some(t=>giftOptions(g,null)[t]>0);
-        const chosen=builder||introduce?{id:arrival.target,path:walk.plan(g,arrival.target)}:candidates[0]||((amount(g,arrival.target,material(arrival.target))<2||canVisit)?{id:arrival.target,path:walk.plan(g,arrival.target)}:null);if(!chosen?.path||!route({...g,...chosen.path.at(-1)},home))return null;
+        const handTarget=g.storage&&!builder&&!introduce?perception.chips(g).find(c=>/^chip:(?:mountain_|palms_)/.test(c.id)&&carriedItems(g).filter(i=>i.type===material(c.id)).length>=1&&walk.plan(g,c.id)):null;
+        const chosen=builder||introduce?{id:arrival.target,path:walk.plan(g,arrival.target)}:(handTarget?{id:handTarget.id,path:walk.plan(g,handTarget.id)}:null)||candidates[0]||((amount(g,arrival.target,material(arrival.target))<2||canVisit)?{id:arrival.target,path:walk.plan(g,arrival.target)}:null);if(!chosen?.path||!route({...g,...chosen.path.at(-1)},home))return null;
         const end=chosen.path.at(-1),nodes=walk.graph(g),at=nodes.find(n=>distance(end,{x:n.x/800,y:n.y/480})<.01);
         if(!at?.edges.length)return null;const neighbor=nodes[at.edges[0]],p={id:arrival.id,homeTarget:arrival.target,home,target:chosen.id,phase:'offer',suspended:false,
             route:[],tour:[{x:neighbor.x/800,y:neighbor.y/480},end],surveyIndex:0,timer:0,events:[],attempts:{},lines:[],choice:null,gather:true,social:true,exchange:true};
         if(amount(g,chosen.id,material(chosen.id))>=2){delete p.gather;p.visit=true;}
         if(introduce){delete p.gather;p.visit=true;p.introduce=introduce;}
         if(builder){delete p.gather;delete p.social;delete p.exchange;p.visit=true;p.npc='building';p.builderEnabled=true;}
+        if(g.storage&&!builder&&!introduce){const latest=(g.practices||[]).findLast(q=>q.delivery),prior=latest&&deliveryCount(g,latest)<2?latest:null;p.delivery={task:prior?.delivery.task||p.id,type:prior?.delivery.type||material(p.target),receipts:[]};if(p.visit&&(!prior&&carriedItems(g).filter(i=>i.type===p.delivery.type).length<1)){delete p.delivery;}else{p.gather=true;delete p.visit;}if(prior){p.target=prior.target;const end=walk.plan(g,p.target)?.at(-1),node=end&&walk.graph(g).find(n=>distance(end,{x:n.x/800,y:n.y/480})<.01);if(!node?.edges.length)return null;const neighbor=walk.graph(g)[node.edges[0]];p.tour=[{x:neighbor.x/800,y:neighbor.y/480},end];}}
         if(allowIntroduction)p.linkEnabled=true;
         (g.practices||(g.practices=[])).push(p);return p;
     }
@@ -188,15 +209,16 @@
             tour:[{x:neighbor.x/800,y:neighbor.y/480},end],surveyIndex:0,timer:0,events:[],attempts:{},lines:[],choice:'accept',gather:true,free:true,material:request.type,origin:{turn,quote:request.quote}};
         (g.practices||(g.practices=[])).push(p);event(g,p,'departed');return p;}
     // Reconstruct the inventory seen at an earlier chat before later gifts/awards.
-    function historicalPossessions(g,at,snapshot,acquisitionCount=0){const index=snapshot?(g.practices||[]).findIndex(p=>p.id===snapshot.context.id):-1;
+    function historicalPossessions(g,at,snapshot,acquisitionCount=0,moves=ground.history(g).length){const index=snapshot?(g.practices||[]).findIndex(p=>p.id===snapshot.context.id):-1;
         const records=(g.practices||[]).slice(0,index+1),last=records.at(-1),seen=(p,slot)=>p!==last||snapshot.speech.some(l=>l.slot===slot)
             ||['done','declined'].includes(snapshot.context.phase)&&p.attempts[slot]==='complete';
-        const spent=[...records.filter(p=>p.gift?.response?.accepted&&seen(p,'feedback')).map(p=>p.gift.itemId),...records.filter(p=>builderDelivery(p.builderAction)&&seen(p,'decision')).flatMap(p=>p.builderAction.items)],owned=records.some(p=>p.bottleAward&&seen(p,p.bottleAward.slot));
+        const spent=[...records.filter(p=>p.gift?.response?.accepted&&seen(p,'feedback')).map(p=>p.gift.itemId),...records.filter(p=>builderDelivery(p.builderAction)&&seen(p,'decision')).flatMap(p=>p.builderAction.items),...records.flatMap(p=>(p.delivery?.receipts||[]).filter(r=>seen(p,r.slot)).flatMap(r=>r.items))],owned=records.some(p=>p.bottleAward&&seen(p,p.bottleAward.slot));
         const newer=g.absence?.acquisitions||[],permitted=new Set(newer.slice(0,acquisitionCount).map(r=>r.item.id));
         const items=allItems(g).filter(i=>(records.some(p=>p.id===i.practice)||i.practice.startsWith('away-')&&permitted.has(i.id))&&i.at<=at&&!spent.includes(i.id)&&(!newer.some(r=>r.item.id===i.id)||permitted.has(i.id)));
+        const custody=ground.locations(g,moves);
         const paid=[...(records.some(p=>p.id===g.home?.payment?.practice&&seen(p,'decision'))?g.home.payment.items:[]),...(g.home?.deposits||[]).filter(d=>records.some(p=>p.id===d.practice&&seen(p,'decision'))).flatMap(d=>d.items)];
-        return {...Object.fromEntries(types.map(type=>[type,items.filter(i=>i.type===type&&!paid.includes(i.id)).length])),bottle:owned?(items.some(i=>i.type==='water')?'full':'empty'):'none'};}
-    function validInventorySnapshot(g,t){const v=t.inventory,evidence=t.inventoryEvidence,counts=historicalPossessions(g,t.gameAt,t.practice,evidence?.count);if(!validPossessions(v)||!types.every(type=>v[type]===undefined||v[type]===counts[type])||v.bottle!==undefined&&v.bottle!==counts.bottle||evidence&&(!keys(evidence,['count','at'])||!Number.isSafeInteger(evidence.count)||evidence.count<0||evidence.count>(g.absence?.acquisitions.length||0)||!Number.isFinite(evidence.at)||evidence.at<g.absence.installed||evidence.at>g.absence.now))return false;
+        return {...Object.fromEntries(types.map(type=>[type,items.filter(i=>i.type===type&&!paid.includes(i.id)&&(!g.storage||(!custody[i.id]||custody[i.id]?.where==='hand'))).length])),bottle:owned?(items.some(i=>i.type==='water')?'full':'empty'):'none'};}
+    function validInventorySnapshot(g,t){const v=t.inventory,evidence=t.inventoryEvidence,counts=historicalPossessions(g,t.gameAt,t.practice,evidence?.count,evidence?.moves??0);if(!validPossessions(v)||!types.every(type=>v[type]===undefined||v[type]===counts[type])||v.bottle!==undefined&&v.bottle!==counts.bottle||evidence&&(!keys(evidence,['count','at','moves'])||(evidence.moves!==undefined&&(!Number.isInteger(evidence.moves)||evidence.moves<0||evidence.moves>ground.history(g).length))||!Number.isSafeInteger(evidence.count)||evidence.count<0||evidence.count>(g.absence?.acquisitions.length||0)||!Number.isFinite(evidence.at)||evidence.at<g.absence.installed||evidence.at>g.absence.now))return false;
         if(v.absence){const a=v.absence;if(a.source&&!g.absence?.jobs.some(j=>j.source===a.source&&j.quote.startsWith(a.quote)&&j.type===a.type&&a.total===g.absence.acquisitions.slice(0,evidence?.count||0).filter(r=>r.item.practice===j.id).length))return false;
             if(a.current&&![...(g.absence?.reportHistory||[]),g.absence?.report].some(r=>r&&r.at===a.current&&r.from===a.previous&&r.seconds===a.seconds))return false;}
         const index=t.practice?(g.practices||[]).findIndex(p=>p.id===t.practice.context.id):-1,records=(g.practices||[]).slice(0,index+1),last=records.at(-1),seen=(p,slot)=>p!==last||t.practice.speech.some(l=>l.slot===slot)||['done','declined'].includes(t.practice.context.phase)&&p.attempts[slot]==='complete';
@@ -229,6 +251,8 @@
             experience:g.receipts.filter(r=>['observe','walk'].includes(r.kind)).slice(-2).map(r=>({kind:r.kind,targetKind:r.target.startsWith('chip:mountain_')?'mountain':r.target.startsWith('chip:palms_')?'forest':'other'}))};
         const prior=g.practices?.slice(0,-1).findLast(record=>record.events?.some(e=>e.kind==='returned'));
         if(prior)c.experience.push({kind:'survey-return',targetKind:prior.target.startsWith('chip:mountain_')?'mountain':'forest'});
+        if(p.delivery)c.delivery=deliveryContext(g,p);
+        if(g.storage&&['decision','survey','report'].includes(p.phase))c.handling=ground.supply(g);
         if(p.gather){c.goal=p.free?'free-gather-and-return':'gather-and-return';c.collection={...(g.storage?{handFull:!storage.canAcquire(g,itemType(p))}:{}),type:itemType(p),goal:p.free&&itemType(p)==='water'?1:2,found:[1,2].filter(step=>p.events.filter(e=>e.kind==='observed').length>=step)
             .map(step=>({step,count:finding(g,p,step)?1:0})),obtained:allItems(g).filter(i=>i.practice===p.id).length};}
         if(p.visit)c.goal='visit';
@@ -243,7 +267,7 @@
         &&/^event-[1-9]\d*$/.test(c.id)&&phases.includes(c.phase)&&typeof c.suspended==='boolean'&&keys(c.target,['id','kind'])&&walk.forest(c.target.id)&&c.target.id.length<=80&&c.target.kind==='forest'&&c.home===c.target.id
         &&[null,'decline'].includes(c.choice)&&Array.isArray(c.results)&&!c.results.length&&Array.isArray(c.experience)&&!c.experience.length
         &&(c.calendar===undefined||walk.calendar.valid(c.calendar))&&(c.meeting===undefined||c.phase==='offer'&&['first','again'].includes(c.meeting))&&JSON.stringify(c).length<=1200;
-        return keys(c,['id','goal','phase','suspended','target','home','hunger','fatigue','reachable','returnable','choice','results','experience','meeting','collection','relationship','exchange','calendar','reunion','introduce','link'])&&(!c.link||validLink(c.link))
+        return keys(c,['id','goal','phase','suspended','target','home','hunger','fatigue','reachable','returnable','choice','results','experience','meeting','collection','relationship','exchange','calendar','reunion','introduce','link','delivery','handling'])&&(c.handling===undefined||ground.validSupply(c.handling))&&(c.delivery===undefined||keys(c.delivery,['type','required','delivered','available'])&&['wood','stone'].includes(c.delivery.type)&&c.delivery.required===2&&[0,1,2].includes(c.delivery.delivered)&&Number.isInteger(c.delivery.available)&&c.delivery.available>=0&&c.delivery.available<=2-c.delivery.delivered)&&(!c.link||validLink(c.link))
         &&(c.introduce===undefined||c.goal==='visit'&&keys(c.introduce,['target','role'])&&walk.forest(c.introduce.target)&&c.introduce.target.length<=80&&c.introduce.role==='building')
         &&(c.calendar===undefined||walk.calendar.valid(c.calendar))
         &&(c.reunion===undefined||keys(c.reunion,['minutes','place'])&&Number.isSafeInteger(c.reunion.minutes)&&c.reunion.minutes>=0&&['same','different'].includes(c.reunion.place))
@@ -276,11 +300,14 @@
     function decide(g,p,choice){if(p.npc==='building'){p.choice='decline';p.phase='feedback';return true;}if(p.visit&&choice==='accept')choice='decline';p.choice=choice;if(choice==='ask'){p.phase='consult';return true;}
         if(choice==='decline'){p.phase=p.gift?'feedback':'declined';return true;}
         if(choice!=='accept'||g.hunger>=.8||g.fatigue>=.8){p.phase='consult';p.choice='ask';return false;}
+        if(p.delivery&&deliveryCount(g,p)===2){p.phase='feedback';return true;}
         if(!travel(g,p,'outbound'))return false;event(g,p,'departed');return true;}
     function finish(g,slot,result,now=Date.now()){const p=current(g);if(!p||p.attempts[slot]!=='pending')throw Error('stale');
         p.attempts[slot]='complete';p.lines.push({slot,speaker:['offer','feedback'].includes(slot)?'mentor':'companion',text:result.text});
         if(slot==='decision'&&result.homeDeposit&&!result.homeConsent)home.deposit(g,p,result.homeDeposit,{building,possessions});
         if(p.remote){p.lines.pop();compass.finish(g,p,slot,result,now);return;}
+        if(result.handlingChoice&&!ground.apply(g,result.handlingChoice,result.text,p.id,slot))throw Error('handling');
+        if(result.taskDelivery)deliver(g,p,slot,result.taskDelivery,result.text);
         compass.applyFace(g,p,slot,result,now);
         if(p.npc==='building'&&slot==='offer')g.walk.builder.met=true;
         if(p.npc==='building'&&result.homeConsent&&['offer','decision'].includes(slot)&&g.home?.phase==='planning'&&short(result.homeConsent.quote,120)&&result.text.includes(result.homeConsent.quote)){
@@ -289,9 +316,9 @@
             if(slot==='decision'){home.deposit(g,p,result.homeDeposit,{building,possessions});home.refresh(g,now,{building,possessions});home.commit(g,p,{building,possessions});}}
         if(p.builderEnabled&&slot==='offer'&&result.builderOffer){const b=building(g,p,false),q=result.builderOffer.quote;
             if(b.task.index<2&&(b.task.phase!=='unstarted'||b.hearts>=1)&&short(q,120)&&result.text.includes(q))p.builderOffer={task:b.task.index,quote:q};}
-        if(p.builderEnabled&&slot==='decision'&&result.builderChoice){const b=building(g,p,false),a=result.builderChoice,c={building:b,builderOffer:p.builderOffer?.quote,available:Math.min(2,(g.inventory?.items||[]).filter(i=>i.type===b.task.type).length)};
+        if(p.builderEnabled&&slot==='decision'&&result.builderChoice){const b=building(g,p,false),a=result.builderChoice,c={building:b,builderOffer:p.builderOffer?.quote,available:Math.min(2,carriedItems(g).filter(i=>i.type===b.task.type).length)};
             if(!validBuilderChoice(a,slot,c,result.text))throw Error('builder_choice');
-            const bag=inventory(g),items=builderDelivery(a)?bag.items.filter(i=>i.type===b.task.type).slice(0,a.count):[];
+            const bag=inventory(g),items=builderDelivery(a)?carriedItems(g).filter(i=>i.type===b.task.type).slice(0,a.count):[];
             p.builderAction={task:b.task.index,kind:a.kind,quote:a.quote,items:items.map(i=>i.id),at:g.elapsed};
             for(const item of items){bag.items.splice(bag.items.findIndex(i=>i.id===item.id),1);(bag.spent||(bag.spent=[])).push({by:p.id,item});}}
         if(slot==='offer'&&p.introduce&&result.introduction&&!introduced(g)&&short(result.introduction.quote,120)&&result.text.includes(result.introduction.quote)){
@@ -300,7 +327,7 @@
             if(m&&short(r.quote,120)&&m.text.includes(r.quote)&&short(r.text,120))p.reception={slot,...clone(r)};}
         if(p.exchange&&result.gift&&['decision','report'].includes(slot)&&(slot==='report'||result.choice==='decline')&&!p.gift){const gift=result.gift;
             if(types.includes(gift.type)&&short(gift.quote,300)&&result.text.includes(gift.quote)&&giftOptions(g,p,slot==='decision')[gift.type]>0){
-                const item=g.inventory.items.find(i=>i.type===gift.type);p.gift={itemId:item.id,type:item.type,slot,quote:gift.quote};}}
+                const item=carriedItems(g).find(i=>i.type===gift.type);p.gift={itemId:item.id,type:item.type,slot,quote:gift.quote};}}
         if(slot==='feedback'&&p.gift&&result.giftResponse&&typeof result.giftResponse.accepted==='boolean'&&short(result.giftResponse.quote,120)&&result.text.includes(result.giftResponse.quote)){
             p.gift.response=clone(result.giftResponse);if(p.gift.response.accepted){const bag=inventory(g),i=bag.items.findIndex(i=>i.id===p.gift.itemId);if(i<0)throw Error('gift');(bag.spent||(bag.spent=[])).push({by:p.id,item:bag.items.splice(i,1)[0]});}}
         if(canAward(g,p,slot)){const source=slot==='feedback'?p:(g.practices||[]).find(q=>q!==p&&success(q)&&allItems(g).filter(i=>i.practice===q.id).length===2);p.bottleAward={source:source.id,slot,at:g.elapsed};storage.acquired(g,{id:storage.BOTTLE,type:'bottle'});}
@@ -332,10 +359,10 @@
         p.timer+=dt;if(p.timer<6)return;p.timer=0;event(g,p,'observed');collect(g,p,p.surveyIndex+1);p.route=route(g,p.tour[p.surveyIndex++])||[];
         if(!p.route.length)stop(g,true);
     }
-    function valid(g){if(!validBuilderRecords(g)||!validInventory(g))return false;if(g.practices===undefined)return !g.walk?.builder;if(!Array.isArray(g.practices)||(g.practices.filter(p=>p.introduction).length>1)||!!g.walk?.builder!==!!introduced(g)
+    function valid(g){if(!validDeliveries(g)||!validBuilderRecords(g)||!validInventory(g))return false;if(g.practices===undefined)return !g.walk?.builder;if(!Array.isArray(g.practices)||(g.practices.filter(p=>p.introduction).length>1)||!!g.walk?.builder!==!!introduced(g)
         ||g.walk?.builder&&g.walk.builder.met!==(g.practices||[]).some(p=>p.npc==='building'&&p.lines.some(l=>l.slot==='offer')))return false;const ids=new Set(),nodes=walk.graph(g);
         const onNode=p=>point(p)&&nodes.some(n=>distance(p,{x:n.x/800,y:n.y/480})<.01);
-        return g.practices.every((p,index)=>{if(p.remote)return !ids.has(p.id)&&!!ids.add(p.id)&&compass.validRemote(g,p,index);if(!compass.validFace(g,p,index)||!(p.linkEnabled===undefined||p.linkEnabled===true)||!keys(p,['id','homeTarget','home','target','phase','suspended','route','tour','surveyIndex','timer','events','attempts','lines','choice','gather','social','affinity','decisionAudience','exchange','bottleAward','gift','reception','free','material','origin','visit','npc','introduce','introduction','linkOffer','linkAccept','linkEnabled','builderEnabled','builderOffer','builderAction','homeConsent'])||!(p.gather===undefined||p.gather===true)
+        return g.practices.every((p,index)=>{if(p.remote)return !ids.has(p.id)&&!!ids.add(p.id)&&compass.validRemote(g,p,index);if(!compass.validFace(g,p,index)||!(p.linkEnabled===undefined||p.linkEnabled===true)||!keys(p,['id','homeTarget','home','target','phase','suspended','route','tour','surveyIndex','timer','events','attempts','lines','choice','gather','social','affinity','decisionAudience','exchange','bottleAward','gift','reception','free','material','origin','visit','npc','introduce','introduction','linkOffer','linkAccept','linkEnabled','builderEnabled','builderOffer','builderAction','homeConsent','delivery'])||!(p.gather===undefined||p.gather===true)
             ||p.homeConsent&&(p.npc!=='building'||!g.home||index<g.practices.findIndex(q=>q.id===g.home.qualified)||!keys(p.homeConsent,['offer','decision'])||!Object.entries(p.homeConsent).every(([slot,c])=>keys(c,['source','quote'])&&(c.source===p.id||/^turn-[1-9]\d*$/.test(c.source))&&short(c.quote,120)&&!ackOnly(c.quote)&&p.attempts[slot]==='complete'&&p.lines.find(l=>l.slot===slot)?.text.includes(c.quote))||p.homeConsent.decision&&(!p.homeConsent.offer||p.homeConsent.decision.source!==p.homeConsent.offer.source))
             ||p.npc!==undefined&&(p.npc!=='building'||!p.visit||p.social||p.exchange||p.introduce||p.target!==p.homeTarget||!walk.forest(p.target)||p.lines.some(l=>!['offer','decision','feedback','receive'].includes(l.slot)))
             ||p.introduce!==undefined&&(!p.visit||!p.social||relationship(g,p).hearts<3||!walk.forest(p.introduce)||!perception.asset(g,p.introduce)||p.introduce===p.homeTarget)
@@ -357,11 +384,11 @@
             ||!keys(p.attempts,slots)||!Object.values(p.attempts).every(s=>['pending','complete','cancelled','failed'].includes(s))
             ||!Array.isArray(p.lines)||p.lines.length>7||new Set(p.lines.map(l=>l.slot)).size!==p.lines.length||!p.lines.every(l=>keys(l,['slot','speaker','text'])&&slots.includes(l.slot)&&p.attempts[l.slot]==='complete'&&l.speaker===(['offer','feedback'].includes(l.slot)?'mentor':'companion')&&typeof l.text==='string'&&l.text.trim()&&l.text.length<=300&&!/[\u0000-\u001f\u007f]/.test(l.text))
             ||![null,'accept','decline','ask'].includes(p.choice))return false;ids.add(p.id);
-            if(['report','feedback','done'].includes(p.phase)&&p.npc!=='building'&&!(p.gift&&p.choice==='decline')&&!p.events.some(e=>e.kind==='returned'&&distance(e,p.home)<.01))return false;
+            if(['report','feedback','done'].includes(p.phase)&&p.npc!=='building'&&!(p.gift&&p.choice==='decline')&&!(p.delivery&&deliveryCount(g,p)===2)&&!p.events.some(e=>e.kind==='returned'&&distance(e,p.home)<.01))return false;
             if(p.route.length){for(let i=1;i<p.route.length;i++){const a=nodes.find(n=>distance(p.route[i-1],{x:n.x/800,y:n.y/480})<.01),j=nodes.findIndex(n=>distance(p.route[i],{x:n.x/800,y:n.y/480})<.01);if(!a.edges.includes(j))return false;}
                 if(p===current(g)&&distance(g,p.route[0])>51)return false;}
             return true;});}
     return {slots,current,active,create,createFree,context,due,finish,decide,stop,suspend,resolve,tick,valid,route,ackOnly,supply,validSupply,validContext,validSpeech,inventory,possessions,validPossessions,relationship,validRelationship,validAffinity,heard,
         types,allItems,bottle,targets,validGather,gatheringDirective,socialContext,validExchange,historicalPossessions,validInventorySnapshot,giftMemory,finding,introduction,validIntroduction,compass,absence,home,
-        building,validBuilding,validBuilderChoice,validBuilderAffinity,builderDelivery,storage};
+        building,validBuilding,validBuilderChoice,validBuilderAffinity,builderDelivery,storage,ground,deliveryContext,validDelivery,deliveryCount,carriedItems};
 });

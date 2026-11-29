@@ -1,5 +1,11 @@
 # 次チャットの開始文
 
+## 地面への置き直し・冒険家への現物引渡し（2026-11-29）
+
+本人回答を受け、品が消失しない画像付き床置き／近接回収と本人の同じ台詞・音声通知、冒険家への既存品・分割引渡しを実装・検証済み。root ground、storage.history／ground所在、通常handlingChoiceと既存practice slot、p.delivery／spent.adventureと当時moves cursor、床品を遠隔支払しない手持ち選択を接続。水筒・コンパス本体／水は整理対象外、追加slotなし。旧「見せる」履歴を改変せず次の新しい実対面から。全回帰AcNpKXの4077test／全39check通過、原incompleteは静的未分類6で保持。最終ownerAApHfRは333test／11check通過、追加三caseのみを加えて重複なし4080。別紙ground-delivery-manual-review.jsonに実読／最終hashとrenderer照合、未解決0を保存。七言語15742message、最終rendererIOO6vmは6check・VEb75oは7check成功。コンパス最終再確認と発行はCURRENTを参照。箱・家具の承認済み未完、LV等と全保留は維持。
+
+今回discovery-ground-deliveryはpending15session、最新bdf68adeの前回1..33/hash付きackから新入力なし。他pendingは今回未読のまま。一括ackしない。本人セーブと無関係な%SystemDrive%/を検証で操作しない。
+
 ## 三件の修正と分割納入（2026-11-29）
 
 全回帰eTZuJbは162file／4072test・全49check成功。原incompleteは静的未分類10fileで保持し、別のthree-fixes-manual-review.jsonへ実読／現在hash・実renderer、最終owner9V1NJPの313test／9check・reviewRequired=[]と差分hash一致を記録。新設1testを含め重複なし合計4073、実読後未解決0。原status／reading.statusは書換えない。実rendererは三件mermuVの3check、七言語2幅のcompass-rLeoPAの6check、給水・贈り物／保存再開gathering-Kxyphcの7checkが成功、errors=[]。i18n15740message／7言語と変更JS構文・差分検査成功。既存roadmapアンカー18参照欠落は新規エラーと区別して保持。発行hashはCURRENT／Git／最終報告を参照。

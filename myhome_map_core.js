@@ -25,6 +25,7 @@
             }
             const bed=layout.bed;
             draw(HOME_ART.bed,left+tile*bed.x,top+tile*bed.y,tile*bed.w,tile*bed.h);
+            window.NativeGroundArt?.draw(context,game,l=>l?.where==='floor'?{x:left+(l.x+.5)*tile,y:top+(l.y+.5)*tile}:null,tile*.75);
             const room=game.home.room||window.NativeHome.ROOM_START,skin=game.origin.appearance;
             const pose=window.DUNGEON_SPRITES[skin+'_'+room.dir];
             if(pose&&!window.NativeHome.sleeping(game)){const h=tile*1.6,w=h*pose.sw/pose.sh;

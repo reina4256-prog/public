@@ -9,7 +9,7 @@ if(!process.versions.electron){
     const directory=fs.mkdtempSync(path.resolve(__dirname,'../../docs/.local-history/verification-runs/native-gathering-'));
     app.disableHardwareAcceleration();app.setPath('userData',path.join(directory,'profile'));
     const checks=[],errors=[],requests=[],voices=[],sleep=ms=>new Promise(r=>setTimeout(r,ms));let window,session,held,release;
-    const sourceHashes=Object.fromEntries(['experimental_word_llm_native_practice.js','experimental_word_llm_native_runtime.js','experimental_word_llm_native_island_ui.js','experimental_word_llm_native_mentor_ui.js','scripts/experimental/native_practice.js','scripts/experimental/native_store.js','scripts/experimental/smoke_native_gathering.js'].map(file=>[file,require('node:crypto').createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../..',file))).digest('hex')]));
+    const sourceHashes=Object.fromEntries(['experimental_word_llm_native_ground.js','experimental_word_llm_native_storage.js','experimental_word_llm_native_practice.js','experimental_word_llm_native_runtime.js','experimental_word_llm_native_island_ui.js','experimental_word_llm_native_mentor_ui.js','scripts/experimental/native_practice.js','scripts/experimental/native_store.js','scripts/experimental/smoke_native_gathering.js'].map(file=>[file,require('node:crypto').createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../..',file))).digest('hex')]));
     const timer=setTimeout(()=>{fs.writeFileSync(path.join(directory,'timeout.json'),JSON.stringify({checks,errors}));app.exit(1);},360000);
     const evaluate=code=>window.webContents.executeJavaScript(code),until=async code=>{for(let i=0;i<1800;i++){if(await evaluate(code))return;await sleep(30);}throw Error('Timed out '+code);};
     const capture=async name=>{await sleep(180);fs.writeFileSync(path.join(directory,name),(await window.webContents.capturePage()).toPNG());};
@@ -28,7 +28,7 @@ if(!process.versions.electron){
     app.whenReady().then(async()=>{
         const {createProfiles,createSession}=require('./native_store'),store=createProfiles(path.join(directory,'save'));assert.ok(store.save(initial()).ok);
         // Accelerate only the fixture world clock; utterance/audio waits stay real.
-        session=createSession({store,handCapacity:true,clock:()=>performance.now()*4,responder:{cancel(){},dispose(){},async reply(p){requests.push(p);const type=p.input==='Collect flowers'?'flower':p.input==='Fetch water'?'water':null;
+        let fixtureClock=0;session=createSession({store,handCapacity:true,clock:()=>fixtureClock,responder:{cancel(){},dispose(){},async reply(p){requests.push(p);const type=p.input==='Collect flowers'?'flower':p.input==='Fetch water'?'water':null;
             const target=type&&p.inventory.targets.find(t=>t.types.includes(type)&&t.reachable);return {ok:true,proposal:{reply:type?'I will go and look.':'Here are my belongings.',interpretation:{kind:'request',summary:'Received.'},memories:[],references:[],terms:[],focus:null,confirmation:null,
                 action:p.input==='walk there'?{kind:'walk',targetId:p.world.confirmed,quote:p.input}:null,
                 gather:target?{targetId:target.id,type,quote:p.input}:null,inventoryView:p.input==='Show inventory'?{kind:'open',quote:p.input}:null}};}},
@@ -44,8 +44,9 @@ if(!process.versions.electron){
                 if(p.stage==='feedback'){r.text='Thank you, I am glad you thought of me.';r.giftResponse={accepted:true,quote:r.text};
                     if(p.context.exchange.offered==='flower')r.affinity={delta:1,kind:'gift',quote:p.recent.find(l=>l.slot==='decision').text,reason:'A thoughtful gift.'};}
                 assert.ok(require('./native_practice').validResult(r,p.stage,p.context));return {ok:true,proposal:r};}}});
+        const pulse=session.pulse;session.pulse=paused=>{let r;for(let n=0;n<8;n++){fixtureClock+=100;r=pulse(paused);}return r;};
         const voice=require('./native_voice').createVoice({directory:path.join(directory,'save'),session,key:()=> 'fixture',fetcher:async(_url,options)=>{voices.push(JSON.parse(options.body));return new Response(JSON.stringify({steps:[{type:'model_output',content:[{type:'audio',data:wav().toString('base64')}]}]}));}});
-        window=require('./native_window').openWindow(session,{show:true,voice});window.webContents.setBackgroundThrottling(false);
+        window=require('./native_window').openWindow(session,{show:false,voice});window.webContents.setBackgroundThrottling(false);
         window.webContents.on('console-message',(_event,level,message)=>{if(level===3)errors.push(message);});
         await until('!document.getElementById("entry").hidden');await evaluate('document.getElementById("logo").click()');await until('!document.getElementById("title-menu").hidden');
         await evaluate('document.getElementById("continue-game").click()');await until('!document.getElementById("play").hidden');
