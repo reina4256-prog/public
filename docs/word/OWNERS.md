@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-11-30：[所持転送装置と家の収納棚](../specs/core/word_llm_native_system.md#所持転送装置とマイホームの収納棚2026-11-30採用済み未実装)はLLMNative正本が所有する採用済み未実装の遠隔収納機能。クリスタル入場前の床分散／装置あり時の本人提案と内部拾得品の持ち帰りは、dungeon/word_dungeon_previewのLLMNative専用節が所有。通常の床回収・容量移行へ無条件の転送を広げない。
+
 2026-11-30：[LLMNativeの職業・橋／LV接続](../specs/core/word_llm_native_system.md#鍛冶師漁師橋とダンジョン2026-11-30採用済み未実装)は採用済み未実装。具体的な紹介・巡回・製作／教示はcareers/basicのblacksmith／fisherman／builder／adventurer、LVと装備能力はdungeon/word_dungeon_previewのLLMNative専用節が所有する。旧方式の現在仕様を混同しない。収納・家具の実装承認は維持する。
 
 2026-11-30：[満杯時の通常採集準備](../specs/core/word_llm_native_system.md#満杯時に整理してから通常採集へ出発する2026-11-30)。groundが実形状と周囲床に基づく最少配置候補、practiceが既存inventory枠内への供給、runtimeが同じ返答のdrop＋gather検査と配置→開始の原子的確定を所有。gemini_replyが検査済み候補のある通常依頼だけCLI直前の容量指示を揃える。island_uiのframeがこの返答の音声pending中は歩行を止め、通知と次の採集発話を競合させない。既存store／voice／rendererの経路を使用し追加slotなし。
