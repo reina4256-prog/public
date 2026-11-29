@@ -1,5 +1,11 @@
 # 次チャットの開始文
 
+## 声づくり失敗の調査（2026-11-29）
+
+本人の「日本語／関西弁で」での作成失敗を調査。私用音声診断05:06:15.692Zはdesign／http400／INVALID_ARGUMENT／21993ms、explanationClasses=unclassified、signals=generation,policy,prompt,safety,voice。作成先で失敗し再生へ到達していないが、関西弁や特定の特徴が原因とは確定できない。原エラー本文は保存していないため復元不可。追加の有料生成・入力変更・製品コード修正なし、直ったとは報告しない。PLAYER_GUIDEへ共通失敗案内だけで方言非対応と判断できない旨を追記。収納本体の承認／未完状態は下記どおり維持する。
+
+discoveryはpending16session／errorなし。新session 1a754f4e原1（起動版のみ、会話入力なし）を実読し、1までhash160e64b46fc9fb87c3dc624c33575adfe9e1ff95661cee86f91c86b7f298d787でack。他の未読範囲は既読化していない。音声診断の末尾8行は別に実読した。
+
 ## 旧セーブを引き継がず新規開始・収納接続を続行（2026-11-29）
 
 ```text
