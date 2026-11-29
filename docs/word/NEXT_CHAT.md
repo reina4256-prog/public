@@ -1,12 +1,14 @@
 # 次チャットの開始文
 
-## 満杯時の整理から通常採集への接続（2026-11-30）
+## 満杯時の採集返答検査と不採用診断（2026-11-30）
 
-音声待ち競合の追補まで実装・検証済み。island_uiのこのdrop＋gatherに限りNativeVoiceUI.pendingで生成／再生中の実歩行を止める。最終renderer 3sQtGnは実終了0・4check成功、locale検査は音声終了後へ移して途中取消による見かけの成功を防いだ。UI追補版の全回帰fB7HI0は162file／4085test・全27check通過、全fail等0・pending／未実行なし。原incompleteはUI／工具の静的分類外二件で保持し、別紙gather-tidy-audio-followup-review.jsonに実読・最終hashとrenderer／構文の照合、未解決0を記録する。旧Lxeh8Rの4checkだけを最終の音声待機証拠にしない。発行はCURRENT／Gitを参照。
+最新e28be2cc（ea0dbb9）原1..6を実読し、hash 9caeadc94994d4f9911ab33979d15528055eed8d63c3f47c66a2aa2e8b5569c9で6までack。「近くの山で石を集めて」が二回output拒否されたが、元の不採用返答は記録欠落で断定不可。本人承認の一回CLI再現は花1配置＋石採集で旧検査も通過し、元原因の再現成功とはしない。最初の外部再送拒否後、本人明示許可を受けた一回だけ実施し、本人セーブ変更・実音声生成はない。
 
-機能本体はc74dacdで先行push済み。本人が不要な木材／石／花を選び、同じ返答／声で配置内容を伝えて出発する。inventory.handling.prepare候補を実形状と周囲の別床セルで検査し、runtimeがdrop→createFreeをclone上で実行、開始失敗は全取消して既存原子的保存を通す。gemini_replyの最終容量指示も候補がある通常依頼だけ例外へ揃えた。水／道具・留守番・屋内・進行中作業・疑問／否定／引用／肯定単体は例外にしない。追加生成／音声なし。七言語15742messageも追補後成功、固定日本語ゲーム表示変更なし。先行の検証／発行はgather-tidy-manual-review.json、音声待ちを含む最終結果は上段とCURRENTを参照。実モデル品質は未検証、箱・家具の承認済み未完と全保留を維持。
+確認できた不備として、groundで自然な「木を1つ置く／捨てる」を許可し、関西弁の「置かへん／置かん／捨てへん／できへん」等の否定は拒否。runtime末尾でhandling引用は本人のreply、gather引用は現在のプレイヤー原文・候補の最少個数・旧doneへの再参加不可を明示。storeは解読後不採用を私用validation.reasonと12000字以内proposal（超過省略理由）へ記録する。セーブ・次の記憶・renderer返却・音声／行動に不採用案を入れず、CLI生ストリームや認証／内部推論を収集しない。自動再送・追加生成／音声なし。
 
-最新a993dc42はtotal111／ack6、前質問で原1..6と94..111を実読。7..93は入力一覧だけで本文未読、94..111は非連続なのでackを進めていない。今回discoveryも追加なし。他pending未読、一括ackなし。本人セーブと無関係な%SystemDrive%/は非操作。
+全回帰word-verification-eFiNeFは162file／4087test・31checkすべて通過、fail等0・pending／未実行なし。原incomplete／実終了1はsmokeの静的分類外一件のみで別紙に実読・hash／renderer照合と未解決0を記録し、原summaryを書き換えない。最終の否定ガード追補後、関連400testとgame141test成功、JS6件構文／七言語15742message／文書4件リンク成功。最終実renderer j9d06Eは4check・errors=[]・親子実終了0、全source hash一致。日本語通知・音声待機→元IDの木1床配置→実石2取得帰還、全3生成／3音声、七言語二幅／原子的保存再開を専用profile・模擬応答／合成音声で確認し狭幅画像を実見。全回帰開始後のground／test二件追補は400件で補完し、静的分類外smoke一件の実読／hash照合はgather-output-error-review.jsonへ別記。関連10fileを検証後に現在mainから通常commit／pushする。発行結果はCURRENT／Gitを参照。基点ea0dbb9はorigin/main済み。今回の元拒否の解明と修正後実モデル安定性／実TTS品質・本人受入は未検証。
+
+既存の満杯からの自律整理・実採集、最少prepare候補／原子的drop→createFree、音声待機、現物IDと床画像／回収、既存品・分割納入、関西弁設定供給とコンパス受取一段、ベッド利用、全文字枠・生成／音声回数と全保留を保持。箱・家具は承認済み未完で、未承認へ戻さない。正本・PLAYER_GUIDEを参照。本人セーブと無関係な%SystemDrive%/は非操作。a993dc42原1..6と94..111のみ既読、ack6維持、7..93本文未読／末尾非連続ackなし。他pendingも一括既読化しない。
 
 ## 地面への置き直し・冒険家への現物引渡し（2026-11-29）
 

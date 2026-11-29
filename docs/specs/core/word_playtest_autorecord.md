@@ -4,6 +4,7 @@
 
 - 2026-11-02ユーザー依頼：自分が各版で行った新しい入力を、ファイルのダウンロード・添付なしで次のCodex作業が把握できるようにする。新方式のローカル開発版を対象とする。`npm run start:words`／`npm run start:word`の開発Electronと`npm run start:web:words`で、自分用記録を初期有効にする。通常の公開静的ページ・製品配布版・他人のログ収集・外部送信は対象外。既存の手動レポート出力も維持する。
 - 自動記録は私用の開発診断資料。本人の知識・学習・記憶・ノート・ゲームの保存形式を増減させず、4eの日記部品や保存接続を呼ばない。試遊ログと本人の記憶の区別は[新方式の正本](experimental_word_learning.md#playtest-input-log-improvement)に従う。協力者の共有前確認・除外方針は変更しない。
+- LLMNative通常返答は、解読できたJSONが検査不採用になった場合も、限定した理由と最大12000文字の未採用提案を私用ログへ残す。過去ログの`result:null, diagnostic:null`から失われた返答を復元するものではない。記憶・行動への採用や外部再送はせず、詳細は[正本の通常採集・返答検査](word_llm_native_system.md#満杯時に整理してから通常採集へ出発する2026-11-30)に従う。
 - `experimental_word_learning_autorecord.js`と既存UIの記録入口から、開始時状態、入力原文・言語・場面／注目／活動、当時の読み取り結果／理解・原expression、実reply、実生活イベント、指示移動、停止、表示助言、開始した記録セッション中の画面内JavaScriptエラーを記録する。全てのconsole出力やOS／Electron本体ログを収集する機能ではない。
 - 入力直前に取得した独立inputKnowledge/inputContext・beforeState/beforeWorldと、実receiveのresult、実respondのreply・afterState/afterWorldを`interaction`へ保持する。再現fixtureから原資料を生成せず、実入力境界でコピーする。提案・当時理解・実判断・実経験は分離し、原資料にない主体／原因／行動完了を補わない。状態はrespond直後・既存notebook更新前の時点であり、他イベントをその入力の実判断／経験へ読み替えない。
 - `scripts/experimental/playtest_store.js`は`docs/.local-history/playtests/sessions/<UUID>.jsonl`へ一イベント一行・連番で追記し、ack前にflushする。セッション先頭は`session`、各入力は同じセッション内の連番で区別する。同じ連番・同じ内容の再送は重複とし、異なる内容・欠番・不完全末尾を拒否する。欠落／破損を補完・切捨て修復しない。自動削除・保存期間による切捨ては行わない。単一送信上限64MiB、容量超過や書込失敗は画面の保存失敗表示とし、成功へ昇格しない。

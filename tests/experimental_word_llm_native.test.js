@@ -2,6 +2,16 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const core=require('../experimental_word_llm_native'),{createStore,createSession}=require('../scripts/experimental/native_store');
 const character={name:'A',self:'I',player:'you'};
+test('rejected decoded replies remain bounded local evidence and never enter saves, renderer results or later memories',async t=>{
+    const events=[],dir=directory(t),store=createStore(dir);let proposal={reply:'Invalid proposal.',interpretation:{kind:'request',summary:'Request.'},memories:[],references:['turn-999'],terms:[],action:null,focus:null,confirmation:null};
+    const session=createSession({store,record:e=>events.push(e),responder:{cancel(){},dispose(){},async reply(){return {ok:true,proposal};}}});
+    assert.ok(session.create(character,'en',[0,0,0,0,0,0,0]).ok);const result=await session.submit('Collect stone','en');
+    assert.equal(result.ok,false);assert.equal(result.error,'output');assert.equal(Object.hasOwn(result,'validation'),false);
+    const validation=events.at(-1).validation;assert.equal(validation.reason,'reply_or_sources');assert.deepEqual(validation.proposal,proposal);
+    assert.equal(result.state.turns.at(-1).result,null);assert.ok(!fs.readFileSync(store.file,'utf8').includes('Invalid proposal.'));
+    proposal={...proposal,reply:'x'.repeat(12001)};assert.equal((await session.submit('Hello','en')).ok,false);assert.equal(events.at(-1).validation.omitted,'size');assert.equal(events.at(-1).validation.proposal,null);
+    const runtime=require('../experimental_word_llm_native_runtime'),p=runtime.begin(session.load().state,'Hello','en').packet;assert.deepEqual(p.memories,[]);session.dispose();
+});
 test('selected voice speech preference is attached to normal replies without changing saved originals or actions',async t=>{
     const runtime=require('../experimental_word_llm_native_runtime'),packets=[],store=createStore(directory(t));
     const session=createSession({store,speechStyle:()=> 'Japanese, Kansai dialect',responder:{cancel(){},dispose(){},async reply(p){packets.push(p);return {ok:true,proposal:{reply:'Hello.',interpretation:{kind:'social',summary:'Greeting.'},memories:[],references:[],terms:[],action:null,focus:null,confirmation:null}};}}});

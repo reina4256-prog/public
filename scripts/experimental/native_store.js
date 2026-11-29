@@ -4,6 +4,13 @@ const base = require('../../experimental_word_llm_native');
 const core = require('../../experimental_word_llm_native_runtime');
 const MAX_BYTES = 16*1024*1024;
 const CURRENT_SAVE_GENERATION='native-storage-v1';
+function rejectedResult(result,packet){
+    if(!result.ok)return null;
+    try{const text=JSON.stringify(result.proposal);if(typeof text!=='string')return {reason:'schema',proposal:null};
+        return {reason:core.resultFailure(result.proposal,packet),proposal:text.length<=12000?JSON.parse(text):null,
+            ...(text.length>12000?{omitted:'size'}:{})};
+    }catch(_){return {reason:'schema',proposal:null};}
+}
 // The player retired all pre-storage saves. Production can only enumerate this
 // new generation. Voice preferences and original playtest evidence stay outside.
 function createCurrentProfiles(directory){return createProfiles(path.join(directory,CURRENT_SAVE_GENERATION));}
@@ -207,7 +214,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             if(accepted&&result.proposal.compass?.kind==='call'&&practice.current(state.game)?.id==='compass-'+next.packet.id)practiceArmed=true;
             const error=accepted?null:(result.ok?'output':result.error || 'failed');
             log('result',{id:next.packet.id,error,result:accepted?result.proposal:null,supplied:next.packet.memories.map(m=>m.sourceId),
-                ...(!accepted?{diagnostic:require('./gemini_reply').safeDiagnostic(result.diagnostic)}:{}),
+                ...(!accepted?{diagnostic:require('./gemini_reply').safeDiagnostic(result.diagnostic),validation:rejectedResult(result,next.packet)}:{}),
                 timing:{helper:result.timing||null,receivedMs,totalMs:performance.now()-started}});
             return {ok:!!accepted,error,state:copy()};
         } catch (_) {

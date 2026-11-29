@@ -11,6 +11,21 @@ function groundFixture(){let s=gatheringState(),pr=runtime.game.practice;absence
 function fullGatherHand(){let s=groundFixture();for(let n=1;n<=2;n++){absence.advance(s.game,epoch+n*2*absence.HOUR);s=freely(s,'wood');completeCollection(s.game);}absence.advance(s.game,epoch+6*absence.HOUR);assert.ok(runtime.validState(s));assert.equal(runtime.game.practice.possessions(s.game).capacity.stone,false);return s;}
 function preparedGather(s,input='Collect stone'){const b=runtime.begin(s,input,'en'),target=b.packet.inventory.targets.find(t=>t.types.includes('stone')&&t.reachable);
     return {b,r:{...response(b.packet),terms:[],action:null,focus:null,confirmation:null,reply:'I put down one wood piece here for later pickup, then go to collect stone.',handlingChoice:{kind:'drop',type:'wood',count:1,quote:'put down one wood piece here'},gather:{type:'stone',targetId:target.id,quote:input}}};}
+test('natural Japanese wood announcements start preparation while dialect negation and input-only quotes remain rejected',()=>{
+    const s=fullGatherHand(),{b,r}=preparedGather(s,'近くの山で石を集めて');
+    for(const quote of ['木を1つここに置いてから','木を一つ地面に捨ててから']){
+        const proposal={...r,reply:quote+'、近くの山で石を集めに行ってみるな！',handlingChoice:{...r.handlingChoice,quote}};
+        assert.ok(runtime.validResult(proposal,b.packet),quote);assert.equal(runtime.resultFailure(proposal,b.packet),null);
+        const next=runtime.finish(b.state,b.packet.id,b.state.revision,proposal);assert.ok(runtime.validState(JSON.parse(JSON.stringify(next))));assert.equal(runtime.game.practice.ground.history(next.game).length,1);
+    }
+    for(const quote of ['木を1つ置かへん','木を1つ置かん','木を1つ捨てへん','木を1つ捨てない','木を1つ置けへん','木を1つ捨てることはできへん','「木を1つ置く」']){
+        const proposal={...r,reply:quote,handlingChoice:{...r.handlingChoice,quote}};assert.equal(runtime.validResult(proposal,b.packet),false,quote);assert.equal(runtime.resultFailure(proposal,b.packet),'handling_announcement');
+    }
+    const proposal={...r,handlingChoice:{...r.handlingChoice,quote:b.packet.input}};assert.equal(runtime.resultFailure(proposal,b.packet),'handling_announcement');
+    assert.equal(runtime.resultFailure({...r,references:[b.packet.id]},b.packet),'reply_or_sources');
+    assert.equal(runtime.resultFailure({...r,handlingChoice:{...r.handlingChoice,count:2}},b.packet),'handling_preparation');
+    assert.match(runtime.prompt(b.packet),/YOUR OWN reply announcement/);
+});
 test('a full-hand collection request atomically places an announced existing item before starting the real outing and survives reload',()=>{
     const pr=runtime.game.practice,s=fullGatherHand(),ids=s.game.inventory.items.map(i=>i.id),before=structuredClone(s),{b,r}=preparedGather(s);
     assert.ok(b.packet.inventory.handling.prepare.some(a=>JSON.stringify(a)==='[1,0,1]'));assert.ok(runtime.validPacket(b.packet));assert.ok(runtime.validResult(r,b.packet));assert.match(runtime.prompt(b.packet),/BOTH handlingChoice/);

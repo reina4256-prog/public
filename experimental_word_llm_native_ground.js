@@ -7,13 +7,13 @@
     const types=['wood','stone','flower'],keys=(o,a)=>!!o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>a.includes(k));
     const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),point=g=>g.home?.inside?{x:g.home.room.x,y:g.home.room.y}:{x:g.x*800,y:g.y*480};
     const history=g=>g.storage?.history||[];
-    function announced(kind,type,text){const noun={wood:/木材|木料|wood|timber|madera|madeira|holz|древесин/iu,stone:/石|stone|piedra|pedra|stein|кам/iu,flower:/花|flower|flor|blum|цвет/iu}[type];
-        const verb=kind==='drop'?/置|放|put down|drop|dejo|dejar|pongo|solt|deix|coloq|larg|leg|полож|остав|выкл/iu:kind==='pickup'?/拾|捡|撿|pick|recog|recolh|peg|aufgeh|heb|подоб|подбер/iu:/渡|納|give|hand over|deliver|entreg|doy|gebe|übergeb|交|递|переда|отда/iu;
+    function announced(kind,type,text){const noun={wood:/木材|木料|木(?=を|が|は|も|の|[1-2１-２一二]|、|$)|wood|timber|madera|madeira|holz|древесин/iu,stone:/石|stone|piedra|pedra|stein|кам/iu,flower:/花|flower|flor|blum|цвет/iu}[type];
+        const verb=kind==='drop'?/置|捨て|放|put down|drop|dejo|dejar|pongo|solt|deix|coloq|larg|leg|полож|остав|выкл/iu:kind==='pickup'?/拾|捡|撿|pick|recog|recolh|peg|aufgeh|heb|подоб|подбер/iu:/渡|納|give|hand over|deliver|entreg|doy|gebe|übergeb|交|递|переда|отда/iu;
         return !!noun&&noun.test(text)&&verb.test(text);}
     function statement(kind,type,text,quote){if(typeof text!=='string'||typeof quote!=='string')return false;
         const direct=text.replace(/「[^」]*」|『[^』]*』|“[^”]*”|"[^"]*"/gu,'');
-        const negative=/置かない|置きません|拾わない|拾いません|渡さない|渡しません|(?:do not|don't|will not|won't|cannot|can't|never|not)\s+(?:put|drop|pick|give|hand|deliver)|не\s+(?:полож|остав|подбер|отда|переда)|no\s+(?:voy a\s+)?(?:dej|pon|recog|entreg)|não\s+(?:vou\s+)?(?:deix|coloc|larg|peg|recolh|entreg)/iu;
-        return direct.includes(quote)&&!negative.test(direct)&&!/[?？]|置ける|拾える|渡せる|できる|できます|\b(?:can|could|whether)\b/iu.test(quote)&&announced(kind,type,quote);}
+        const negative=/(?:置か|拾わ|渡さ|捨て)(?:ない|へん|ん)|(?:置き|拾い|渡し|捨て)ません|置けへん|拾えへん|渡せへん|捨てられへん|(?:do not|don't|will not|won't|cannot|can't|never|not)\s+(?:put|drop|pick|give|hand|deliver)|не\s+(?:полож|остав|подбер|отда|переда)|no\s+(?:voy a\s+)?(?:dej|pon|recog|entreg)|não\s+(?:vou\s+)?(?:deix|coloc|larg|peg|recolh|entreg)/iu;
+        return direct.includes(quote)&&!negative.test(direct)&&!/[?？]|置ける|拾える|渡せる|できる|できます|できへん|できん|\b(?:can|could|whether)\b/iu.test(quote)&&announced(kind,type,quote);}
     function locations(g,count=history(g).length){const result=structuredClone(g.storage?.locations||{});
         for(const r of history(g).slice(count).reverse())result[r.item]=r.from;return result;}
     function slots(g){if(!g.storage)return [];if(g.home?.inside)return storage.floorSlots(g,{x:Math.floor(g.home.room.x),y:Math.floor(g.home.room.y)},1).map(p=>({where:'floor',...p}));
