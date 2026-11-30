@@ -1,5 +1,11 @@
 # 次チャットの開始文
 
+## 直前の会話を引き継ぐ人物探索（2026-11-30）
+
+全回帰word-verification-bSKK8Iは162file／4099test・29check全通過、失敗等0・pending／未実行0。原incomplete／終了1は工具1件の静的分類未対応だけで、ローカルcontext-search-implementation-review.jsonに実読hash・最終renderer照合と未解決0を別記。製品／Nodeテストhashは全回帰計画と一致。最終実renderer native-direct-walk-ypzVojは6case・errors=[]・親子終了0・模擬6生成／合成6音声、人物名省略の二人の実歩行・保存再開停止、旧4caseと原子的保存／backupを確認。七言語15750文・JS4件構文・文書11件リンクも成功。当時の原packet／不採用proposalを非変更・読取専用で修正後検査へ通し受理を確認（保存適用／外部再送なし）。修正後の実モデル／実TTS再試遊・本人受入・他OS／配布は未確認。発行結果はCURRENT／Gitを参照。
+
+本人の最新指定により、相手が直前の一組の会話で一人に定まる探索は、人物名を繰り返さない明示依頼でも接続する。正本は[人物共通探索](../specs/core/word_llm_native_system.md#人物を近い場所から探す共通の依頼2026-11-27)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#人物を近い順に探してもらう)。NativeWalkのsearchContext／searchFromPacketが今回packetの最後のuser／assistant組だけから対象を解決し、runtimeの検査／finishと保存検査が同じ当時根拠を使う。今回の明示名を優先し、曖昧／食い違い・古い履歴から推測せず、名前を原引用へ書き足さない。紹介・地形・実到着・保存再開停止／原子的保存、疑問／否定／引用／肯定単体の実行禁止と全保留を維持。最新試遊f40730b8原1..25を実読してhash付きack、他pendingは未読。検証と発行結果はCURRENTを参照。
+
 ## 明確な移動依頼の簡略化（2026-11-30）
 
 全回帰162file／4096test・29check通過、最終依存8file全409件を再通過。最終実renderer native-direct-walk-0a8JiZで4case・errors=[]・模擬4生成／合成4音声、実歩行・原子的保存／backup／別session同位置経路再開を確認し全source hash一致。新工具の静的分類未対応1件は実読hash／renderer照合で解消し、原summaryのincompleteを変更しない。最終記録はローカルのwalk-start-implementation-review.json、発行結果はCURRENT／Gitを参照。実モデルの自然な判断・実TTS品質と本人受入は未確認。

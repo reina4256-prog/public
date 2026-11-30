@@ -231,6 +231,46 @@ test('go-around search request preserves terrain, personal acceptance and negati
     }
 });
 function searching(){const s=gatheringState();runtime.game.walk.roam(s.game,1000);return directed(s,searchInput,{search:{quote:searchInput}});}
+function searchConversation(s=gatheringState(),input='冒険家さんに会いにいって',reply='冒険家さんを近い順に森や山を歩いて探してみよか？'){
+    return directed(s,input,{reply});
+}
+test('a clear nearest-person follow-up resolves the last exchange without repeating the name or exact wording',()=>{
+    const seed=searchConversation(),w=runtime.game.walk;
+    for(const input of ['じゃあ、近い順に森や山を歩いて探してみて','近い順に山や森を探して','近くから森を歩いて探して','近い順に森を探してみて']){
+        const b=runtime.begin(seed,input,'ja'),r={...response(b.packet),terms:[],focus:null,confirmation:null,search:{quote:input}};
+        assert.ok(runtime.validResult(r,b.packet),input);assert.ok(runtime.prompt(b.packet).includes('LAST user/assistant exchange'));
+        const s=runtime.finish(b.state,b.packet.id,b.state.revision,r);assert.equal(s.game.mode,'move');assert.equal(s.game.walk.search.npc,'adventurer');
+        assert.equal(s.turns.at(-1).input,input);assert.equal(s.game.walk.search.origin.quote,input);assert.deepEqual(s.game.inventory,seed.game.inventory);assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+        if(!input.includes('山'))assert.deepEqual(s.game.walk.search.kinds,['forest']);
+        for(let n=0;n<2000&&w.searchActive(s.game);n++)runtime.game.tick(s.game,.1);
+        assert.equal(s.game.walk.search.phase,'found');assert.ok(s.game.receipts.some(e=>e.kind==='walk'&&e.cause===b.packet.id));assert.ok(runtime.validState(s));
+    }
+});
+test('contextual search supports seven-language follow-ups but never guesses from missing, conflicting or old context',()=>{
+    const seed=searchConversation(),inputs=['近い順に森や山を歩いて探して','Walk through forests and mountains nearest first and look for her','请从最近的森林和山走起，找找她','Обойди ближайшие леса и горы и найди её','Camina por los bosques y montañas más cercanos y búscala','Caminhe pelas florestas e montanhas mais perto e procure por ela','Gehe zu den nächsten Wäldern und Bergen und suche sie'];
+    for(const [i,input]of inputs.entries()){
+        const b=runtime.begin(seed,input,runtime.locales[i]),r={...response(b.packet),terms:[],focus:null,confirmation:null,search:{quote:input}};
+        assert.ok(runtime.validResult(r,b.packet),input);assert.equal(runtime.finish(b.state,b.packet.id,b.state.revision,r).game.walk.search.npc,'adventurer');
+    }
+    const input=inputs[0];
+    for(const s of [gatheringState(),searchConversation(gatheringState(),'冒険家さんと建築士さんに会いたい','二人を探そう'),searchConversation(gatheringState(),'冒険家さんに会いたい','建築士さんを探そう'),searchConversation(seed,'ありがとう','どういたしまして')]){
+        const b=runtime.begin(s,input,'ja'),r={...response(b.packet),terms:[],focus:null,confirmation:null,search:{quote:input}};assert.equal(runtime.validResult(r,b.packet),false);
+    }
+    for(const input of ['うん','はい','近い順に森や山を歩いて探して？','近い順に森や山を歩いて探してほしくない','近い順に森や山を歩いて探してほしくありません','近い順に森や山を歩いて探せるかな','「近い順に森や山を歩いて探して」','Do not walk through forests nearest first and find her']){
+        const b=runtime.begin(seed,input,'ja'),r={...response(b.packet),terms:[],focus:null,confirmation:null,search:{quote:input}};assert.equal(runtime.validResult(r,b.packet),false,input);
+    }
+});
+test('contextual builder search keeps introduction, habitat, original-quote and saved-person proof checks',()=>{
+    const input='近い順に森や山を歩いて探して',unknown=searchConversation(gatheringState(),'建築士さんに会いにいって','建築士さんを森で探そう');
+    let b=runtime.begin(unknown,input,'ja'),r={...response(b.packet),terms:[],focus:null,confirmation:null,search:{quote:input}};assert.equal(runtime.validResult(r,b.packet),false);
+    const seed=searchConversation(introduceFixture(),'建築士さんに会いにいって','建築士さんを森で探そう');b=runtime.begin(seed,input,'ja');r={...response(b.packet),terms:[],focus:null,confirmation:null,search:{quote:input}};
+    assert.ok(runtime.validResult(r,b.packet));let s=runtime.finish(b.state,b.packet.id,b.state.revision,r);assert.deepEqual(s.game.walk.search.kinds,['forest']);assert.equal(s.game.walk.search.npc,'building');assert.ok(runtime.validState(s));
+    const forged=structuredClone(s);forged.game.walk.search.npc='adventurer';assert.equal(runtime.validState(forged),false);
+    for(let n=0;n<2000&&runtime.game.walk.searchActive(s.game);n++)runtime.game.tick(s.game,.1);assert.equal(s.game.walk.search.phase,'found');assert.equal(s.game.walk.encounter.npc,'building');assert.ok(runtime.validState(s));
+    const switched='近い順に森を歩いて冒険家さんを探して',a=runtime.begin(seed,switched,'ja'),proposal={...response(a.packet),terms:[],focus:null,confirmation:null,search:{quote:switched}};
+    assert.ok(runtime.validResult(proposal,a.packet));assert.equal(runtime.finish(a.state,a.packet.id,a.state.revision,proposal).game.walk.search.npc,'adventurer');
+    assert.equal(runtime.validResult({...proposal,search:{quote:'近い順に森を歩いて'}},a.packet),false);
+});
 test('nearest search needs explicit terrain, order, adventurer and walking in all seven languages',()=>{
     const inputs=['近い順に山か森に歩いて行って、冒険家さんがいたら教えて',searchInput,'请从最近的山和森林走起，寻找冒险家','Обойди ближайшие горы и леса и найди путешественника','Camina por las montañas y bosques más cercanos y busca al aventurero','Caminhe pelas montanhas e florestas mais perto e procure o aventureiro','Gehe zu den nächsten Bergen und Wäldern und suche den Abenteurer'];
     for(const input of inputs){assert.ok(runtime.game.walk.searchDirective(input),input);const b=runtime.begin(gatheringState(),input,'en'),r={...response(b.packet),terms:[],focus:null,confirmation:null,search:{quote:input}};assert.ok(runtime.validResult(r,b.packet),input);}

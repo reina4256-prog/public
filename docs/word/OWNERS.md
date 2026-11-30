@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-11-30：[文脈を引き継ぐ人物探索](../specs/core/word_llm_native_system.md#人物を近い場所から探す共通の依頼2026-11-27)はnative_walkのsearchContext／searchFromPacketが今回packetの最後の会話組から指示先を解決し、native_runtimeが引用／対象・地形／保存originの当時根拠一致を検査する。古いmemoryやsearch結果を省略時の既定値にせず、紹介／実到着／保存条件は維持する。
+
 2026-11-30：[通常歩行の直接依頼](../specs/core/word_llm_native_system.md#明確な移動依頼で直接歩き出す2026-11-30)はnative_walkの指示／今回供給対象と指示先／実経路、native_runtimeの原入力引用・返答方針が所有。丸付け後、受信地、近くの森、本人に任せる行先選択は別の一致確認を要しない。家の予定地確認や近接拾得等へ広げない。以下の通常歩行三段階必須は履歴。
 
 2026-11-30：[箱と家具の本接続](../specs/core/word_llm_native_system.md#収納箱の注文出入れと家具の分割運搬2026-11-30)。`experimental_word_llm_native_furniture.js`が限定ページ・本人判断／注文と対面craft・箱別支払／工期／部品受取・室内motion、storageがグリッド／原形状と全室分散／組立てを所有。practice／runtimeが既存生成枠と当時の所在cursor、storeが原子的保存／失敗取消／読込停止、homeが移設ベッドと家具回避経路、myhome_map_coreが旧画像／床部品・家具、island_uiが並列箱グリッドを所有。通常groundの近接制限は維持。以下の3マス修正前／箱未接続は先行段階の履歴で、現行の未実装ではない。

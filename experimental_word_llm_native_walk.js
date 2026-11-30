@@ -13,9 +13,19 @@
         building:{name:'建築士',names:/建築士|建築家|建筑师|строител|архитектор|\b(?:builder|architect|constructor|construtor|arquitecto|arquiteto)\b|baumeister|architekt/iu,kinds:['forest'],available:g=>!!g.walk?.builder,supplied:p=>!!p.practice?.introduction,location:g=>g.walk?.builder?.target,npc:'building'}
     };
     const searchTerrain={forest:/森|林|forest|bosque|floresta|wald|wäld|лес/iu,mountain:/山|mountain|montaña|montanha|berg|гор/iu};
-    function searchPerson(input){if(typeof input!=='string')return null;const matches=Object.keys(searchPeople).filter(id=>searchPeople[id].names.test(input.normalize('NFKC')));return matches.length===1?matches[0]:null;}
+    const searchMentions=input=>typeof input==='string'?Object.keys(searchPeople).filter(id=>searchPeople[id].names.test(input.normalize('NFKC'))):[];
+    function searchPerson(input,context=null){const matches=searchMentions(input);return matches.length===1?matches[0]:matches.length===0&&Object.hasOwn(searchPeople,context)?context:null;}
+    // Resolve a conversational referent only from the last supplied exchange.
+    // This is not knowledge, a location claim, or permission to act on a reply.
+    function searchContext(packet){
+        const user=packet?.recent?.at(-2),reply=packet?.recent?.at(-1);
+        if(user?.role!=='user'||reply?.role!=='assistant')return null;
+        const a=searchMentions(user.text),b=searchMentions(reply.text);
+        if(a.length>1||b.length>1||a.length&&b.length&&a[0]!==b[0])return null;
+        return b[0]||a[0]||null;
+    }
     function searchOptions(packet){return Object.entries(searchPeople).filter(([,p])=>p.supplied(packet)).map(([npc,p])=>({npc,name:p.name,kinds:p.kinds}));}
-    function searchAllowed(input,packet){const person=searchPeople[searchPerson(input)];return !!person&&person.supplied(packet);}
+    function searchAllowed(input,packet){const person=searchPeople[searchPerson(input,searchContext(packet))];return !!person&&person.supplied(packet);}
     const searchDetails=s=>s.npc===undefined?{npc:'adventurer',kinds:['forest','mountain']}:{npc:s.npc,kinds:s.kinds};
     const searchLabel=g=>searchPeople[searchDetails(g.walk.search).npc].name;
     function builderDirective(input){return typeof input==='string'&&directive(input,'walk')
@@ -78,17 +88,20 @@
     function idle(g){g.mode='idle';g.destination=null;g.intent=null;g.route=[];g.cause=null;g.remaining=0;}
     // legacy is a read-only compatibility rule for existing adventurer records.
     // Live requests and starts always use the default person-aware rule.
-    function searchDirective(input,legacy=false){
+    function searchDirective(input,legacy=false,context=null){
         if(typeof input!=='string'||/[「」『』“”"?？]/u.test(input))return false;
         const s=input.normalize('NFKC').toLowerCase();
         if(/しない|ないで|行かない|歩かない|とは|意味|言って|言葉|と思|don't|do not|never|\bnot\b|не |no (?:busques|vayas)|não|nicht|不要|别|不用|\b(?:why|how|whether|explain|means?|meaning)\b/u.test(s))return false;
-        const npc=searchPerson(s);return (legacy?searchPeople.adventurer.names.test(s)&&/山|森|mountain|forest|montaña|bosque|montanha|floresta|berg|wald|гор|лес/iu.test(s):!!npc&&searchPeople[npc].kinds.some(kind=>searchTerrain[kind].test(s)))
+        if(!legacy&&/ほしくない|ほしくありません|ません|(?:探さ|見つけ|歩か|行か|いか)へん|(?:探せる|ですか|ますか|いいか|かな|かしら)$/u.test(s))return false;
+        const npc=searchPerson(s,context);return (legacy?searchPeople.adventurer.names.test(s)&&/山|森|mountain|forest|montaña|bosque|montanha|floresta|berg|wald|гор|лес/iu.test(s):!!npc&&searchPeople[npc].kinds.some(kind=>searchTerrain[kind].test(s)))
             &&/近い順|近くから|近い.*順|nearest|closest|cercan|mais pert|näch|最近|ближай/iu.test(s)
             &&(directive(input,'walk')||/歩いて|歩こう|移動して|向かって|行って|進んで/u.test(s)
                 ||!legacy&&!/ない|なく|ません/u.test(s)&&/(?:まわって|回って|巡って)[、,\s]*.*(?:探して(?:みて)?|見つけて)[。.!！\s]*$/u.test(s)
+                ||!legacy&&!/ない|なく|ません|(?:探さ|見つけ)へん/u.test(s)&&/(?:探して|見つけて)(?:みて|ください|ね|よ|な|や)?[。.!！\s]*$/u.test(s)
                 ||/^(?:请)?(?:从|按|依).*(?:走|去|移动)/u.test(s)||/^(?:пожалуйста[ ,]+)?(?:обойди|пройди)(?=\s|$)/u.test(s));
     }
-    function searchRequest(input){if(!searchDirective(input))return null;const npc=searchPerson(input);return {npc,kinds:searchPeople[npc].kinds.filter(kind=>searchTerrain[kind].test(input.normalize('NFKC')))};}
+    function searchRequest(input,context=null){if(!searchDirective(input,false,context))return null;const npc=searchPerson(input,context);return {npc,kinds:searchPeople[npc].kinds.filter(kind=>searchTerrain[kind].test(input.normalize('NFKC')))};}
+    function searchFromPacket(packet,input=packet.input){return searchRequest(input,searchContext(packet));}
     function searchActive(g){return g?.walk?.search?.phase==='active';}
     function searchSupply(g){const s=g.walk?.search;return s?{phase:s.phase,target:s.target,visited:s.visited.length,...(s.npc===undefined?{}:{npc:s.npc})}:null;}
     function validSearchSupply(s){return s&&['phase,target,visited','npc,phase,target,visited'].includes(Object.keys(s).sort().join(','))&&(s.npc===undefined||Object.hasOwn(searchPeople,s.npc))
@@ -110,17 +123,17 @@
         const next=list[0];s.target=next.id;g.mode='move';g.destination=next.id;g.intent='walk';g.route=next.route;g.cause=s.origin.turn;delete g.walk.visit;
         event(g,'walk_start',next.id,s.origin.turn);
     }
-    function searchStart(g,request,turn,input){
-        const p=g.practices?.at(-1),spec=searchRequest(input);
-        if(g.perception!==2||g.mode!=='idle'||searchActive(g)||p&&!['done','declined','stopped','failed'].includes(p.phase)||!request||!searchDirective(input)||!searchDirective(request.quote)||!input.includes(request.quote))return false;
-        if(JSON.stringify(spec)!==JSON.stringify(searchRequest(request.quote))||!searchPeople[spec.npc].available(g))return false;
+    function searchStart(g,request,turn,input,packet=null){
+        const p=g.practices?.at(-1),context=searchContext(packet),spec=searchRequest(input,context);
+        if(g.perception!==2||g.mode!=='idle'||searchActive(g)||p&&!['done','declined','stopped','failed'].includes(p.phase)||!request||!spec||!searchRequest(request.quote,context)||!input.includes(request.quote))return false;
+        if(JSON.stringify(spec)!==JSON.stringify(searchRequest(request.quote,context))||!searchPeople[spec.npc].available(g))return false;
         install(g).search={origin:{turn,quote:request.quote},...spec,phase:'active',candidates:[],visited:[],target:null,reason:null};
         g.walk.confirmed=null;g.focus=null;searchNext(g);return true;
     }
     function validSearch(g){const s=g.walk?.search;if(s===undefined)return true;
         if(!s||!['candidates,origin,phase,reason,target,visited','candidates,kinds,npc,origin,phase,reason,target,visited'].includes(Object.keys(s).sort().join(','))||!Array.isArray(s.visited)||!s.origin||Object.keys(s.origin).sort().join(',')!=='quote,turn'
-            ||!/^turn-[1-9]\d*$/.test(s.origin.turn)||typeof s.origin.quote!=='string'||s.origin.quote.length>1000||!searchDirective(s.origin.quote,s.npc===undefined)
-            ||s.npc!==undefined&&(JSON.stringify(searchDetails(s))!==JSON.stringify(searchRequest(s.origin.quote))||!searchPeople[s.npc]?.available(g))
+            ||!/^turn-[1-9]\d*$/.test(s.origin.turn)||typeof s.origin.quote!=='string'||s.origin.quote.length>1000||!searchDirective(s.origin.quote,s.npc===undefined,s.npc)
+            ||s.npc!==undefined&&(JSON.stringify(searchDetails(s))!==JSON.stringify(searchRequest(s.origin.quote,s.npc))||!searchPeople[s.npc]?.available(g))
             ||!validSearchSupply(searchSupply(g))||![null,'stopped','interrupted','cancelled','load','switch','close'].includes(s.reason)
             ||!Array.isArray(s.candidates)||new Set(s.candidates).size!==s.candidates.length||!s.candidates.every(id=>nature(id)&&searchDetails(s).kinds.includes(forest(id)?'forest':'mountain')&&!!perception.asset(g,id))
             ||new Set(s.visited.map(v=>v?.target)).size!==s.visited.length
@@ -172,5 +185,5 @@
         const a=perception.asset(g,g.destination),end=g.route.at(-1);
         return Math.hypot(g.route[0].x*800-g.x*800,g.route[0].y*480-g.y*480)<=51&&Math.hypot(end.x*800-(a.dx+a.sw*a.scale/2),end.y*480-(a.dy+a.sh*a.scale))<=85;
     }
-    return {install,plan,directive,apply,tick,valid,movementKinds,graph,roam,stayMs,calendar,forest,builderDirective,roamBuilder,searchDirective,searchRequest,searchPerson,searchOptions,searchAllowed,searchLabel,searchActive,searchStart,searchStop,searchSupply,validSearchSupply};
+    return {install,plan,directive,apply,tick,valid,movementKinds,graph,roam,stayMs,calendar,forest,builderDirective,roamBuilder,searchDirective,searchRequest,searchFromPacket,searchPerson,searchOptions,searchAllowed,searchLabel,searchActive,searchStart,searchStop,searchSupply,validSearchSupply};
 });
