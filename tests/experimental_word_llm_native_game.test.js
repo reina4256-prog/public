@@ -455,6 +455,10 @@ test('received offscreen location is one real chip, circle and agreement never w
     s.game.island.assets.palms_far={...s.game.island.assets.palms_gift,dx:1220};s.game.walk.roaming.target='chip:palms_far';
     s=directed(s,'Call with the compass',{compass:{kind:'call',contact:'adventurer',purpose:'location',quote:'Call with the compass'}});finishLine(s.game,'offer',{agree:false});finishLine(s.game,'decision',{agree:false});
     assert.equal(runtime.game.perception.chips(s.game).some(p=>p.id==='chip:palms_far'),false);
+    const direct=directed(s,'受信した場所へ歩いて',{action:{kind:'walk',targetId:'chip:palms_far',quote:'受信した場所へ歩いて'}});
+    assert.equal(direct.game.mode,'move');assert.deepEqual(direct.game.walk.confirmed,s.game.walk.confirmed);assert.ok(runtime.validState(JSON.parse(JSON.stringify(direct))));
+    const wrong=directed(s,'受信した場所へ歩いて',{action:{kind:'walk',targetId:'chip:palms_gift',quote:'受信した場所へ歩いて'}});
+    assert.equal(wrong.game.mode,'idle');assert.equal(wrong.turns.at(-1).actionCheck.accepted,false);
     s=directed(s,'Show the received location',{focus:{targetId:'chip:palms_far',quote:'Show the received location'}});assert.equal(s.game.mode,'idle');s=directed(s,'Yes',{confirmation:{targetId:'chip:palms_far',quote:'Yes'}});assert.equal(s.game.mode,'idle');assert.ok(runtime.validState(s));
     s=directed(s,'walk there',{action:{kind:'walk',targetId:'chip:palms_far',quote:'walk there'}});assert.equal(s.game.mode,'move');for(let i=0;i<4000&&s.game.mode==='move';i++)runtime.game.tick(s.game,.1);assert.equal(s.game.walk.encounter.target,'chip:palms_far');assert.ok(runtime.validState(s));
     const bad=structuredClone(s);bad.turns.at(-1).world.reported.id='chip:mountain_gift';assert.equal(runtime.validState(bad),false);
@@ -1474,7 +1478,7 @@ test('legacy dialogue recovery requires the exact saved request, successful resu
     const failed=createSession({...options,store:{load:()=>({ok:true,value:structuredClone(s)}),save:()=>({ok:false,reason:'io'})}});
     assert.equal(failed.load().error,'save');assert.deepEqual(s,before);failed.dispose();
 });
-test('current walk reply policy preserves old originals and separates a mixed confirmation/request from later movement',()=>{
+test('current walk reply policy preserves old originals and permits direct movement after a circle',()=>{
     let s=runtime.create({name:'Pico',self:'I',player:'you'},'en',[0,0,0,0,0,0,0],island);
     const target=runtime.game.supply(s.game).visible.find(v=>/^chip:(mountain_|palms_)/.test(v.id)&&runtime.game.walk.plan(s.game,v.id));assert.ok(target);
     s=directed(s,'Which forest?',{reply:'Walking is not implemented.',focus:{targetId:target.id,quote:'Which forest?'}});
@@ -1488,6 +1492,34 @@ test('current walk reply policy preserves old originals and separates a mixed co
     s=runtime.finish(b.state,b.packet.id,b.state.revision,result);assert.equal(s.game.mode,'idle');assert.equal(s.game.walk.confirmed.targetId,target.id);
     assert.equal(s.game.receipts.some(r=>r.kind==='walk_start'),false);assert.deepEqual(s.turns[0].result.reply,'Walking is not implemented.');
     s=directed(s,'walk there',{action:{kind:'walk',targetId:target.id,quote:'walk there'}});assert.equal(s.game.mode,'move');assert.ok(runtime.validState(s));
+});
+
+test('explicit natural destination requests walk without agreement, while marks alone stay idle',()=>{
+    const start=gatheringState(),target='chip:palms_gift';
+    for(const input of ['近くの森にいって','近くの森に行って','このへんの森に行って','バールの好きな場所に移動してみて','Go to a nearby forest','去附近的森林','Иди в ближайший лес','Ve al bosque cercano','Vá à floresta próxima','Geh zum nahen Wald']){
+        const next=directed(start,input,{action:{kind:'walk',targetId:target,quote:input}});
+        assert.equal(next.game.mode,'move',input);assert.equal(next.turns.at(-1).actionCheck.accepted,true);assert.equal(next.game.walk.confirmed,null);assert.ok(runtime.validState(JSON.parse(JSON.stringify(next))));
+        assert.equal(next.game.receipts.filter(r=>r.kind==='walk_start').length,1);
+    }
+    let s=directed(start,'森に丸をつけて',{focus:{targetId:target,quote:'森に丸をつけて'}});assert.equal(s.game.mode,'idle');
+    for(const input of ['うん、そこに歩いて行って','Yes, walk there','那就去那里','Да, иди туда','Sí, ve allí','Sim, vá ali','Ja, geh dorthin']){
+        const mixed=directed(s,input,{action:{kind:'walk',targetId:target,quote:input}});assert.equal(mixed.game.mode,'move',input);assert.ok(runtime.validState(mixed));
+    }
+    s=directed(s,'そこに歩いて行って',{action:{kind:'walk',targetId:target,quote:'そこに歩いて行って'}});assert.equal(s.game.mode,'move');assert.ok(runtime.validState(s));
+    for(let n=0;n<2000&&s.game.mode==='move';n++)runtime.game.tick(s.game,.1);
+    assert.ok(s.game.receipts.some(r=>r.kind==='walk'&&r.target===target));assert.ok(runtime.validState(s));
+});
+
+test('direct walking rejects questions, denial, quoted or forged commands and unavailable destinations',()=>{
+    const start=gatheringState(),target='chip:palms_gift';
+    for(const input of ['はい','近くの森に行って？','近くの森に行ってとはどういう意味','「近くの森に行って」','近くの森に行かないで','近くの森にいかないで','近くの森に行ってほしくない','近くの森に行ってほしくありません','近くの森に行っている','近くの森に行けるかな','Can you go to the forest','Do not go to the forest','不要去森林','别去森林']){
+        const b=runtime.begin(start,input,'ja'),r={...response(b.packet),terms:[],focus:null,confirmation:null,action:{kind:'walk',targetId:target,quote:input}};
+        assert.equal(runtime.validResult(r,b.packet),false,input);
+    }
+    const b=runtime.begin(start,'近くの森に行って','ja'),r={...response(b.packet),terms:[],focus:null,confirmation:null,action:{kind:'walk',targetId:target,quote:'森'}};
+    assert.equal(runtime.validResult(r,b.packet),false);assert.equal(runtime.validResult({...r,action:{...r.action,targetId:'chip:palms_unseen',quote:b.packet.input}},b.packet),false);
+    const s=directed(start,'森に丸をつけて',{focus:{targetId:target,quote:'森に丸をつけて'}}),other='chip:mountain_gift';
+    const wrong=directed(s,'そこに歩いて行って',{action:{kind:'walk',targetId:other,quote:'そこに歩いて行って'}});assert.equal(wrong.game.mode,'idle');assert.equal(wrong.turns.at(-1).actionCheck.accepted,false);
 });
 test('real-chip walking requires a separate confirmation and later imperative, then reaches actual nearby ground and saves',t=>{
     let initial=runtime.create({name:'Pico',self:'I',player:'you'},'en',[0,0,0,0,0,0,0],island),{state:s,target}=confirmed(initial);

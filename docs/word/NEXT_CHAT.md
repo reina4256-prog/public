@@ -1,5 +1,11 @@
 # 次チャットの開始文
 
+## 明確な移動依頼の簡略化（2026-11-30）
+
+全回帰162file／4096test・29check通過、最終依存8file全409件を再通過。最終実renderer native-direct-walk-0a8JiZで4case・errors=[]・模擬4生成／合成4音声、実歩行・原子的保存／backup／別session同位置経路再開を確認し全source hash一致。新工具の静的分類未対応1件は実読hash／renderer照合で解消し、原summaryのincompleteを変更しない。最終記録はローカルのwalk-start-implementation-review.json、発行結果はCURRENT／Gitを参照。実モデルの自然な判断・実TTS品質と本人受入は未確認。
+
+本人が「受信した場所へ歩いて」の一依頼で出発、丸付け後の直接移動、近くの森／本人に任せる行先選択を承認し実装。正本の[直接歩行](../specs/core/word_llm_native_system.md#明確な移動依頼で直接歩き出す2026-11-30)を優先し、以下の三段階必須記述へ戻さない。操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#場所を示す確認する歩く)。通常walkの今回供給対象・指示先と引用を検査し、丸／肯定だけ、疑問・否定・引用では出発しない。受信地以外の未表示chipは使わない。コンパス連絡・採集／留守番・家／家具の条件は非変更。現行セーブ・現物ID・証拠／原子的保存・全文字枠と生成／音声回数・全保留を維持。検証／発行結果はCURRENTを参照。最新試遊a3573071原1..19実読ack済み、開始discoveryで追加なし、他pendingは未読のまま。
+
 ## 収納箱・家具回収配置の本編接続（2026-11-30）
 
 AGENTS.md、docs/CURRENT_IMPLEMENTATION.md、現行routing／OWNERSに従って現在ブランチで続けてください。承認済みの複数箱製作／三段拡張・注文ごとの分割預かり／独立着工／実再訪受取、箱ごとの中身／位置、並列出入れ、ベッド／箱の全室分散・実分割運搬／再組立てを本編へ接続しました。正本は[現在仕様](../specs/core/word_llm_native_system.md#収納箱の注文出入れと家具の分割運搬2026-11-30)、操作と入力例は[PLAYER_GUIDE](PLAYER_GUIDE.md#収納箱と家具の運搬)。以下の着手文や旧「本編未接続」は履歴で、未承認／未実装へ戻さない。

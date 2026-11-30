@@ -54,12 +54,24 @@
         const end=queue.sort((i,j)=>distance(i)-distance(j))[0];if(distance(end)>85)return null;
         const route=[];for(let i=end;i!==null;i=previous.get(i))route.unshift({x:nodes[i].x/800,y:nodes[i].y/480});return route;
     }
-    function directive(input,kind){if(typeof input!=='string'||/[「」『』“”"?？]/u.test(input))return false;const s=input.normalize('NFKC').trim().toLowerCase().replace(/[。！!.,，]+$/u,'');
+    function directive(input,kind,historical=false){if(typeof input!=='string'||/[「」『』“”"?？]/u.test(input))return false;const s=input.normalize('NFKC').trim().toLowerCase().replace(/[。！!.,，]+$/u,'');
         if(kind==='stop')return /^(?:止まって|そこで止まって|ストップ|歩くのをやめて|移動をやめて|stop(?: walking| moving)?|停下|停止|остановись|стой|detente|para|pare|parar|stopp|halt)$/u.test(s);
         if(/歩かない|行かない|しないで|と思|言って|言葉|教え|don't|do not|nicht|не |no camines|não/u.test(s))return false;
-        return /歩いて|歩こう|移動して|向かって|行って|進んで/u.test(s)||/^(?:please[ ,]+)?(?:walk|go|head|move)\b/u.test(s)
-            ||/^(?:请|那就|那么)?(?:走|去|移动)/u.test(s)||/^(?:пожалуйста[ ,]+)?(?:иди|идём|идем|подойди|двигайся)(?=\s|$)/u.test(s)
-            ||/^(?:por favor[ ,]+)?(?:camina|ve|anda|acércate)\b/u.test(s)||/^(?:por favor[ ,]+)?(?:ande|caminhe|vá|vai)(?=\s|$)/u.test(s)||/^(?:bitte[ ,]+)?(?:geh|gehe|lauf|laufe|bewege)\b/u.test(s);
+        if(!historical&&(/いかない|ないで|ほしくない|ほしくありません|ません|(?:行か|いか|歩か|移動せえ|向かわ|くれ)へん|とは|意味|\bnot\b|never|no vayas|不要|别|不用|\b(?:can|could|would|should|why|how|whether|explain|means?|meaning)\b/u.test(s)
+            ||/(?:歩いて|移動して|向かって|行って|いって|進んで)(?:いる|いた|た|る)|(?:行ける|歩ける|移動できる)|(?:ですか|ますか|かな|かしら)$/u.test(s)))return false;
+        const command=s.replace(/^(?:yes|okay|ok|да|sí|sim|ja)[,，、\s]+/u,'');
+        return /歩いて|歩こう|移動して|向かって|行って|いって|進んで/u.test(command)||/^(?:please[ ,]+)?(?:walk|go|head|move)\b/u.test(command)
+            ||/^(?:请|那就|那么)?(?:走|去|移动)/u.test(command)||/^(?:пожалуйста[ ,]+)?(?:иди|идём|идем|подойди|двигайся)(?=\s|$)/u.test(command)
+            ||/^(?:por favor[ ,]+)?(?:camina|ve|anda|acércate)\b/u.test(command)||/^(?:por favor[ ,]+)?(?:ande|caminhe|vá|vai)(?=\s|$)/u.test(command)||/^(?:bitte[ ,]+)?(?:geh|gehe|lauf|laufe|bewege)\b/u.test(command);
+    }
+    // A destination must come from this turn's bounded supply. Deictic requests
+    // refer to its actual circle/confirmation; a received place is authoritative.
+    function targetAllowed(packet,id){
+        const p=packet.world,input=packet.input.normalize('NFKC');
+        if(!p.visible.some(v=>v.id===id)&&p.reported?.id!==id)return false;
+        if(/受信|コンパス.*(?:場所|森|山)|received|empfangen|recibid|recebid|收到|接收|полученн/iu.test(input))return p.reported?.id===id;
+        if(/そこ|その場所|丸をつけ|〇|○|\bthere\b|dorthin|allí|ali\b|туда|那里|那里/u.test(input.toLowerCase()))return (p.focus||p.confirmed)===id;
+        return true;
     }
     function event(g,kind,target,cause,reason){const a=perception.asset(g,target);if(!a)return;
         const r={id:'event-'+(g.receipts.length+1),kind,target,label:String(a.name||a.type).slice(0,80),at:g.elapsed,cause,hunger:g.hunger,fatigue:g.fatigue};if(reason)r.reason=reason;g.receipts.push(r);return r;}
@@ -125,7 +137,7 @@
         const id=action.targetId;
         const fail=reason=>{event(g,'walk_failed',id,cause,reason);return {accepted:false,reason};};
         if(g.mode!=='idle')return fail('busy');
-        if(!packet.world.confirmed||packet.world.confirmed!==id||w.confirmed?.targetId!==id)return fail('unconfirmed');
+        if(!targetAllowed(packet,id))return fail('unconfirmed');
         if(!packet.world.visible.some(p=>p.id===id)&&packet.world.reported?.id!==id)return fail('unavailable');
         const route=plan(g,id);if(!route)return fail('unreachable');
         if(builderDirective(packet.input)){if(!w.builder||!forest(id)||typeof action.quote!=='string'||action.quote.length>1000||!packet.input.includes(action.quote)||!builderDirective(action.quote))return fail('unavailable');w.visit={target:id,turn:cause,quote:action.quote};}else delete w.visit;
