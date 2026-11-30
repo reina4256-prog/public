@@ -232,7 +232,9 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         if(blocked||busy||!e||e.id!==id||e.phase!=='pending'||state.game.mode!=='idle'||roaming&&roaming.target!==e.target)return {ok:false,error:'input'};
         const next=copy();next.game.walk.encounter.phase='video';
         if(roaming&&e.at===undefined){const at=wallClock(),r=npc?next.game.walk.builder:next.game.walk.roaming;next.game.walk.encounter.at=at;next.game.walk.encounter.previous=structuredClone(r.lastMeeting);r.lastMeeting={at,target:e.target};}
-        const p=practiceResponder?(practice.current(next.game)?.id===id?practice.current(next.game):practice.create(next.game,e,freshArrival===id)):null;
+        const origin=next.game.receipts.find(r=>r.id===id)?.cause,source=next.turns.find(t=>t.id===origin);
+        const purpose=!npc&&source&&next.game.storage?core.game.walk.visitPurpose(source.input):null;
+        const p=practiceResponder?(practice.current(next.game)?.id===id?practice.current(next.game):practice.create(next.game,e,freshArrival===id,purpose)):null;
         if(npc&&!p)return {ok:false,error:'input'};
         if(!persist(next,'encounter-intro').ok){blocked=true;return {ok:false,error:'save'};}
         const automatic=!!p&&freshArrival===id&&!p.suspended&&!p.attempts.offer;freshArrival=null;
@@ -264,7 +266,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             const result=await practiceResponder.reply(request);if(ticket!==practiceTicket)return {ok:false,error:'cancelled'};
             const accepted=result.ok&&practiceProtocol.validResult(result.proposal,stage,request.context),updated=copy();
             if(accepted)practice.finish(updated.game,stage,result.proposal,wallClock());else{practice.current(updated.game).attempts[stage]='failed';practice.stop(updated.game,true);}
-            if(stage==='decision'&&p.npc!=='building'||!accepted){if(!p.free&&updated.game.walk.encounter)updated.game.walk.encounter.phase='done';introOwner=null;}
+            if(stage==='decision'&&p.npc!=='building'&&practice.current(updated.game).phase!=='feedback'||stage==='feedback'&&practice.current(updated.game).phase!=='receive'||!accepted){if(!p.free&&updated.game.walk.encounter)updated.game.walk.encounter.phase='done';introOwner=null;}
             updated.revision++;if(!persist(updated,'practice-completion',request.id).ok){blocked=true;practiceArmed=false;return {ok:false,error:'save'};}state=updated;
             log('practice_result',{id:request.id,error:accepted?null:result.error||'output',result:accepted?result.proposal:null,
                 ...(!accepted?{diagnostic:require('./gemini_reply').safeDiagnostic(result.diagnostic)}:{})});

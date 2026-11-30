@@ -27,6 +27,22 @@
     function searchOptions(packet){return Object.entries(searchPeople).filter(([,p])=>p.supplied(packet)).map(([npc,p])=>({npc,name:p.name,kinds:p.kinds}));}
     function searchAllowed(input,packet){const person=searchPeople[searchPerson(input,searchContext(packet))];return !!person&&person.supplied(packet);}
     const searchDetails=s=>s.npc===undefined?{npc:'adventurer',kinds:['forest','mountain']}:{npc:s.npc,kinds:s.kinds};
+    // The purpose stays attached to the actual arrival's originating turn, not a
+    // generated recollection. This classifier never authorizes movement by itself.
+    function visitPurpose(input){const s=String(input||'').normalize('NFKC');
+        if(/お礼|感謝|プレゼント|贈り物|thank|gift|present|感谢|礼物|подар|благодар|regalo|agradec|presente|Geschenk|bedank/iu.test(s))return 'thanks';
+        if(/世間話|雑談|おしゃべり|話しに|small talk|chat|聊|闲谈|поболта|поговор|charlar|conversar|plaudern|unterhalten/iu.test(s))return 'chat';
+        if(/課題|手伝|頼まれ|依頼|task|quest|help|任务|帮忙|задан|помочь|tarea|ayudar|tarefa|ajudar|Aufgabe|helfen/iu.test(s))return 'task';
+        return 'meet';}
+    function personVisit(input,context=null){if(typeof input!=='string'||searchPerson(input,context)!=='adventurer'||/[「」『』“”"]/u.test(input))return false;
+        const s=input.normalize('NFKC').trim().replace(/[’‘]/gu,"'");
+        // A concrete invitation to go together is distinct from a capability question.
+        const invitation=/(?:渡しに|話しに|会いに)(?:行|い)かない[?？。!！\s]*$/u.test(s);
+        if(/ないで|しない|行かない(?![?？。!！\s]*$)|いかない(?![?？。!！\s]*$)|(?:行か|いか|渡さ|話さ)へん|ほしくない|ません|とは|意味|と言|って言|と思|don't|do not|won't|will not|can't|cannot|mustn't|never|\bnot\b|не |no (?:vayas|visites)|não|nicht|不要|别|不用/iu.test(s))return false;
+        if(invitation)return visitPurpose(s)!=='meet';
+        if(/[?？]/u.test(s)||/できる|行ける|かな|かしら|ですか|ますか|\b(?:can|could|would|why|how|whether|meaning|explain)\b/iu.test(s))return false;
+        return /(?:会いに|話しに|渡しに|世間話をしに|雑談しに)(?:行って|いって|行こう|いこう|いこっか)(?:みて|ください|ね|よ|な|や)?[。.!！\s]*$|(?:手伝えること|課題).*(?:聞いて|きいて)[。.!！\s]*$|(?:世間話|雑談).*(?:して|しよう)[。.!！\s]*$/u.test(s)
+            ||/^(?:(?:please|por favor|bitte)[ ,]+|let's\s+)?(?:visit|meet|go|chat|bring|take|ask|visita|ve|lleva|habla|vá|visite|converse|geh|besuche|plaudere)(?=\s|$)|^(?:请)?(?:去|找).*(?:聊|见|见面|送)|^(?:пожалуйста[ ,]+)?(?:сходи|иди|навести|поговори|поболтай|отнеси)(?=\s|$)/iu.test(s);}
     const searchLabel=g=>searchPeople[searchDetails(g.walk.search).npc].name;
     function builderDirective(input){return typeof input==='string'&&directive(input,'walk')
         &&/建築士|建筑师|строител|архитектор|\b(?:builder|architect|constructor|construtor|arquitecto|arquiteto)\b|baumeister|architekt/iu.test(input);}
@@ -89,6 +105,7 @@
     // legacy is a read-only compatibility rule for existing adventurer records.
     // Live requests and starts always use the default person-aware rule.
     function searchDirective(input,legacy=false,context=null){
+        if(!legacy&&personVisit(input,context))return true;
         if(typeof input!=='string'||/[「」『』“”"?？]/u.test(input))return false;
         const s=input.normalize('NFKC').toLowerCase();
         if(/しない|ないで|行かない|歩かない|とは|意味|言って|言葉|と思|don't|do not|never|\bnot\b|не |no (?:busques|vayas)|não|nicht|不要|别|不用|\b(?:why|how|whether|explain|means?|meaning)\b/u.test(s))return false;
@@ -100,7 +117,7 @@
                 ||!legacy&&!/ない|なく|ません|(?:探さ|見つけ)へん/u.test(s)&&/(?:探して|見つけて)(?:みて|ください|ね|よ|な|や)?[。.!！\s]*$/u.test(s)
                 ||/^(?:请)?(?:从|按|依).*(?:走|去|移动)/u.test(s)||/^(?:пожалуйста[ ,]+)?(?:обойди|пройди)(?=\s|$)/u.test(s));
     }
-    function searchRequest(input,context=null){if(!searchDirective(input,false,context))return null;const npc=searchPerson(input,context);return {npc,kinds:searchPeople[npc].kinds.filter(kind=>searchTerrain[kind].test(input.normalize('NFKC')))};}
+    function searchRequest(input,context=null){if(!searchDirective(input,false,context))return null;const npc=searchPerson(input,context),kinds=searchPeople[npc].kinds.filter(kind=>searchTerrain[kind].test(input.normalize('NFKC')));return {npc,kinds:kinds.length?kinds:searchPeople[npc].kinds.slice()};}
     function searchFromPacket(packet,input=packet.input){return searchRequest(input,searchContext(packet));}
     function searchActive(g){return g?.walk?.search?.phase==='active';}
     function searchSupply(g){const s=g.walk?.search;return s?{phase:s.phase,target:s.target,visited:s.visited.length,...(s.npc===undefined?{}:{npc:s.npc})}:null;}
@@ -185,5 +202,5 @@
         const a=perception.asset(g,g.destination),end=g.route.at(-1);
         return Math.hypot(g.route[0].x*800-g.x*800,g.route[0].y*480-g.y*480)<=51&&Math.hypot(end.x*800-(a.dx+a.sw*a.scale/2),end.y*480-(a.dy+a.sh*a.scale))<=85;
     }
-    return {install,plan,directive,apply,tick,valid,movementKinds,graph,roam,stayMs,calendar,forest,builderDirective,roamBuilder,searchDirective,searchRequest,searchFromPacket,searchPerson,searchOptions,searchAllowed,searchLabel,searchActive,searchStart,searchStop,searchSupply,validSearchSupply};
+    return {install,plan,directive,apply,tick,valid,movementKinds,graph,roam,stayMs,calendar,forest,builderDirective,roamBuilder,searchDirective,searchRequest,searchFromPacket,searchPerson,searchOptions,searchAllowed,searchLabel,searchActive,searchStart,searchStop,searchSupply,validSearchSupply,visitPurpose,personVisit};
 });

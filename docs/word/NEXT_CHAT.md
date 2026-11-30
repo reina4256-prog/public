@@ -1,5 +1,13 @@
 # 次チャットの開始文
 
+## 冒険家への交流訪問（2026-12-01）
+
+本人承認の[お礼・世間話・目的なしの再会](../specs/core/word_llm_native_system.md#冒険家へのお礼世間話目的なしの再会2026-12-01)を接続。操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#冒険家に会う依頼に参加する)。walkのpersonVisit／visitPurposeが明示訪問と目的を扱い、現在の手持ち容量を持つ新しい実対面でstoreが到着元turnからsocialVisitを保存する。thanks／chatは課題なし三発話、meetは挨拶と冒険家の任意taskOffer（実課題提案時のみ）から本人判断へ、taskは従来の課題。贈呈と課題納入を既存reportやその場完納decisionで両立し、別の現物・受取時のみ消費・水筒保持を維持する。世間話の好感度は冒険家feedbackで実際に聞いた本人の返答を根拠とし、自動加点しない。旧保存の履歴／採集練習へ遡及せず、生成／音声回数・全文字枠・実経路／原子的保存と全保留を維持する。
+
+全回帰word-verification-gKbpjwは162file／4107test・36check全通過、失敗等0・pending／未実行0。原incomplete／終了1はUIと工具4fileの静的分類未対応だけで、ローカルsocial-visit-implementation-review.jsonへ実読hash／最終renderer照合と未解決0を別記し、原summaryを改変しない。全回帰開始後の出発否定／体験談・PT命令形の補強は依存先5fileのxsd6vx全346件と最終hashの追加8件で再確認し、重複加算しない。最終実renderer native-social-visits-qtNNzZは四訪問・errors=[]・親子終了0・全hash一致、16模擬生成／16合成音声、七言語二幅、原子的保存／backupと別session再開非再演を成功。visit-0／1／3実見、旧画像を保持。七言語15751文・JS構文・文書リンク／差分検査も成功。関連25fileを現在mainへ通常commit／pushする。発行結果はCURRENT／Git参照。実モデル判断／実TTS品質、本人受入、他OS／配布は未確認。
+
+再開時discovery-social-resume-20261201.jsonでは追加ログなし。ed06c7ff原21を実読しhash ed7bffa47271ed0f2e3473527ebef03c9120e61b13ff0514ccd420ed935b6eddで21までack。既存の非連続実読24..30／48..51／66..69と、未読22..23／31..47／52..65・他セッションを区別する。本人セーブ／%SystemDrive%/は非操作。先行の中断／失敗・0test出力は原資料を保持し成功へ昇格しない。過去start全文を現在の要件へ採用せず、全保留は維持する。
+
 ## 直前の会話を引き継ぐ人物探索（2026-11-30）
 
 全回帰word-verification-bSKK8Iは162file／4099test・29check全通過、失敗等0・pending／未実行0。原incomplete／終了1は工具1件の静的分類未対応だけで、ローカルcontext-search-implementation-review.jsonに実読hash・最終renderer照合と未解決0を別記。製品／Nodeテストhashは全回帰計画と一致。最終実renderer native-direct-walk-ypzVojは6case・errors=[]・親子終了0・模擬6生成／合成6音声、人物名省略の二人の実歩行・保存再開停止、旧4caseと原子的保存／backupを確認。七言語15750文・JS4件構文・文書11件リンクも成功。当時の原packet／不採用proposalを非変更・読取専用で修正後検査へ通し受理を確認（保存適用／外部再送なし）。修正後の実モデル／実TTS再試遊・本人受入・他OS／配布は未確認。発行結果はCURRENT／Gitを参照。

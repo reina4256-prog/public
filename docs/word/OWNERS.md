@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-01：[冒険家への交流訪問](../specs/core/word_llm_native_system.md#冒険家へのお礼世間話目的なしの再会2026-12-01)はwalkのpersonVisit／visitPurposeと既存search、store.mentorIntroの到着元turn、practice.socialVisit／taskOffer・三発話／現物／相手評価が所有。main practiceが目的別生成・贈呈と納入の同枠検査、runtimeが原依頼と保存目的を照合、mentor UIが同じ窓と音声、island UIが提案前の課題非表示を担当。既存context／会話の文字枠・生成回数を維持する。
+
 2026-11-30：[文脈を引き継ぐ人物探索](../specs/core/word_llm_native_system.md#人物を近い場所から探す共通の依頼2026-11-27)はnative_walkのsearchContext／searchFromPacketが今回packetの最後の会話組から指示先を解決し、native_runtimeが引用／対象・地形／保存originの当時根拠一致を検査する。古いmemoryやsearch結果を省略時の既定値にせず、紹介／実到着／保存条件は維持する。
 
 2026-11-30：[通常歩行の直接依頼](../specs/core/word_llm_native_system.md#明確な移動依頼で直接歩き出す2026-11-30)はnative_walkの指示／今回供給対象と指示先／実経路、native_runtimeの原入力引用・返答方針が所有。丸付け後、受信地、近くの森、本人に任せる行先選択は別の一致確認を要しない。家の予定地確認や近接拾得等へ広げない。以下の通常歩行三段階必須は履歴。

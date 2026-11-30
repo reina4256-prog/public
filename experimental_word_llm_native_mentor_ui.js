@@ -124,7 +124,7 @@
                     if(!w.dialog.open){phase='conversation';w.dialog.dataset.phase='conversation';w.left.hidden=w.right.hidden=false;line(w.text,'');line(w.thought,'');
                         if(!master){master=new Image();master.src='adventurer_battle_enemy.png';}if(!background){background=new Image();background.src=imageSources.field_bg;}
                         npc=p.npc||p.remote?.npc||'explore';w.name.classList.toggle('visually-hidden',!p.remote);w.name.textContent=npcName();w.dialog.showModal();window.dispatchEvent(new Event('native-practice-modal'));}
-                    status.textContent=t(p.npc==='building'&&slot!=='decision'?'建築士の返事を待っています…':'返答を待っています…');
+                    status.textContent=t(p.socialVisit&&p.visit?'会話を続けています…':p.npc==='building'&&slot!=='decision'?'建築士の返事を待っています…':'返答を待っています…');
                 }
                 const r=await(prepared||api.practiceNext(id));if(ticket!==sequence||document.hidden)return;if(!r.ok)throw Error(r.error||'reply');
                 game=r.game;window.dispatchEvent(new CustomEvent('native-practice-update',{detail:game}));syncPractice(game);
@@ -136,7 +136,7 @@
                 await reading;
                 if(ticket!==sequence||!practiceArmed)return;
                 const current=NativePractice.current(game);
-                if(r.line.slot==='decision'){practiceArmed=!['consult','declined','failed','stopped','done'].includes(current.phase);if(current.remote){status.textContent=t('またお話ししよう。');w.close.disabled=true;break;}if(current.npc!=='building')handoff();}
+                if(r.line.slot==='decision'){practiceArmed=!['consult','declined','failed','stopped','done'].includes(current.phase);if(current.remote){status.textContent=t('またお話ししよう。');w.close.disabled=true;break;}if(current.npc!=='building'&&current.phase!=='feedback')handoff();}
                 if(r.line.slot==='receive'||r.line.slot==='feedback'&&current.phase!=='receive'){practiceArmed=false;status.textContent=t('またお話ししよう。');w.close.disabled=true;break;}
             }
         }catch(_){if(ticket===sequence){practiceArmed=false;status.textContent=t('今はお話を続けられないみたい。また今度にしよう。');document.getElementById('status').textContent=status.textContent;api.cancel();}}

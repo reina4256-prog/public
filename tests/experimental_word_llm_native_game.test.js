@@ -7,6 +7,93 @@ const make=()=>({...base.create({name:'Pico',self:'I',player:'you'},'en'),versio
 const response=(p,action=null)=>({reply:'I will try.',interpretation:{kind:'request',summary:'A request.'},memories:[],references:[],terms:[{word:p.input,quote:p.input}],action});
 
 const absence=runtime.game.practice.absence,epoch=Date.UTC(2026,10,27);
+function socialVisitFixture(input='Visit the adventurer',purpose=runtime.game.walk.visitPurpose(input)){
+    let s=groundFixture();s=freely(s,'flower');completeCollection(s.game);
+    const w=runtime.game.walk;w.roam(s.game,epoch);s.game.walk.roaming.target='chip:palms_gift';
+    s=directed(s,input,{search:{quote:input}});
+    for(let n=0;n<500&&s.game.mode==='move';n++)runtime.game.tick(s.game,.1);
+    assert.equal(s.game.walk.search.phase,'found');const p=runtime.game.practice.create(s.game,s.game.walk.encounter,true,purpose);assert.ok(p);return s;
+}
+test('social visit invitations and direct person visits work in seven languages without loosening question, quotation or refusal guards',()=>{
+    const w=runtime.game.walk,s=gatheringState();
+    for(const input of ['いつもお世話になっているお礼に冒険家さんにプレゼント渡しにいかない？','冒険家さんと世間話をしにいって','冒険家さんに会いにいって','冒険家さんに何か手伝えることがあるか聞いて','Visit the adventurer to give thanks','去见冒险家聊聊天','Сходи к путешественнику поболтать','Visita al aventurero para charlar','Visite o aventureiro para conversar','Vá visitar o aventureiro para conversar','Besuche den Abenteurer zum Plaudern']){
+        const b=runtime.begin(s,input,'en'),r={...response(b.packet),focus:null,confirmation:null,terms:[],search:{quote:input}};
+        assert.ok(runtime.validResult(r,b.packet),input);const next=runtime.finish(b.state,b.packet.id,b.state.revision,r);assert.equal(next.turns.at(-1).actionCheck.accepted,true,input);assert.ok(runtime.validState(next));
+    }
+    for(const input of ['はい','冒険家に会いにいける？','冒険家に会いにいってほしくない','冒険家に会いにいかないで','冒険家に会いに行くとはどういう意味','「冒険家に会いにいって」','昨日冒険家に会いに行って楽しかった','Can you visit the adventurer?','Do not visit the adventurer',"I won't visit the adventurer",'I won’t visit the adventurer','Don’t visit the adventurer','I will visit the adventurer','He said visit the adventurer','不要去见冒险家','我昨天去见冒险家','Nicht den Abenteurer besuchen','Не ходи к путешественнику','No visites al aventurero','Não visite o aventureiro'])assert.equal(w.searchRequest(input),null,input);
+});
+test('thanks and small-talk visits finish three actual conversation slots, optional gifts and recipient-only affinity survive reload',()=>{
+    const pr=runtime.game.practice,protocol=require('../scripts/experimental/native_practice');
+    for(const [input,give,accept]of [['Visit the adventurer to give thanks',true,true],['Visit the adventurer to chat',false,false],['Visit the adventurer to give thanks',true,false]]){
+        const s=socialVisitFixture(input),p=pr.current(s.game),ids=s.game.inventory.items.map(i=>i.id),before=pr.relationship(s.game).hearts;
+        assert.ok(p.visit);assert.equal(p.delivery,undefined);assert.equal(p.gather,undefined);
+        const offer=protocol.packet(s,p,'offer',epoch);assert.ok(protocol.protocol.valid(offer));assert.match(protocol.protocol.prompt(offer),/CURRENT SOCIAL VISIT RULES/);finishLine(s.game,'offer',{text:'It is good to see you.'});
+        const decision=protocol.packet(s,p,'decision',epoch),text=give?'Thank you for helping me. I offer a flower.':'Thank you for telling me about your travels.';
+        const r={text,choice:'decline',gift:give?{type:'flower',quote:'I offer a flower.'}:null};assert.ok(protocol.validResult(r,'decision',decision.context));finishLine(s.game,'decision',r);assert.equal(p.phase,'feedback');
+        const quote=give?'I offer a flower.':text,feedback={text:give?(accept?'Thank you, I accept.':'Thank you, but please keep it.'):'It was nice talking with you.',choice:null,...(give?{giftResponse:{accepted:accept,quote:accept?'I accept.':'please keep it.'}}:{}),affinity:{delta:1,kind:give?'gift':'conversation',quote,reason:'Thoughtful exchange.'}};
+        assert.ok(protocol.validResult(feedback,'feedback',protocol.packet(s,p,'feedback',epoch).context));finishLine(s.game,'feedback',feedback);
+        assert.equal(p.phase,'done');assert.equal(p.lines.length,3);assert.equal(p.events.length,0);assert.equal(pr.relationship(s.game).hearts,before+1);assert.ok(runtime.validState(s));
+        assert.equal(s.game.inventory.items.length,ids.length-(give&&accept?1:0));assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+        const altered=structuredClone(s);pr.current(altered.game).socialVisit='task';assert.equal(runtime.validState(altered),false);
+        assert.equal(pr.validAffinity({...p.affinity,kind:'conduct'},p),false);
+    }
+});
+test('purpose-free reunions greet first and may optionally propose exactly one supplied task; explicit help keeps task flow',()=>{
+    const pr=runtime.game.practice,protocol=require('../scripts/experimental/native_practice');
+    for(const task of [false,true]){const s=socialVisitFixture(),p=pr.current(s.game),c=protocol.packet(s,p,'offer',epoch).context;
+        assert.ok(c.collection);const r={text:task?'Hello. Could you bring two wood pieces?':'Hello, it is nice to see you.',choice:null,taskOffer:task?{quote:'Could you bring two wood pieces?'}:null};
+        assert.ok(protocol.validResult(r,'offer',c));finishLine(s.game,'offer',r);assert.equal(!!p.gather,task);assert.equal(!!p.visit,!task);assert.ok(runtime.validState(s));
+        if(!task){finishLine(s.game,'decision',{choice:'decline'});finishLine(s.game,'feedback');assert.equal(p.lines.length,3);assert.equal(pr.relationship(s.game).hearts,1);assert.ok(runtime.validState(s));}
+        else assert.equal(p.taskOffer,r.taskOffer.quote);
+    }
+    const s=socialVisitFixture('Visit the adventurer and ask for a task'),p=pr.current(s.game);assert.ok(p.delivery);finishLine(s.game,'offer');assert.ok(p.gather);assert.equal(p.socialVisit,'task');assert.ok(runtime.validState(s));
+    const c=protocol.packet(s,p,'decision',epoch).context;assert.equal(protocol.validResult({text:'A task',choice:'accept',taskOffer:{quote:'A task'}},'decision',c),false);
+});
+test('one completed handover and one distinct surplus gift share a decision, protect IDs and are consumed once',()=>{
+    const s=socialVisitFixture('Visit the adventurer and ask for a task'),pr=runtime.game.practice,p=pr.current(s.game),protocol=require('../scripts/experimental/native_practice');finishLine(s.game,'offer');
+    const c=protocol.packet(s,p,'decision',epoch).context,r={text:'I hand over two wood pieces now. I offer a flower as thanks.',choice:'accept',taskDelivery:{count:2,quote:'hand over two wood pieces now'},gift:{type:'flower',quote:'offer a flower as thanks'}};
+    assert.ok(protocol.validResult(r,'decision',c));const partial={...r,taskDelivery:{count:1,quote:r.taskDelivery.quote}};assert.equal(protocol.validResult(partial,'decision',c),false);
+    assert.equal(protocol.validResult({...r,gift:{type:'wood',quote:r.gift.quote}},'decision',c),false);
+    const ids=s.game.inventory.items.map(i=>i.id);finishLine(s.game,'decision',r);assert.equal(p.phase,'feedback');assert.equal(p.events.length,0);assert.ok(!p.delivery.receipts[0].items.includes(p.gift.itemId));
+    finishLine(s.game,'feedback',{text:'Thank you, I accept the flower.',giftResponse:{accepted:true,quote:'I accept the flower.'}});assert.equal(s.game.inventory.spent.length,3);assert.equal(new Set(s.game.inventory.spent.map(s=>s.item.id)).size,3);assert.equal(pr.possessions(s.game).flower,1);assert.ok(runtime.validState(s));
+    const saved=JSON.parse(JSON.stringify(s));assert.ok(runtime.validState(saved));assert.deepEqual(pr.allItems(saved.game).map(i=>i.id).sort(),ids.sort());assert.throws(()=>pr.finish(saved.game,'decision',r),/stale/);
+});
+test('return report combines actual task delivery and optional gift without leaking carried inventory to the recipient',()=>{
+    const s=socialVisitFixture('Visit the adventurer and ask for a task'),pr=runtime.game.practice,p=pr.current(s.game),protocol=require('../scripts/experimental/native_practice');finishLine(s.game,'offer');finishLine(s.game,'decision',{choice:'accept'});
+    for(let n=0;n<2000&&p.phase!=='report';n++){const slot=pr.due(p);if(slot)finishLine(s.game,slot);runtime.game.tick(s.game,.1);}assert.equal(p.phase,'report');
+    for(const locale of runtime.locales){s.locale=locale;const packet=protocol.packet(s,p,'report',epoch);assert.ok(protocol.protocol.valid(packet));assert.ok(JSON.stringify(packet.context).length<=1200);assert.ok(JSON.stringify({context:packet.context,recent:packet.recent,previous:packet.previous}).length<=4000);}
+    const r={text:'I hand over two wood pieces now, and offer one flower as thanks.',choice:null,taskDelivery:{count:2,quote:'hand over two wood pieces now'},gift:{type:'flower',quote:'offer one flower as thanks'}};
+    assert.ok(protocol.validResult(r,'report',protocol.packet(s,p,'report',epoch).context));finishLine(s.game,'report',r);
+    const recipient=protocol.packet(s,p,'feedback',epoch);assert.equal(recipient.context.exchange.available,undefined);assert.equal(recipient.context.exchange.memory,undefined);assert.deepEqual(recipient.context.experience,[]);
+    finishLine(s.game,'feedback',{text:'Thank you, I accept.',giftResponse:{accepted:true,quote:'I accept.'}});assert.equal(p.lines.length,6);assert.equal(s.game.inventory.spent.length,3);assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+});
+test('failed or cancelled social gift feedback cannot consume a gift or apply affinity, and reopening never replays it',async()=>{
+    const pr=runtime.game.practice,{createSession}=require('../scripts/experimental/native_store');
+    for(const mode of ['save','cancel']){let saved=socialVisitFixture('Visit the adventurer to give thanks'),calls=0,fail=false,release;
+        const initial=structuredClone(saved),store={load:()=>({ok:true,value:structuredClone(saved)}),save:s=>{assert.ok(runtime.validState(s));if(fail&&pr.current(s.game).gift?.response)return {ok:false,reason:'io'};saved=structuredClone(s);return {ok:true};}};
+        const options={store,responder:{cancel(){},dispose(){}},wallClock:()=>epoch,practiceResponder:{cancel(){},dispose(){},async reply(p){calls++;if(p.stage==='feedback'&&mode==='cancel')await new Promise(r=>release=r);
+            return {ok:true,proposal:p.stage==='offer'?{text:'It is good to see you.',choice:null}:p.stage==='decision'?{text:'I offer a flower as thanks.',choice:'decline',gift:{type:'flower',quote:'offer a flower as thanks'}}:{text:'Thank you, I accept.',choice:null,giftResponse:{accepted:true,quote:'I accept.'},affinity:{delta:1,kind:'gift',quote:'offer a flower as thanks',reason:'A thoughtful gift.'}}};}}};
+        // Use a fresh actual arrival, so the normal intro owns all three calls.
+        saved.game.practices.pop();const session=createSession(options);assert.ok(session.load().ok);assert.ok(session.mentorIntro(saved.game.walk.encounter.id).ok);
+        const id=pr.current(saved.game).id;assert.ok((await session.practiceNext(id)).ok);assert.ok((await session.practiceNext(id)).ok);fail=true;const pending=session.practiceNext(id);
+        if(mode==='cancel'){for(let n=0;n<50&&!release;n++)await new Promise(r=>setImmediate(r));assert.ok(release);session.cancel();release();}
+        assert.equal((await pending).ok,false);assert.equal(saved.game.inventory.items.length,initial.game.inventory.items.length);assert.equal(pr.current(saved.game).gift.response,undefined);assert.equal(pr.relationship(saved.game).hearts,1);session.dispose();fail=false;
+        const before=calls,reopened=createSession(options);assert.ok(reopened.load().ok);assert.equal(calls,before);assert.equal((await reopened.practiceNext(id)).ok,false);reopened.dispose();
+    }
+});
+test('a social visit preserves partial task custody for a later explicit help visit',()=>{
+    const pr=runtime.game.practice;let s=socialVisitFixture('Visit the adventurer and ask for a task'),p=pr.current(s.game);finishLine(s.game,'offer');finishLine(s.game,'decision',{text:'I hand over one wood piece now.',choice:'accept',taskDelivery:{count:1,quote:'hand over one wood piece now'}});const task=p.delivery.task,id=p.delivery.receipts[0].items[0];pr.stop(s.game);s.game.walk.encounter.phase='done';
+    s=directed(s,'Visit the adventurer to chat',{search:{quote:'Visit the adventurer to chat'}});for(let n=0;n<500&&s.game.mode==='move';n++)runtime.game.tick(s.game,.1);p=pr.create(s.game,s.game.walk.encounter,true,'chat');assert.equal(p.target,p.homeTarget);assert.equal(p.delivery,undefined);finishLine(s.game,'offer');finishLine(s.game,'decision',{choice:'decline'});finishLine(s.game,'feedback');s.game.walk.encounter.phase='done';assert.ok(runtime.validState(s));
+    s=directed(s,'Visit the adventurer and ask for a task',{search:{quote:'Visit the adventurer and ask for a task'}});for(let n=0;n<500&&s.game.mode==='move';n++)runtime.game.tick(s.game,.1);p=pr.create(s.game,s.game.walk.encounter,true,'task');assert.equal(p.delivery.task,task);assert.equal(pr.deliveryCount(s.game,p),1);assert.ok(s.game.inventory.spent.some(r=>r.by.startsWith('adventure-')&&r.item.id===id));assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+});
+test('resuming before a purpose-free greeting preserves its original candidate snapshot when the mentor chooses only small talk',()=>{
+    const pr=runtime.game.practice;
+    for(const pending of [false,true]){let s=socialVisitFixture(pending?'Visit the adventurer and ask for a task':'Visit the adventurer');
+    if(pending){finishLine(s.game,'offer');finishLine(s.game,'decision',{text:'I hand over one wood piece now.',choice:'accept',taskDelivery:{count:1,quote:'hand over one wood piece now'}});pr.stop(s.game);s.game.walk.encounter.phase='done';s.game.walk.roaming.target='chip:mountain_gift';s=directed(s,'Visit the adventurer',{search:{quote:'Visit the adventurer'}});for(let n=0;n<500&&s.game.mode==='move';n++)runtime.game.tick(s.game,.1);pr.create(s.game,s.game.walk.encounter,true,'meet');}
+    const p=pr.current(s.game);assert.ok(p.gather);const candidate=p.target;pr.suspend(s.game);if(pending)assert.notEqual(candidate,p.homeTarget);
+    s=directed(s,'Resume this conversation',{practiceChoice:{choice:'resume',quote:'Resume this conversation'}});assert.ok(s.turns.at(-1).practice.context.collection);finishLine(s.game,'offer',{text:'It is good to see you.',taskOffer:null});assert.equal(pr.current(s.game).gather,undefined);finishLine(s.game,'decision',{choice:'decline'});finishLine(s.game,'feedback');assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+    assert.equal(pr.current(s.game).socialCandidate,candidate);const bad=structuredClone(s);bad.turns.at(-1).practice.context.target.id='chip:missing';assert.equal(runtime.validState(bad),false);const changed=structuredClone(s);changed.turns.at(-1).practice.context.socialVisit='task';assert.equal(runtime.validState(changed),false);}
+});
 function groundFixture(){let s=gatheringState(),pr=runtime.game.practice;absence.install(s.game,epoch);s.game.storage=pr.storage.migrationPlan(s.game).storage;s=freely(s,'wood');completeCollection(s.game);assert.ok(runtime.validState(s));return s;}
 function fullGatherHand(){let s=groundFixture();for(let n=1;n<=2;n++){absence.advance(s.game,epoch+n*2*absence.HOUR);s=freely(s,'wood');completeCollection(s.game);}absence.advance(s.game,epoch+6*absence.HOUR);assert.ok(runtime.validState(s));assert.equal(runtime.game.practice.possessions(s.game).capacity.stone,false);return s;}
 function preparedGather(s,input='Collect stone'){const b=runtime.begin(s,input,'en'),target=b.packet.inventory.targets.find(t=>t.types.includes('stone')&&t.reachable);

@@ -1,0 +1,52 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+if(!process.versions.electron){
+    const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;let output='';
+    const child=require('node:child_process').spawn(require('electron'),[__filename],{env,stdio:['ignore','pipe','pipe'],windowsHide:true});
+    child.stdout.on('data',b=>{output+=b;process.stdout.write(b);});child.stderr.on('data',b=>process.stderr.write(b));
+    child.on('close',code=>{let result;try{result=JSON.parse(output.split(/\r?\n/).findLast(line=>line.startsWith('{"ok":')));}catch(_){}
+        const parentExitCode=code===0&&result?.ok===true?0:1;
+        if(result?.directory)fs.writeFileSync(path.join(result.directory,'process.json'),JSON.stringify({childExitCode:code,parentExitCode},null,2));process.exitCode=parentExitCode;});
+}else{
+    const {app}=require('electron'),assert=require('node:assert/strict'),core=require('../../experimental_word_llm_native_runtime'),pr=core.game.practice;
+    const files=['scripts/experimental/smoke_native_social_visits.js','scripts/experimental/native_store.js','scripts/experimental/native_practice.js','experimental_word_llm_native_walk.js','experimental_word_llm_native_practice.js','experimental_word_llm_native_runtime.js','experimental_word_llm_native_mentor_ui.js','experimental_word_llm_native_island_ui.js','localization_catalog.js','tests/experimental_word_llm_native_game.test.js'];
+    const hashes=Object.fromEntries(files.map(f=>[f,require('node:crypto').createHash('sha256').update(fs.readFileSync(f)).digest('hex')]));
+    const directory=fs.mkdtempSync(path.resolve(__dirname,'../../docs/.local-history/verification-runs/native-social-visits-'));
+    app.disableHardwareAcceleration();app.setPath('userData',path.join(directory,'profile'));app.on('window-all-closed',()=>{});
+    const checks=[],errors=[],packets=[],voices=[],sleep=ms=>new Promise(r=>setTimeout(r,ms));let window,session;
+    const timer=setTimeout(()=>app.exit(1),600000),evaluate=s=>window.webContents.executeJavaScript(s,true);
+    const until=async predicate=>{for(let n=0;n<4000;n++){if(await predicate())return;await sleep(30);}throw Error('Timeout '+String(predicate));};
+    const wav=()=>{const b=Buffer.alloc(4844);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(24000,24);b.writeUInt32LE(48000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(4800,40);return b;};
+    app.whenReady().then(async()=>{
+        const file=path.resolve(__dirname,'../../tests/experimental_word_llm_native_game.test.js'),req=require('node:module').createRequire(file),mod={exports:{}};
+        new Function('require','module',fs.readFileSync(file,'utf8')+'\nmodule.exports={socialVisitFixture,epoch};')(n=>n==='node:test'?{test(){}}:req(n),mod);
+        const art=require('./native_island').createIsland().assets;
+        for(const [index,input]of ['いつもお世話になっているお礼に冒険家さんにプレゼント渡しにいかない？','冒険家さんと世間話をしにいって','冒険家さんに会いにいって','冒険家さんに何か手伝えることがあるか聞いて'].entries()){
+            const s=mod.exports.socialVisitFixture();s.game.practices.pop();s.game.walk.encounter.phase='done';s.game.walk.met=true;s.game.x=300/800;s.game.y=200/480;
+            for(const [id,a]of Object.entries(s.game.island.assets)){const sample=Object.entries(art).find(([key,item])=>id.startsWith('ground_')?item.type==='ground':key.startsWith(id.startsWith('palms_')?'palms_':'mountain_'))?.[1];if(sample){const height=a.sh*a.scale;Object.assign(a,{img:sample.img,sx:sample.sx,sy:sample.sy,sw:sample.sw,sh:sample.sh,scale:height/sample.sh});}}
+            assert.ok(core.validState(s));const originalIds=s.game.inventory.items.map(i=>i.id),beforePackets=packets.length,beforeVoices=voices.length;
+            const {createProfiles,createSession}=require('./native_store'),store=createProfiles(path.join(directory,'save-'+index));assert.ok(store.save(s).ok);let clock=0;
+            session=createSession({store,handCapacity:true,clock:()=>clock,wallClock:()=>mod.exports.epoch+60000,
+                responder:{cancel(){},dispose(){},async reply(p){packets.push(p);assert.equal(p.input,input);return {ok:true,proposal:{reply:'会いに行ってみるね。',interpretation:{kind:'request',summary:'A visit invitation.'},memories:[],references:[],terms:[],action:null,focus:null,confirmation:null,search:{quote:p.input}}};}},
+                practiceResponder:{cancel(){},dispose(){},async reply(p){packets.push(p);assert.ok(require('./native_practice').protocol.valid(p));assert.equal(p.context.socialVisit,['thanks','chat','meet','task'][index]);
+                    if(p.stage==='offer')return {ok:true,proposal:{text:index===3?'Hello. Please bring two wood pieces.':'Hello, it is good to see you.',choice:null,...(index===2?{taskOffer:null}:{})}};
+                    if(p.stage==='decision')return {ok:true,proposal:index===0?{text:'Thank you for helping me. I offer one flower.',choice:'decline',gift:{type:'flower',quote:'I offer one flower.'}}:index===3?{text:'I hand over two wood pieces now, and offer a flower.',choice:'accept',taskDelivery:{count:2,quote:'hand over two wood pieces now'},gift:{type:'flower',quote:'offer a flower.'}}:{text:'Thank you for sharing your stories.',choice:'decline'}};
+                    assert.equal(p.stage,'feedback');assert.equal(p.context.exchange.available,undefined);assert.deepEqual(p.context.experience,[]);
+                    return {ok:true,proposal:{text:'Thank you. It was nice talking with you.',choice:null,...([0,3].includes(index)?{giftResponse:{accepted:true,quote:'Thank you.'}}:{}),affinity:{delta:1,kind:[0,3].includes(index)?'gift':'conversation',quote:index===0?'I offer one flower.':index===3?'offer a flower.':'Thank you for sharing your stories.',reason:'A thoughtful exchange.'}}};}}});
+            const pulse=session.pulse;session.pulse=paused=>{clock+=200;return pulse(paused);};
+            const voice=require('./native_voice').createVoice({directory:path.join(directory,'voice-'+index),session,key:()=> 'fixture',fetcher:async(_url,o)=>{voices.push(JSON.parse(o.body));return new Response(JSON.stringify({steps:[{type:'model_output',content:[{type:'audio',data:wav().toString('base64')}]}]}));}});
+            window=require('./native_window').openWindow(session,{show:false,voice});window.webContents.setBackgroundThrottling(false);window.webContents.on('console-message',(_e,level,message)=>{if(level===3)errors.push(message);});
+            await new Promise(r=>window.webContents.once('did-finish-load',r));await until(()=>evaluate('!document.getElementById("entry").hidden'));await evaluate('document.getElementById("logo").click()');await until(()=>evaluate('!document.getElementById("continue-game").hidden'));await evaluate('document.getElementById("continue-game").click()');await until(()=>evaluate('!document.getElementById("play").hidden'));
+            await until(()=>evaluate('!document.getElementById("send").disabled'));await evaluate('document.getElementById("input").value='+JSON.stringify(input)+';document.getElementById("compose").requestSubmit();true');
+            await until(()=>pr.current(session.load().state.game)?.phase==='done'&&packets.length===beforePackets+4);await until(()=>evaluate('!NativePracticeUI.pending&&!NativeVoiceUI.pending'));
+            const current=session.load().state,p=pr.current(current.game);assert.ok(core.validState(current));assert.equal(p.lines.length,3);assert.equal(p.events.length,0);assert.equal(pr.relationship(current.game).hearts,2);assert.equal(voices.length,beforeVoices+4);assert.equal(current.game.inventory.items.length,originalIds.length-(index===3?3:index===0?1:0));
+            assert.ok(await evaluate('document.getElementById("word-master-dialog").open'));const redrawPackets=packets.length,redrawVoices=voices.length;
+            for(const locale of core.locales)for(const width of [1160,420]){window.setSize(width,900);await evaluate('document.getElementById("locale").value='+JSON.stringify(locale)+';document.getElementById("locale").dispatchEvent(new Event("change"))');await sleep(30);assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));}
+            assert.equal(packets.length,redrawPackets);assert.equal(voices.length,redrawVoices);await evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');fs.writeFileSync(path.join(directory,'visit-'+index+'.png'),(await window.webContents.capturePage()).toPNG());
+            const saved=store.load();assert.ok(saved.ok);await evaluate('window.requestAnimationFrame=()=>0;true');await sleep(250);window.destroy();session.dispose();const reopened=createSession({store,responder:{cancel(){},dispose(){},async reply(){throw Error('No replay');}}});const restored=reopened.load();assert.ok(restored.ok);assert.ok(core.validState(restored.state));assert.deepEqual(restored.state.game.inventory,saved.value.game.inventory);assert.deepEqual(pr.current(restored.state.game).lines,p.lines);assert.ok(fs.existsSync(path.join(directory,'save-'+index,'native-memory.json.backup')));reopened.dispose();
+            checks.push(input+': real walking, three conversation/audio slots, independent gift and affinity, seven locales/two widths, atomic backup and fresh-session reload without replay');
+            console.log(JSON.stringify({case:index,ok:true}));
+        }
+        assert.deepEqual(errors,[]);fs.writeFileSync(path.join(directory,'summary.json'),JSON.stringify({ok:true,directory,checks,errors,hashes,packets,voices},null,2));clearTimeout(timer);process.stdout.write(JSON.stringify({ok:true,directory,checks,errors})+'\n',()=>app.exit(0));
+    }).catch(async e=>{let dom;try{dom=await evaluate('({hidden:document.hidden,input:document.getElementById("input")?.value,passage:window.NativePassageUI?.current,mentorPending:window.NativeMentorUI?.pending,practicePending:window.NativePracticeUI?.pending,voicePending:window.NativeVoiceUI?.pending,dialog:document.getElementById("word-master-dialog")?.open,status:document.getElementById("status")?.textContent})');fs.writeFileSync(path.join(directory,'failure.png'),(await window.webContents.capturePage()).toPNG());}catch(_){}errors.push(e.stack||String(e));fs.writeFileSync(path.join(directory,'summary.json'),JSON.stringify({ok:false,directory,checks,errors,hashes,packets,voices,dom},null,2));clearTimeout(timer);process.stdout.write(JSON.stringify({ok:false,directory,checks,errors})+'\n',()=>app.exit(1));});
+}
