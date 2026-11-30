@@ -1,4 +1,4 @@
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.NativeHome=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./experimental_word_llm_native_storage'):root.NativeStorage);if(typeof module==='object'&&module.exports)module.exports=api;else root.NativeHome=api;})(typeof globalThis!=='undefined'?globalThis:this,function(storage){
     'use strict';
     const COST={wood:8,stone:4},DURATION=600000,ID='chip:player_home';
     const ROOM_START={x:6,y:6.4,dir:'down'},ROOM_DOOR={x:5.5,y:9.5};
@@ -7,8 +7,11 @@
     const restStates=['walk','sleep','paused-walk','paused-sleep','done'];
     const resting=g=>g?.home?.rest?.status==='active',sleeping=g=>resting(g)&&g.home.rest.stage==='sleep';
     const restState=g=>g?.home?.rest?(g.home.rest.status==='done'?'done':g.home.rest.status==='paused'?'paused-'+g.home.rest.stage:g.home.rest.stage):null;
+    function bedStop(g){const f=g.storage?.furniture.find(f=>f.kind==='bed');if(!f)return BED_STOP;if(f.state!=='placed')return null;
+        if(f.x===8&&f.y===2&&f.rotation===0)return BED_STOP;
+        const candidates=[];for(const [x,y]of storage.furnitureCells(f))for(const [dx,dy,dir]of [[-1,0,'right'],[1,0,'left'],[0,-1,'down'],[0,1,'up']]){const path=storage.roomPath(g,{x:x+dx,y:y+dy});if(path)candidates.push({...path.at(-1),dir,length:path.length});}return candidates.sort((a,b)=>a.length-b.length||a.y-b.y||a.x-b.x)[0]||null;}
     function roomVisible(g){if(!g.home?.inside)return [];const descriptions={bed:['furniture','bed; resting on explicit accepted request'],entrance:['entrance','entrance; exit on explicit request'],floor:['interior','wooden floor'],walls:['interior','walls']};
-        return Object.entries(descriptions).map(([id,[kind,appearance]])=>{const r=ROOM_LAYOUT[id];return {id:'chip:home_'+id,kind,appearance,x:(r.x+r.w/2)/12,y:(r.y+r.h/2)/10,width:r.w/12,height:r.h/10};});}
+        return Object.entries(descriptions).filter(([id])=>id!=='bed'||!g.storage||g.storage.furniture.some(f=>f.kind==='bed'&&f.state==='placed')).map(([id,[kind,appearance]])=>{const f=id==='bed'&&g.storage?.furniture.find(f=>f.kind==='bed'),r=f?{x:f.x,y:f.y,...storage.footprint(f)}:ROOM_LAYOUT[id];return {id:'chip:home_'+id,kind,appearance,x:(r.x+r.w/2)/12,y:(r.y+r.h/2)/10,width:r.w/12,height:r.h/10};});}
     const copy=x=>structuredClone(x),turn=s=>/^turn-[1-9]\d*$/.test(s),quote=s=>typeof s==='string'&&s.trim()&&s.length<=300;
     const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y),keys=(o,a)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>a.includes(k));
     function crosses(a,b,x,y){let low=0,high=1;for(const [axis,center,radius]of [['x',x,8],['y',y,4]]){const d=b[axis]-a[axis],start=a[axis];if(!d){if(start<=center-radius||start>=center+radius)return false;continue;}
@@ -16,7 +19,8 @@
     function eligible(g,practice){const b=practice.building(g);return !!g.walk?.builder?.met&&b.task.index===2&&b.hearts>=3;}
     function refresh(g,now,practice){if(!g.home&&eligible(g,practice))g.home={version:1,phase:'planning',qualified:g.practices.at(-1).id,history:[],now:0,inside:false};
         const h=g.home;if(!h)return;h.now=Math.max(h.now,Number.isSafeInteger(now)&&now>=0?now:0);
-        if(h.phase==='building'&&h.now>=h.readyAt)h.phase='ready';}
+        if(h.phase==='building'&&h.now>=h.readyAt)h.phase='ready';
+        if(h.phase==='ready'&&g.storage&&!g.storage.furniture.some(f=>f.kind==='bed'))g.storage.furniture.push({id:'bed:original',kind:'bed',state:'placed',x:8,y:2,rotation:0,level:0});}
     function site(g,walk){
         // Build in an existing ground tile, in the gap between real route nodes.
         // Foundation fits inside that gap: no route node or edge is removed.
@@ -94,8 +98,8 @@
         if(r.kind==='cancel'){delete h.site;delete h.confirmed;delete h.request;}
         if(r.kind==='enter'){const route=walk.plan(g,ID,true);if(!route)return false;h.travel={turn:id,quote:r.quote,route};}
         if(r.kind==='exit'){stop(g);if(h.rest?.status==='paused')h.rest.stage='walk';h.room=h.room||copy(ROOM_START);h.exit={turn:id,quote:r.quote,phase:'walk',elapsed:0};}
-        if(r.kind==='rest'){h.room=h.room||copy(ROOM_START);h.rest={origin:id,turn:id,quote:r.quote,stage:'walk',status:'active',elapsed:0,initial:g.fatigue};}
-        if(r.kind==='resume'){h.rest.turn=id;h.rest.quote=r.quote;h.rest.status='active';}
+        if(r.kind==='rest'){if(!bedStop(g))return false;h.room=h.room||copy(ROOM_START);h.rest={origin:id,turn:id,quote:r.quote,stage:'walk',status:'active',elapsed:0,initial:g.fatigue};}
+        if(r.kind==='resume'){if(!bedStop(g))return false;h.rest.turn=id;h.rest.quote=r.quote;h.rest.status='active';}
         if(r.kind==='stopRest')stop(g);
         h.history.push({turn:id,kind:r.kind,quote:r.quote,...(r.kind==='site'?{site:copy(h.site)}:{})});return true;
     }
@@ -120,18 +124,21 @@
         for(const item of items){g.inventory.items.splice(g.inventory.items.findIndex(i=>i.id===item.id),1);(g.inventory.spent||(g.inventory.spent=[])).push({by:'house-'+s,item:copy(item)});}
         h.startedAt=h.now;h.readyAt=h.now+DURATION;h.phase='building';return true;
     }
-    function stop(g){if(g.home){delete g.home.travel;delete g.home.exit;if(resting(g))g.home.rest.status='paused';}}
+    function stop(g){if(g.storage){delete g.storage.motion;delete g.storage.open;}if(g.home){delete g.home.roomRoute;delete g.home.travel;delete g.home.exit;if(resting(g))g.home.rest.status='paused';}}
+    function routedRoom(g,target,seconds){if(!g.storage)return moveRoom(g,target,seconds);const h=g.home;
+        if(!h.roomRoute||h.roomRoute.target.x!==target.x||h.roomRoute.target.y!==target.y){const cell={x:Math.floor(target.x),y:Math.min(8,Math.floor(target.y))},path=storage.roomPath(g,cell);if(!path)return false;h.roomRoute={target:{x:target.x,y:target.y},path:[...path,{x:target.x,y:target.y}]};}
+        const p=h.roomRoute.path[0];if(!p){delete h.roomRoute;return true;}if(moveRoom(g,p,seconds))h.roomRoute.path.shift();return false;}
     // Axis-aligned room routes stay beside the bed; the visible pose follows the actual step.
     function moveRoom(g,target,seconds){const r=g.home.room,dx=target.x-r.x,dy=target.y-r.y,step=2*seconds;
         if(Math.abs(dx)>.00001){r.dir=dx<0?'left':'right';r.x+=Math.sign(dx)*Math.min(Math.abs(dx),step);}
         else if(Math.abs(dy)>.00001){r.dir=dy<0?'up':'down';r.y+=Math.sign(dy)*Math.min(Math.abs(dy),step);}
         else return true;return false;}
     function tick(g,seconds){const h=g.home;if(!h)return;
-        if(resting(g)){const r=h.rest;if(r.stage==='walk'){if(moveRoom(g,BED_STOP,seconds)){r.stage='sleep';h.room.dir='right';}return;}
+        if(resting(g)){const r=h.rest;if(r.stage==='walk'){const stop=bedStop(g);if(!stop){r.status='paused';return;}if(routedRoom(g,stop,seconds)){r.stage='sleep';h.room.dir=stop.dir||'right';}return;}
             const duration=r.initial===0?1:r.initial*REST_SECONDS;r.elapsed=Math.min(duration,r.elapsed+seconds);g.fatigue=r.elapsed>=duration?0:Math.max(0,r.initial-r.elapsed/REST_SECONDS);
             if(r.elapsed>=duration)r.status='done';return;}
         if(h.exit){const e=h.exit;
-            if(e.phase==='walk'){if(moveRoom(g,ROOM_DOOR,seconds)){e.phase='out';e.elapsed=0;}return;}
+            if(e.phase==='walk'){if(routedRoom(g,ROOM_DOOR,seconds)){e.phase='out';e.elapsed=0;}return;}
             e.elapsed=Math.min(.3,e.elapsed+seconds);
             if(e.elapsed>=.3){if(e.phase==='out'){h.inside=false;delete h.room;e.phase='in';e.elapsed=0;}
                 else delete h.exit;}return;}
@@ -140,7 +147,8 @@
         if(d<=step){g.x=p.x;g.y=p.y;h.travel.route.shift();}else{g.x+=dx/d*step/800;g.y+=dy/d*step/480;}}
     function asset(g){const h=g.home;if(!h?.site||!['building','ready'].includes(h.phase))return null;return {type:'building',name:'マイホーム',dx:h.site.x*800-22,dy:h.site.y*480-48,sw:44,sh:58,scale:1};}
     function valid(g,practice,walk){const h=g.home;if(h===undefined)return true;
-        if(!keys(h,['version','phase','qualified','history','now','inside','site','confirmed','request','deposits','payment','startedAt','readyAt','travel','room','exit','rest'])||h.version!==1||!['planning','building','ready'].includes(h.phase)||!Number.isSafeInteger(h.now)||h.now<0||typeof h.inside!=='boolean'||!Array.isArray(h.history))return false;
+        if(!keys(h,['version','phase','qualified','history','now','inside','site','confirmed','request','deposits','payment','startedAt','readyAt','travel','room','exit','rest','roomRoute'])||h.version!==1||!['planning','building','ready'].includes(h.phase)||!Number.isSafeInteger(h.now)||h.now<0||typeof h.inside!=='boolean'||!Array.isArray(h.history))return false;
+        if(h.roomRoute&&(!h.inside||!keys(h.roomRoute,['target','path'])||!point(h.roomRoute.target)||!Array.isArray(h.roomRoute.path)||!h.roomRoute.path.every(point)))return false;
         const q=(g.practices||[]).find(p=>p.id===h.qualified),past=q&&{...g,practices:g.practices.slice(0,g.practices.indexOf(q)+1)};if(!q||!eligible(past,practice))return false;
         if(!h.history.every((e,i)=>keys(e,['turn','kind','quote','site'])&&turn(e.turn)&&(!i||Number(e.turn.slice(5))>Number(h.history[i-1].turn.slice(5)))&&quote(e.quote)&&directive(e.quote,e.kind,true)&&(e.kind==='site'?validSite(g,e.site):e.site===undefined)))return false;
         let chosen=null,confirmed=null,request=null;for(const e of h.history){if(e.kind==='site'){if(request)return false;chosen=e.site;confirmed=null;}if(e.kind==='confirm'){if(!chosen||confirmed)return false;confirmed={turn:e.turn,quote:e.quote};}if(e.kind==='build'){if(!confirmed||request)return false;request={turn:e.turn,quote:e.quote};}if(e.kind==='cancel'){chosen=null;confirmed=null;request=null;}}
@@ -158,7 +166,7 @@
                 ||!['walk','sleep'].includes(r.stage)||!['active','paused','done'].includes(r.status)||!Number.isFinite(r.initial)||r.initial<0||r.initial>1||!Number.isFinite(r.elapsed)||r.elapsed<0||r.elapsed>duration
                 ||Math.abs(g.fatigue-Math.max(0,r.initial-r.elapsed/REST_SECONDS))>1e-9||r.status==='done'&&(r.elapsed!==duration||r.stage!=='sleep')
                 ||r.status==='active'&&(!h.inside||!h.room||h.travel||h.exit||r.elapsed===duration)
-                ||r.stage==='sleep'&&r.status!=='done'&&(!h.room||Math.hypot(h.room.x-BED_STOP.x,h.room.y-BED_STOP.y)>.00001))return false;}
+                ||r.stage==='sleep'&&r.status!=='done'&&(!h.room||!bedStop(g)||Math.hypot(h.room.x-bedStop(g).x,h.room.y-bedStop(g).y)>.00001))return false;}
         if(h.phase!=='ready'&&(h.inside||h.travel||h.exit||h.room))return false;
         const entry=h.history.findLast(e=>['enter','exit'].includes(e.kind));
         if(h.exit&&(!keys(h.exit,['turn','quote','phase','elapsed'])||entry?.kind!=='exit'||entry.turn!==h.exit.turn||entry.quote!==h.exit.quote||h.travel
@@ -174,5 +182,5 @@
             &&keys(h.payment,['source','practice','items','held'])&&h.payment.source===s&&Array.isArray(h.payment.items)&&new Set(h.payment.items).size===h.payment.items.length
             &&items.length===h.payment.items.length&&items.every(s=>h.payment.items.includes(s.item.id))&&['wood','stone'].every(t=>h.payment.held[t]===held(g,practice)[t]&&items.filter(s=>s.item.type===t).length===COST[t]-h.payment.held[t]);
     }
-    return {COST,DURATION,ID,ROOM_START,ROOM_DOOR,ROOM_LAYOUT,BED_STOP,REST_SECONDS,resting,sleeping,restState,moveRoom,roomVisible,eligible,refresh,site,summary,directive,validRequest,apply,context,validContext,validSummary,commit,tick,stop,asset,valid,consultation,source,held,validDeposit,deposit};
+    return {COST,DURATION,ID,ROOM_START,ROOM_DOOR,ROOM_LAYOUT,BED_STOP,bedStop,REST_SECONDS,resting,sleeping,restState,moveRoom,roomVisible,eligible,refresh,site,summary,directive,validRequest,apply,context,validContext,validSummary,commit,tick,stop,asset,valid,consultation,source,held,validDeposit,deposit};
 });

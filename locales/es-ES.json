@@ -15905,5 +15905,13 @@
   "資源の回復を待っています。": "Esperando a que se recuperen los recursos.",
   "記録できる量に達したため、途中で止めています。": "Se detuvo a mitad del trabajo porque el registro está lleno.",
   "採集途中：{{0}} / 600 秒": "Progreso de recolección: {{0}} / 600 segundos",
-  "未清算の期間（UTC）：{{0}} ～ {{1}}": "Periodo sin liquidar (UTC): {{0}} a {{1}}"
+  "未清算の期間（UTC）：{{0}} ～ {{1}}": "Periodo sin liquidar (UTC): {{0}} a {{1}}",
+  "ベッドの脚の組": "Patas de la cama",
+  "ベッドの床枠": "Armazón de la cama",
+  "ベッドの寝具": "Ropa de cama",
+  "ベッドの頭側の板": "Cabecero de la cama",
+  "収納箱": "Cofre",
+  "収納箱のふた": "Tapa del cofre",
+  "収納箱の本体": "Cuerpo del cofre",
+  "収納箱の留め具": "Herrajes del cofre"
 }

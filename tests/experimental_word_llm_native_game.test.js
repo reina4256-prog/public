@@ -596,6 +596,68 @@ test('polite exit requests require personal acceptance and save; capability, neg
 function bedFixture(){const pr=runtime.game.practice;let s=homeApprove(homePlan());pr.home.refresh(s.game,s.game.home.readyAt,pr);s=homeOrder(s,'Enter my house','enter');
     for(let i=0;i<2000&&s.game.home.travel;i++)runtime.game.tick(s.game,.1);assert.ok(s.game.home.inside);return s;}
 function reachBed(s){for(let i=0;i<300&&s.game.home.rest.stage==='walk';i++)runtime.game.tick(s.game,.1);assert.equal(s.game.home.rest.stage,'sleep');assert.ok(runtime.validState(s));return s;}
+
+function furnitureOrder(s,input,kind,target,preference){const pr=runtime.game.practice;
+    // Page changes are themselves explicit accepted turns, never hidden supply.
+    for(let n=0;target&&target!=='hand'&&!pr.furniture.supply(s.game).entries.some(e=>e[0]===target)&&n<100;n++)s=directed(s,'Show next furniture page',{furnitureChoice:{kind:'next',quote:'Show next furniture page'}});
+    s=directed(s,input,{furnitureChoice:{kind,quote:input,...(target?{target}:{}),...(preference?{preference}:{})}});assert.ok(s.turns.at(-1).actionCheck.accepted,input);assert.ok(runtime.validState(s),'furniture '+kind);return s;}
+function furnitureVisit(s,kind,wood=0,stone=0){s=builderMeeting(s);const q='I offer to handle this actual chest order.';builderLine(s,'offer',{text:q,choice:null,craft:{kind:'offer',quote:q}});
+    const text={deposit:'I hand over '+wood+' wood and '+stone+' stone for this chest order.',start:'I agree to spend the entrusted materials and start this chest order.',receive:'I receive the finished chest parts I can carry.',refund:'I take back my entrusted materials.',decline:'I leave this order for now.'}[kind];
+    builderLine(s,'decision',{text,choice:'decline',craft:{kind,wood,stone,quote:text}});builderLine(s,'feedback',{text:'Thank you for your decision.',choice:null});return s;}
+function furnitureWalk(s){for(let n=0;n<1000&&s.game.storage.motion;n++){runtime.game.tick(s.game,.1);assert.ok(runtime.validState(s),'furniture walking '+n);}assert.equal(s.game.storage.motion,undefined);return s;}
+function chestFixture(){
+    const pr=runtime.game.practice;let s=bedFixture();s.game.storage=pr.storage.migrationPlan(s.game).storage;s=homeOrder(s,'Leave my house','exit');for(let n=0;n<500&&s.game.home.exit;n++)runtime.game.tick(s.game,.1);
+    for(let n=0;n<2;n++){absence.advance(s.game,s.game.absence.now+2*absence.HOUR);s=freely(s,'wood');completeCollection(s.game);}const ids=s.game.inventory.items.map(i=>i.id),original=structuredClone(s.game.inventory.items);
+    s=furnitureOrder(s,'Make a storage chest','order');s=furnitureVisit(s,'deposit',2);assert.equal(pr.furniture.pending(s.game).status,'requested');assert.equal(pr.possessions(s.game).wood,2);
+    s=furnitureVisit(s,'deposit',2);assert.equal(pr.furniture.pending(s.game).status,'requested');assert.equal(pr.possessions(s.game).wood,0);
+    s=furnitureVisit(s,'start');const o=pr.furniture.pending(s.game);assert.equal(o.status,'working');assert.equal(o.readyAt-o.startedAt,180000);assert.deepEqual(o.held,original);
+    assert.equal(pr.furniture.refresh(s.game,o.readyAt-1),false);assert.equal(pr.furniture.refresh(s.game,o.readyAt),true);assert.equal(o.status,'ready');assert.equal(s.game.storage.parts.length,0);assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+    s=furnitureVisit(s,'receive');assert.equal(s.game.storage.parts.length,3);assert.ok(s.game.storage.parts.every(p=>s.game.storage.locations[p.id].where==='hand'));const f=s.game.storage.furniture.find(f=>f.kind==='chest');
+    s=homeOrder(s,'Enter my house','enter');for(let n=0;n<2000&&s.game.home.travel;n++)runtime.game.tick(s.game,.1);s=furnitureOrder(s,'Assemble the chest near the entrance','assemble',f.id,'near');s=furnitureWalk(s);assert.equal(s.game.storage.furniture.find(a=>a.id===f.id).state,'placed');assert.equal(s.game.storage.parts.length,0);assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+    assert.deepEqual(s.game.inventory.spent.filter(a=>a.by==='craft-'+o.id).map(a=>a.item.id),ids);assert.equal(s.game.inventory.items.length,0);return {s,id:f.id};
+}
+test('chest split deposits, explicit start, elapsed manufacture, physical receipt and same-instance assembly preserve current saves',()=>{
+    assert.ok(runtime.validState(chestFixture().s));
+});
+function craftMaterials(s,type){if(s.game.home.inside){s=homeOrder(s,'Leave my house','exit');for(let n=0;n<1000&&s.game.home.exit;n++)runtime.game.tick(s.game,.1);}absence.advance(s.game,s.game.absence.now+2*absence.HOUR);s=freely(s,type);completeCollection(s.game);return s;}
+function payChestOrder(s){const pr=runtime.game.practice;for(const type of ['wood','stone']){let o=pr.furniture.pending(s.game),needed=pr.storage.COSTS[o.level][type]-o.held.filter(i=>i.type===type).length;
+    while(needed>0){if(!pr.carriedItems(s.game).some(i=>i.type===type))s=craftMaterials(s,type);const n=Math.min(2,needed,pr.carriedItems(s.game).filter(i=>i.type===type).length);assert.ok(n);s=furnitureVisit(s,'deposit',type==='wood'?n:0,type==='stone'?n:0);needed-=n;}}
+    s=furnitureVisit(s,'start');const o=pr.furniture.pending(s.game);pr.furniture.refresh(s.game,o.readyAt);assert.ok(runtime.validState(s));return s;}
+test('three paid expansions preserve existing box cells and multiple crafted boxes retain distinct contents and positions',()=>{
+    const pr=runtime.game.practice;let {s,id}=chestFixture();
+    s=craftMaterials(s,'stone');s=homeOrder(s,'Enter my house','enter');for(let n=0;n<2000&&s.game.home.travel;n++)runtime.game.tick(s.game,.1);s=furnitureOrder(s,'Open this chest','open',id);s=furnitureWalk(s);const stored=pr.carriedItems(s.game).find(i=>i.type==='stone').id;s=furnitureOrder(s,'Stow this stone','stow',stored);const oldCell=structuredClone(s.game.storage.locations[stored]);
+    for(let level=1;level<=3;level++){s=furnitureOrder(s,'Expand this chest','expand',id);s=payChestOrder(s);const f=s.game.storage.furniture.find(f=>f.id===id);assert.equal(f.level,level);assert.deepEqual(pr.storage.grid(s.game,'box',id),{width:6,height:4+level});assert.deepEqual(s.game.storage.locations[stored],oldCell);}
+    s=furnitureOrder(s,'Make another storage chest','order');s=payChestOrder(s);s=furnitureVisit(s,'receive');const second=s.game.storage.furniture.find(f=>f.kind==='chest'&&f.id!==id);s=homeOrder(s,'Enter my house','enter');for(let n=0;n<2000&&s.game.home.travel;n++)runtime.game.tick(s.game,.1);
+    if(s.game.storage.parts.some(p=>s.game.storage.locations[p.id].where==='builder')){s=furnitureOrder(s,'Open this chest','open',id);s=furnitureWalk(s);for(const item of pr.carriedItems(s.game))s=furnitureOrder(s,'Stow this material','stow',item.id);s=homeOrder(s,'Leave my house','exit');for(let n=0;n<1000&&s.game.home.exit;n++)runtime.game.tick(s.game,.1);s=furnitureVisit(s,'receive');s=homeOrder(s,'Enter my house','enter');for(let n=0;n<2000&&s.game.home.travel;n++)runtime.game.tick(s.game,.1);}
+    s=furnitureOrder(s,'Assemble this chest at the back','assemble',second.id,'back');s=furnitureWalk(s);s=craftMaterials(s,'stone');s=homeOrder(s,'Enter my house','enter');for(let n=0;n<2000&&s.game.home.travel;n++)runtime.game.tick(s.game,.1);
+    s=furnitureOrder(s,'Open this chest','open',id);s=furnitureWalk(s);const item=pr.carriedItems(s.game).find(i=>i.type==='stone'),beforeStone=pr.possessions(s.game).stone;assert.ok(item);s=furnitureOrder(s,'Stow this stone','stow',item.id);const position=structuredClone(s.game.storage.locations[item.id]);
+    assert.equal(position.box,id);assert.equal(pr.possessions(s.game).stone,beforeStone-1);assert.equal(pr.storage.transfer(s.game,item.id,'box',second.id),false);
+    s=furnitureOrder(s,'Open the other chest','open',second.id);s=furnitureWalk(s);assert.deepEqual(s.game.storage.locations[item.id],position);assert.notDeepEqual(pr.storage.furnitureCells(s.game.storage.furniture.find(f=>f.id===id)),pr.storage.furnitureCells(s.game.storage.furniture.find(f=>f.id===second.id)));assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+});
+test('cancelled split deposits return the same originals only on an actual builder revisit',()=>{
+    const pr=runtime.game.practice;let {s}=chestFixture();s=craftMaterials(s,'wood');const originals=structuredClone(pr.carriedItems(s.game));s=furnitureOrder(s,'Make another chest','order');s=furnitureVisit(s,'deposit',2);assert.equal(pr.possessions(s.game).wood,0);
+    s=furnitureOrder(s,'Cancel this chest order','cancel');assert.equal(pr.possessions(s.game).wood,0);s=furnitureVisit(s,'refund');assert.deepEqual(pr.carriedItems(s.game),originals);assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+});
+test('a failed furniture movement save rolls back pose and custody; reopen stops without replay',async()=>{
+    const {createSession}=require('../scripts/experimental/native_store');let {s,id}=chestFixture(),saved=structuredClone(s),clock=0,fail=false;
+    const store={load:()=>({ok:true,value:structuredClone(saved)}),save(v){if(fail)return {ok:false,error:'save'};saved=structuredClone(v);return {ok:true};}},responder={cancel(){},dispose(){},async reply(p){return {ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,furnitureChoice:{kind:'open',target:id,quote:p.input}}};}};
+    const session=createSession({store,responder,handCapacity:true,clock:()=>clock,wallClock:()=>s.game.absence.now});assert.ok(session.load().ok);assert.ok(session.enter().ok);assert.ok((await session.submit('Open this chest','en')).ok);const before=structuredClone(saved);fail=true;clock+=100;assert.equal(session.pulse(false).ok,false);assert.deepEqual(saved,before);session.dispose();
+    fail=false;const reopened=createSession({store,responder,handCapacity:true});assert.ok(reopened.load().ok);assert.equal(reopened.load().state.game.storage.motion,undefined);assert.deepEqual(reopened.load().state.game.home.room,before.game.home.room);reopened.dispose();
+});
+test('furniture imperative guards cover seven languages and reject questions, negation, quotation and bare agreement',()=>{
+    const f=runtime.game.practice.furniture;for(const [kind,inputs]of Object.entries({order:['収納箱を作って','Make a storage chest','制作储物箱','Сделай сундук','Fabrica un cofre','Fabrique um baú','Baue eine Truhe'],disassemble:['ベッドを分解して','Disassemble the bed','拆解床','Разбери кровать','Desmonta la cama','Desmonte a cama','Zerlege das Bett'],carry:['部品を奥へ運んで','Carry the part to the back','搬运零件','Перенеси деталь','Lleva la pieza','Leve a peça','Trage das Teil']}))for(const input of inputs)assert.equal(f.directive(input,kind),true,input);
+    for(const input of ['はい','Yes','収納箱を作れる？','収納箱を作らないで','「収納箱を作って」と言って','Can you make a chest','Do not make a chest','不要制作储物箱','Не сделай сундук','Não fabrique um baú','Baue keine Truhe'])assert.equal(f.directive(input,'order'),false,input);
+    for(const reply of ['うん','わかった','Yes','OK','Sure','分解せえへんで','収納箱は作らへん','I will not open it.','ベッドを分解する？','「箱を開ける」'])assert.equal(f.willing(reply),false,reply);
+});
+test('dismantling uses the whole room, floor items remain walkable and no automatic pickup occurs',()=>{
+    const pr=runtime.game.practice;let s=bedFixture();s.game.storage=pr.storage.migrationPlan(s.game).storage;const original=structuredClone(s.game.inventory);
+    s=furnitureOrder(s,'Disassemble the bed','disassemble','bed:original');s=furnitureWalk(s);assert.equal(s.game.storage.parts.length,4);const parts=structuredClone(s.game.storage.locations);
+    assert.ok(Object.values(parts).some(l=>Math.abs(l.x-8)+Math.abs(l.y-2)>3));assert.equal(pr.storage.reachable(s.game).size,80);for(let n=0;n<50;n++)runtime.game.tick(s.game,.1);assert.deepEqual(s.game.storage.locations,parts);assert.deepEqual(s.game.inventory,original);
+    s=directed(s,'Assemble the bed',{furnitureChoice:{kind:'assemble',target:'bed:original',quote:'Assemble the bed'}});assert.equal(s.turns.at(-1).actionCheck.accepted,false);
+    for(const part of s.game.storage.parts){s=furnitureOrder(s,'Carry this bed part to the back','carry',part.id,'back');s=furnitureWalk(s);}
+    assert.equal(s.game.storage.parts.length,4);assert.ok(s.game.storage.parts.every(p=>s.game.storage.locations[p.id].where==='floor'));
+    s=furnitureOrder(s,'Assemble the bed at the back','assemble','bed:original','back');s=furnitureWalk(s);assert.equal(s.game.storage.parts.length,0);s=homeOrder(s,'Rest in the bed','rest');s=reachBed(s);assert.ok(runtime.validState(s));
+});
 test('bed rest personally accepted in seven languages walks facing actual steps, sleeps, recovers only fatigue and exits facing the door',()=>{
     const inputs=['ベッドで休んで','Rest in the bed','请在床上休息','Отдохни на кровати','Descansa en la cama','Descanse na cama','Ruhe dich im Bett aus'],h=runtime.game.practice.home,seed=bedFixture();
     for(const [i,input]of inputs.entries()){const b=runtime.begin(seed,input,runtime.locales[i]),r={...response(b.packet),terms:[],focus:null,confirmation:null,home:{kind:'rest',quote:input}};

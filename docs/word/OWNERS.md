@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-11-30：[箱と家具の本接続](../specs/core/word_llm_native_system.md#収納箱の注文出入れと家具の分割運搬2026-11-30)。`experimental_word_llm_native_furniture.js`が限定ページ・本人判断／注文と対面craft・箱別支払／工期／部品受取・室内motion、storageがグリッド／原形状と全室分散／組立てを所有。practice／runtimeが既存生成枠と当時の所在cursor、storeが原子的保存／失敗取消／読込停止、homeが移設ベッドと家具回避経路、myhome_map_coreが旧画像／床部品・家具、island_uiが並列箱グリッドを所有。通常groundの近接制限は維持。以下の3マス修正前／箱未接続は先行段階の履歴で、現行の未実装ではない。
+
 2026-11-30：[収納・家具回収配置](../specs/core/word_llm_native_system.md#手持ち収納箱と家具の回収配置2026-11-29)の最後の設計回答を採用。分解部品は家の置ける床全体へ固定距離上限なしで分散し、全部品を別々に置けなければ分解しない。床品は通行可／自動拾得なし、設置家具は通行不可。独立基盤storage.disassembleの3マス制限はまだ修正前で、次チャットの実装対象。CURRENT／NEXT先頭を参照し、通常の近接drop／pickupとは分ける。
 
 2026-11-30：[所持転送装置と家の収納棚](../specs/core/word_llm_native_system.md#所持転送装置とマイホームの収納棚2026-11-30採用済み未実装)はLLMNative正本が所有する採用済み未実装の遠隔収納機能。クリスタル入場前の床分散／装置あり時の本人提案と内部拾得品の持ち帰りは、dungeon/word_dungeon_previewのLLMNative専用節が所有。通常の床回収・容量移行へ無条件の転送を広げない。

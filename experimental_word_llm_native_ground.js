@@ -15,6 +15,7 @@
         const negative=/(?:置か|拾わ|渡さ|捨て)(?:ない|へん|ん)|(?:置き|拾い|渡し|捨て)ません|置けへん|拾えへん|渡せへん|捨てられへん|(?:do not|don't|will not|won't|cannot|can't|never|not)\s+(?:put|drop|pick|give|hand|deliver)|не\s+(?:полож|остав|подбер|отда|переда)|no\s+(?:voy a\s+)?(?:dej|pon|recog|entreg)|não\s+(?:vou\s+)?(?:deix|coloc|larg|peg|recolh|entreg)/iu;
         return direct.includes(quote)&&!negative.test(direct)&&!/[?？]|置ける|拾える|渡せる|できる|できます|できへん|できん|\b(?:can|could|whether)\b/iu.test(quote)&&announced(kind,type,quote);}
     function locations(g,count=history(g).length){const result=structuredClone(g.storage?.locations||{});
+        for(const r of history(g))if(!g.storage?.locations[r.item])result[r.item]=r.to;
         for(const r of history(g).slice(count).reverse())result[r.item]=r.from;return result;}
     function slots(g){if(!g.storage)return [];if(g.home?.inside)return storage.floorSlots(g,{x:Math.floor(g.home.room.x),y:Math.floor(g.home.room.y)},1).map(p=>({where:'floor',...p}));
         const pose=point(g),occupied=new Set(Object.values(g.storage.locations).filter(l=>l.where==='ground').map(l=>l.cell));
@@ -47,7 +48,7 @@
         if(!storage.valid(draft)||!valid(draft))return false;g.storage=draft.storage;return true;}
     function valid(g){if(!g.storage)return true;if(g.practices!==undefined&&!Array.isArray(g.practices))return false;const items=[...(g.inventory?.items||[]),...(g.inventory?.spent||[]).map(s=>s.item)],nodes=walk.graph(g),last=new Map();
         const validLocation=l=>l?.where==='hand'||l?.where==='box'||l?.where==='floor'&&storage.floorCell(l.x,l.y)||l?.where==='ground'&&keys(l,['where','cell','x','y'])&&nodes.some(n=>n.key===l.cell&&n.x===l.x&&n.y===l.y);
-        for(const r of history(g)){const item=items.find(i=>i.id===r.item);if(!keys(r,['kind','item','from','to','at','pose','inside','source','slot','quote'])||!item||!types.includes(item.type)||!['drop','pickup'].includes(r.kind)||!Number.isFinite(r.at)||r.at<item.at||r.at>g.elapsed
+        for(const r of history(g)){if(r.kind.startsWith('furniture-')){last.set(r.item,r);continue;}const item=items.find(i=>i.id===r.item);if(!keys(r,['kind','item','from','to','at','pose','inside','source','slot','quote'])||!item||!types.includes(item.type)||!['drop','pickup'].includes(r.kind)||!Number.isFinite(r.at)||r.at<item.at||r.at>g.elapsed
                 ||!keys(r.pose,['x','y'])||!Number.isFinite(r.pose.x)||!Number.isFinite(r.pose.y)||typeof r.inside!=='boolean'||typeof r.quote!=='string'||r.quote.length<3||r.quote.length>120
                 ||!/^turn-[1-9]\d*$|^event-[1-9]\d*$|^gather-turn-[1-9]\d*$/.test(r.source)||!['chat','decision','observe1','observe2','report'].includes(r.slot)||!validLocation(r.from)||!validLocation(r.to))return false;
             if(!announced(r.kind,item.type,r.quote))return false;
@@ -58,8 +59,8 @@
             if(r.slot!=='chat'){const p=g.practices?.find(p=>p?.id===r.source);if(!Array.isArray(p?.lines)||!Array.isArray(p?.events)||!p.attempts)return false;const line=p.lines.find(l=>l.slot===r.slot),pose=r.slot.startsWith('observe')?p.events.filter(e=>e.kind==='observed')[Number(r.slot.at(-1))-1]:p.home;
                 if(!line||!statement(r.kind,item.type,line.text,r.quote)||p.attempts[r.slot]!=='complete'||r.inside||!pose||distance(r.pose,{x:pose.x*800,y:pose.y*480})>.01)return false;}
             last.set(r.item,r);}
-        for(const [id,r]of last){const l=g.storage.locations[id];if(l?(l.where!==r.to.where||l.where!=='hand'&&JSON.stringify(l)!==JSON.stringify(r.to)):r.to.where!=='hand')return false;}
-        return Object.values(g.storage.locations).every(validLocation);}
+        for(const [id,r]of last){if(r.kind.startsWith('furniture-'))continue;const l=g.storage.locations[id];if(l?(l.where!==r.to.where||l.where!=='hand'&&JSON.stringify(l)!==JSON.stringify(r.to)):r.to.where!=='hand')return false;}
+        return Object.values(g.storage.locations).every(l=>validLocation(l)||['held','builder'].includes(l.where));}
     const prompt=' VISIBLE FLOOR HANDLING: handling.hand and handling.near are counts in wood,stone,flower order; handling.space is free reachable adjacent floor cells. You may personally select handlingChoice:{kind:"drop"|"pickup",type:"wood"|"stone"|"flower",count:1|2,quote:exact meaningful announcement substring <=120} or null. Drop means placing separate physical items on visible nearby ground for later pickup, never deletion. Protect canteen, compass and water; no hidden storage. Choose unnecessary carried material to free needed space when blocked, or pick up a nearby material only if its real hand shape fits. SAY clearly what material, how many and whether you put it down or picked it up in this SAME spoken line; never a silent action, future promise, bare affirmation, quotation, negation or capability answer. No extra calls/voices. Never claim acquisition from nature for a pickup. Do not combine handling with a gift, task delivery or another action, except a drop plus ordinary gather when the normal-chat preparation protocol explicitly permits it; the game places items before walking. ';
     return {types,history,locations,slots,near,supply,validSupply,directive,validChoice,apply,valid,prompt,announced,statement};
 });

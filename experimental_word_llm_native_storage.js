@@ -79,9 +79,12 @@
     function pickup(g,id){const l=g.storage?.locations[id];return l?.where==='floor'&&nearby(g,l)&&transfer(g,id,'hand');}
     function disassemble(g,id){const s=g.storage,f=s?.furniture.find(f=>f.id===id);if(!f||!adjacent(g,f)||f.kind==='bed'&&g.home?.rest?.status==='active'
         ||s.orders.some(o=>o.furniture===id&&o.status==='working')||Object.values(s.locations).some(l=>l.where==='box'&&l.box===id))return false;
-        const slots=floorSlots(g,f,3,id),types=PARTS[f.kind];if(slots.length<types.length)return false;
-        // All parts land on distinct reachable visible cells in a bounded radius.
-        types.forEach((type,n)=>{const part={id:f.id+':part:'+n,type,furniture:f.id};s.parts.push(part);s.locations[part.id]={where:'floor',...slots[n]};});
+        const slots=floorSlots(g,f,Infinity,id),types=PARTS[f.kind];if(slots.length<types.length)return false;
+        // Spread over the whole reachable room. Ordinary drop/pickup stays local.
+        const chosen=[];while(chosen.length<types.length){slots.sort((a,b)=>{
+            const score=p=>chosen.length?Math.min(...chosen.map(q=>Math.abs(p.x-q.x)+Math.abs(p.y-q.y))):Math.abs(p.x-f.x)+Math.abs(p.y-f.y);
+            return score(b)-score(a)||a.y-b.y||a.x-b.x;});chosen.push(slots.shift());}
+        types.forEach((type,n)=>{const part={id:f.id+':part:'+n,type,furniture:f.id};s.parts.push(part);s.locations[part.id]={where:'floor',...chosen[n]};});
         f.state='parts';if(s.open===id)delete s.open;return true;}
     function roomPath(g,target,except=null){const room=g.home?.room;if(!g.home?.inside||!room)return null;
         const start={x:Math.floor(room.x),y:Math.min(8,Math.floor(room.y))},blocked=solid(g,except),queue=[start],previous=new Map([[cellKey(start.x,start.y),null]]);
@@ -126,8 +129,8 @@
         g.storage=draft.storage;if(draft.home?.room)g.home.room=draft.home.room;return true;}
     function valid(g){const s=g.storage;if(s===undefined)return true;
         if(g.practices!==undefined&&(!Array.isArray(g.practices)||g.practices.some(p=>!p||typeof p!=='object'))||g.inventory?.items!==undefined&&!Array.isArray(g.inventory.items)||g.inventory?.spent!==undefined&&!Array.isArray(g.inventory.spent))return false;
-        if(!keys(s,['version','hand','locations','parts','furniture','orders','history','migration','open'])||s.version!==1||!keys(s.hand,['width','height'])||s.hand.width!==4||!integer(s.hand.height)||s.hand.height<3||s.hand.height>100
-            ||!Array.isArray(s.parts)||!Array.isArray(s.furniture)||!Array.isArray(s.orders)||s.orders.length||!Array.isArray(s.history)||s.history.some(r=>!keys(r,['kind','item','from','to','at','pose','inside','source','slot','quote'])||!['drop','pickup'].includes(r.kind)||typeof r.item!=='string'||!r.from||!r.to||typeof r.quote!=='string')||!keys(s.locations,Object.keys(s.locations||{}))
+        if(!keys(s,['version','hand','locations','parts','furniture','orders','history','migration','open','actions','motion','page'])||s.version!==1||!keys(s.hand,['width','height'])||s.hand.width!==4||!integer(s.hand.height)||s.hand.height<3||s.hand.height>100
+            ||s.page!==undefined&&(!integer(s.page)||s.page<0)||!Array.isArray(s.parts)||!Array.isArray(s.furniture)||!Array.isArray(s.orders)||s.orders.some(o=>!o||typeof o.id!=='string'||!Array.isArray(o.held)||!['requested','working','ready','complete','cancelled'].includes(o.status))||!Array.isArray(s.history)||s.history.some(r=>!keys(r,['kind','item','from','to','at','pose','inside','source','slot','quote'])||!['drop','pickup','furniture-stow','furniture-take','furniture-drop','furniture-pickup','furniture-hold','furniture-pay','furniture-refund','furniture-receive'].includes(r.kind)||typeof r.item!=='string'||!r.from||!r.to||typeof r.quote!=='string')||!keys(s.locations,Object.keys(s.locations||{}))
             ||!keys(s.migration,['version','status','ids'])||s.migration.version!==1||s.migration.status!=='complete'||!Array.isArray(s.migration.ids)||s.migration.ids.some(id=>typeof id!=='string')||new Set(s.migration.ids).size!==s.migration.ids.length)return false;
         const provenance=new Set([...(g.inventory?.items||[]),...(g.inventory?.spent||[]).map(s=>s.item)].filter(i=>i.type!=='water').map(i=>i.id));if(bottle(g))provenance.add(BOTTLE);if((g.practices||[]).some(p=>p.linkOffer?.grant&&p.linkAccept))provenance.add(COMPASS);
         if(s.migration.ids.some(id=>!provenance.has(id)))return false;
@@ -136,7 +139,8 @@
         for(const p of s.parts){if(!keys(p,['id','type','furniture']))return false;const f=s.furniture.find(f=>f.id===p.furniture);if(!f||f.state==='placed'||!PARTS[f.kind].includes(p.type)||p.id!==f.id+':part:'+PARTS[f.kind].indexOf(p.type))return false;}
         if(g.home?.inside&&g.home.room&&blocks.has(cellKey(Math.floor(g.home.room.x),Math.floor(g.home.room.y))))return false;
         const occupied=new Map(),access=reachable(g);for(const item of owned(g)){const l=s.locations[item.id];if(ids.has(item.id)||!l)return false;ids.add(item.id);
-            if(l.where==='ground'){if(!keys(l,['where','cell','x','y'])||typeof l.cell!=='string'||!Number.isFinite(l.x)||!Number.isFinite(l.y))return false;const k='ground:'+l.cell;if(occupied.has(k))return false;occupied.set(k,true);}
+            if(l.where==='held'||l.where==='builder'){if(!keys(l,['where','order'])||!s.orders.some(o=>o.id===l.order&&(l.where==='held'?['requested','cancelled'].includes(o.status)&&o.held.some(i=>i.id===item.id):o.status==='ready'&&o.furniture===s.parts.find(p=>p.id===item.id)?.furniture)))return false;}
+            else if(l.where==='ground'){if(!keys(l,['where','cell','x','y'])||typeof l.cell!=='string'||!Number.isFinite(l.x)||!Number.isFinite(l.y))return false;const k='ground:'+l.cell;if(occupied.has(k))return false;occupied.set(k,true);}
             else if(l.where==='floor'){if(!keys(l,['where','x','y'])||!access.has(cellKey(l.x,l.y))||!floorCell(l.x,l.y)||l.y===8&&l.x>=4&&l.x<=6)return false;
                 const k='floor:'+cellKey(l.x,l.y);if(occupied.has(k))return false;occupied.set(k,true);}
             else{if(!keys(l,['where','box','x','y','rotation'])||!['hand','box'].includes(l.where)||l.where==='hand'&&l.box!==undefined)return false;

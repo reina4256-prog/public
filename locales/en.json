@@ -15905,5 +15905,13 @@
   "資源の回復を待っています。": "Waiting for resources to recover.",
   "記録できる量に達したため、途中で止めています。": "Stopped partway because the record is at capacity.",
   "採集途中：{{0}} / 600 秒": "Gathering progress: {{0}} / 600 seconds",
-  "未清算の期間（UTC）：{{0}} ～ {{1}}": "Unsettled period (UTC): {{0}} to {{1}}"
+  "未清算の期間（UTC）：{{0}} ～ {{1}}": "Unsettled period (UTC): {{0}} to {{1}}",
+  "ベッドの脚の組": "Bed legs",
+  "ベッドの床枠": "Bed frame",
+  "ベッドの寝具": "Bed linen",
+  "ベッドの頭側の板": "Bed headboard",
+  "収納箱": "Storage chest",
+  "収納箱のふた": "Chest lid",
+  "収納箱の本体": "Chest body",
+  "収納箱の留め具": "Chest fittings"
 }

@@ -41,7 +41,7 @@ test('bed parts scatter into four distinct reachable cells and keep original ins
     const g=migrate(make());g.home.room={x:7.5,y:3.5,dir:'right'};
     assert.equal(storage.disassemble(g,'bed:original'),true);assert.equal(g.storage.parts.length,4);
     const locations=Object.values(g.storage.locations);assert.equal(new Set(locations.map(l=>l.x+','+l.y)).size,4);
-    assert.ok(locations.every(l=>l.where==='floor'&&Math.abs(l.x-8)+Math.abs(l.y-2)<=3));assert.equal(storage.valid(g),true);
+    assert.ok(locations.every(l=>l.where==='floor'));assert.ok(locations.some(l=>Math.abs(l.x-8)+Math.abs(l.y-2)>3));assert.equal(storage.valid(g),true);
     for(const p of g.storage.parts){const l=g.storage.locations[p.id];g.home.room={x:l.x+.5,y:l.y+.5,dir:'up'};storage.pickup(g,p.id);}
     assert.ok(g.storage.parts.some(p=>g.storage.locations[p.id].where==='floor'));assert.equal(storage.valid(g),true);
 });
@@ -88,4 +88,11 @@ test('an old open-box flag never authorizes remote transfer or rotation',()=>{
     assert.equal(storage.transfer(g,'item:0','box','chest:1'),false);assert.deepEqual(g,before);
     g.home.room={x:1.5,y:3.5,dir:'up'};assert.equal(storage.transfer(g,'item:0','box','chest:1'),true);
     g.home.inside=false;const outside=structuredClone(g);assert.equal(storage.transfer(g,'item:0','hand'),false);assert.equal(storage.rotate(g,'item:0'),false);assert.deepEqual(g,outside);
+});
+
+test('whole-room disassembly is atomic when fewer distinct reachable floor cells remain than parts',()=>{
+    const g=migrate(make());g.home.room={x:7.5,y:3.5,dir:'right'};
+    const slots=storage.floorSlots(g,g.storage.furniture[0],Infinity,'bed:original');
+    for(const [n,p]of slots.slice(0,-3).entries()){const item={id:'floor:'+n,type:'stone',at:0};g.inventory.items.push(item);g.storage.locations[item.id]={where:'floor',...p};}
+    const original=structuredClone(g);assert.equal(storage.disassemble(g,'bed:original'),false);assert.deepEqual(g,original);
 });

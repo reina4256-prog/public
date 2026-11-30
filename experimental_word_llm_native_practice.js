@@ -4,9 +4,10 @@
     typeof module==='object'&&module.exports?require('./experimental_word_llm_native_absence'):root.NativeAbsence,
     typeof module==='object'&&module.exports?require('./experimental_word_llm_native_home'):root.NativeHome,
     typeof module==='object'&&module.exports?require('./experimental_word_llm_native_storage'):root.NativeStorage,
-    typeof module==='object'&&module.exports?require('./experimental_word_llm_native_ground'):root.NativeGround);
+    typeof module==='object'&&module.exports?require('./experimental_word_llm_native_ground'):root.NativeGround,
+    typeof module==='object'&&module.exports?require('./experimental_word_llm_native_furniture'):root.NativeFurniture);
     if(typeof module==='object'&&module.exports)module.exports=api;else root.NativePractice=api;
-})(typeof globalThis!=='undefined'?globalThis:this,function(walk,perception,compass,absence,home,storage,ground){
+})(typeof globalThis!=='undefined'?globalThis:this,function(walk,perception,compass,absence,home,storage,ground,furniture){
     'use strict';
     const slots=['offer','decision','observe1','observe2','report','feedback','receive'];
     const phases=['offer','decision','consult','outbound','survey','return','report','feedback','receive','done','declined','stopped','failed'];
@@ -112,7 +113,8 @@
     // The mentor heard only direct replies, never a consultation or field remark.
     const heard=(lines,audience)=>lines.filter(l=>['offer','report','feedback'].includes(l.slot)||l.slot==='decision'&&audience==='mentor');
     const inventory=g=>g.inventory||(g.inventory={version:1,open:false,items:[]});
-    function possessions(g,details=true,report=false){const items=carriedItems(g),counts=Object.fromEntries(types.map(t=>[t,items.filter(i=>i.type===t).length])),result={open:g.inventory?.open||false,...counts,bottle:bottle(g)};
+    function possessions(g,details=true,report=false,furnitureMode=false){const items=carriedItems(g),counts=Object.fromEntries(types.map(t=>[t,items.filter(i=>i.type===t).length])),result={open:g.inventory?.open||false,...counts,bottle:bottle(g)};
+        if(details&&!report&&furnitureMode&&furniture.supply(g)){result.home=home.summary(g,walk,{building,possessions});result.furniture=furniture.supply(g);result.handling=ground.supply(g,true);if(JSON.stringify(result).length>1200)throw Error('inventory_budget');return result;}
         if(g.storage)result.handling=ground.supply(g,true);
         if(g.storage)result.capacity=Object.fromEntries(types.map(t=>[t,storage.canAcquire(g,t)]));
         if(g.absence){const info=absence.summary(g);if(info){if(JSON.stringify(info).length>800)throw Error('absence_budget');result.absence=info;}}
@@ -128,7 +130,7 @@
         if(result.absence&&JSON.stringify(result).length>1200)delete result.building;
         while(result.absence?.quote?.length>1&&JSON.stringify(result).length>1200)result.absence.quote=result.absence.quote.slice(0,-1);
         while(result.targets.length&&JSON.stringify(result).length>1200)result.targets.pop();if(JSON.stringify(result).length>1200)throw Error('inventory_budget');return result;}
-    function validPossessions(v){return keys(v,['open',...types,'bottle','reserved','memory','targets','compass','building','absence','home','capacity','handling'])&&(v.handling===undefined||ground.validSupply(v.handling))&&(v.capacity===undefined||keys(v.capacity,types)&&types.every(t=>typeof v.capacity[t]==='boolean'))&&(v.home===undefined||home.validSummary(v.home))&&(v.absence===undefined||absence.validSummary(v.absence))&&(v.building===undefined||validBuilding(v.building))&&(v.compass===undefined||compass.validSnapshot(v.compass))&&typeof v.open==='boolean'&&['wood','stone'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0)
+    function validPossessions(v){return keys(v,['open',...types,'bottle','reserved','memory','targets','compass','building','absence','home','capacity','handling','furniture'])&&(v.furniture===undefined||furniture.validSupply(v.furniture))&&(v.handling===undefined||ground.validSupply(v.handling))&&(v.capacity===undefined||keys(v.capacity,types)&&types.every(t=>typeof v.capacity[t]==='boolean'))&&(v.home===undefined||home.validSummary(v.home))&&(v.absence===undefined||absence.validSummary(v.absence))&&(v.building===undefined||validBuilding(v.building))&&(v.compass===undefined||compass.validSnapshot(v.compass))&&typeof v.open==='boolean'&&['wood','stone'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0)
         &&['flower','water'].every(k=>v[k]===undefined||Number.isSafeInteger(v[k])&&v[k]>=0)&&(v.bottle===undefined||['none','empty','full'].includes(v.bottle))
         &&(v.reserved===undefined||keys(v.reserved,types)&&types.every(t=>Number.isSafeInteger(v.reserved[t])&&v.reserved[t]>=0))&&(v.memory===undefined||validMemory(v.memory))
         &&(v.targets===undefined||JSON.stringify(v).length<=1200&&Array.isArray(v.targets)&&v.targets.length<=6&&v.targets.every(t=>keys(t,['id','types','reachable'])&&/^chip:(?:mountain_|palms_)/.test(t.id)&&t.id.length<=80&&typeof t.reachable==='boolean'&&Array.isArray(t.types)&&new Set(t.types).size===t.types.length&&t.types.every(type=>sourceTypes(t.id).includes(type))));}
@@ -140,7 +142,7 @@
         const item={id:p.target+':'+(p.free?type:'material')+':'+index,type,target:p.target,practice:p.id,step,at:g.elapsed};bag.items.push(item);storage.acquired(g,item);}
     function validInventory(g){const expected=[],counts=new Map();
         if(g.practices!==undefined&&!Array.isArray(g.practices))return false;
-        let ownedBottle=false;const remaining=[];let gifts=0;const legacySpent=(g.inventory?.spent||[]).filter(s=>!s.by?.startsWith('house-')&&!s.by?.startsWith('adventure-'));
+        let ownedBottle=false;const remaining=[];let gifts=0;const legacySpent=(g.inventory?.spent||[]).filter(s=>!s.by?.startsWith('house-')&&!s.by?.startsWith('adventure-')&&!s.by?.startsWith('craft-'));
         for(const r of g.absence?.acquisitions||[])if(r.item.practice.startsWith('away-')){expected.push(r.item);remaining.push(r.item);}
         for(const p of g.practices||[]){if(p?.remote)continue;if(!p||!Array.isArray(p.events))return false;
             if(p.bottleAward){if(ownedBottle||!p.exchange||!['offer','feedback'].includes(p.bottleAward.slot)||p.attempts?.[p.bottleAward.slot]!=='complete'
@@ -166,9 +168,10 @@
         for(const p of g.practices||[])for(const r of p.delivery?.receipts||[])for(const id of r.items){const i=remaining.findIndex(i=>i.id===id),s=g.inventory?.spent?.find(s=>s.item?.id===id&&s.by==='adventure-'+p.id);if(i<0||!s||!keys(s,['by','item'])||JSON.stringify(s.item)!==JSON.stringify(remaining[i]))return false;remaining.splice(i,1);}
         for(const d of g.home?.deposits||[])for(const id of d.items){const i=remaining.findIndex(i=>i.id===id),s=g.inventory?.spent?.find(s=>s.item?.id===id&&s.by==='house-deposit-'+d.practice);if(i<0||!s||JSON.stringify(s.item)!==JSON.stringify(remaining[i]))return false;remaining.splice(i,1);}
         for(const id of g.home?.payment?.items||[]){const i=remaining.findIndex(i=>i.id===id),s=g.inventory?.spent?.find(s=>s.item?.id===id&&s.by==='house-'+g.home.payment.source);if(i<0||!s||!keys(s,['by','item'])||JSON.stringify(s.item)!==JSON.stringify(remaining[i]))return false;remaining.splice(i,1);}
+        const craftSpent=(g.inventory?.spent||[]).filter(s=>s.by?.startsWith('craft-'));for(const s of craftSpent){const o=g.storage?.orders.find(o=>'craft-'+o.id===s.by&&['working','ready','complete'].includes(o.status)&&o.held.some(i=>JSON.stringify(i)===JSON.stringify(s.item))),i=remaining.findIndex(i=>JSON.stringify(i)===JSON.stringify(s.item));if(!o||i<0)return false;remaining.splice(i,1);}
         if(g.inventory===undefined)return expected.length===0;const bag=g.inventory,byId=new Map((bag.items||[]).map(i=>[i.id,i]));
         return keys(bag,['version','open','items','spent'])&&bag.version===1&&typeof bag.open==='boolean'&&Array.isArray(bag.items)&&bag.items.length===remaining.length
-            &&(bag.spent===undefined||Array.isArray(bag.spent)&&bag.spent.length===(g.practices||[]).flatMap(p=>p.delivery?.receipts||[]).reduce((n,r)=>n+r.items.length,0)+gifts+(g.home?.payment?.items.length||0)+(g.home?.deposits||[]).reduce((n,d)=>n+d.items.length,0))&&byId.size===bag.items.length&&remaining.every(e=>{const i=byId.get(e.id);return i&&Object.keys(e).every(k=>i[k]===e[k]);})
+            &&(bag.spent===undefined||Array.isArray(bag.spent)&&bag.spent.length===(g.practices||[]).flatMap(p=>p.delivery?.receipts||[]).reduce((n,r)=>n+r.items.length,0)+gifts+craftSpent.length+(g.home?.payment?.items.length||0)+(g.home?.deposits||[]).reduce((n,d)=>n+d.items.length,0))&&byId.size===bag.items.length&&remaining.every(e=>{const i=byId.get(e.id);return i&&Object.keys(e).every(k=>i[k]===e[k]);})
             &&new Set(expected.map(i=>i.id)).size===expected.length&&(g.absence||expected.length<=Object.keys(g.island.assets).length*8)
             &&bag.items.every(i=>keys(i,['id','type','target','practice','step','at'])&&typeof i.target==='string'&&/^chip:(?:mountain_|palms_)/.test(i.target)
                 &&!!perception.asset(g,i.target)&&types.includes(i.type)&&[1,2].includes(i.step)
@@ -217,7 +220,7 @@
         const items=allItems(g).filter(i=>(records.some(p=>p.id===i.practice)||i.practice.startsWith('away-')&&permitted.has(i.id))&&i.at<=at&&!spent.includes(i.id)&&(!newer.some(r=>r.item.id===i.id)||permitted.has(i.id)));
         const custody=ground.locations(g,moves);
         const paid=[...(records.some(p=>p.id===g.home?.payment?.practice&&seen(p,'decision'))?g.home.payment.items:[]),...(g.home?.deposits||[]).filter(d=>records.some(p=>p.id===d.practice&&seen(p,'decision'))).flatMap(d=>d.items)];
-        return {...Object.fromEntries(types.map(type=>[type,items.filter(i=>i.type===type&&!paid.includes(i.id)&&(!g.storage||(!custody[i.id]||custody[i.id]?.where==='hand'))).length])),bottle:owned?(items.some(i=>i.type==='water')?'full':'empty'):'none'};}
+        return {...Object.fromEntries(types.map(type=>[type,items.filter(i=>{const id=i.type==='water'?storage.BOTTLE:i.id;return i.type===type&&!paid.includes(i.id)&&(!g.storage||!custody[id]||custody[id].where==='hand');}).length])),bottle:owned?(items.some(i=>i.type==='water')?'full':'empty'):'none'};}
     function validInventorySnapshot(g,t){const v=t.inventory,evidence=t.inventoryEvidence,counts=historicalPossessions(g,t.gameAt,t.practice,evidence?.count,evidence?.moves??0);if(!validPossessions(v)||!types.every(type=>v[type]===undefined||v[type]===counts[type])||v.bottle!==undefined&&v.bottle!==counts.bottle||evidence&&(!keys(evidence,['count','at','moves'])||(evidence.moves!==undefined&&(!Number.isInteger(evidence.moves)||evidence.moves<0||evidence.moves>ground.history(g).length))||!Number.isSafeInteger(evidence.count)||evidence.count<0||evidence.count>(g.absence?.acquisitions.length||0)||!Number.isFinite(evidence.at)||evidence.at<g.absence.installed||evidence.at>g.absence.now))return false;
         if(v.absence){const a=v.absence;if(a.source&&!g.absence?.jobs.some(j=>j.source===a.source&&j.quote.startsWith(a.quote)&&j.type===a.type&&a.total===g.absence.acquisitions.slice(0,evidence?.count||0).filter(r=>r.item.practice===j.id).length))return false;
             if(a.current&&![...(g.absence?.reportHistory||[]),g.absence?.report].some(r=>r&&r.at===a.current&&r.from===a.previous&&r.seconds===a.seconds))return false;}
@@ -243,6 +246,7 @@
         if(p?.remote)return compass.context(g,p);
         if(p?.npc==='building')return {id:p.id,goal:'builder-visit',phase:p.phase,suspended:p.suspended,target:{id:p.target,kind:'forest'},home:p.homeTarget,choice:p.choice,results:[],experience:[],
             ...(home.context(g,{building,possessions},p)?{construction:home.context(g,{building,possessions},p)}:{}),
+            ...(furniture.meeting(g,p)?{craft:furniture.meeting(g,p)}:{}),
             ...(p.builderEnabled?{building:building(g,p,true),...(p.builderOffer&&p.phase==='decision'?{builderOffer:p.builderOffer.quote}:{})}:{})};
         if(!p)return null;const asset=perception.asset(g,p.target),c={id:p.id,goal:'survey-and-return',phase:p.phase,suspended:p.suspended,
             target:{id:p.target,kind:p.target.startsWith('chip:mountain_')?'mountain':'forest'},home:p.homeTarget,
@@ -261,7 +265,7 @@
         if(JSON.stringify(c).length>1200)throw Error('practice_budget');return c;
     }
     function validContext(c){if(c?.goal==='compass-call')return compass.validContext(c)&&(c.calendar===undefined||walk.calendar.valid(c.calendar));
-        if(c?.goal==='builder-visit')return keys(c,['id','goal','phase','suspended','target','home','choice','results','experience','calendar','meeting','link','building','builderOffer','available','heard','delivery','construction'])&&(!c.construction||home.validContext(c.construction))&&(!c.link||validLink(c.link))
+        if(c?.goal==='builder-visit')return keys(c,['id','goal','phase','suspended','target','home','choice','results','experience','calendar','meeting','link','building','builderOffer','available','heard','delivery','construction','craft'])&&(!c.craft||furniture.validMeeting(c.craft))&&(!c.construction||home.validContext(c.construction))&&(!c.link||validLink(c.link))
         &&(c.building===undefined||validBuilding(c.building))&&(c.builderOffer===undefined||short(c.builderOffer,120))&&(c.available===undefined||Number.isInteger(c.available)&&c.available>=0&&c.available<=2)
         &&(c.heard===undefined||validSpeech(c.heard)&&c.heard.every(l=>l.slot==='decision'))&&(c.delivery===undefined||keys(c.delivery,['type','count'])&&['wood','stone'].includes(c.delivery.type)&&[1,2].includes(c.delivery.count))
         &&/^event-[1-9]\d*$/.test(c.id)&&phases.includes(c.phase)&&typeof c.suspended==='boolean'&&keys(c.target,['id','kind'])&&walk.forest(c.target.id)&&c.target.id.length<=80&&c.target.kind==='forest'&&c.home===c.target.id
@@ -304,6 +308,7 @@
         if(!travel(g,p,'outbound'))return false;event(g,p,'departed');return true;}
     function finish(g,slot,result,now=Date.now()){const p=current(g);if(!p||p.attempts[slot]!=='pending')throw Error('stale');
         p.attempts[slot]='complete';p.lines.push({slot,speaker:['offer','feedback'].includes(slot)?'mentor':'companion',text:result.text});
+        if(result.craft)furniture.craft(g,p,result.craft,result.text,now);
         if(slot==='decision'&&result.homeDeposit&&!result.homeConsent)home.deposit(g,p,result.homeDeposit,{building,possessions});
         if(p.remote){p.lines.pop();compass.finish(g,p,slot,result,now);return;}
         if(result.handlingChoice&&!ground.apply(g,result.handlingChoice,result.text,p.id,slot))throw Error('handling');
@@ -362,7 +367,8 @@
     function valid(g){if(!validDeliveries(g)||!validBuilderRecords(g)||!validInventory(g))return false;if(g.practices===undefined)return !g.walk?.builder;if(!Array.isArray(g.practices)||(g.practices.filter(p=>p.introduction).length>1)||!!g.walk?.builder!==!!introduced(g)
         ||g.walk?.builder&&g.walk.builder.met!==(g.practices||[]).some(p=>p.npc==='building'&&p.lines.some(l=>l.slot==='offer')))return false;const ids=new Set(),nodes=walk.graph(g);
         const onNode=p=>point(p)&&nodes.some(n=>distance(p,{x:n.x/800,y:n.y/480})<.01);
-        return g.practices.every((p,index)=>{if(p.remote)return !ids.has(p.id)&&!!ids.add(p.id)&&compass.validRemote(g,p,index);if(!compass.validFace(g,p,index)||!(p.linkEnabled===undefined||p.linkEnabled===true)||!keys(p,['id','homeTarget','home','target','phase','suspended','route','tour','surveyIndex','timer','events','attempts','lines','choice','gather','social','affinity','decisionAudience','exchange','bottleAward','gift','reception','free','material','origin','visit','npc','introduce','introduction','linkOffer','linkAccept','linkEnabled','builderEnabled','builderOffer','builderAction','homeConsent','delivery'])||!(p.gather===undefined||p.gather===true)
+        return g.practices.every((p,index)=>{if(p.remote)return !ids.has(p.id)&&!!ids.add(p.id)&&compass.validRemote(g,p,index);if(!compass.validFace(g,p,index)||!(p.linkEnabled===undefined||p.linkEnabled===true)||!keys(p,['id','homeTarget','home','target','phase','suspended','route','tour','surveyIndex','timer','events','attempts','lines','choice','gather','social','affinity','decisionAudience','exchange','bottleAward','gift','reception','free','material','origin','visit','npc','introduce','introduction','linkOffer','linkAccept','linkEnabled','builderEnabled','builderOffer','builderAction','homeConsent','delivery','craftOffer'])||!(p.gather===undefined||p.gather===true)
+            ||p.craftOffer&&(p.npc!=='building'||!short(p.craftOffer,120)||!p.lines.some(l=>l.slot==='offer'&&l.text.includes(p.craftOffer)))
             ||p.homeConsent&&(p.npc!=='building'||!g.home||index<g.practices.findIndex(q=>q.id===g.home.qualified)||!keys(p.homeConsent,['offer','decision'])||!Object.entries(p.homeConsent).every(([slot,c])=>keys(c,['source','quote'])&&(c.source===p.id||/^turn-[1-9]\d*$/.test(c.source))&&short(c.quote,120)&&!ackOnly(c.quote)&&p.attempts[slot]==='complete'&&p.lines.find(l=>l.slot===slot)?.text.includes(c.quote))||p.homeConsent.decision&&(!p.homeConsent.offer||p.homeConsent.decision.source!==p.homeConsent.offer.source))
             ||p.npc!==undefined&&(p.npc!=='building'||!p.visit||p.social||p.exchange||p.introduce||p.target!==p.homeTarget||!walk.forest(p.target)||p.lines.some(l=>!['offer','decision','feedback','receive'].includes(l.slot)))
             ||p.introduce!==undefined&&(!p.visit||!p.social||relationship(g,p).hearts<3||!walk.forest(p.introduce)||!perception.asset(g,p.introduce)||p.introduce===p.homeTarget)
@@ -390,5 +396,5 @@
             return true;});}
     return {slots,current,active,create,createFree,context,due,finish,decide,stop,suspend,resolve,tick,valid,route,ackOnly,supply,validSupply,validContext,validSpeech,inventory,possessions,validPossessions,relationship,validRelationship,validAffinity,heard,
         types,allItems,bottle,targets,validGather,gatheringDirective,socialContext,validExchange,historicalPossessions,validInventorySnapshot,giftMemory,finding,introduction,validIntroduction,compass,absence,home,
-        building,validBuilding,validBuilderChoice,validBuilderAffinity,builderDelivery,storage,ground,deliveryContext,validDelivery,deliveryCount,carriedItems};
+        building,validBuilding,validBuilderChoice,validBuilderAffinity,builderDelivery,storage,ground,furniture,deliveryContext,validDelivery,deliveryCount,carriedItems};
 });

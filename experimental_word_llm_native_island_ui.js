@@ -167,20 +167,28 @@
         if(type==='compass')svg.innerHTML='<g stroke="#654b30" stroke-width="2" stroke-linejoin="round"><circle cx="36" cy="9" r="6" fill="none"/><path fill="#9b7040" d="M31 12h10v8H31z"/><circle cx="36" cy="37" r="23" fill="#c59a52"/><circle cx="36" cy="37" r="18" fill="#f5e5b6"/><path fill="none" stroke="#9c7c4f" d="M36 21v5m0 22v5M20 37h5m22 0h5M25 26l3 3m16 16 3 3m0-22-3 3M28 45l-3 3"/><path fill="#b54d42" d="m36 23-6 14 6 3 6-3z"/><path fill="#567d85" d="m36 51 6-14-6 3-6-3z"/><circle cx="36" cy="37" r="3" fill="#d4ac61"/></g>';
         return svg;}
     const groundImages=new Map();window.NativeGroundArt={draw(context,g,project,size){for(const item of g.inventory?.items||[]){const l=g.storage?.locations[item.id],p=project(l);if(!p)continue;let picture=groundImages.get(item.type);if(!picture){picture=new Image();picture.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(materialIcon(item.type)));groundImages.set(item.type,picture);}if(picture.complete&&picture.naturalWidth){context.save();context.fillStyle='#f2dbac';context.strokeStyle='#6a4d30';context.fillRect(p.x-size/2,p.y-size/2,size,size);context.strokeRect(p.x-size/2,p.y-size/2,size,size);context.drawImage(picture,p.x-size/2,p.y-size/2,size,size);context.restore();}}}};
+    const partLabels={bed_frame:'ベッドの床枠',bed_head:'ベッドの頭側の板',bed_linen:'ベッドの寝具',bed_legs:'ベッドの脚の組',chest_body:'収納箱の本体',chest_lid:'収納箱のふた',chest_fittings:'収納箱の留め具'};
+    window.NativePartName=type=>t(partLabels[type]);
+    function itemArt(type,bag){if(!partLabels[type])return materialIcon(type==='bottle'?(bag.bottle==='full'?'water':'canteen'):type);
+        const art=NativeHomeInterior.art[type.startsWith('bed_')?'bed':'chest'],ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),img=document.createElementNS(ns,'image');svg.setAttribute('viewBox',[art.sx,art.sy,art.sw,art.sh].join(' '));svg.classList.add('inventory-icon');svg.setAttribute('aria-hidden','true');img.setAttribute('href',art.img);img.setAttribute('width','1824');img.setAttribute('height','2330');svg.append(img);return svg;}
+    const boxPanel=el('section',$('inventory'));boxPanel.id='box-panel';boxPanel.hidden=true;const boxTitle=el('h3',boxPanel),boxItems=el('div',boxPanel);boxItems.id='box-items';
     const searchNotice=el('p',$('world-stage'));searchNotice.id='search-notice';searchNotice.setAttribute('role','status');searchNotice.hidden=true;
     const searchLabels={active:'{{0}}を探しています。',found:'{{0}}に会えました。',exhausted:'今回見て回れた範囲では、{{0}}に会えませんでした。',stopped:'{{0}}を探すのを中断しました。'};
     function meters(){if(!state?.game)return;const g=state.game,p=NativePractice.current(g);renderTask(g);renderAffinity(g);let label=activity[g.mode];
         searchNotice.hidden=!g.walk?.search;searchNotice.textContent=g.walk?.search?t(searchLabels[g.walk.search.phase],t(NativeWalk.searchLabel(g))):'';
         const bag=NativePractice.possessions(g,false),key=JSON.stringify([bag,g.storage])+'|'+$('locale').value;
         if(key!==inventoryKey){inventoryKey=key;$('inventory').hidden=!bag.open;$('inventory-items').replaceChildren();
-            const storage=NativePractice.storage,model=g.storage||storage.migrationPlan(g).storage,items=storage.owned(g),labels={wood:'木材',stone:'石',flower:'花',bottle:bag.bottle==='full'?'水の入った水筒':'空の水筒',compass:'旅人の通信コンパス'};
+            const storage=NativePractice.storage,model=g.storage||storage.migrationPlan(g).storage,items=storage.owned(g),labels={wood:'木材',stone:'石',flower:'花',bottle:bag.bottle==='full'?'水の入った水筒':'空の水筒',compass:'旅人の通信コンパス',...partLabels};
+            const opened=model?.furniture.find(f=>f.id===model.open&&f.kind==='chest'&&storage.adjacent(g,f));boxPanel.hidden=!opened;boxItems.replaceChildren();$('inventory').classList.toggle('with-box',!!opened);
+            if(opened){boxTitle.textContent=t('収納箱')+' '+(model.furniture.filter(f=>f.kind==='chest').indexOf(opened)+1);boxItems.className='box-grid';boxItems.style.setProperty('--box-rows',4+opened.level);}
             $('inventory-items').classList.add('hand-grid');$('inventory-items').style.setProperty('--hand-rows',model?.hand.height||3);
-            for(const item of items){const p=model?.locations[item.id];if(p?.where!=='hand')continue;const cells=storage.shape(item.type,p.rotation),width=Math.max(...cells.map(c=>c[0]))+1,height=Math.max(...cells.map(c=>c[1]))+1;
-                const slot=el('figure',$('inventory-items'),undefined,'inventory-item');slot.dataset.itemId=item.id;slot.title=t(labels[item.type]);slot.style.gridColumn=(p.x+1)+' / span '+width;slot.style.gridRow=(p.y+1)+' / span '+height;
-                slot.append(materialIcon(item.type==='bottle'?(bag.bottle==='full'?'water':'canteen'):item.type));el('figcaption',slot,t(labels[item.type]),'',true);
+            for(const item of items){const p=model?.locations[item.id];if(p?.where!=='hand'&&!(opened&&p?.where==='box'&&p.box===opened.id))continue;const cells=storage.shape(item.type,p.rotation),width=Math.max(...cells.map(c=>c[0]))+1,height=Math.max(...cells.map(c=>c[1]))+1;
+                const slot=el('figure',p.where==='hand'?$('inventory-items'):boxItems,undefined,'inventory-item');slot.dataset.itemId=item.id;slot.title=t(labels[item.type]);slot.style.gridColumn=(p.x+1)+' / span '+width;slot.style.gridRow=(p.y+1)+' / span '+height;
+                slot.append(itemArt(item.type,bag));el('figcaption',slot,t(labels[item.type]),'',true);
+                if(p.where==='box')continue;
                 const rotate=el('button',slot,'↻','hand-rotate',true);rotate.type='button';rotate.setAttribute('aria-label',t('90度回転'));rotate.onclick=async()=>{rotate.disabled=true;try{const r=await api.storageRotate(item.id);if(r.ok){state=r.state;inventoryKey='';meters();}}finally{rotate.disabled=false;}};}}
         if(NativePractice.active(g))label=p.suspended?'一時停止':p.phase==='survey'?'探検している':p.phase==='return'?'戻っている':p.phase==='outbound'?'歩いている':p.phase==='consult'?'相談を待っている':label;
-        if(g.home?.travel||g.home?.exit)label='歩いている';
+        if(g.home?.travel||g.home?.exit||NativePractice.furniture.busy(g))label='歩いている';
         if(NativeHome.resting(g))label=activity[NativeHome.sleeping(g)?'rest':'move'];
         $('energy').value=1-g.fatigue;$('fullness').value=1-g.hunger;$('activity').textContent=t(label);$('pause').textContent=t(paused?'再開':'一時停止');}
     const errors={login:'今はお話しできないみたい。少し待ってから、もう一度話しかけてね。',missing:'今はお話しできないみたい。少し待ってから、もう一度話しかけてね。',quota:'今日はお話をひと休み。またあとで話そうね。',save:'記録を安全に保存できませんでした。終了して保存先を確認してください。',cancelled:'返答を中止しました。原発言は残っています。',output:'返答の形式や出所を確認できませんでした。記憶候補は採用していません。',input:'入力を確認してください。',failed:'今はお話しできないみたい。少し待ってから、もう一度話しかけてね。'};
@@ -210,7 +218,7 @@
         if(screen==='play'&&state?.game&&!document.hidden){window.NativeScene.draw(state.game,time/1000,reduced.matches);
             const suspended=paused||blocked||document.hidden||$('chat-view').hidden||!!$('input').value.trim();
             const preparation=state.turns.at(-1)?.result;
-            const stop=suspended||busy||window.NativePracticeUI?.pending||!!(preparation?.handlingChoice&&preparation.gather&&window.NativeVoiceUI?.pending)||passage.active&&state.game.home?.exit?.phase!=='in';
+            const stop=suspended||busy||window.NativePracticeUI?.pending||!!((preparation?.furnitureChoice||preparation?.handlingChoice&&preparation.gather)&&window.NativeVoiceUI?.pending)||passage.active&&state.game.home?.exit?.phase!=='in';
             if(time-lastPulse>100&&!pulsing){lastPulse=time;pulsing=true;const owner=state;try{const r=await api.pulse(stop);if(screen==='play'&&state===owner){if(r.game){const before=state.game,island=before.island;state.game={...r.game,island};passage.observe(before,state.game);meters();encounter();
                     const prepare=passage.current?.direction==='enter'&&passage.current.elapsed>=.65&&!suspended&&!busy;
                     window.NativePracticeUI?.poll(state.game,(!stop&&!passage.active||prepare)&&!document.hidden);}if(!r.ok&&r.error==='save'){passage.cancel();blocked=true;$('send').disabled=true;status(errors.save);}}}catch(_){passage.cancel();status(errors.failed);}finally{pulsing=false;}}

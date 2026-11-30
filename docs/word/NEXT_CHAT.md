@@ -1,6 +1,18 @@
 # 次チャットの開始文
 
-## 収納箱・家具回収配置の実装開始（2026-11-30）
+## 収納箱・家具回収配置の本編接続（2026-11-30）
+
+AGENTS.md、docs/CURRENT_IMPLEMENTATION.md、現行routing／OWNERSに従って現在ブランチで続けてください。承認済みの複数箱製作／三段拡張・注文ごとの分割預かり／独立着工／実再訪受取、箱ごとの中身／位置、並列出入れ、ベッド／箱の全室分散・実分割運搬／再組立てを本編へ接続しました。正本は[現在仕様](../specs/core/word_llm_native_system.md#収納箱の注文出入れと家具の分割運搬2026-11-30)、操作と入力例は[PLAYER_GUIDE](PLAYER_GUIDE.md#収納箱と家具の運搬)。以下の着手文や旧「本編未接続」は履歴で、未承認／未実装へ戻さない。
+
+分解は家全体の置ける到達床へ固定距離上限なしに分散し、全個体を別セルへ置けなければ原家具を維持。床品は通行可・自動拾得なし、設置家具は不可。通常groundの屋内1セル／屋外51pxを維持。元家具ID／部品番号・拡張、原取得／消費／預かり証拠、水筒の中身と現行セーブを維持し、旧世代容量移行は対象外。
+
+新規NativeFurnitureが既存chat／建築士3発話の限定protocolと注文／motion、storageが所在・形状／床散布／組立て、homeが可動ベッドと家具回避経路、myhome_map_coreが旧画像・床部品、storeが原子的保存／途中停止、UIが箱並列表示を所有。inventory1200の関連3件ページで明示ページ送り、今のページ外を推測操作しない。全文字枠／生成・音声回数と全保留は維持。鍛冶師／漁師・橋・ダンジョン・LV／戦闘・所持転送装置・家増築・他家具は今回同時実装なし。
+
+全回帰word-verification-kRkhwKは162file／4094test・42checkが全通過、fail等0・pending／未実行なし。原incomplete／実終了1は静的分類外7件だけで、storage-implementation-review.jsonに実読／hash・renderer照合と未解決0を別記し原summaryは変更しない。最終の関西否定／肯定単体ガードを含む依存8file全407件、七言語15750文／変更JS構文・文書リンク／差分も成功。最終実renderer native-furniture-o2pAgGは3check・errors=[]・親子終了0、全source hash一致・6依頼／6音声。七言語二幅／画像実見、実歩行と音声待ち・同ID出入れ・全室分散・原子的保存／backup／別session再開を専用fixtureで確認。終了後のwindow破棄由来native-pulseログは操作中のrenderer errorsと分ける。関連33fileの発行hash／通常push結果はCURRENT／Gitを参照。実モデル／実TTS品質・本人受入・他OS／製品配布は未検証。
+
+開始discoveryはdiscovery-storage-implementation-20261130.json。d0ee82a5原1..6を実読し、hash496bae5f1fdce26ec5fb495d2f7b923e2559990a046d21525544418ecadd7305で6までack。木1配置＋石採集開始・最初の実取得発話を確認。7..24と他pendingは未読のまま、一括ackしない。本人セーブと無関係な%SystemDrive%/は非操作。次の本人試遊では箱の注文／分割受取・出入れ・家具運搬の自然な判断と声を確認し、模擬通過を本人受入と混同しない。
+
+## 着手時の実装依頼（履歴、2026-11-30）
 
 AGENTS.mdとdocs/CURRENT_IMPLEMENTATION.md、この先頭ブロック、現行ルーティング／OWNERSに従い、承認済みの収納箱・ベッド／箱の回収配置を実装してください。正本は[手持ち・収納箱と家具の回収配置](../specs/core/word_llm_native_system.md#手持ち収納箱と家具の回収配置2026-11-29)と同書の「収納箱の費用・家具部品と容量移行（採用済み未実装）」。未承認表記へ戻したり、相談だけで終えたりしない。最新文書commitはCURRENT／Git参照、製品コードの基点は57b729d。
 

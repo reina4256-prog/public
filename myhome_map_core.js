@@ -2,7 +2,8 @@
     const HOME_ART = {
         floor: { img: 'restaurant_mapchip.png', sx: 172, sy: 158, sw: 216, sh: 195, scale: 1, sourceW: 2816, sourceH: 1536 },
         wall: { img: 'restaurant_mapchip.png', sx: 2395, sy: 548, sw: 142, sh: 194, scale: 1, sourceW: 2816, sourceH: 1536 },
-        bed: { img: 'myhome_mapchip.png', sx: 1180, sy: 1567, sw: 532, sh: 754, scale: 1, x: 0, y: 0, sourceW: 1824, sourceH: 2330 }
+        bed: { img: 'myhome_mapchip.png', sx: 1180, sy: 1567, sw: 532, sh: 754, scale: 1, x: 0, y: 0, sourceW: 1824, sourceH: 2330 },
+        chest: { img: 'myhome_mapchip.png', sx: 54, sy: 45, sw: 879, sh: 662 }
     };
     // The native game's first hut shares this indoor owner, without unlocking
     // legacy furniture, concierge, storage, recovery or apprenticeship systems.
@@ -13,7 +14,7 @@
             const image=new Image();pictures[img]=image;
             image.onerror=()=>console.error('Home asset could not load: '+img);image.src=img;
         }};
-        window.NativeHomeInterior={load,draw(context,width,height,game){
+        window.NativeHomeInterior={load,art:HOME_ART,drawPart(context,type,x,y,size){load();const sprite=HOME_ART[type.startsWith('bed_')?'bed':'chest'],image=pictures[sprite.img];if(image?.complete&&image.naturalWidth){const scale=Math.min(size/sprite.sw,size/sprite.sh);context.drawImage(image,sprite.sx,sprite.sy,sprite.sw,sprite.sh,x+(size-sprite.sw*scale)/2,y+(size-sprite.sh*scale)/2,sprite.sw*scale,sprite.sh*scale);}},draw(context,width,height,game){
             load();context.save();context.imageSmoothingEnabled=false;
             context.fillStyle='#24333a';context.fillRect(0,0,width,height);
             const layout=window.NativeHome.ROOM_LAYOUT,tile=Math.min(width*.8/layout.width,height*.8/layout.height),left=(width-tile*layout.width)/2,top=(height-tile*layout.height)/2;
@@ -23,8 +24,13 @@
                 const wall=y===0||x===0||x===11||y===9&&(x<4||x>6);
                 draw(wall?HOME_ART.wall:HOME_ART.floor,left+x*tile,top+y*tile,tile,tile);
             }
-            const bed=layout.bed;
-            draw(HOME_ART.bed,left+tile*bed.x,top+tile*bed.y,tile*bed.w,tile*bed.h);
+            if(!game.storage){const bed=layout.bed;draw(HOME_ART.bed,left+tile*bed.x,top+tile*bed.y,tile*bed.w,tile*bed.h);}
+            for(const f of game.storage?.furniture||[])if(f.state==='placed'){const sprite=HOME_ART[f.kind],box=window.NativeStorage.footprint(f),scale=Math.min(tile*box.w/sprite.sw,tile*box.h/sprite.sh);context.save();
+                if(f.rotation){context.translate(left+(f.x+box.w/2)*tile,top+(f.y+box.h/2)*tile);context.rotate(Math.PI/2);draw(sprite,-sprite.sw*scale/2,-sprite.sh*scale/2,sprite.sw*scale,sprite.sh*scale);}
+                else draw(sprite,left+tile*f.x+(tile*box.w-sprite.sw*scale)/2,top+tile*f.y+(tile*box.h-sprite.sh*scale)/2,sprite.sw*scale,sprite.sh*scale);context.restore();}
+            for(const part of game.storage?.parts||[]){const l=game.storage.locations[part.id];if(l?.where!=='floor')continue;const x=left+l.x*tile,y=top+l.y*tile;
+                context.fillStyle='#eed9ac';context.fillRect(x+tile*.1,y+tile*.1,tile*.8,tile*.8);window.NativeHomeInterior.drawPart(context,part.type,x+tile*.1,y+tile*.1,tile*.8);
+                context.fillStyle='#fff';context.font=Math.max(9,tile*.25)+'px sans-serif';context.fillText((window.NativePartName?.(part.type)||'')+' '+String(window.NativeStorage.PARTS[part.type.startsWith('bed_')?'bed':'chest'].indexOf(part.type)+1),x+tile*.1,y+tile*.85,tile*.8);}
             window.NativeGroundArt?.draw(context,game,l=>l?.where==='floor'?{x:left+(l.x+.5)*tile,y:top+(l.y+.5)*tile}:null,tile*.75);
             const room=game.home.room||window.NativeHome.ROOM_START,skin=game.origin.appearance;
             const pose=window.DUNGEON_SPRITES[skin+'_'+room.dir];
