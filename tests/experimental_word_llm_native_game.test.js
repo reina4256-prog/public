@@ -14,6 +14,25 @@ function socialVisitFixture(input='Visit the adventurer',purpose=runtime.game.wa
     for(let n=0;n<500&&s.game.mode==='move';n++)runtime.game.tick(s.game,.1);
     assert.equal(s.game.walk.search.phase,'found');const p=runtime.game.practice.create(s.game,s.game.walk.encounter,true,purpose);assert.ok(p);return s;
 }
+test('accepted builder tasks deliver after a stock-check greeting without a repeated offer, preserve custody and reload',()=>{
+    const pr=runtime.game.practice,protocol=require('../scripts/experimental/native_practice');let s=introduceFixture();s=freely(s,'wood');completeCollection(s.game);s=builderTaskVisit(s,'accept');
+    const woodIds=pr.carriedItems(s.game).filter(i=>i.type==='wood').map(i=>i.id),adventurerHearts=pr.relationship(s.game).hearts;
+    for(const count of [1,1]){s=builderMeeting(s);const p=pr.current(s.game);builderLine(s,'offer',{text:'How are your supplies for the posts?',choice:null,builderOffer:null});
+        const c=protocol.packet(s,p,'decision').context;assert.equal(c.builderOffer,undefined);assert.equal(c.available,pr.building(s.game).held.wood?1:2);
+        for(const locale of runtime.locales){s.locale=locale;const packet=protocol.packet(s,p,'decision');assert.ok(protocol.protocol.valid(packet));assert.ok(JSON.stringify(packet.context).length<=1200);}
+        for(const kind of ['accept','accept-deliver'])assert.equal(protocol.validResult({text:'I accept and hand over wood.',choice:'decline',builderChoice:{kind,count:kind==='accept'?0:1,quote:'I accept and hand over wood.'}},'decision',c),false);
+        for(const amount of [0,3])assert.equal(protocol.validResult({text:'I hand over wood.',choice:'decline',builderChoice:{kind:'deliver',count:amount,quote:'I hand over wood.'}},'decision',c),false);
+        builderLine(s,'decision',{text:'I hand over one piece of wood now.',choice:'decline',builderChoice:{kind:'deliver',count,quote:'I hand over one piece of wood now.'}});
+        assert.equal(p.builderOffer,undefined);assert.equal(p.builderAction.kind,'deliver');builderLine(s,'feedback',{text:'I have stored that piece for you.',choice:null});assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+        s=directed(s,'Show tasks',{taskView:{kind:'open',quote:'Show tasks'}});assert.ok(runtime.validState(s));
+    }
+    assert.deepEqual(pr.building(s.game).held,{wood:2,stone:0});assert.equal(pr.building(s.game).task.type,'stone');assert.equal(pr.building(s.game).task.phase,'unstarted');assert.equal(pr.relationship(s.game).hearts,adventurerHearts);
+    assert.deepEqual(s.game.inventory.spent.filter(r=>woodIds.includes(r.item.id)).map(r=>r.item.id).sort(),woodIds.slice().sort());
+    const forged=structuredClone(s);const accepted=forged.game.practices.find(p=>p.builderAction?.kind==='accept');delete accepted.builderAction;assert.equal(runtime.validState(forged),false);
+    const initial=builderMeeting(introduceFixture());builderLine(initial,'offer',{text:'Hello.',choice:null,builderOffer:null});const c=protocol.packet(initial,pr.current(initial.game),'decision').context;
+    assert.equal(protocol.validResult({text:'I accept this task.',choice:'decline',builderChoice:{kind:'accept',count:0,quote:'I accept this task.'}},'decision',c),false);
+});
+
 test('simple person searches share seven-language commands, real introduction and habitat gates',()=>{
     const w=runtime.game.walk,seed=introduceFixture(),inputs=['建築士さんを探してみて','Find the builder','寻找建筑师','Найди строителя','Busca al constructor','Procure o construtor','Suche den Baumeister'];
     for(const [i,input]of inputs.entries()){
@@ -1003,7 +1022,7 @@ test('builder delivery is atomic on failed saves and cancellation, reload never 
             return {ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,...(p.input==='Which forest?'?{focus:{targetId:target,quote:p.input}}:p.input==='Yes'?{confirmation:{targetId:target,quote:p.input}}:{action:{kind:'walk',targetId:target,quote:p.input}})}};}},
             practiceResponder:{cancel(){},dispose(){},async reply(p){calls++;if(p.stage==='decision'&&mode==='cancel')await new Promise(r=>release=r);
                 const text=p.stage==='offer'?'Please bring the remaining wood.':p.stage==='decision'?'I hand over two wood for the posts.':'I have stored both pieces.';
-                return {ok:true,proposal:{text,choice:p.stage==='decision'?'decline':null,...(p.stage==='offer'?{builderOffer:{quote:text}}:p.stage==='decision'?{builderChoice:{kind:'deliver',count:2,quote:text}}:{})}};}}};
+                return {ok:true,proposal:{text,choice:p.stage==='decision'?'decline':null,...(p.stage==='offer'?{builderOffer:null}:p.stage==='decision'?{builderChoice:{kind:'deliver',count:2,quote:text}}:{})}};}}};
         const session=createSession(options);assert.ok(session.load().ok);
         for(const input of ['Which forest?','Yes','Walk to the forest to meet the builder'])assert.ok((await session.submit(input,'en')).ok);
         for(let i=0;i<2000&&saved.game.mode==='move';i++){time+=100;session.pulse(false);}const id=saved.game.walk.encounter.id;assert.ok(session.mentorIntro(id).automatic);

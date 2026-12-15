@@ -95,7 +95,8 @@
         &&[0,1,2].includes(b.task.delivered)&&['unstarted','accepted','partial','done'].includes(b.task.phase)
         &&keys(b.held,['wood','stone'])&&[b.held.wood,b.held.stone].every(n=>Number.isInteger(n)&&n>=0&&n<=2);}
     function validBuilderChoice(r,stage,c,text){if(r===undefined||r===null)return true;
-        const b=c?.building;if(!b||stage!=='decision'||!c.builderOffer||b.task.index===2||!keys(r,['kind','quote','count'])||!['accept','deliver','accept-deliver','decline'].includes(r.kind)
+        const b=c?.building;if(!b||stage!=='decision'||b.task.index===2||!keys(r,['kind','quote','count'])||!['accept','deliver','accept-deliver','decline'].includes(r.kind)
+            ||!c.builderOffer&&!(['accepted','partial'].includes(b.task.phase)&&['deliver','decline'].includes(r.kind))
             ||!short(r.quote,300)||!text.includes(r.quote)||ackOnly(r.quote)||/^(?:[\d\s:：×x個份.。!！]*)(?:木材|石|wood|stone|madera|piedra|madeira|pedra|holz|stein|木料|石料|древесина|камень)(?:[\d\s:：×x個份.。!！]*)$/iu.test(r.quote)||!Number.isInteger(r.count))return false;
         return builderDelivery(r)?(r.kind==='accept-deliver'?b.hearts>=1&&b.task.phase==='unstarted':['accepted','partial'].includes(b.task.phase))&&r.count>0&&r.count<=2-b.task.delivered&&r.count<=c.available
             :r.count===0&&(r.kind!=='accept'||b.hearts>=1&&b.task.phase==='unstarted');}
@@ -105,9 +106,9 @@
     function validBuilderRecords(g){if(g.practices!==undefined&&!Array.isArray(g.practices))return false;for(const p of g.practices||[]){if(!p)return false;if(!p.builderEnabled){if(p.builderOffer||p.builderAction)return false;continue;}
         if(p.builderEnabled!==true||p.npc!=='building')return false;const b=building(g,p,false),o=p.builderOffer,a=p.builderAction;
         if(o&&(!keys(o,['task','quote'])||o.task!==b.task.index||o.task===2||b.task.phase==='unstarted'&&b.hearts<1||!short(o.quote,120)||!p.lines.find(l=>l.slot==='offer')?.text.includes(o.quote)))return false;
-        if(a){const line=p.lines.find(l=>l.slot==='decision');if(!o||!keys(a,['task','kind','quote','items','at'])||a.task!==o.task||!Array.isArray(a.items)||new Set(a.items).size!==a.items.length
+        if(a){const line=p.lines.find(l=>l.slot==='decision');if(!keys(a,['task','kind','quote','items','at'])||a.task!==b.task.index||o&&a.task!==o.task||!Array.isArray(a.items)||new Set(a.items).size!==a.items.length
             ||!Number.isFinite(a.at)||a.at<0||a.at>g.elapsed||p.attempts.decision!=='complete'||!line
-            ||!validBuilderChoice({kind:a.kind,quote:a.quote,count:a.items.length},'decision',{building:b,builderOffer:o.quote,available:2},line.text))return false;}
+            ||!validBuilderChoice({kind:a.kind,quote:a.quote,count:a.items.length},'decision',{building:b,builderOffer:o?.quote,available:2},line.text))return false;}
         if(p.affinity&&!validBuilderAffinity(p.affinity,p))return false;
     }return true;}
     // The mentor heard only direct replies, never a consultation or field remark.

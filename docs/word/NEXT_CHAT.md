@@ -1,5 +1,15 @@
 # 次チャットの開始文
 
+## 建築士の再訪納入修正・チャット区切り（2026-12-16）
+
+今回の修正終了でこのチャットを区切るという本人指定。次チャットではAGENTS.md、CURRENT、ここの最初の現行blockとルーティング／OWNERSの必要範囲から始め、過去startを全読了扱いにしない。現在mainを継続し、開始時の試遊ログdiscoveryと必要範囲の原資料実読・hash付きprefix ackを行う。
+
+最新e5c9498d（7aa23ec）の建築士再訪は、木材2を所持し受諾済み課題で到着・挨拶まで成功、原23のdecision contextにはavailable2／builderOfferなし、原24でoutput失敗。原失敗proposalはログになく内容／唯一原因を断定しない。コードのvalidBuilderChoiceが後日納入にも今回builderOfferを必須にし、保存検査も同じ誤条件だったことを再現し修正。受諾／partialのdeliver／declineは再提案不要、新規accept／accept-deliverは実提案を必須のまま。過去の実受諾履歴からtaskを復元して元ID／実手持ち／残数と照合し、偽の提案を補わない。本人セーブ・元会話／失敗記録は改変せず、新しい明示再訪で適用する。正本とPLAYER_GUIDEを参照。関連依存5fileの349test／8checkがI4X4Vqで全通過・分類外なし、今回全回帰再実行ではない。最終実renderer ZLEAoAは木材完納／石分割の2case・errors=[]・親子終了0、8模擬生成／8合成音声、七言語二幅・元ID／預かりとbackup／別session再開非再演を成功しdelivery-0／1実見。初期工具の起動失敗QUJGzrは別に保持。七言語15751文・変更JS構文／文書リンク・diff成功、全source hashと実読／未読・未検証はbuilder-delivery-implementation-review-20261216.jsonへ別記。関連6fileの発行commit／push結果はCURRENT／Git参照。実モデル／実TTS品質、本人受入・他OSは未検証。
+
+discovery-builder-delivery-20261216.json。原1／6..11／20..24を実読、18..19は入力／理解・実返答と関連所持情報を範囲確認（18のworld一部表示欠落）。原1だけhash8a55da78b7f18175c765e4bb0658c814dcfd7a0d20af75b95c9510910daca0abでack。2..5／12..17と18の未表示箇所、他セッションの既存未読を既読化しない。失敗proposalは復元不可、無断の再生成／音声API再送なし。本人セーブ、無関係な%SystemDrive%/は非操作。
+
+カード／カジノは相談の続き。旧カード画像を再利用、実ダンジョンで素材入手→建築士へカジノ建設依頼→入場→TCGテーブルでプレイ、実際に遊ぶまでは思い出アルバム。ルールは既存カードゲームのルール／効果部品と独自定義の両方を作れる形を希望、参考はポケモンカード／MTG／遊戯王。詳細はword_memory_card_gameの2026-12-16相談節。まだNativeへ実装していない。初回対応範囲・裁定／効果定義、枚数と対戦相手、素材／費用／工期・橋以降のダンジョン接続の未決定を、旧版数値で補わず相談する。全画像・現物ID／証拠／水筒・バックアップと原子的保存、全文字枠／生成音声回数・全保留を維持する。変更後はVALIDATION・七言語チェック、関連renderer／保存再開、正本／PLAYER_GUIDE／CURRENT／NEXT更新、関連commitと現在ブランチへの通常pushまで行う。
+
 ## 短い建築士探索とカード相談（2026-12-16）
 
 最新試遊の「建築士さんを探してみて」「今紹介された建築士さんを探して」はモデルに伝わっていたが、冒険家以外の地形／近い順必須検査でsearch返答がoutput不採用だった。walkのpersonVisitを登録人物共通へ拡張し、紹介済み建築士への短い探索／訪問は森の近い実経路を使う。山だけの指定や紹介前、疑問／否定／引用・体験談・名前訂正単体は非実行。生成方針は今後の日本語正規名「建築士」へ統一し、過去の「建築家」を含む会話／原紹介quoteと既存入力別名は保持する。既存正規名と七言語catalogを再利用し表示キー追加なし。関連依存5fileはB1ageiで348test／9check全成功・分類外なし、今回の全回帰再実行ではない。最終実renderer ExQeOEは6case／errors=[]・親子終了0、6模擬生成／6合成音声、短い人物探索の実歩行・backup／別session再開停止と従来4caseを成功しwalk-5実見。ローカルadapterの原hashと、先行のfixture比較時刻の失敗O7FEkaも保存。JS構文・七言語15751文／文書リンク・差分検査成功。関連12fileを現在mainへ通常commit／pushする。発行はCURRENT／Git参照。実モデルの呼称安定性／判断・実TTS品質、本人受入・他OSは未検証。
