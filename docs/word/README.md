@@ -1,5 +1,7 @@
 # 新方式：普段読む入口
 
+2026-12-16：[短い人物探索](../specs/core/word_llm_native_system.md#人物を近い場所から探す共通の依頼2026-11-27)と今後の日本語呼称「建築士」を整理。操作はPLAYER_GUIDE、検証／発行はCURRENT／NEXT。[カード案](../specs/core/word_memory_card_game.md#llmnative版のカジノ自作カードゲームへの導線2026-12-16相談中)は別の相談で、今回同時実装しない。
+
 2026-12-01：[冒険家への交流訪問](../specs/core/word_llm_native_system.md#冒険家へのお礼世間話目的なしの再会2026-12-01)を接続。お礼／世間話／目的なしの再会と明示手伝いを区別し、毎回課題にしない。贈呈は本人が任意に選び、課題納入との同枠併用も可能。操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#冒険家に会う依頼に参加する)、検証と発行はCURRENT／NEXT。
 
 2026-11-30：[人物共通探索](../specs/core/word_llm_native_system.md#人物を近い場所から探す共通の依頼2026-11-27)で、直前に探すと話した一人は、名前を繰り返さない現在の明示依頼でも探せる。定型文との完全一致を要せず、曖昧な場合だけ相談する。操作はPLAYER_GUIDE、検証と発行はCURRENT／NEXT。

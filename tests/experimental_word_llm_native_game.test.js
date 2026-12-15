@@ -14,6 +14,34 @@ function socialVisitFixture(input='Visit the adventurer',purpose=runtime.game.wa
     for(let n=0;n<500&&s.game.mode==='move';n++)runtime.game.tick(s.game,.1);
     assert.equal(s.game.walk.search.phase,'found');const p=runtime.game.practice.create(s.game,s.game.walk.encounter,true,purpose);assert.ok(p);return s;
 }
+test('simple person searches share seven-language commands, real introduction and habitat gates',()=>{
+    const w=runtime.game.walk,seed=introduceFixture(),inputs=['建築士さんを探してみて','Find the builder','寻找建筑师','Найди строителя','Busca al constructor','Procure o construtor','Suche den Baumeister'];
+    for(const [i,input]of inputs.entries()){
+        assert.deepEqual(w.searchRequest(input),{npc:'building',kinds:['forest']});
+        const b=runtime.begin(seed,input,runtime.locales[i]),r={...response(b.packet),terms:[],focus:null,confirmation:null,search:{quote:input}};
+        assert.ok(runtime.validResult(r,b.packet),input);assert.equal(runtime.validResult(r,runtime.begin(gatheringState(),input,runtime.locales[i]).packet),false,input);
+        const s=runtime.finish(b.state,b.packet.id,b.state.revision,r);assert.equal(s.game.walk.search.npc,'building');assert.equal(s.game.walk.search.origin.quote,input);assert.deepEqual(s.game.inventory,seed.game.inventory);
+        for(let n=0;n<2000&&w.searchActive(s.game);n++)runtime.game.tick(s.game,.1);
+        assert.equal(s.game.walk.search.phase,'found');assert.equal(s.game.walk.encounter.npc,'building');assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+    }
+    for(const input of ['今紹介された建築士さんを探して','建築家さんを探して','建築士さんに会いにいって'])assert.deepEqual(w.searchRequest(input),{npc:'building',kinds:['forest']});
+    assert.deepEqual(w.searchRequest('山や森で建築士さんを探して'),{npc:'building',kinds:['forest']});
+    for(const input of ['冒険家さんを探して','Find the adventurer'])assert.deepEqual(w.searchRequest(input),{npc:'adventurer',kinds:['forest','mountain']});
+    for(const input of ['山だけで建築士さんを探して','Find the builder in mountains','建築士さんを探して？','建築士さんを探してほしくない','建築士さんを探さへんで、冒険家さんを探して','建築士さんを探せる','「建築士さんを探して」','建築士さんを探してと言って','昨日建築士さんを探して楽しかった','建築士さんを探そう','建築士さんだよ','はい','Can you find the builder?','Do not find the builder','I won’t find the builder','I found the builder','不要找建筑师','Не ищи строителя','No busques al constructor','Não procure o construtor','Suche den Baumeister nicht','Find the builder and adventurer'])assert.equal(w.searchRequest(input),null,input);
+});
+
+test('builder role prompts preserve original introduction quotes and use the canonical current Japanese title',()=>{
+    const protocol=require('../scripts/experimental/native_practice'),{s,p}=introductionFixture();
+    for(const locale of runtime.locales){s.locale=locale;const packet=protocol.packet(s,p,'offer',epoch),before=JSON.stringify(packet),prompt=protocol.protocol.prompt(packet);
+        assert.ok(protocol.protocol.valid(packet));assert.match(prompt,/CANONICAL BUILDER ROLE/);assert.ok(prompt.includes(JSON.stringify(protocol.builderPersona.name)));assert.equal(JSON.stringify(packet),before);
+        assert.ok(JSON.stringify(packet.context).length<=1200);assert.ok(JSON.stringify({context:packet.context,recent:packet.recent,previous:packet.previous}).length<=4000);
+    }
+    const input='今紹介された建築士さんを探して',b=runtime.begin(introduceFixture(),input,'ja');assert.match(runtime.prompt(b.packet),/no terrain or nearest-order words are required/);
+    let saved=directed(introduceFixture(),input,{search:{quote:input}});const original=structuredClone(saved),{createSession}=require('../scripts/experimental/native_store');
+    const store={load:()=>({ok:true,value:structuredClone(saved)}),save:s=>{saved=structuredClone(s);return {ok:true};}},session=createSession({store,responder:{cancel(){},dispose(){},async reply(){throw Error('No replay');}}});
+    assert.ok(session.load().ok);assert.equal(saved.game.walk.search.phase,'stopped');assert.deepEqual(saved.game.inventory,original.game.inventory);assert.deepEqual(saved.turns,original.turns);assert.ok(runtime.validState(saved));session.dispose();
+});
+
 test('social visit invitations and direct person visits work in seven languages without loosening question, quotation or refusal guards',()=>{
     const w=runtime.game.walk,s=gatheringState();
     for(const input of ['いつもお世話になっているお礼に冒険家さんにプレゼント渡しにいかない？','冒険家さんと世間話をしにいって','冒険家さんに会いにいって','冒険家さんに何か手伝えることがあるか聞いて','Visit the adventurer to give thanks','去见冒险家聊聊天','Сходи к путешественнику поболтать','Visita al aventurero para charlar','Visite o aventureiro para conversar','Vá visitar o aventureiro para conversar','Besuche den Abenteurer zum Plaudern']){

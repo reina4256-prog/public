@@ -34,15 +34,17 @@
         if(/世間話|雑談|おしゃべり|話しに|small talk|chat|聊|闲谈|поболта|поговор|charlar|conversar|plaudern|unterhalten/iu.test(s))return 'chat';
         if(/課題|手伝|頼まれ|依頼|task|quest|help|任务|帮忙|задан|помочь|tarea|ayudar|tarefa|ajudar|Aufgabe|helfen/iu.test(s))return 'task';
         return 'meet';}
-    function personVisit(input,context=null){if(typeof input!=='string'||searchPerson(input,context)!=='adventurer'||/[「」『』“”"]/u.test(input))return false;
+    function personVisit(input,context=null){if(typeof input!=='string'||!searchPerson(input,context)||/[「」『』“”"]/u.test(input))return false;
         const s=input.normalize('NFKC').trim().replace(/[’‘]/gu,"'");
+        const person=searchPeople[searchPerson(s,context)],terrain=Object.keys(searchTerrain).filter(kind=>searchTerrain[kind].test(s));
+        if(terrain.length&&!terrain.some(kind=>person.kinds.includes(kind)))return false;
         // A concrete invitation to go together is distinct from a capability question.
         const invitation=/(?:渡しに|話しに|会いに)(?:行|い)かない[?？。!！\s]*$/u.test(s);
-        if(/ないで|しない|行かない(?![?？。!！\s]*$)|いかない(?![?？。!！\s]*$)|(?:行か|いか|渡さ|話さ)へん|ほしくない|ません|とは|意味|と言|って言|と思|don't|do not|won't|will not|can't|cannot|mustn't|never|\bnot\b|не |no (?:vayas|visites)|não|nicht|不要|别|不用/iu.test(s))return false;
+        if(/ないで|しない|行かない(?![?？。!！\s]*$)|いかない(?![?？。!！\s]*$)|(?:行か|いか|渡さ|話さ|探さ|見つけ)へん|ほしくない|ません|とは|意味|と言|って言|と思|don't|do not|won't|will not|can't|cannot|mustn't|never|\bnot\b|не |no (?:vayas|visites|busques)|não|nicht|不要|别|不用/iu.test(s))return false;
         if(invitation)return visitPurpose(s)!=='meet';
-        if(/[?？]/u.test(s)||/できる|行ける|かな|かしら|ですか|ますか|\b(?:can|could|would|why|how|whether|meaning|explain)\b/iu.test(s))return false;
-        return /(?:会いに|話しに|渡しに|世間話をしに|雑談しに)(?:行って|いって|行こう|いこう|いこっか)(?:みて|ください|ね|よ|な|や)?[。.!！\s]*$|(?:手伝えること|課題).*(?:聞いて|きいて)[。.!！\s]*$|(?:世間話|雑談).*(?:して|しよう)[。.!！\s]*$/u.test(s)
-            ||/^(?:(?:please|por favor|bitte)[ ,]+|let's\s+)?(?:visit|meet|go|chat|bring|take|ask|visita|ve|lleva|habla|vá|visite|converse|geh|besuche|plaudere)(?=\s|$)|^(?:请)?(?:去|找).*(?:聊|见|见面|送)|^(?:пожалуйста[ ,]+)?(?:сходи|иди|навести|поговори|поболтай|отнеси)(?=\s|$)/iu.test(s);}
+        if(/[?？]/u.test(s)||/できる|行ける|探せる|見つけられる|かな|かしら|ですか|ますか|\b(?:can|could|would|why|how|whether|meaning|explain)\b/iu.test(s))return false;
+        return /(?:会いに|話しに|渡しに|世間話をしに|雑談しに)(?:行って|いって|行こう|いこう|いこっか)(?:みて|ください|ね|よ|な|や)?[。.!！\s]*$|(?:手伝えること|課題).*(?:聞いて|きいて)[。.!！\s]*$|(?:世間話|雑談).*(?:して|しよう)[。.!！\s]*$|(?:探して|見つけて)(?:みて|ください|ね|よ|な|や)?[。.!！\s]*$/u.test(s)
+            ||/^(?:(?:please|por favor|bitte)[ ,]+|let's\s+)?(?:visit|meet|go|chat|bring|take|ask|find|search|look\s+for|visita|ve|lleva|habla|busca|busque|procure|vá|visite|converse|geh|besuche|plaudere|suche|such)(?=\s|$)|^(?:请)?(?:(?:去|找).*(?:聊|见|见面|送)|寻找|找)|^(?:пожалуйста[ ,]+)?(?:сходи|иди|навести|поговори|поболтай|отнеси|найди|ищи)(?=\s|$)/iu.test(s);}
     const searchLabel=g=>searchPeople[searchDetails(g.walk.search).npc].name;
     function builderDirective(input){return typeof input==='string'&&directive(input,'walk')
         &&/建築士|建筑师|строител|архитектор|\b(?:builder|architect|constructor|construtor|arquitecto|arquiteto)\b|baumeister|architekt/iu.test(input);}
