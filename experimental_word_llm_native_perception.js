@@ -1,7 +1,7 @@
 (function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./experimental_word_llm_native_home'):root.NativeHome);if(typeof module==='object'&&module.exports)module.exports=api;else root.NativePerception=api;})(typeof globalThis!=='undefined'?globalThis:this,function(home){
     'use strict';
     const id=key=>'chip:'+key;
-    function asset(g,target){if(target==='chip:player_home'&&g.home?.site&&['building','ready'].includes(g.home.phase)){const s=g.home.site;return {type:'building',name:'マイホーム',dx:s.x*800-22,dy:s.y*480-48,sw:44,sh:58,scale:1};}
+    function asset(g,target){if(target==='chip:player_casino'&&g.casino?.site&&g.casino.build){const s=g.casino.site;return {type:'building',name:'カジノ',dx:s.x*800-22,dy:s.y*480-48,sw:44,sh:58,scale:1};}if(target==='chip:player_home'&&g.home?.site&&['building','ready'].includes(g.home.phase)){const s=g.home.site;return {type:'building',name:'マイホーム',dx:s.x*800-22,dy:s.y*480-48,sw:44,sh:58,scale:1};}
         return typeof target==='string'&&target.startsWith('chip:')?g?.island?.assets?.[target.slice(5)]:null;}
     function chips(g){
         const camera={x:g.x*800-400,y:g.y*480-240};

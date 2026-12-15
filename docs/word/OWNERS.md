@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-16：[Nativeカジノ](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)はnative_casinoが単一資材／対面出所・工期／入場移動・導入後の原思い出／派生カード／デッキ／自由裁定の盤面・履歴、runtimeが当時供給と原依頼の整合、storageが1マス／所在、native_storeが原子的保存／backupと再開停止を所有。casino_uiとsceneが旧画像・室内TCGテーブル／全件閲覧、casino_artは旧TCGの画像矩形のみを投影する。旧TCGエンジン・旧collectionと実ダンジョンの所有は変更しない。生成／音声回数と既存各枠は維持。
+
 2026-12-16：[短い人物探索](../specs/core/word_llm_native_system.md#人物を近い場所から探す共通の依頼2026-11-27)はwalk.personVisit／searchRequestが命令と生息地、runtimeが原quote／紹介と生成方針、main practiceが正規職業名の生成指示を所有。保存原文／日記の所有は変更しない。カード案はword_memory_card_gameの相談節、Nativeダンジョン将来仕様は既存担当へ分離する。
 
 2026-12-01：[冒険家への交流訪問](../specs/core/word_llm_native_system.md#冒険家へのお礼世間話目的なしの再会2026-12-01)はwalkのpersonVisit／visitPurposeと既存search、store.mentorIntroの到着元turn、practice.socialVisit／taskOffer・三発話／現物／相手評価が所有。main practiceが目的別生成・贈呈と納入の同枠検査、runtimeが原依頼と保存目的を照合、mentor UIが同じ窓と音声、island UIが提案前の課題非表示を担当。既存context／会話の文字枠・生成回数を維持する。

@@ -6,6 +6,84 @@ const island=require('../scripts/experimental/native_island').createIsland();
 const make=()=>({...base.create({name:'Pico',self:'I',player:'you'},'en'),version:2,game:runtime.game.create([0,0,0,0,0,0,0],island)});
 const response=(p,action=null)=>({reply:'I will try.',interpretation:{kind:'request',summary:'A request.'},memories:[],references:[],terms:[{word:p.input,quote:p.input}],action});
 
+function casinoOrder(s,input,kind,extra={},at=Date.now()){
+    const b=runtime.begin(s,input,'en',at),r={...response(b.packet),terms:[],focus:null,confirmation:null,casino:{kind,quote:input,...extra}};
+    assert.ok(runtime.validPacket(b.packet),'casino packet '+JSON.stringify({casino:b.packet.casino,valid:runtime.game.casino.validSupply(b.packet.casino),keys:Object.keys(b.packet)}));assert.ok(runtime.validResult(r,b.packet),'casino result '+kind+' '+JSON.stringify(b.packet.casino));
+    const next=runtime.finish(b.state,b.packet.id,b.state.revision,r);assert.ok(runtime.validState(next),'casino state '+kind+' '+JSON.stringify({history:runtime.validCasinoHistory(next),game:runtime.game.valid(next.game),casino:runtime.game.casino.valid(next.game),storage:runtime.game.practice.storage.valid(next.game),ground:runtime.game.practice.ground.valid(next.game),practice:runtime.game.practice.valid(next.game),results:next.turns.filter(t=>t.result&&!runtime.validResult(t.result,runtime.packet(next,t),true)).map(t=>t.id),snapshots:next.turns.filter(t=>t.inventory&&!runtime.game.practice.validInventorySnapshot(next.game,t)).map(t=>t.id)}));return next;
+}
+function casinoMaterialFixture(receive=true){let s=introduceFixture(),pr=runtime.game.practice;
+    for(const a of Object.values(s.game.island.assets).filter(a=>a.type==='ground')){a.dx-=15;a.dy-=15;a.sw=50;a.sh=50;}
+    s.game.storage=pr.storage.migrationPlan(s.game).storage;
+    const target=s.game.practices.findLast(p=>!p.npc&&!p.free&&!p.remote).target;
+    runtime.game.walk.roam(s.game,epoch);s.game.walk.roaming.target=target;
+    s=directed(s,'Visit the adventurer to chat',{search:{quote:'Visit the adventurer to chat'}});for(let n=0;n<4000&&s.game.mode==='move';n++)runtime.game.tick(s.game,.1);
+    const p=pr.create(s.game,s.game.walk.encounter,true,'chat');assert.ok(p);finishLine(s.game,'offer',{text:'Hello again.'});finishLine(s.game,'decision',{text:'Hello, I am glad to see you.',choice:'decline'});finishLine(s.game,'feedback',{text:'Enjoy your visit.'});assert.equal(p.phase,'done');assert.ok(runtime.validState(s));
+    return receive?casinoOrder(s,'Receive the casino construction kit','receive'):s;
+}
+test('casino actions reject questions, negation, quotations, unknown sources and over-budget tables in seven locales',()=>{
+    const c=runtime.game.casino,inputs=[['カジノの資材を受け取って','この思い出からカードを作って','このカードでデッキを組んで'],['Receive the casino kit','Create cards from this memory','Build a deck from these cards'],['领取赌场材料','创建卡牌','组建牌组'],['Получи материалы для казино','Создай карты','Собери колоду'],['Recibe los materiales del casino','Crea cartas','Construye un mazo'],['Receba os materiais do cassino','Crie cartas','Monte um baralho'],['Erhalte das Casino-Material','Erstelle Karten','Stelle ein Deck zusammen']];
+    for(const [receive,cards,deck]of inputs){assert.ok(c.directive(receive,'receive'),receive);assert.ok(c.directive(cards,'cards'),cards);assert.ok(c.directive(deck,'deck'),deck);assert.ok(c.relevant(receive));}
+    for(const input of ['Can you build a casino?','Do not build the casino','カジノは建てないで','「カジノを建てて」と言いました','はい','yes'])assert.equal(c.directive(input,'build'),false,input);
+    assert.ok(c.directive('カード「月の呪文」を使って','play'));assert.equal(c.directive('「このカードを使って」と言いました','play'),false);
+    assert.equal(c.directive('カジノを建ててと頼みました','build'),false);assert.equal(c.directive('I said build a casino','build'),false);assert.ok(c.directive('Create cards:\nThe opponent may not draw.','cards'));
+    assert.equal(c.directive('Create cards: Build the casino','build'),false);assert.equal(c.directive('Create rules:\nReceive the casino kit','receive'),false);
+    assert.ok(c.directive('Create cards: the opponent may not draw.','cards'));
+    const s=casinoMaterialFixture(false),b=runtime.begin(s,'Receive the casino kit','en');
+    assert.ok(c.present(s.game,'adventurer'));let away=directed(s,'Which forest?',{focus:{targetId:s.game.walk.builder.target,quote:'Which forest?'}});away=directed(away,'Yes',{confirmation:{targetId:s.game.walk.builder.target,quote:'Yes'}});away=directed(away,'walk there',{action:{kind:'walk',targetId:s.game.walk.builder.target,quote:'walk there'}});for(let n=0;n<18;n++)runtime.game.tick(away.game,.1);away=directed(away,'Stop',{action:{kind:'stop',quote:'Stop'}});assert.equal(away.game.walk.encounter.id,s.game.walk.encounter.id);assert.equal(c.present(away.game,'adventurer'),false);assert.ok(runtime.validState(away));
+    const authored=runtime.begin(s,'Create cards: Gather in the forest','en'),target=authored.packet.inventory.targets.find(t=>t.types.includes('wood'));assert.ok(target);assert.equal(runtime.validResult({...response(authored.packet),terms:[],focus:null,confirmation:null,gather:{targetId:target.id,type:'wood',quote:'Gather in the forest'}},authored.packet),false);
+    const home=homeFixture(false),cancel=runtime.begin(home,'カジノの建築を取り消して','ja');assert.ok(cancel.packet.inventory.home);assert.ok(runtime.game.practice.home.validRequest({kind:'cancel',quote:cancel.packet.input},cancel.packet));assert.equal(runtime.validResult({...response(cancel.packet),terms:[],focus:null,confirmation:null,home:{kind:'cancel',quote:cancel.packet.input}},cancel.packet),false);assert.equal(home.game.home.phase,'planning');
+    for(const locale of runtime.locales){const packet={...b.packet,locale};assert.ok(runtime.validPacket(packet));assert.ok(JSON.stringify(packet.inventory).length<=1200);assert.ok(JSON.stringify(packet.world).length+JSON.stringify(packet.calendar||{}).length<=2000);assert.ok(JSON.stringify({casino:packet.casino,practice:packet.practice,mentorConversation:packet.mentorConversation}).length<=4000);}
+    const v={...b.packet.casino,phase:'ready',inside:true,rules:'Free rules',match:null};
+    assert.equal(c.validRequest({kind:'cards',quote:'Create cards',cards:[['card-1','memory-999','Fake','0','Win']]},v,'Create cards'),false);
+    assert.equal(c.validRequest({kind:'deck',quote:'Build a deck',ids:Array(19).fill('card-1')},v,'Build a deck'),false);
+    const one={...v,cards:[['card-1','memory-1','A','0','Gain 1 point.']]};assert.ok(c.validRequest({kind:'deck',quote:'Build a deck',ids:Array(200).fill('card-1')},one,'Build a deck'));assert.equal(c.validRequest({kind:'deck',quote:'Build a deck',ids:Array(201).fill('card-1')},one,'Build a deck'),false);
+    assert.equal(c.validRequest({kind:'start',quote:'Start a match',board:'Initial state'},{...v,budget:'full'},'Start a match'),false);
+    const occupied=structuredClone(s);occupied.game.storage.hand.height=3;const next=runtime.begin(occupied,'Receive the casino kit','en');const forged=structuredClone(next.packet);forged.casino.presence.adventurer=null;
+    assert.equal(c.validRequest({kind:'receive',quote:forged.input},forged.casino,forged.input),false);
+});
+test('casino kit input cancellation and completion-save failure never grant or replay material',async()=>{
+    const {createSession}=require('../scripts/experimental/native_store');
+    for(const mode of ['failure','cancel']){let saved=casinoMaterialFixture(false),calls=0,saves=0;
+        const store={load:()=>({ok:true,value:structuredClone(saved)}),save:s=>{saves++;if(mode==='failure'&&saves===2)return {ok:false,error:'save'};saved=structuredClone(s);return {ok:true};}};
+        const responder={dispose(){},cancel(){},async reply(p){calls++;return mode==='cancel'?{ok:false,error:'cancelled'}:{ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,casino:{kind:'receive',quote:p.input}}};}};
+        const session=createSession({store,responder}),r=await session.submit('Receive the casino kit','en');assert.equal(r.ok,false);assert.equal(saved.game.casino?.kit,undefined);session.dispose();
+        const before=calls,reopened=createSession({store,responder});assert.ok(reopened.load().ok);assert.equal(reopened.load().state.game.casino?.kit,undefined);assert.equal(calls,before);assert.ok(runtime.validState(reopened.load().state));reopened.dispose();}
+});
+test('casino construction completion is published only with its atomic save, including zero elapsed ticks',()=>{
+    let s=casinoMaterialFixture();s=builderMeeting(s);builderLine(s,'offer',{text:'Hello.',choice:null});builderLine(s,'decision',{text:'Thank you for seeing me.',choice:'decline'});builderLine(s,'feedback',{text:'Until next time.',choice:null});s=casinoOrder(s,'Mark a site for the casino','site');s=casinoOrder(s,'Build the casino','build');
+    s.game.walk.roaming.nextAt=s.game.walk.builder.nextAt=s.game.casino.build.readyAt+runtime.game.walk.stayMs;
+    absence.install(s.game,s.game.casino.build.startedAt);assert.ok(runtime.validState(s));
+    const {createSession}=require('../scripts/experimental/native_store');for(const fail of [true,false]){let saved=structuredClone(s),attempts=0;const session=createSession({clock:()=>0,wallClock:()=>s.game.casino.build.readyAt+1,store:{load:()=>({ok:true,value:structuredClone(saved)}),save:value=>{attempts++;if(fail)return {ok:false,error:'save'};saved=structuredClone(value);return {ok:true};}},responder:{cancel(){},dispose(){}}});assert.ok(session.load().ok);const result=session.pulse(false);assert.equal(result.ok,!fail);assert.equal(attempts,1);
+        assert.equal(saved.game.casino.album.some(m=>m.kind==='construction'),!fail);const loaded=session.load();assert.equal(loaded.ok,!fail);if(fail){assert.equal(loaded.state,undefined);assert.equal(result.game,undefined);}else assert.ok(loaded.state.game.casino.album.some(m=>m.kind==='construction'));assert.ok(runtime.validState(saved));session.dispose();}
+});
+test('casino kit has one actual hand identity, separate site/build, five-minute work and real walking entry',()=>{
+    let s=casinoMaterialFixture(),c=s.game.casino;assert.equal(c.album.length,1);assert.equal(c.album[0].kind,'material');const kit=c.kit.id;assert.equal(runtime.game.practice.storage.owned(s.game).filter(i=>i.id===kit).length,1);
+    const b=runtime.begin(s,'Receive the casino construction kit','en'),bad={...response(b.packet),terms:[],focus:null,confirmation:null,casino:{kind:'receive',quote:b.packet.input}};assert.equal(runtime.validResult(bad,b.packet),false);
+    s=builderMeeting(s);builderLine(s,'offer',{text:'Hello.',choice:null});builderLine(s,'decision',{text:'Thank you for seeing me.',choice:'decline'});builderLine(s,'feedback',{text:'Until next time.',choice:null});
+    s=casinoOrder(s,'Mark a site for the casino','site');assert.ok(s.game.casino.site);
+    const before=structuredClone(s),at=Date.now();s=casinoOrder(s,'Build the casino','build',{},at);assert.equal(s.game.casino.build.readyAt,at+300000);assert.equal(s.game.storage.locations[kit],undefined);assert.equal(before.game.storage.locations[kit].where,'hand');
+    runtime.game.casino.refresh(s.game,at+300000,s.character.name);assert.ok(runtime.validState(s));s=casinoOrder(s,'Enter the casino','enter',{},at+300000);assert.ok(s.game.casino.travel);
+    const position=[s.game.x,s.game.y];s=casinoOrder(s,'止まって','pause');runtime.game.tick(s.game,.1);assert.deepEqual([s.game.x,s.game.y],position);assert.ok(runtime.validState(s));
+    let other=directed(s,'Which place?',{focus:{targetId:'chip:palms_gift',quote:'Which place?'}});other=directed(other,'Yes',{confirmation:{targetId:'chip:palms_gift',quote:'Yes'}});other=directed(other,'walk there',{action:{kind:'walk',targetId:'chip:palms_gift',quote:'walk there'}});
+    for(let n=0;n<30&&other.game.mode==='move';n++)runtime.game.tick(other.game,.1);assert.notDeepEqual([other.game.x,other.game.y],position);assert.equal(other.game.casino.travel.paused,true);assert.ok(runtime.validState(other));
+    s=casinoOrder(s,'Enter the casino','enter',{},at+300001);for(let n=0;n<5000&&s.game.casino.travel;n++)runtime.game.tick(s.game,.1);assert.ok(s.game.casino.inside);assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));assert.equal(runtime.game.supply(s.game).location,'casino');
+    s=casinoOrder(s,'Create rules: take turns, gain one energy, draw one card; win at 10 points.','rules',{text:'Take turns. Gain 1 energy and draw 1 card. Win at 10 points.'});
+    const memory=s.game.casino.album[0].id,cards=Array.from({length:20},(_,i)=>['card-'+(i+1),memory,'Variant '+(i+1),String(i%3),'Gain '+(i+1)+' points after a new moon counter. These counters last until this side next takes a turn.']);
+    s=casinoOrder(s,'Create cards from this memory','cards',{cards});assert.equal(s.game.casino.album.filter(m=>m.id===memory).length,1);
+    s=casinoOrder(s,'Build a deck from these cards','deck',{ids:cards.map(a=>a[0])});s=casinoOrder(s,'Start the card match','start',{board:'Companion and NPC: 0 points, 1 energy, twenty card instances per deck.\nCompanion turn.'});
+    s=casinoOrder(s,'Use a card and continue the match','play',{board:'Companion used card-1 for 1 point; NPC used card-2 for 2. Decks 19 each. Companion turn.',finished:false,winner:null});
+    assert.equal(runtime.game.casino.library(s.game.casino).match.step,1);assert.ok(runtime.validState(s));
+    const forged=structuredClone(s);forged.game.casino.commands.at(-1).request.board='fabricated';assert.equal(runtime.validState(forged),false);
+    const changed=structuredClone(s);changed.game.casino.album[0].name='other';assert.equal(runtime.validState(changed),false);
+    const moved=structuredClone(s);moved.game.casino.site.x+=.02;assert.equal(runtime.validState(moved),false);
+    s=casinoOrder(s,'Use a card and continue the match','play',{board:'Complete ledger: '+'.'.repeat(980),finished:false,winner:null});
+    const full=runtime.begin(s,'Create rules: change the victory condition','en');assert.equal(full.packet.casino.budget,'full');assert.equal(full.packet.casino.active,true);
+    assert.equal(runtime.game.casino.validRequest({kind:'rules',quote:full.packet.input,text:'Change everything'},full.packet.casino,full.packet.input),false);
+    assert.equal(runtime.game.casino.library(full.state.game.casino).match.board,runtime.game.casino.library(s.game.casino).match.board);
+    s=casinoOrder(s,'Stop the card match','stop');assert.equal(runtime.game.casino.library(s.game.casino).match.winner,'stopped');
+    const oldBoard=runtime.game.casino.library(s.game.casino).match.board;s=casinoOrder(s,'Create rules: prepare the next game','rules',{text:'First to 10 points wins.'});assert.equal(runtime.game.casino.library(s.game.casino).match,null);assert.ok(s.game.casino.commands.some(e=>e.request.board===oldBoard));
+});
+
 const absence=runtime.game.practice.absence,epoch=Date.UTC(2026,10,27);
 function socialVisitFixture(input='Visit the adventurer',purpose=runtime.game.walk.visitPurpose(input)){
     let s=groundFixture();s=freely(s,'flower');completeCollection(s.game);

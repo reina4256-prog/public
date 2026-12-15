@@ -1,0 +1,31 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const rows=[
+['組み合わせられるルール部品','Rule building blocks','可组合的规则部件','Составные элементы правил','Componentes de reglas','Componentes de regras','Kombinierbare Regelbausteine'],
+['ターン開始のドロー','Draw at turn start','回合开始时抽牌','Добор в начале хода','Robar al inicio del turno','Comprar no início do turno','Ziehen zu Zugbeginn'],
+['資源と支払い','Resources and payment','资源与支付','Ресурсы и оплата','Recursos y pago','Recursos e pagamento','Ressourcen und Kosten'],
+['場に残るユニット','Units that stay in play','留在场上的单位','Юниты на поле','Unidades que permanecen en juego','Unidades que permanecem em jogo','Einheiten auf dem Spielfeld'],
+['ダメージと退場','Damage and removal','伤害与退场','Урон и удаление','Daño y retirada','Dano e remoção','Schaden und Entfernen'],
+['条件付きの誘発','Conditional triggers','条件触发','Условные срабатывания','Activación condicional','Ativação condicional','Bedingte Auslöser'],
+['応答を積む処理','Stacked responses','叠放响应','Стек ответов','Respuestas en pila','Respostas em pilha','Gestapelte Antworten'],
+['重ねて強化する','Overlay upgrades','叠加强化','Усиление наложением','Mejoras por superposición','Melhorias por sobreposição','Verstärkung durch Überlagern'],
+['勝利点と勝利条件','Victory points and conditions','胜利点与胜利条件','Победные очки и условия','Puntos y condiciones de victoria','Pontos e condições de vitória','Siegpunkte und Siegbedingungen'],
+['出会い','Encounter','相遇','Встреча','Encuentro','Encontro','Begegnung'],
+['思い出とカード遊び','Memories and card games','回忆与卡牌游戏','Воспоминания и карточная игра','Recuerdos y juego de cartas','Memórias e jogo de cartas','Erinnerungen und Kartenspiel'],
+['カジノ建築資材一式','Casino construction kit','赌场建筑材料包','Комплект материалов для казино','Materiales de construcción del casino','Kit de construção do cassino','Baumaterial für das Casino'],
+['操作はこの子への会話で頼んでください。','Ask your companion what to do through chat.','请通过聊天向伙伴发出行动请求。','Просите спутника действовать через чат.','Pide acciones a tu compañero por el chat.','Peça ações ao seu companheiro pelo chat.','Bitte deinen Begleiter im Chat um Aktionen.'],
+['思い出アルバム','Memory album','回忆相册','Альбом воспоминаний','Álbum de recuerdos','Álbum de memórias','Erinnerungsalbum'],
+['まだ思い出はありません。','No memories yet.','还没有回忆。','Воспоминаний пока нет.','Todavía no hay recuerdos.','Ainda não há memórias.','Noch keine Erinnerungen.'],
+['TCGテーブル','TCG table','TCG牌桌','Стол для TCG','Mesa de TCG','Mesa de TCG','TCG-Tisch'],
+['デッキ：{{0}} 枚','Deck: {{0}} cards','牌组：{{0}}张','Колода: {{0}} карт','Mazo: {{0}} cartas','Baralho: {{0}} cartas','Deck: {{0}} Karten'],
+['対戦ルール','Match rules','对战规则','Правила матча','Reglas de la partida','Regras da partida','Spielregeln'],
+['対戦終了','Match finished','对战结束','Матч завершён','Partida terminada','Partida encerrada','Spiel beendet'],
+['対戦中','Match in progress','对战进行中','Идёт матч','Partida en curso','Partida em andamento','Spiel läuft'],
+['コスト：{{0}}','Cost: {{0}}','费用：{{0}}','Стоимость: {{0}}','Coste: {{0}}','Custo: {{0}}','Kosten: {{0}}'],
+['元の思い出：{{0}}','Source memory: {{0}}','原始回忆：{{0}}','Исходное воспоминание: {{0}}','Recuerdo de origen: {{0}}','Memória de origem: {{0}}','Ursprüngliche Erinnerung: {{0}}']
+];
+for(const [i,locale]of ['ja','en','zh-CN','ru','es-ES','pt-BR','de'].entries()){
+    const file=path.resolve(__dirname,'../../locales',locale+'.json'),catalog=JSON.parse(fs.readFileSync(file,'utf8'));
+    for(const row of rows)if(!Object.hasOwn(catalog,row[0])||row[0]==='TCGテーブル')catalog[row[0]]=row[i];
+    fs.writeFileSync(file,JSON.stringify(catalog,null,2)+'\n','utf8');
+}

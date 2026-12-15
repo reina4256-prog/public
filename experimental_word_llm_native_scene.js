@@ -23,11 +23,12 @@ window.NativeScene={
             if(a){const x=a.dx+a.sw*a.scale/2,y=a.dy+a.sh*a.scale/2,f=passage.direction==='enter'?passage.progress:1-passage.progress;aiPet.x+=(x-aiPet.x)*f;aiPet.y+=(y-aiPet.y)*f;}}
         const practice=window.NativePractice.current(game),practiceRoute=practice&&!practice.suspended?practice.route:[],travel=practiceRoute?.length>0&&!window.NativePracticeUI?.pending&&!window.NativePractice.due(practice);
         const searching=practice?.phase==='survey'&&practice.gather&&!practice.suspended&&!practiceRoute.length&&practice.surveyIndex<2&&!window.NativePracticeUI?.pending&&!NativePractice.due(practice);
-        const homeRoute=game.home?.travel?.route||[],bedSleep=!!window.NativeHome?.sleeping(game),moving=!!passage||game.mode==='move'||travel||homeRoute.length>0||!!window.NativeHome?.resting(game)&&!bedSleep;
+        const homeRoute=game.casino?.travel&&!game.casino.travel.paused?game.casino.travel.route:game.home?.travel?.route||[],bedSleep=!!window.NativeHome?.sleeping(game),moving=!!passage||game.mode==='move'||travel||homeRoute.length>0||!!window.NativeHome?.resting(game)&&!bedSleep;
         aiPet.actionState=moving?'moving':bedSleep?'sleeping':'idle';aiPet.visualAction=bedSleep||game.mode==='rest'?'sleep':game.mode==='eat'?'eat_raw':'idle';
         const frames=aiConfigs[skin].actions[moving?'move':aiPet.visualAction]||aiConfigs[skin].actions.idle;
         aiPet.frameIndex=reduced?0:Math.floor((bedSleep?game.home.rest.elapsed:time)/.25)%frames.length;
         const next=(homeRoute.length?homeRoute:practiceRoute?.length?practiceRoute:game.route).find(p=>Math.hypot(p.x-game.x,p.y-game.y)>.00001);
+        if(game.casino?.inside){camera.x=0;camera.y=0;window.NativeCasinoUI.draw(ctx,canvas.width,canvas.height,game,time);return;}
         if(game.home?.inside){camera.x=0;camera.y=0;NativeHomeInterior.draw(ctx,canvas.width,canvas.height,game);
             if(bedSleep){aiPet.flip=false;aiPet.indoorTarget={...NativeHome.asset(game),type:'house'};aiPet.exploreState=null;drawActionWindow('sleep','inside',true);}
             this.drawHomeFade(game);return;}
@@ -36,9 +37,11 @@ window.NativeScene={
         const reported=(game.practices||[]).findLast(p=>p.remote?.target)?.remote,targetAsset=reported&&game.focus&&reported.target===game.focus.targetId&&!this.visible(game).some(p=>p.id===game.focus.targetId)?NativePerception.asset(game,reported.target):null;
         camera.x=(targetAsset?targetAsset.dx+targetAsset.sw*targetAsset.scale/2:aiPet.x)-canvas.width/2;camera.y=(targetAsset?targetAsset.dy+targetAsset.sh*targetAsset.scale/2:aiPet.y)-canvas.height/2;
         const objects=[];
+        if(game.casino?.site&&game.casino.build&&game.casino.now>=game.casino.build.readyAt){const sprite=defaultCatalog.casino,scale=Math.min(44/sprite.sw,58/sprite.sh),s=game.casino.site;objects.push({...sprite,scale,dx:s.x*800-sprite.sw*scale/2,dy:s.y*480+10-sprite.sh*scale});}
         if(game.home?.phase==='ready'){const h=game.home,sprite=defaultCatalog.hut,scale=Math.min(44/sprite.sw,58/sprite.sh);
             objects.push({...sprite,scale,dx:h.site.x*800-sprite.sw*scale/2,dy:h.site.y*480+10-sprite.sh*scale});}
         render(objects);
+        if(game.casino?.site&&(!game.casino.build||game.casino.now<game.casino.build.readyAt)){const s=game.casino.site;this.drawTarget({x:(s.x*800-camera.x)/800,y:(s.y*480-camera.y)/480,width:.055,height:.06});}
         window.NativeGroundArt?.draw(ctx,game,l=>l?.where==='ground'?{x:l.x-camera.x,y:l.y-camera.y}:null,22);
         const house=game.home;if(house?.site){const x=house.site.x*800-camera.x,y=house.site.y*480-camera.y;
             if(house.phase==='planning'&&!game.focus)this.drawTarget({x:x/800,y:y/480,width:.055,height:.06});

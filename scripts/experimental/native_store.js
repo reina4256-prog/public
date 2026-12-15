@@ -106,6 +106,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             if(state&&!blocked){const upgraded=core.upgrade(state);if(upgraded!==state){if(persist(upgraded,'map-upgrade').ok)state=upgraded;else blocked=true;}}
             if(state&&!blocked&&core.game.walk.searchActive(state.game)){const next=copy();core.game.walk.searchStop(next.game,'load');next.revision++;if(persist(next,'search-load').ok)state=next;else blocked=true;}
             if(state&&!blocked&&practice.home.resting(state.game)){const next=copy();practice.home.stop(next.game);next.revision++;if(persist(next,'bed-load').ok)state=next;else blocked=true;}
+            if(state&&!blocked&&state.game?.casino?.travel&&!state.game.casino.travel.paused){const next=copy();core.game.casino.pause(next.game);next.revision++;if(persist(next,'casino-load').ok)state=next;else blocked=true;}
             if(state&&!blocked&&state.game?.storage?.motion){const next=copy();delete next.game.storage.motion;delete next.game.storage.open;next.revision++;if(persist(next,'furniture-load').ok)state=next;else blocked=true;}
             if(state&&!blocked&&practice.active(state.game)){const next=copy();if(practice.suspend(next.game)){next.revision++;if(persist(next,'practice-resume').ok)state=next;else blocked=true;}}
             if(state&&!blocked&&recoverMentor&&!state.mentorConversations?.length){const recovered=recoverMentor(copy());
@@ -116,7 +117,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         return blocked ? {ok:false,error:'save'} : {ok:true,state:copy()};
     }
     function leave(){load();resumeTicket++;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();if(blocked)return {ok:false,error:'save'};
-        if(!state?.game||!mainActive)return {ok:true};const next=copy();practice.home.stop(next.game);absence.depart(next.game,wallClock());next.game.absence.lastCalendar=core.game.walk.calendar.snapshot(next.game.absence.now,next.game.calendarSettings,next.locale);
+        if(!state?.game||!mainActive)return {ok:true};const next=copy();practice.home.stop(next.game);core.game.casino.pause(next.game);absence.depart(next.game,wallClock());next.game.absence.lastCalendar=core.game.walk.calendar.snapshot(next.game.absence.now,next.game.calendarSettings,next.locale);
         if(!persist(next,'leave-main').ok)return {ok:false,error:'save'};state=next;mainActive=false;return {ok:true};}
     function enter(){load();if(blocked||busy||!state?.game)return {ok:false,error:blocked?'save':'input'};
         if(mainActive)return {ok:true,state:copy()};const next=copy(),now=wallClock();practice.home.stop(next.game);practice.home.refresh(next.game,now,practice);absence.install(next.game,now);
@@ -175,15 +176,18 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         if(!loaded||!state?.game)return {ok:true};
         if(!busy&&paused===false)syncRoaming();if(blocked)return {ok:false,error:'save'};
         if(!busy&&paused===false){
-            // Bed movement and recovery are published only with the same successful save.
-            const bedFrame=practice.home.resting(state.game)||practice.furniture.busy(state.game),previous=bedFrame?state:null;if(bedFrame)state=copy();
+            // Physical movement/recovery and casino completion are published
+            // only together with their successful atomic save, even at dt zero.
+            const casinoAt=wallClock(),c=state.game.casino,casinoReady=!!c?.build&&casinoAt>=c.build.readyAt&&!c.album.some(m=>m.kind==='construction'&&m.source===c.build.source);
+            const bedFrame=practice.home.resting(state.game)||practice.furniture.busy(state.game)||!!state.game.casino?.travel&&!state.game.casino.travel.paused||casinoReady,previous=bedFrame?state:null;if(bedFrame)state=copy();
+            core.game.casino.refresh(state.game,casinoAt,state.character.name);
             practice.home.refresh(state.game,wallClock(),practice);
             if(!state.game.absence)absence.install(state.game,wallClock());
             if(mainActive){absence.advance(state.game,wallClock());state.game.absence.lastActivity=Math.max(state.game.absence.lastActivity||0,state.game.absence.now);state.game.absence.lastCalendar=core.game.walk.calendar.snapshot(state.game.absence.now,state.game.calendarSettings,state.locale);}
             const homeStage=JSON.stringify([state.game.home?.phase,state.game.home?.inside,!!state.game.home?.travel,state.game.home?.exit?.phase]);
             const before=state.game.receipts.length,p=practice.current(state.game),stage=p&&p.phase+'|'+p.events?.length;core.game.tick(state.game,seconds);
             const current=practice.current(state.game),changed=current&&current.phase+'|'+current.events?.length!==stage;
-            if(bedFrame&&seconds>0||state.game.receipts.length!==before||changed||homeStage!==JSON.stringify([state.game.home?.phase,state.game.home?.inside,!!state.game.home?.travel,state.game.home?.exit?.phase])||now-lastSave>10000){
+            if(casinoReady||bedFrame&&seconds>0||state.game.receipts.length!==before||changed||homeStage!==JSON.stringify([state.game.home?.phase,state.game.home?.inside,!!state.game.home?.travel,state.game.home?.exit?.phase])||now-lastSave>10000){
                 if(!persist(state,'world').ok){if(bedFrame)state=previous;blocked=true;return {ok:false,error:'save'};}lastSave=now;
                 if(state.game.receipts.length!==before)log('world',{results:state.game.receipts.slice(before)});
             }

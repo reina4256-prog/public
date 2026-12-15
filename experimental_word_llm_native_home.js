@@ -25,6 +25,7 @@
         // Build in an existing ground tile, in the gap between real route nodes.
         // Foundation fits inside that gap: no route node or edge is removed.
         const nodes=walk.graph(g),assets=Object.entries(g.island.assets),blocks=assets.filter(([,a])=>!['ground','road'].includes(a.type));
+        if(g.casino?.site){const s=g.casino.site;blocks.push(['casino-site',{dx:s.x*800-22,dy:s.y*480-48,sw:44,sh:58,scale:1}]);}
         if(!nodes.length)return null;const nearest=nodes.reduce((best,n,i)=>Math.hypot(n.x-g.x*800,n.y-g.y*480)<Math.hypot(nodes[best].x-g.x*800,nodes[best].y-g.y*480)?i:best,0);
         if(Math.hypot(nodes[nearest].x-g.x*800,nodes[nearest].y-g.y*480)>50)return null;
         const reachable=new Set([nearest]),queue=[nearest];for(let i=0;i<queue.length;i++)for(const n of nodes[queue[i]].edges)if(!reachable.has(n)){reachable.add(n);queue.push(n);}
