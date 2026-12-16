@@ -210,9 +210,11 @@ test('casino has three separate one-cell materials, separate site/build, five-mi
         s=directed(s,open,{[field]:{kind:'open',quote:open}});s=directed(s,close,{[field]:{kind:'close',quote:close}});assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));}
     assert.equal(runtime.game.practice.inventory(s.game).open,false);assert.equal(s.game.taskPanelOpen,false);assert.equal(s.game.affinityPanelOpen,false);assert.deepEqual(s.game.storage,deposits);assert.deepEqual(s.game.practices,practices);assert.deepEqual(s.game.casino.commands,commands);
     const mixed=runtime.begin(s,'カジノから出て、道具を閉じて','ja');assert.equal(runtime.validResult({...response(mixed.packet),terms:[],focus:null,confirmation:null,inventoryView:{kind:'close',quote:'道具を閉じて'},casino:{kind:'exit',quote:'カジノから出て'}},mixed.packet),false);
-    s=casinoOrder(s,'Create rules: take turns, gain one energy, draw one card; win at 10 points.','rules',{text:'Take turns. Gain 1 energy and draw 1 card. Win at 10 points.'});
+    s=casinoOrder(s,'カードゲームのルールを作って','rules',{rules:'Take turns. Gain 1 energy and draw 1 card. Win at 10 points.'});
+    assert.equal(s.turns.at(-1).result.casino.rules,undefined);assert.equal(typeof s.turns.at(-1).result.casino.text,'string');
     const memory=s.game.casino.album[0].id,cards=Array.from({length:20},(_,i)=>['card-'+(i+1),memory,'Variant '+(i+1),String(i%3),'Gain '+(i+1)+' points after a new moon counter. These counters last until this side next takes a turn.']);
-    s=casinoOrder(s,'Create cards from this memory','cards',{cards});assert.equal(s.game.casino.album.filter(m=>m.id===memory).length,1);
+    s=casinoOrder(s,'この思い出から、効果とコストの違うカードを20種類作って','cards',{cards:cards.map(a=>[...a.slice(0,3),Number(a[3]),a[4]])});assert.equal(s.game.casino.album.filter(m=>m.id===memory).length,1);
+    assert.deepEqual(runtime.game.casino.library(s.game.casino).cards,cards);assert.deepEqual(s.turns.at(-1).result.casino.cards,cards);
     s=casinoOrder(s,'Build a deck from these cards','deck',{ids:cards.map(a=>a[0])});s=casinoOrder(s,'Start the card match','start',{board:'Companion and NPC: 0 points, 1 energy, twenty card instances per deck.\nCompanion turn.'});
     s=casinoOrder(s,'Use a card and continue the match','play',{board:'Companion used card-1 for 1 point; NPC used card-2 for 2. Decks 19 each. Companion turn.',finished:false,winner:null});
     assert.equal(runtime.game.casino.library(s.game.casino).match.step,1);assert.ok(runtime.validState(s));
@@ -225,6 +227,36 @@ test('casino has three separate one-cell materials, separate site/build, five-mi
     assert.equal(runtime.game.casino.library(full.state.game.casino).match.board,runtime.game.casino.library(s.game.casino).match.board);
     s=casinoOrder(s,'Stop the card match','stop');assert.equal(runtime.game.casino.library(s.game.casino).match.winner,'stopped');
     const oldBoard=runtime.game.casino.library(s.game.casino).match.board;s=casinoOrder(s,'Create rules: prepare the next game','rules',{text:'First to 10 points wins.'});assert.equal(runtime.game.casino.library(s.game.casino).match,null);assert.ok(s.game.casino.commands.some(e=>e.request.board===oldBoard));
+});
+
+test('casino authoring decoder preserves strict boundaries, costs and original proposals',()=>{
+    const c=runtime.game.casino,b=runtime.begin(casinoMaterialFixture(),'Create cards','en'),v={...b.packet.casino,phase:'ready',inside:true},quote='Create cards';
+    const card=['card-1',v.album[0][0],'A',0,'Gain 1 point.'],raw={kind:'cards',quote,cards:[card]},before=structuredClone(raw),decoded=c.decodeRequest(raw);
+    assert.deepEqual(raw,before);assert.equal(decoded.cards[0][3],'0');assert.ok(c.validRequest(decoded,v,quote));
+    for(const value of [-1,1.5,Number.MAX_SAFE_INTEGER+1,null,{},true])assert.equal(c.validRequest(c.decodeRequest({...raw,cards:[[...card.slice(0,3),value,card[4]]]}),v,quote),false);
+    for(const bad of [{...raw,extra:true},{...raw,cards:[['card-2',card[1],'A',1,'Effect']]},{...raw,cards:[['card-1','memory-999','A',1,'Effect']]},{...raw,cards:Array(21).fill(card)},{...raw,cards:[['card-1',card[1],'A',1,'x'.repeat(161)]]}])assert.equal(c.validRequest(c.decodeRequest(bad),v,quote),false);
+    const rule={kind:'rules',quote:'Create rules',rules:'Take turns.'};assert.deepEqual(c.decodeRequest(rule),{kind:'rules',quote:'Create rules',text:'Take turns.'});
+    for(const bad of [{...rule,text:'Conflicting rules'},{...rule,extra:true},{...rule,rules:'x'.repeat(501)}])assert.equal(c.validRequest(c.decodeRequest(bad),v,bad.quote),false);
+    for(const input of ['Do not create cards','Can you create cards?','"Create cards"','Yes'])assert.equal(c.validRequest(c.decodeRequest({...raw,quote:input}),v,input),false);
+    for(const state of [{...v,inside:false},{...v,active:true},{...v,blocked:true},{...v,moving:true}])assert.equal(c.validRequest(decoded,state,quote),false);
+    const prompt=runtime.prompt(b.packet);assert.match(prompt,/AUTHORING WIRE FORMAT/);assert.ok(prompt.includes('"text":"<complete rulebook'));assert.match(prompt,/five card cells is a STRING/);assert.match(prompt,/all twenty full definitions/);
+});
+
+test('casino authored rule alias and twenty numeric costs save atomically and never replay after cancellation or save failure',async()=>{
+    let initial=builderMeeting(casinoMaterialFixture());builderLine(initial,'offer',{text:'Hello.',choice:null});builderLine(initial,'decision',{text:'Thank you.',choice:'decline'});builderLine(initial,'feedback',{text:'Until next time.',choice:null});
+    initial=casinoOrder(initial,'Mark a site for the casino','site');initial=casinoOrder(initial,'Build the casino','build');const at=initial.game.casino.build.readyAt+1;runtime.game.casino.refresh(initial.game,at,initial.character.name);initial=casinoOrder(initial,'Enter the casino','enter',{},at);
+    for(let n=0;n<5000&&initial.game.casino.travel;n++)runtime.game.tick(initial.game,.1);assert.ok(initial.game.casino.inside);assert.ok(runtime.validState(initial));
+    const {createSession}=require('../scripts/experimental/native_store');
+    for(const kind of ['rules','cards'])for(const mode of ['success','failure','cancel']){
+        let saved=structuredClone(initial),saves=0,calls=0,proposal;const original=structuredClone(saved.game.casino),storage=structuredClone(saved.game.storage);
+        const store={load:()=>({ok:true,value:structuredClone(saved)}),save:s=>{saves++;if(mode==='failure'&&saves===2)return {ok:false,error:'save'};saved=structuredClone(s);return {ok:true};}};
+        const responder={cancel(){},dispose(){},async reply(p){calls++;const casino={kind,quote:p.input,...(kind==='rules'?{rules:'Take turns. Gain 1 energy and draw 1 card. Win at 10 points.'}:{cards:Array.from({length:20},(_,i)=>['card-'+(i+1),p.casino.album[0][0],'Variant '+(i+1),i,'Gain '+(i+1)+' points.'])})};proposal={...response(p),terms:[],focus:null,confirmation:null,casino};return mode==='cancel'?{ok:false,error:'cancelled'}:{ok:true,proposal};}};
+        const session=createSession({store,responder,clock:()=>0,wallClock:()=>at+1}),input=kind==='rules'?'カードゲームのルールを作って':'この思い出から、効果とコストの違うカードを20種類作って',r=await session.submit(input,'ja');assert.equal(r.ok,mode==='success');
+        assert.deepEqual(saved.game.casino.album,original.album);assert.deepEqual(saved.game.storage,storage);
+        if(mode==='success'){assert.equal(saved.game.casino.commands.length,original.commands.length+1);const request=saved.turns.at(-1).result.casino;assert.deepEqual(saved.game.casino.commands.at(-1).request,request);if(kind==='rules'){assert.equal(request.text,proposal.casino.rules);assert.equal(request.rules,undefined);}else{assert.equal(request.cards.length,20);assert.ok(request.cards.every(c=>typeof c[3]==='string'));assert.equal(typeof proposal.casino.cards[0][3],'number');}}
+        else assert.deepEqual(saved.game.casino.commands,original.commands);
+        session.dispose();const before=calls,reopened=createSession({store,responder,clock:()=>0,wallClock:()=>at+1});assert.ok(reopened.load().ok);assert.ok(runtime.validState(reopened.load().state));assert.equal(calls,before);reopened.dispose();
+    }
 });
 
 const absence=runtime.game.practice.absence,epoch=Date.UTC(2026,10,27);

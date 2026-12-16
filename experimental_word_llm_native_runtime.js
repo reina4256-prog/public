@@ -65,7 +65,7 @@
             &&(!Object.hasOwn(p,'practice')||!!p.world&&game.practice.validSupply(p.practice)&&JSON.stringify({mentorConversation:p.mentorConversation,practice:p.practice}).length<=4000);}
     function validResult(r,p,historical=false){
         if(r?.search&&game.casino.receiving(p.input)&&!game.casino.receivable(p.casino))return false;
-        if(r&&Object.hasOwn(r,'casino')){const {casino,...rest}=r;
+        if(r&&Object.hasOwn(r,'casino')){const {casino:raw,...rest}=r,casino=historical?raw:game.casino.decodeRequest(raw);
             if(!casino)return validResult(rest,p,historical);
             if(r.interpretation?.kind!=='request'||!game.casino.validRequest(casino,p.casino,p.input)||['action','focus','confirmation','search','compass','inventoryView','taskView','affinityView','practiceChoice','handlingChoice','gather','away','home','furnitureChoice'].some(k=>r[k]))return false;
             return validResult(rest,p,historical);}
@@ -180,6 +180,7 @@
     function finish(s,id,revision,result){
         if(!s.game)return base.finish(s,id,revision,result);
         const turn=s.turns.at(-1);if(s.revision!==revision||turn?.id!==id||turn.status!=='pending')throw Error('stale');
+        if(result?.casino)result={...result,casino:game.casino.decodeRequest(result.casino)};
         if(result!==null&&!validResult(result,packet(s,turn)))throw Error('output');
         const next=clone(s),last=next.turns.at(-1);next.revision++;last.status=result?'complete':'failed';last.result=clone(result);
         if(result)last.actionCheck=game.apply(next.game,result.action,id,packet(s,turn));

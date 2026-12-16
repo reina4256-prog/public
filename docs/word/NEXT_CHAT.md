@@ -1,5 +1,13 @@
 # 次チャットの開始文
 
+## カジノのルール・20種類のカード作成応答（2026-12-16）
+
+最新52059f24（f628a7e）原1..14を範囲分割で実読、hash a24463a56112f1ea349a9a3ff26162b04821d5b3d0c94992c0ff287fddc3675cでprefix14のみack。turn116の本文がcasino.rules、turn117の20カードのコストが数値で、正規text／文字列の検査に合わず返答ごとoutput拒否されていた。casino.decodeRequestで新規応答の単独本文別名／非負safe整数costだけを非破壊に正規化し、runtimeの出力検査とfinishへ接続。保存turn／命令には同じ正規形を残し、履歴検査は変換しない。promptにも完全JSON形状・文字列cost・全20件を明示。引用／出所・件数／文字数・活動状態・混在禁止と原子的保存を維持する。失敗済み依頼は自動再演せず、カジノ内で同じ文を改めて頼める。
+
+原packet／proposalの再検査2件、新規・通しNode3件（保存成功／失敗／取消6case含む）、native-casino-1d4eiUの日本語入力→実表示／20カードDOM→デッキ／NPC戦・七言語二幅・実保存再開／backupが成功。全回帰word-verification-juomS5は162ファイル4126件／29チェックpass、失敗・取消・skip・todo・未実行0。rawは未分類工具1件だけのincompleteを保持し、casino-authoring-implementation-review-20261216.jsonで所有・直接依存／実rendererと全hashを別監査して解消。七言語15771文成功、catalog内容差分なし。rendererは17模擬生成／16合成音声で、20名称の効果／コストは3パターンのfixture。全20効果相違はNodeと原ログの実モデル提案で確認。新しいpromptの実モデル品質／自由裁定・実TTS品質・本人受入は未確認。commit/pushの確定結果はCURRENT参照。
+
+本人セーブと%SystemDrive%/は非操作。原思い出・旧画像・3資材現物ID／証拠、小屋並行計画・水筒・backup／原子的保存・全文字枠／生成音声回数と全保留を維持。先行の旧室内／四方向／dealer修正も維持。親密度closeのalias拒否は別件未修正。他session／過去開始文を新規一括既読化せず、e5c9498d等の欠落本文を復元したと説明しない。次もdiscoveryして必要な原資料を実読・hash付きackし、本人のカード作成試遊を確認する。
+
 ## 旧カジノ室内素材・四方向の本人・ディーラー（2026-12-16）
 
 本人の画像報告でNative室内が簡易図形・通常idle素材で、ディーラー不在だった点を修正。casino_map_core.jsの既存切り抜き値をNative分岐へ共有し、床・壁・分割TCGテーブル／椅子と常駐ディーラーを描く。初期11姿の四方向素材を使いテーブルを向く。旧カジノの各IIFEはNativeでreturnし、職業／購入／コイン・来客・旧ゲームを起動しない。マイホームの四方向描画は既存のまま。worldには実在ディーラーを供給し、追加遭遇／好感度／思い出は作らない。
