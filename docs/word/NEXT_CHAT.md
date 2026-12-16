@@ -1,5 +1,13 @@
 # 次チャットの開始文
 
+## 旧カジノ室内素材・四方向の本人・ディーラー（2026-12-16）
+
+本人の画像報告でNative室内が簡易図形・通常idle素材で、ディーラー不在だった点を修正。casino_map_core.jsの既存切り抜き値をNative分岐へ共有し、床・壁・分割TCGテーブル／椅子と常駐ディーラーを描く。初期11姿の四方向素材を使いテーブルを向く。旧カジノの各IIFEはNativeでreturnし、職業／購入／コイン・来客・旧ゲームを起動しない。マイホームの四方向描画は既存のまま。worldには実在ディーラーを供給し、追加遭遇／好感度／思い出は作らない。
+
+最新e8d542c6（5e83f35）原1..2／3／4..8（省略のあった6は単独再読）を実読し、hashdab2f8f56007d6478f55dac878d02ac1bfa2cb108d80247c33aa422199ae0dc7でprefix8だけack。turn109の入場は実モデル成功。turn110／111のインベントリcloseは室内一律のview禁止で失敗し、両方の記録済み提案で原因照合して修正。各表示だけの開閉を既存検査のまま許可し、物理／カード命令との同時実行は拒否。本人セーブ／%SystemDrive%/非操作。他session・過去開始文は一括既読化しない。検証・commit/push結果はCURRENT参照。
+
+検証：全回帰word-verification-syfc7Gは162ファイル4124件／33チェックpass、失敗・取消・skip・todo・未実行0。rawは未分類5件だけのincompleteのまま保存し、casino-interior-implementation-review-20261216.jsonで所有・直接依存／最終renderer・hashの別監査を解消。最終native-casino-tlSOzPは17模擬生成／16合成音声、三表示が実際にopenのfixtureから室内でclose、旧画像とdealer、七言語二幅・原カード画像／NPC戦、実保存再開／backup・非再演成功。全11姿＋dealerの四方向48画像を別atlas-wQvHyoで実見。隔離保存の表示3種×成功／失敗／取消9ケースで現物／預かり／盤面・水筒を保持。元PNG・DUNGEON定義と旧ゲーム分岐のsource保持も照合。実モデルの新しい室内説明・表示開閉／自由裁定、実TTS品質・本人受入は未確認。commit/push結果はCURRENT参照。
+
 ## ひらがなのカジノ入場依頼（2026-12-16）
 
 最新9438900f（17ed5e5）の原1..2／3..4／5..13／14..15／16..17／18..19／20..21を実読し、hash939974f1bc174a8c8436d45281a638082fb6f776a536fd9a489dfd33aa27d805でprefix21のみack。本人は実際に印・着工に成功し、小屋planning・預かり木4石2を保持。原turn108「じゃあ、カジノにはいって\n」はready／blocked:false。記録済みの不採用提案は正しいcasino.enterだが、directiveが漢字の「入って」だけを許容し拒否した。原packet／原提案をそのまま検査してfalse、casinoを除いた本体true、表記だけ漢字にした入場検査trueを確認し、実原因を切り分けた。過去の欠落本文を復元した意味ではない。

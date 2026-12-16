@@ -46,7 +46,7 @@
                 &&(r.kind==='eat'?r.taste==='sweet':r.taste===undefined));
     }
     function supply(g){
-        if(g.casino?.inside)return {perception:'map-chips',location:'casino',currentAction:'idle',target:null,hunger:g.hunger,fatigue:g.fatigue,visible:[{id:'chip:casino_table',kind:'table',appearance:'TCG',x:.5,y:.5,width:.3,height:.3}],results:[],availableActions:[],focus:null,confirmed:null,walkable:false};
+        if(g.casino?.inside)return {perception:'map-chips',location:'casino',currentAction:'idle',target:null,hunger:g.hunger,fatigue:g.fatigue,visible:[{id:'chip:casino_table',kind:'table',appearance:'TCG',x:.5,y:.5,width:.3,height:.3},{id:'chip:casino_dealer',kind:'person',appearance:'Dealer',x:.5,y:.38,width:.08,height:.2}],results:[],availableActions:[],focus:null,confirmed:null,walkable:false};
         if(g.perception===2)return perception.supply(g,walk);
         const result={location:'island',currentAction:g.mode,target:g.destination,hunger:g.hunger,fatigue:g.fatigue,
             visible:visible(g).map(p=>({id:p.id,kind:p.meaning,...(p.id==='berry:1'?{appearance:'red berries',count:g.fruit}:{})})),

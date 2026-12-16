@@ -70,7 +70,7 @@
             if(r.interpretation?.kind!=='request'||!game.casino.validRequest(casino,p.casino,p.input)||['action','focus','confirmation','search','compass','inventoryView','taskView','affinityView','practiceChoice','handlingChoice','gather','away','home','furnitureChoice'].some(k=>r[k]))return false;
             return validResult(rest,p,historical);}
         if(r?.home&&p.casino&&/カジノ|cass?ino|kasino|赌场|казино/iu.test(p.input)&&!/(?<!築)家|マイホーム|小屋|自宅|\b(?:home|house|hut|casa|cabana|cabaña|haus|hütte)\b|дом|хижин|房子/iu.test(p.input))return false;
-        if((p.casino?.inside||p.casino?.moving||p.casino&&['cards','rules'].some(kind=>game.casino.directive(p.input,kind)))&&['action','focus','confirmation','search','compass','inventoryView','taskView','affinityView','practiceChoice','handlingChoice','gather','away','home','furnitureChoice'].some(k=>r?.[k]))return false;
+        if((p.casino?.inside||p.casino?.moving||p.casino&&['cards','rules'].some(kind=>game.casino.directive(p.input,kind)))&&['action','focus','confirmation','search','compass',...(p.casino?.inside?[]:['inventoryView','taskView','affinityView']),'practiceChoice','handlingChoice','gather','away','home','furnitureChoice'].some(k=>r?.[k]))return false;
         if(r&&Object.hasOwn(r,'furnitureChoice')){const {furnitureChoice,...rest}=r;
             if(!furnitureChoice)return validResult(rest,p,historical);
             if(r.interpretation?.kind!=='request'||!game.practice.furniture.willing(r.reply)||!game.practice.furniture.validChoice(furnitureChoice,p.inventory?.furniture,p.input)

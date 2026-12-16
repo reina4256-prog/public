@@ -4,6 +4,8 @@
 (function () {
     'use strict';
 
+    if (window.NativeCasino) return;
+
     const CASINO_MATERIALS = ['mat_casino_1', 'mat_casino_2', 'mat_casino_3'];
     const CASINO_GAMES = ['poker', 'daifugo', 'tcg'];
     const CASINO_STAT_GAMES = ['poker', 'daifugo', 'indianPoker', 'texasHoldem', 'tcg', 'slot'];
@@ -1046,6 +1048,8 @@
 // ==========================================
 (function () {
     'use strict';
+
+    if (window.NativeCasino) return;
 
     const REEL_COUNT = 5;
     const VISIBLE_ROWS = 3;
@@ -3451,6 +3455,8 @@
 (function () {
     'use strict';
 
+    if (window.NativeCasino) return;
+
     const SUITS = [
         { id: 'spade', mark: '♠', color: '#111' },
         { id: 'heart', mark: '♥', color: '#c62828' },
@@ -3924,6 +3930,8 @@
 // ==========================================
 (function () {
     'use strict';
+
+    if (window.NativeCasino) return;
 
     window.CASINO_DAIFUGO_RULES = window.CASINO_DAIFUGO_RULES || {
         joker: { name: 'ジョーカー', desc: '最強の単体札として1枚を加える。', default: true },
@@ -5077,6 +5085,8 @@
 (function () {
     'use strict';
 
+    if (window.NativeCasino) return;
+
     const SUITS = [
         { id: 'spade', mark: '♠', color: '#111' },
         { id: 'heart', mark: '♥', color: '#c62828' },
@@ -5300,6 +5310,8 @@
 // ==========================================
 (function () {
     'use strict';
+
+    if (window.NativeCasino) return;
 
     const SUITS = [
         { id: 'spade', mark: '♠', color: '#111' },
@@ -5710,6 +5722,8 @@
 (function () {
     'use strict';
 
+    if (window.NativeCasino) return;
+
     const MASTER_NAMES = {
         explore: '冒険家', farming: '農家', fishing: '漁師', cooking: '料理人', building: '建築士',
         smithing: '鍛冶師', pharmacist: '薬剤師', hairdresser: '美容師', pastry_chef: 'パティシエ',
@@ -6027,6 +6041,51 @@
         cfur_chair_up: { img: 'casino_game_mapchip.png', sx: 2289, sy: 866, sw: 348, sh: 620, scale: 1 },
         cfur_slot_machine: { img: 'casino_game_mapchip.png', sx: 115, sy: 25, sw: 540, sh: 730, scale: 1.2 }
     };
+
+    // Native uses this owner's existing art without starting legacy careers,
+    // casino economy, timers, menus or saved indoor state.
+    if (window.NativeCasino) {
+        const pictures = {};
+        const layout = Object.freeze({ width: MAP_W, height: MAP_H, player: Object.freeze({ x: 7, y: 7, dir: 'up' }), dealer: Object.freeze({ x: 7, y: 3.8, dir: 'down' }) });
+        function load() {
+            const poses = Object.entries(window.DUNGEON_SPRITES).filter(([key]) => /^(?:robot|seed|spirit|ghost|stone|magician|beetle|balloon|bird|machine|dragon|dealer)_(?:up|down|left|right)$/.test(key)).map(([, sprite]) => sprite);
+            for (const { img } of [...Object.values(window.CASINO_SPRITES), ...poses]) if (!pictures[img]) {
+                const image = new Image(); pictures[img] = image;
+                image.onerror = () => console.error('Casino asset could not load: ' + img); image.src = img;
+            }
+        }
+        function sprite(context, art, x, y, width, height) {
+            const image = pictures[art?.img];
+            if (!image?.complete || !image.naturalWidth) return;
+            const sw = Math.min(art.sw, image.naturalWidth - art.sx), sh = Math.min(art.sh, image.naturalHeight - art.sy);
+            if (sw > 0 && sh > 0) context.drawImage(image, art.sx, art.sy, sw, sh, x, y, width, height);
+        }
+        function character(context, skin, dir, x, y, height) {
+            const pose = window.DUNGEON_SPRITES[skin + '_' + dir];
+            if (!pose) return;
+            const width = Math.min(height * pose.sw / pose.sh, height * 1.2);
+            sprite(context, pose, x - width / 2, y - height, width, height);
+        }
+        function draw(context, width, height, game) {
+            load(); context.save(); context.imageSmoothingEnabled = false;
+            context.fillStyle = '#1d2528'; context.fillRect(0, 0, width, height);
+            const tile = Math.min(width * .96 / MAP_W, height * .94 / MAP_H), left = (width - MAP_W * tile) / 2, top = (height - MAP_H * tile) / 2;
+            for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+                const wall = y === 0 || x === 0 || x === MAP_W - 1 || y === MAP_H - 1 && (x < 6 || x > 7);
+                sprite(context, window.CASINO_SPRITES[wall ? 'cmap_wall' : 'cmap_floor'], left + x * tile, top + y * tile, tile, tile);
+            }
+            const part = (key, x, bottom, tiles = 1) => { const art = window.CASINO_SPRITES[key], w = tile * tiles, h = w * art.sh / art.sw; sprite(context, art, left + x * tile, top + bottom * tile - h, w, h); };
+            part('cfur_chair_down', 6.5, 3.8);
+            character(context, 'dealer', layout.dealer.dir, left + layout.dealer.x * tile, top + layout.dealer.y * tile, tile * 2);
+            part('cfur_tcg_table_left', 6, 5.1); part('cfur_tcg_table_right', 7, 5.1);
+            part('cfur_chair_up', 6.5, 6.3);
+            character(context, game.origin.appearance, layout.player.dir, left + layout.player.x * tile, top + layout.player.y * tile, tile * 1.7);
+            context.restore();
+        }
+        window.NativeCasinoInterior = { load, draw, character, layout };
+        load();
+        return;
+    }
 
     const BASE_SPECIES = ['robot', 'spirit', 'magician', 'stone', 'balloon', 'bird', 'beetle', 'seed', 'ghost', 'machine', 'dragon'];
     const SPECIES_NAMES = {

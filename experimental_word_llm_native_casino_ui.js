@@ -26,10 +26,6 @@
         const list=node('div',panel);list.className='casino-cards';
         for(const a of l.cards){const item=node('article',list),m=c.album.find(m=>m.id===a[1]);picture(item,m.skin);node('h4',item,a[0]+' · '+a[2],true);node('p',item,t('コスト：{{0}}',a[3]),true);node('p',item,a[4],true);node('p',item,t('元の思い出：{{0}}',a[1]),true);}
     }
-    function draw(ctx,w,h,g,time){ctx.save();ctx.fillStyle='#1d3834';ctx.fillRect(0,0,w,h);ctx.fillStyle='#866444';ctx.fillRect(w*.08,h*.08,w*.84,h*.84);ctx.fillStyle='#204b47';ctx.beginPath();ctx.ellipse(w/2,h*.43,w*.27,h*.24,0,0,Math.PI*2);ctx.fill();
-        ctx.strokeStyle='#dfc28c';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='#f4e4c7';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.fillText(t('TCGテーブル'),w/2,h*.43);ctx.restore();
-        const skin=g.origin.appearance,source=images[skin],frame=aiConfigs[skin].actions.idle[Math.floor(time/.25)%aiConfigs[skin].actions.idle.length];
-        if(source?.complete&&source.naturalWidth){const ratio=Math.min(100/frame.sw,100/frame.sh);ctx.drawImage(source,frame.sx,frame.sy,frame.sw,frame.sh,w/2-frame.sw*ratio/2,h*.92-frame.sh*ratio,frame.sw*ratio,frame.sh*ratio);}
-    }
+    function draw(ctx,w,h,g){window.NativeCasinoInterior.draw(ctx,w,h,g);}
     window.NativeCasinoUI={render,draw};
 })();
