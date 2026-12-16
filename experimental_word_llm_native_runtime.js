@@ -64,6 +64,7 @@
         delete copy.inventory;delete copy.practice;delete copy.calendar;return (p.calendar===undefined||!!p.world&&game.walk.calendar.valid(p.calendar)&&JSON.stringify(p.calendar).length+JSON.stringify(p.world).length<=2000)&&base.validPacket(copy)&&(!p.world||validWorld(p.world))&&(!Object.hasOwn(p,'inventory')||p.world?.perception==='map-chips'&&game.practice.validPossessions(p.inventory))&&(!Object.hasOwn(p,'mentorConversation')||!!p.world&&validConversation(p.mentorConversation))
             &&(!Object.hasOwn(p,'practice')||!!p.world&&game.practice.validSupply(p.practice)&&JSON.stringify({mentorConversation:p.mentorConversation,practice:p.practice}).length<=4000);}
     function validResult(r,p,historical=false){
+        if(r?.search&&game.casino.receiving(p.input)&&(!p.casino||p.casino.phase!=='empty'||!p.casino.space||p.casino.blocked))return false;
         if(r&&Object.hasOwn(r,'casino')){const {casino,...rest}=r;
             if(!casino)return validResult(rest,p,historical);
             if(r.interpretation?.kind!=='request'||!game.casino.validRequest(casino,p.casino,p.input)||['action','focus','confirmation','search','compass','inventoryView','taskView','affinityView','practiceChoice','handlingChoice','gather','away','home','furnitureChoice'].some(k=>r[k]))return false;
@@ -192,7 +193,8 @@
         if(result?.handlingChoice){const handled=game.practice.ground.apply(next.game,result.handlingChoice,result.reply,id,'chat');if(!handled)throw Error('handling');last.actionCheck={accepted:true};}
         if(result?.gather){const started=game.practice.createFree(next.game,result.gather,id,last.input);if(!started&&result.handlingChoice)throw Error('gather');last.actionCheck={accepted:!!started,...(!started?{reason:'unavailable'}:{})};}
         if(result?.compass){const started=game.practice.compass.create(next.game,result.compass,id,turn.at);last.actionCheck={accepted:!!started,...(!started?{reason:'unavailable'}:{})};}
-        if(result?.search){const started=game.walk.searchStart(next.game,result.search,id,last.input,packet(s,turn));last.actionCheck={accepted:!!started,...(!started?{reason:'unavailable'}:{})};}
+        if(result?.action||result?.gather||result?.search||result?.compass||result?.practiceChoice)game.casino.pause(next.game);
+        if(result?.search){const started=game.walk.searchStart(next.game,result.search,id,last.input,packet(s,turn));last.actionCheck={accepted:!!started,...(!started?{reason:'unavailable'}:{})};if(started&&game.casino.receiving(last.input))game.casino.queue(next.game,id);}
         if(!result)game.walk.searchStop(next.game,'cancelled');
         if(result?.inventoryView)game.practice.inventory(next.game).open=result.inventoryView.kind==='open';
         if(result?.taskView)next.game.taskPanelOpen=result.taskView.kind==='open';
@@ -217,14 +219,17 @@
         if(!c.commands.every(e=>s.turns.some(t=>t.id===e.turn&&t.at===e.at&&t.status==='complete'&&t.actionCheck?.accepted&&same(t.result.casino,e.request)&&game.casino.validRequest(e.request,t.casino,t.input))))return false;
         const source=id=>s.turns.find(t=>t.id===id),marked=c.commands.findLast(e=>e.request.kind==='site');
         if(c.site&&(!marked||!same(c.site,source(marked.turn)?.casino?.site)))return false;
-        if(c.kit){const v=source(c.kit.source)?.casino;if(!v?.presence.adventurer||c.kit.arrival!==v.presence.adventurer.id||c.kit.target!==v.presence.adventurer.target||c.commands.filter(e=>e.request.kind==='receive').length!==1)return false;}
+        if(c.reception){const t=source(c.reception.source);if(!t||t.status!=='complete'||!t.actionCheck?.accepted||!t.result?.search||!game.casino.receiving(t.input)||!t.casino||t.casino.phase!=='empty'||!t.casino.space||t.casino.blocked)return false;}
+        if(c.kit){const v=source(c.kit.source)?.casino,deferred=c.reception?.status==='received'&&c.reception.source===c.kit.source;
+            if(deferred){if(c.commands.some(e=>e.request.kind==='receive')||!s.game.receipts.some(r=>r.id===c.kit.arrival&&r.target===c.kit.target&&r.cause===c.kit.source))return false;}
+            else if(!v?.presence.adventurer||c.kit.arrival!==v.presence.adventurer.id||c.kit.target!==v.presence.adventurer.target||c.commands.filter(e=>e.request.kind==='receive').length!==1)return false;}
         if(c.build){const v=source(c.build.source)?.casino;if(!v?.presence.building||c.build.arrival!==v.presence.building.id||c.build.target!==v.presence.building.target||!same(c.site,v.site)||!marked||Number(marked.turn.slice(5))>=Number(c.build.source.slice(5))||c.commands.filter(e=>e.request.kind==='build').length!==1)return false;}
         const movement=c.commands.findLast(e=>['enter','exit'].includes(e.request.kind));if(c.inside&&movement?.request.kind!=='enter'||c.travel&&movement?.turn!==c.travel.turn)return false;
         return s.turns.every(t=>{if(t.result?.casino&&!c.commands.some(e=>e.turn===t.id))return false;if(!t.casino)return true;const v=t.casino;
             const sent=packet(s,t);if(!game.casino.validSupply(v)||JSON.stringify({casino:v,practice:sent.practice,mentorConversation:sent.mentorConversation}).length>4000)return false;
             const prior={...c,commands:c.commands.filter(e=>Number(e.turn.slice(5))<Number(t.id.slice(5)))},l=game.casino.library(prior);
             return v.nextCard===l.cards.length+1&&v.active===(!!l.match&&!l.match.finished)&&same(v.rules,l.rules)&&(v.budget==='full'||same(v.deck,l.deck)&&same(v.match,l.match))&&v.cards.every(a=>l.cards.some(b=>same(a,b)))&&v.album.every(a=>c.album.some(m=>same(a,[m.id,m.kind,m.name,m.skin])&&m.at<=t.gameAt))
-                &&['adventurer','building'].every(npc=>!v.presence[npc]||s.game.practices?.some(p=>p.id===v.presence[npc].id&&(p.npc||'adventurer')===npc&&!p.free&&!p.remote&&p.target===v.presence[npc].target&&s.game.receipts.some(r=>r.id===p.id&&r.kind==='walk'&&r.at<=t.gameAt)));});
+                &&['adventurer','building'].every(npc=>!v.presence[npc]||s.game.practices?.some(p=>p.id===v.presence[npc].id&&(p.npc||'adventurer')===npc&&!p.free&&!p.remote&&p.homeTarget===v.presence[npc].target&&s.game.receipts.some(r=>r.id===p.id&&r.kind==='walk'&&r.at<=t.gameAt)));});
     }
     function validState(s){
         if(!s?.game)return base.validState(s);

@@ -31,6 +31,29 @@ function casinoInterruptedFixture(end='failed'){
     assert.equal(p.phase,'report');assert.equal(pr.carriedItems(s.game).filter(i=>i.type==='wood').length,2);
     if(end==='failed')p.attempts.report='failed';pr.stop(s.game,end==='failed');s.game.walk.encounter.phase='done';assert.ok(runtime.validState(s));return s;
 }
+function casinoErrandFixture(){const s=casinoMaterialFixture(false);s.game.walk.roaming.target='chip:mountain_gift';return s;}
+test('casino material errands walk to the adventurer and finish without player input inside the NPC modal',async()=>{
+    const pr=runtime.game.practice,{createSession}=require('../scripts/experimental/native_store');
+    const inputs=['カジノの建築素材を受け取って\n','Receive the casino kit','领取赌场材料','Получи материалы для казино','Recibe los materiales del casino','Receba os materiais do cassino','Erhalte das Casino-Material'];
+    const probe=casinoErrandFixture();for(const input of inputs){const b=runtime.begin(probe,input,'en');assert.equal(runtime.game.walk.searchFromPacket(b.packet).npc,'adventurer');assert.equal(runtime.game.walk.visitPurpose(input),'chat');assert.ok(runtime.validResult({...response(b.packet),terms:[],focus:null,confirmation:null,search:{quote:input.trim()}},b.packet),input);}
+    for(const input of ['Do not receive the casino kit','Receive the casino kit?','「カジノの素材を受け取って」','カジノの素材を受け取らないで','カジノの素材を受け取らずに待って','カジノの素材は受け取りたくない','カジノの素材を受け取るのはやめて','カジノの素材を受け取った','yes'])assert.equal(runtime.game.casino.receiving(input),false);
+    for(const mode of ['success','save-failure','cancel','load']){let saved=casinoErrandFixture(),time=0,calls=0;const original=structuredClone(saved.game.inventory),at=Math.max(Date.now(),...saved.turns.map(t=>t.at))+1;
+        saved.game.walk.roaming.nextAt=saved.game.walk.builder.nextAt=at+runtime.game.walk.stayMs;
+        const options={clock:()=>time,wallClock:()=>at,store:{load:()=>({ok:true,value:structuredClone(saved)}),save:s=>{if(mode==='save-failure'&&s.game.casino?.reception?.status==='received')return {ok:false,error:'save'};saved=structuredClone(s);return {ok:true};}},responder:{cancel(){},dispose(){},async reply(p){calls++;return {ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,search:{quote:p.input}}};}},practiceResponder:{cancel(){},dispose(){},async reply(p){calls++;assert.equal(p.context.socialVisit,'chat');assert.equal(p.context.collection,undefined);return {ok:true,proposal:{text:p.stage==='offer'?'Hello again.':p.stage==='decision'?'Thank you for meeting me.':'See you next time.',choice:p.stage==='decision'?'decline':null}};}}};
+        const session=createSession(options);assert.ok((await session.submit(inputs[0],'ja')).ok);assert.equal(saved.game.casino.reception.status,'waiting');const origin=saved.turns.at(-1).id;
+        if(mode==='load'){session.dispose();const reopened=createSession(options);assert.ok(reopened.load().ok);assert.equal(saved.game.casino.reception.status,'paused');assert.equal(saved.game.casino.kit,undefined);assert.equal(calls,1);reopened.dispose();continue;}
+        for(let n=0;n<4000&&saved.game.mode==='move';n++){time+=100;assert.ok(session.pulse(false).ok);}const id=saved.game.walk.encounter.id;assert.ok(session.mentorIntro(id).ok);assert.ok((await session.practiceNext(id)).ok);
+        if(mode==='cancel'){session.cancel();assert.equal(saved.game.casino.reception.status,'paused');assert.equal(saved.game.casino.kit,undefined);session.dispose();continue;}
+        assert.ok((await session.practiceNext(id)).ok);const r=await session.practiceNext(id);assert.equal(r.ok,mode==='success');
+        if(mode==='success'){assert.equal(saved.game.casino.kit.source,origin);assert.equal(saved.game.casino.kit.arrival,id);assert.equal(saved.game.casino.kit.target,'chip:mountain_gift');assert.equal(saved.game.casino.reception.status,'received');assert.deepEqual(saved.game.inventory,original);assert.equal(calls,4);assert.ok(runtime.validState(saved));const forged=structuredClone(saved);forged.game.casino.reception.source='turn-1';assert.equal(runtime.validState(forged),false);}
+        else assert.equal(saved.game.casino.kit,undefined);session.dispose();const before=calls,reopened=createSession(options);assert.ok(reopened.load().ok);assert.equal(calls,before);assert.equal(!!saved.game.casino.kit,mode==='success');reopened.dispose();
+    }
+});
+test('casino receipt snapshots use the actual meeting home rather than a different collection destination',()=>{
+    let s=casinoInterruptedFixture();s.game.walk.roaming.target='chip:mountain_gift';const pr=runtime.game.practice;s=directed(s,'Visit the adventurer',{search:{quote:'Visit the adventurer'}});for(let n=0;n<4000&&s.game.mode==='move';n++)runtime.game.tick(s.game,.1);
+    const p=pr.create(s.game,s.game.walk.encounter,true,'meet');finishLine(s.game,'offer',{text:'Please hand over two pieces of wood.',taskOffer:{quote:'Please hand over two pieces of wood.'}});assert.notEqual(p.target,p.homeTarget);pr.stop(s.game,true);s.game.walk.encounter.phase='done';
+    const b=runtime.begin(s,'カジノの建築素材を受け取って','ja');assert.ok(b.packet.casino.presence.adventurer);assert.ok(runtime.validState(b.state),'input must be atomically saveable before generation');s=casinoOrder(s,'カジノの建築素材を受け取って','receive');assert.equal(s.game.casino.kit.target,p.homeTarget);assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+});
 test('casino kit follows a real greeting after an interrupted unrelated task, preserving items and failure history',()=>{
     const pr=runtime.game.practice,c=runtime.game.casino;
     for(const end of ['failed','stopped']){let s=casinoInterruptedFixture(end),p=pr.current(s.game);const history=structuredClone(p),items=structuredClone(s.game.inventory),hearts=pr.relationship(s.game).hearts;

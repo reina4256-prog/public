@@ -1,4 +1,4 @@
-(function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./experimental_word_llm_native_perception'):root.NativePerception,typeof module==='object'&&module.exports?require('./experimental_word_llm_native_calendar'):root.NativeCalendar);if(typeof module==='object'&&module.exports)module.exports=api;else root.NativeWalk=api;})(typeof globalThis!=='undefined'?globalThis:this,function(perception,calendar){
+(function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./experimental_word_llm_native_perception'):root.NativePerception,typeof module==='object'&&module.exports?require('./experimental_word_llm_native_calendar'):root.NativeCalendar,typeof module==='object'&&module.exports?require('./experimental_word_llm_native_casino'):root.NativeCasino);if(typeof module==='object'&&module.exports)module.exports=api;else root.NativeWalk=api;})(typeof globalThis!=='undefined'?globalThis:this,function(perception,calendar,casino){
     'use strict';
     const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
     const movementKinds=['walk_start','walk','walk_failed','walk_interrupted'];
@@ -14,7 +14,7 @@
     };
     const searchTerrain={forest:/森|林|forest|bosque|floresta|wald|wäld|лес/iu,mountain:/山|mountain|montaña|montanha|berg|гор/iu};
     const searchMentions=input=>typeof input==='string'?Object.keys(searchPeople).filter(id=>searchPeople[id].names.test(input.normalize('NFKC'))):[];
-    function searchPerson(input,context=null){const matches=searchMentions(input);return matches.length===1?matches[0]:matches.length===0&&Object.hasOwn(searchPeople,context)?context:null;}
+    function searchPerson(input,context=null){const matches=searchMentions(input);return matches.length===1?matches[0]:matches.length===0&&casino?.receiving(input)?'adventurer':matches.length===0&&Object.hasOwn(searchPeople,context)?context:null;}
     // Resolve a conversational referent only from the last supplied exchange.
     // This is not knowledge, a location claim, or permission to act on a reply.
     function searchContext(packet){
@@ -30,11 +30,13 @@
     // The purpose stays attached to the actual arrival's originating turn, not a
     // generated recollection. This classifier never authorizes movement by itself.
     function visitPurpose(input){const s=String(input||'').normalize('NFKC');
+        if(casino?.receiving(s))return 'chat';
         if(/お礼|感謝|プレゼント|贈り物|thank|gift|present|感谢|礼物|подар|благодар|regalo|agradec|presente|Geschenk|bedank/iu.test(s))return 'thanks';
         if(/世間話|雑談|おしゃべり|話しに|small talk|chat|聊|闲谈|поболта|поговор|charlar|conversar|plaudern|unterhalten/iu.test(s))return 'chat';
         if(/課題|手伝|頼まれ|依頼|task|quest|help|任务|帮忙|задан|помочь|tarea|ayudar|tarefa|ajudar|Aufgabe|helfen/iu.test(s))return 'task';
         return 'meet';}
     function personVisit(input,context=null){if(typeof input!=='string'||!searchPerson(input,context)||/[「」『』“”"]/u.test(input))return false;
+        if(casino?.receiving(input))return searchPerson(input,context)==='adventurer';
         const s=input.normalize('NFKC').trim().replace(/[’‘]/gu,"'");
         const person=searchPeople[searchPerson(s,context)],terrain=Object.keys(searchTerrain).filter(kind=>searchTerrain[kind].test(s));
         if(terrain.length&&!terrain.some(kind=>person.kinds.includes(kind)))return false;

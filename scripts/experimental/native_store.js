@@ -106,7 +106,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             if(state&&!blocked){const upgraded=core.upgrade(state);if(upgraded!==state){if(persist(upgraded,'map-upgrade').ok)state=upgraded;else blocked=true;}}
             if(state&&!blocked&&core.game.walk.searchActive(state.game)){const next=copy();core.game.walk.searchStop(next.game,'load');next.revision++;if(persist(next,'search-load').ok)state=next;else blocked=true;}
             if(state&&!blocked&&practice.home.resting(state.game)){const next=copy();practice.home.stop(next.game);next.revision++;if(persist(next,'bed-load').ok)state=next;else blocked=true;}
-            if(state&&!blocked&&state.game?.casino?.travel&&!state.game.casino.travel.paused){const next=copy();core.game.casino.pause(next.game);next.revision++;if(persist(next,'casino-load').ok)state=next;else blocked=true;}
+            if(state&&!blocked&&(state.game?.casino?.travel&&!state.game.casino.travel.paused||state.game?.casino?.reception?.status==='waiting')){const next=copy();core.game.casino.pause(next.game);next.revision++;if(persist(next,'casino-load').ok)state=next;else blocked=true;}
             if(state&&!blocked&&state.game?.storage?.motion){const next=copy();delete next.game.storage.motion;delete next.game.storage.open;next.revision++;if(persist(next,'furniture-load').ok)state=next;else blocked=true;}
             if(state&&!blocked&&practice.active(state.game)){const next=copy();if(practice.suspend(next.game)){next.revision++;if(persist(next,'practice-resume').ok)state=next;else blocked=true;}}
             if(state&&!blocked&&recoverMentor&&!state.mentorConversations?.length){const recovered=recoverMentor(copy());
@@ -259,7 +259,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         }
         if(!talk.active)mentorStop();return r;}
     function practiceCancel(){practiceTicket++;practiceArmed=false;freshArrival=freshWalkCause=null;practiceResponder?.cancel();if(practicePending)busy=false;
-        if(state&&!blocked){const next=copy(),searchStopped=core.game.walk.searchStop(next.game,'cancelled');if(practice.suspend(next.game)||searchStopped){next.revision++;if(persist(next,'practice-pause').ok)state=next;else blocked=true;}}}
+        if(state&&!blocked){const next=copy(),searchStopped=core.game.walk.searchStop(next.game,'cancelled'),receiving=next.game?.casino?.reception?.status==='waiting';if(practice.suspend(next.game)||searchStopped||receiving){core.game.casino.pause(next.game);next.revision++;if(persist(next,'practice-pause').ok)state=next;else blocked=true;}}}
     async function practiceNext(id){load();const p=practice.current(state?.game);
         if(blocked||!practiceResponder||practicePending||!p||p.id!==id||(!practiceArmed&&!(introOwner===id&&p.phase==='offer'&&!p.attempts.offer)))return {ok:false,error:blocked?'save':'input'};
         if(introOwner===id&&p.phase==='offer')p.suspended=false;
@@ -270,6 +270,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             const result=await practiceResponder.reply(request);if(ticket!==practiceTicket)return {ok:false,error:'cancelled'};
             const accepted=result.ok&&practiceProtocol.validResult(result.proposal,stage,request.context),updated=copy();
             if(accepted)practice.finish(updated.game,stage,result.proposal,wallClock());else{practice.current(updated.game).attempts[stage]='failed';practice.stop(updated.game,true);}
+            core.game.casino.fulfill(updated.game,updated.character.name);
             if(stage==='decision'&&p.npc!=='building'&&practice.current(updated.game).phase!=='feedback'||stage==='feedback'&&practice.current(updated.game).phase!=='receive'||!accepted){if(!p.free&&updated.game.walk.encounter)updated.game.walk.encounter.phase='done';introOwner=null;}
             updated.revision++;if(!persist(updated,'practice-completion',request.id).ok){blocked=true;practiceArmed=false;return {ok:false,error:'save'};}state=updated;
             log('practice_result',{id:request.id,error:accepted?null:result.error||'output',result:accepted?result.proposal:null,
