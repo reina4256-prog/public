@@ -20,6 +20,18 @@ function casinoMaterialFixture(receive=true,initial=null){let s=initial||introdu
     const p=pr.create(s.game,s.game.walk.encounter,true,'chat');assert.ok(p);finishLine(s.game,'offer',{text:'Hello again.'});finishLine(s.game,'decision',{text:'Hello, I am glad to see you.',choice:'decline'});finishLine(s.game,'feedback',{text:'Enjoy your visit.'});assert.equal(p.phase,'done');assert.ok(runtime.validState(s));
     return receive?casinoOrder(s,'Receive the casino construction kit','receive'):s;
 }
+function casinoBuilderDepositFixture(){let s=homeFixture(false);s=freely(s,'wood');completeCollection(s.game);s=casinoMaterialFixture(true,s);s=builderMeeting(s);
+    const offer='Let us plan your hut and hold the wood you have.';builderLine(s,'offer',{text:offer,choice:null,homeConsent:{quote:offer}});
+    const decision='I want to plan my hut. I hand over two wood now.';builderLine(s,'decision',{text:decision,choice:'decline',homeConsent:{quote:'I want to plan my hut.'},homeDeposit:{wood:2,stone:0,quote:'I hand over two wood now.'}});return s;}
+test('failed builder closing reply retains real meeting for casino orders without completing or replaying hut dialogue',()=>{
+    const pr=runtime.game.practice,c=runtime.game.casino;
+    for(const failed of [false,true]){let s=casinoBuilderDepositFixture(),p=pr.current(s.game);if(failed)p.attempts.feedback='failed';pr.stop(s.game,failed);s.game.walk.encounter.phase='done';assert.ok(runtime.validState(s));
+        const home=structuredClone(s.game.home),records=structuredClone(s.game.practices),bag=structuredClone(s.game.inventory),ids=s.game.casino.materials.items.map(i=>i.id),album=structuredClone(s.game.casino.album);
+        assert.ok(c.present(s.game,'building'));const away=structuredClone(s);away.game.x+=.2;assert.equal(c.present(away.game,'building'),false);const moved=structuredClone(s);moved.game.walk.builder.target='chip:other';assert.equal(c.present(moved.game,'building'),false);
+        const unheard=structuredClone(s);delete pr.current(unheard.game).attempts.offer;assert.equal(c.present(unheard.game,'building'),false);const active=structuredClone(s);pr.current(active.game).phase='feedback';assert.equal(c.present(active.game,'building'),false);
+        assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));s=casinoOrder(s,'カジノを建てる場所に印をつけて','site');s=casinoOrder(s,'カジノを建てて','build');assert.deepEqual(s.game.casino.build.items,ids);assert.deepEqual(s.game.home,home);assert.deepEqual(s.game.inventory,bag);assert.deepEqual(s.game.practices,records);assert.deepEqual(s.game.casino.album,album);assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+    }
+});
 test('accepted builder material task coexists with casino construction without mastery or hut qualification',()=>{
     const pr=runtime.game.practice;let s=builderTaskVisit(casinoMaterialFixture(),'accept');
     const before=structuredClone(pr.building(s.game)),records=structuredClone(s.game.practices),inventory=structuredClone(s.game.inventory);
@@ -1608,6 +1620,11 @@ test('invalid or unperformed affinity evidence and technical failures never redu
     const failure=practiceFixture();failure.replyFailure(()=>({ok:false,error:'output'}));await failure.session.practiceNext(failure.id);assert.equal(practice.relationship(failure.saved.game).hearts,1);failure.session.dispose();
 });
 
+test('decoded rejected NPC reply is bounded private evidence, never dialogue or a replay',async()=>{
+    for(const oversized of [false,true]){const f=practiceFixture(),pr=runtime.game.practice,proposal={text:'A rejected closing reply.',choice:null,unexpected:oversized?'x'.repeat(12001):'not a permitted field'};
+        f.replyFailure(p=>p.stage==='feedback'?{ok:true,proposal}:null);for(let n=0;n<2400&&pr.current(f.saved.game).phase!=='failed';n++){if(pr.due(pr.current(f.saved.game)))await f.session.practiceNext(f.id);else f.advance();}
+        const event=f.records.filter(e=>e.kind==='practice_result').at(-1);assert.equal(event.result,null);assert.equal(event.validation.reason,'schema_practice_or_context');assert.deepEqual(event.validation.proposal,oversized?null:proposal);assert.equal(event.validation.omitted,oversized?'size':undefined);assert.ok(!pr.current(f.saved.game).lines.some(l=>l.text===proposal.text));const calls=f.calls.length;f.session.dispose();const reopened=f.make();assert.ok(reopened.load().ok);assert.equal(f.calls.length,calls);reopened.dispose();}
+});
 test('a failed final reply keeps the actual report, records only fixed failure facts and never retries',async()=>{
     const f=practiceFixture(),practice=runtime.game.practice;
     f.replyFailure(p=>p.stage==='feedback'?{ok:false,error:'output',diagnostic:{version:1,reason:'protocol_decode',exitCode:0,raw:'never retain this'}}:null);

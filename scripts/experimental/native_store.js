@@ -7,7 +7,7 @@ const CURRENT_SAVE_GENERATION='native-storage-v1';
 function rejectedResult(result,packet){
     if(!result.ok)return null;
     try{const text=JSON.stringify(result.proposal);if(typeof text!=='string')return {reason:'schema',proposal:null};
-        return {reason:core.resultFailure(result.proposal,packet),proposal:text.length<=12000?JSON.parse(text):null,
+        return {reason:packet?.stage?'schema_practice_or_context':core.resultFailure(result.proposal,packet),proposal:text.length<=12000?JSON.parse(text):null,
             ...(text.length>12000?{omitted:'size'}:{})};
     }catch(_){return {reason:'schema',proposal:null};}
 }
@@ -274,7 +274,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             if(stage==='decision'&&p.npc!=='building'&&practice.current(updated.game).phase!=='feedback'||stage==='feedback'&&practice.current(updated.game).phase!=='receive'||!accepted){if(!p.free&&updated.game.walk.encounter)updated.game.walk.encounter.phase='done';introOwner=null;}
             updated.revision++;if(!persist(updated,'practice-completion',request.id).ok){blocked=true;practiceArmed=false;return {ok:false,error:'save'};}state=updated;
             log('practice_result',{id:request.id,error:accepted?null:result.error||'output',result:accepted?result.proposal:null,
-                ...(!accepted?{diagnostic:require('./gemini_reply').safeDiagnostic(result.diagnostic)}:{})});
+                ...(!accepted?{diagnostic:require('./gemini_reply').safeDiagnostic(result.diagnostic),validation:rejectedResult(result,request)}:{})});
             return {ok:!!accepted,error:accepted?null:result.error||'output',id,line:accepted?structuredClone(practice.current(state.game).lines.at(-1)):null,game:structuredClone(state.game)};
         }catch(_){if(ticket===practiceTicket&&!blocked){const next=copy();practice.stop(next.game,true);next.revision++;if(persist(next,'practice-failure').ok)state=next;else blocked=true;introOwner=null;}
             return {ok:false,error:blocked?'save':'failed'};
