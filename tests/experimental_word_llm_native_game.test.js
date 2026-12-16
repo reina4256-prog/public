@@ -11,15 +11,44 @@ function casinoOrder(s,input,kind,extra={},at=Date.now()){
     assert.ok(runtime.validPacket(b.packet),'casino packet '+JSON.stringify({casino:b.packet.casino,valid:runtime.game.casino.validSupply(b.packet.casino),keys:Object.keys(b.packet)}));assert.ok(runtime.validResult(r,b.packet),'casino result '+kind+' '+JSON.stringify(b.packet.casino));
     const next=runtime.finish(b.state,b.packet.id,b.state.revision,r);assert.ok(runtime.validState(next),'casino state '+kind+' '+JSON.stringify({history:runtime.validCasinoHistory(next),game:runtime.game.valid(next.game),casino:runtime.game.casino.valid(next.game),storage:runtime.game.practice.storage.valid(next.game),ground:runtime.game.practice.ground.valid(next.game),practice:runtime.game.practice.valid(next.game),results:next.turns.filter(t=>t.result&&!runtime.validResult(t.result,runtime.packet(next,t),true)).map(t=>t.id),snapshots:next.turns.filter(t=>t.inventory&&!runtime.game.practice.validInventorySnapshot(next.game,t)).map(t=>t.id)}));return next;
 }
-function casinoMaterialFixture(receive=true){let s=introduceFixture(),pr=runtime.game.practice;
-    for(const a of Object.values(s.game.island.assets).filter(a=>a.type==='ground')){a.dx-=15;a.dy-=15;a.sw=50;a.sh=50;}
-    s.game.storage=pr.storage.migrationPlan(s.game).storage;
+function casinoMaterialFixture(receive=true,initial=null){let s=initial||introduceFixture(),pr=runtime.game.practice;
+    if(!initial)for(const a of Object.values(s.game.island.assets).filter(a=>a.type==='ground')){a.dx-=15;a.dy-=15;a.sw=50;a.sh=50;}
+    if(!s.game.storage)s.game.storage=pr.storage.migrationPlan(s.game).storage;
     const target=s.game.practices.findLast(p=>!p.npc&&!p.free&&!p.remote).target;
     runtime.game.walk.roam(s.game,epoch);s.game.walk.roaming.target=target;
     s=directed(s,'Visit the adventurer to chat',{search:{quote:'Visit the adventurer to chat'}});for(let n=0;n<4000&&s.game.mode==='move';n++)runtime.game.tick(s.game,.1);
     const p=pr.create(s.game,s.game.walk.encounter,true,'chat');assert.ok(p);finishLine(s.game,'offer',{text:'Hello again.'});finishLine(s.game,'decision',{text:'Hello, I am glad to see you.',choice:'decline'});finishLine(s.game,'feedback',{text:'Enjoy your visit.'});assert.equal(p.phase,'done');assert.ok(runtime.validState(s));
     return receive?casinoOrder(s,'Receive the casino construction kit','receive'):s;
 }
+test('accepted builder material task coexists with casino construction without mastery or hut qualification',()=>{
+    const pr=runtime.game.practice;let s=builderTaskVisit(casinoMaterialFixture(),'accept');
+    const before=structuredClone(pr.building(s.game)),records=structuredClone(s.game.practices),inventory=structuredClone(s.game.inventory);
+    const b=runtime.begin(s,'カジノを建てる場所に印をつけて','ja');assert.deepEqual(b.packet.casino.projects,{home:null,builderTask:'accepted'});assert.equal(b.packet.casino.blocked,false);
+    s=casinoOrder(s,'カジノを建てる場所に印をつけて','site');s=casinoOrder(s,'カジノを建てて','build');
+    assert.deepEqual(pr.building(s.game),before);assert.deepEqual(s.game.practices,records);assert.deepEqual(s.game.inventory,inventory);assert.equal(s.game.home,undefined);assert.ok(runtime.validState(s));
+});
+test('hut planning and construction remain independent of casino orders and dedicated material consumption',()=>{
+    const pr=runtime.game.practice,c=runtime.game.casino;
+    for(const building of [false,true]){
+        let s=building?homeApprove(homePlan()):homeConsult(homeFixture(false));
+        const home=structuredClone(s.game.home),held=structuredClone(pr.home.held(s.game,pr)),spent=structuredClone(s.game.inventory.spent),records=structuredClone(s.game.practices);
+        s=casinoMaterialFixture(true,s);
+        s=builderMeeting(s);builderLine(s,'offer',{text:'Hello again.',choice:null});builderLine(s,'decision',{text:'Thank you for meeting me.',choice:'decline'});builderLine(s,'feedback',{text:'See you next time.',choice:null});
+        const p=runtime.begin(s,'カジノを建てる場所に印をつけて','ja').packet;
+        assert.deepEqual(p.casino.projects,{home:building?'building':'planning',builderTask:'done'});assert.equal(p.casino.blocked,false);assert.ok(runtime.validPacket(p));
+        const old=structuredClone(p);delete old.casino.projects;assert.ok(runtime.validPacket(old),'old historical packets remain valid');
+        const invalid=structuredClone(p);invalid.casino.projects.home='cancelled';assert.equal(runtime.validPacket(invalid),false);
+        s=casinoOrder(s,'カジノを建てる場所に印をつけて','site');
+        assert.notEqual(s.game.casino.site.id,s.game.home.site?.id);
+        const ids=s.game.casino.materials.items.map(i=>i.id);
+        s=casinoOrder(s,'カジノを建てて','build');assert.deepEqual(s.game.casino.build.items,ids);
+        assert.deepEqual(s.game.home,home);assert.deepEqual(pr.home.held(s.game,pr),held);assert.deepEqual(s.game.inventory.spent,spent);assert.deepEqual(s.game.practices.slice(0,records.length),records);
+        const restored=JSON.parse(JSON.stringify(s));assert.ok(runtime.validState(restored));assert.deepEqual(restored.game.home,home);
+        for(const id of ids)assert.equal(restored.game.storage.locations[id],undefined);
+        c.refresh(restored.game,restored.game.casino.build.readyAt,s.character.name);assert.deepEqual(restored.game.home,home);assert.equal(c.supply(restored.game,'カジノに入って',s.character.name,runtime.game.walk,pr).phase,'ready');
+        assert.match(c.prompt,/Never require finishing, cancelling, resuming or paying for the hut\/task first/);
+    }
+});
 function casinoInterruptedFixture(end='failed'){
     let s=casinoMaterialFixture(false);const pr=runtime.game.practice;
     s=directed(s,'Visit the adventurer',{search:{quote:'Visit the adventurer'}});for(let n=0;n<4000&&s.game.mode==='move';n++)runtime.game.tick(s.game,.1);

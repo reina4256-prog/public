@@ -125,8 +125,14 @@
     const taskPanel=el('section',$('world-stage'));taskPanel.id='task-panel';taskPanel.hidden=true;taskPanel.setAttribute('aria-labelledby','task-title');
     const taskTitle=el('h3',taskPanel,'今の課題');taskTitle.id='task-title';
     const taskDetails=el('div',taskPanel);taskDetails.id='task-details';taskDetails.setAttribute('aria-live','polite');
-    function renderTask(g){const j=NativePractice.absence.current(g),p=(g.practices||[]).findLast(p=>!p.free&&!p.visit&&!p.remote&&!(p.socialVisit==='meet'&&!p.taskOffer)),b=NativePractice.building(g),visit=(g.practices||[]).findLast(p=>p.builderEnabled),key=JSON.stringify([[g.home?.phase,g.home?.site,g.home?.confirmed,g.home?.request,g.home?.deposits,g.home?.inside,g.home?.phase==='building'?Math.ceil((g.home.readyAt-g.home.now)/1000):null],g.taskPanelOpen,j,p?.id,p?.phase,p?.suspended,p?.events,p?.delivery,g.storage?.history,g.inventory?.items,b,g.walk?.builder?.met,visit?.phase,visit?.suspended,$('locale').value]);if(key===taskKey)return;taskKey=key;
+    function renderTask(g){const j=NativePractice.absence.current(g),p=(g.practices||[]).findLast(p=>!p.free&&!p.visit&&!p.remote&&!(p.socialVisit==='meet'&&!p.taskOffer)),b=NativePractice.building(g),visit=(g.practices||[]).findLast(p=>p.builderEnabled),key=JSON.stringify([[g.casino?.kit,g.casino?.site,g.casino?.build,g.casino?.build?Math.max(0,Math.ceil((g.casino.build.readyAt-g.casino.now)/1000)):null],[g.home?.phase,g.home?.site,g.home?.confirmed,g.home?.request,g.home?.deposits,g.home?.inside,g.home?.phase==='building'?Math.ceil((g.home.readyAt-g.home.now)/1000):null],g.taskPanelOpen,j,p?.id,p?.phase,p?.suspended,p?.events,p?.delivery,g.storage?.history,g.inventory?.items,b,g.walk?.builder?.met,visit?.phase,visit?.suspended,$('locale').value]);if(key===taskKey)return;taskKey=key;
         taskPanel.hidden=g.taskPanelOpen!==true;taskDetails.replaceChildren();
+        const c=g.casino;
+        if(c?.kit||c?.build){el('p',taskDetails,'カジノ');
+            el('p',taskDetails,c.build?(c.now>=c.build.readyAt?'完成しました。':'建築中です。'):c.site?'場所を確認しました。建築は別の明示依頼で頼んでください。':'未開始');
+            if(c.materials&&!c.build)for(const label of ['幻惑のグラス','輝くカジノチップ','真理のダイス'])el('p',taskDetails,label);
+            if(c.build&&c.now<c.build.readyAt)el('p',taskDetails,t('完成まで：約 {{0}} 秒',Math.ceil((c.build.readyAt-c.now)/1000)),'',true);
+            el('p',taskDetails,'小屋とカジノは並行して進められます。会話を終えてから、進めたい建築を頼んでください。');}
         if(g.walk?.builder?.met){el('p',taskDetails,g.home?'建築相談ができます。':'建築相談には二課題完了と建築士のハート3が必要です。');}
         if(g.home){const h=g.home,b={held:NativePractice.home.held(g,NativePractice)},bag=NativePractice.possessions(g,false);el('p',taskDetails,'マイホーム');
             el('p',taskDetails,h.phase==='ready'?'完成しました。':h.phase==='building'?'建築中です。':h.request?'建築士との対面で了承を受けてください。':h.confirmed?'場所を確認しました。建築は別の明示依頼で頼んでください。':'家の場所は、会話で提案と確認をしてください。');
