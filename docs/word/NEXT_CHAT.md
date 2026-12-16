@@ -1,5 +1,13 @@
 # 次チャットの開始文
 
+## 再起動後の旧一式でも一依頼で再訪・3素材展開する（2026-12-16）
+
+最新483b1363（b876f38）原1..2／3..4を実読、hash345b1889030cf4657dbb9f487f79981a7624146bd68884ec8ff961f99ffc3eb3でprefix4のみack。原turn99のpacketはphase material／unpack:true／presenceなし／空きあり。モデルの実proposalは元受取依頼をquoteしたsearchだったが、runtimeがphase emptyのみ許可して出力拒否していた。元packet valid・元proposal拒否を旧codeで再現、言い方や本人保存の不良としない。今回は実proposalが記録されており、旧e5c9498d等の欠落本文を復元した意味ではない。他session／過去startの未読は維持。
+
+修正は旧一式も一受取依頼で実探索→chat→原子的な3現物展開へ接続。casino.exchangeが今回のsource／waiting・paused・received／実arrival・targetを所有し、最初のkit・receptionと原albumを上書きしない。native_storeのload／取消はcasino.pendingで両受取を保留し、再開だけで再演しない。空き・実近接／同じ相手・原到着／実会話・各1マス／全3ID消費・5分を維持。新規受取・その場の直接展開も保持。正本・PLAYER_GUIDE更新、検証／発行はCURRENT参照。本人セーブ／外部API／%SystemDrive%/非操作。再起動後は一式を手持ちに戻し追加2空きを用意して「カジノの建築資材を受け取って」で進められる。実モデルの新たな実行・実TTS品質／本人受入は未確認。
+
+全回帰XNyAizはpassed、162file／4120test・29check全成功。失敗等0・pending／未実行0・未分類なし。関連10caseと件数を重複加算しない。最終renderer zkloAHは17模擬生成／17合成音声・errors=[]、旧一式のdisk読込→一依頼で別対面へ実再訪／chat→元kit・最初のreception・原albumを維持した3現物展開→実window/session保存再開／全3ID建設・5分・入場／20派生NPC戦／七言語二幅・原画像／未終了と中止後の対戦再開・backup／非再演が成功。materials-ja-420実見、全記録source hashと全回帰planの変更4file hashが最終sourceに一致。JS4構文・七言語15770文・文書11件／diff成功。旧failed prefixを残した隔離合成状態でも新依頼を受理し、元一式／受取記録・失敗履歴保持／再演なしを確認。本人セーブを復元した意味ではない。未完の会話・課題は先に完了／明示中止し、受取依頼で勝手に破棄しない。詳細監査はcasino-restart-error-implementation-review-20261216.json。
+
 ## カジノ建築素材を旧版の3種類・各1マスへ変更（2026-12-16）
 
 本人の最新指定で幻惑のグラス／輝くカジノチップ／真理のダイスを各1個・各1マスへ変更。casino.materials.itemsの3現物は原kit ID＋素材種別で区別し、元受取turn／実到着／相手・原album snapshotを保持する。新規は3空きへ全数原子的受取、建築は全3個が手持ちの時のみbuild.itemsへ元IDを記録して同時消費、追加費用なし／現実5分。旧未使用一式は自動変換しない。手持ちに戻し追加2空きを用意し、冒険家に会って明示受取を頼むと展開する。既着工／完成は旧証拠ごと保持。保存失敗・取消・空き不足では一式／元現物を保持する。旧階数・皆伝・60枚等は採用しない。検証と発行はCURRENT参照。

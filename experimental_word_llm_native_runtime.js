@@ -64,7 +64,7 @@
         delete copy.inventory;delete copy.practice;delete copy.calendar;return (p.calendar===undefined||!!p.world&&game.walk.calendar.valid(p.calendar)&&JSON.stringify(p.calendar).length+JSON.stringify(p.world).length<=2000)&&base.validPacket(copy)&&(!p.world||validWorld(p.world))&&(!Object.hasOwn(p,'inventory')||p.world?.perception==='map-chips'&&game.practice.validPossessions(p.inventory))&&(!Object.hasOwn(p,'mentorConversation')||!!p.world&&validConversation(p.mentorConversation))
             &&(!Object.hasOwn(p,'practice')||!!p.world&&game.practice.validSupply(p.practice)&&JSON.stringify({mentorConversation:p.mentorConversation,practice:p.practice}).length<=4000);}
     function validResult(r,p,historical=false){
-        if(r?.search&&game.casino.receiving(p.input)&&(!p.casino||p.casino.phase!=='empty'||!p.casino.space||p.casino.blocked))return false;
+        if(r?.search&&game.casino.receiving(p.input)&&!game.casino.receivable(p.casino))return false;
         if(r&&Object.hasOwn(r,'casino')){const {casino,...rest}=r;
             if(!casino)return validResult(rest,p,historical);
             if(r.interpretation?.kind!=='request'||!game.casino.validRequest(casino,p.casino,p.input)||['action','focus','confirmation','search','compass','inventoryView','taskView','affinityView','practiceChoice','handlingChoice','gather','away','home','furnitureChoice'].some(k=>r[k]))return false;
@@ -220,12 +220,13 @@
         const source=id=>s.turns.find(t=>t.id===id),marked=c.commands.findLast(e=>e.request.kind==='site');
         if(c.site&&(!marked||!same(c.site,source(marked.turn)?.casino?.site)))return false;
         if(c.reception){const t=source(c.reception.source);if(!t||t.status!=='complete'||!t.actionCheck?.accepted||!t.result?.search||!game.casino.receiving(t.input)||!t.casino||t.casino.phase!=='empty'||!t.casino.space||t.casino.blocked)return false;}
+        if(c.exchange){const t=source(c.exchange.source);if(!t||t.status!=='complete'||!t.actionCheck?.accepted||!t.result?.search||!game.casino.receiving(t.input)||t.casino?.phase!=='material'||t.casino.unpack!==true||!game.casino.receivable(t.casino))return false;}
         if(c.kit){const v=source(c.kit.source)?.casino,deferred=c.reception?.status==='received'&&c.reception.source===c.kit.source;
             if(deferred){if(c.commands.some(e=>e.request.kind==='receive'&&e.turn===c.kit.source)||!s.game.receipts.some(r=>r.id===c.kit.arrival&&r.target===c.kit.target&&r.cause===c.kit.source))return false;}
             else if(!v?.presence.adventurer||c.kit.arrival!==v.presence.adventurer.id||c.kit.target!==v.presence.adventurer.target||c.commands.filter(e=>e.request.kind==='receive'&&e.turn===c.kit.source).length!==1)return false;
             const unpack=c.commands.filter(e=>e.request.kind==='receive'&&e.turn!==c.kit.source);
             if(unpack.length>1||unpack.length&&(!c.materials||unpack[0].turn!==c.materials.source||!source(unpack[0].turn)?.casino?.unpack||Number(c.materials.source.slice(5))<=Number(c.kit.source.slice(5))))return false;
-            if(c.materials&&c.materials.source!==c.kit.source&&unpack.length!==1)return false;}
+            if(c.materials&&c.materials.source!==c.kit.source&&unpack.length!==1&&!(c.exchange?.status==='received'&&c.exchange.source===c.materials.source))return false;}
         if(c.build){const v=source(c.build.source)?.casino;if(!v?.presence.building||c.build.arrival!==v.presence.building.id||c.build.target!==v.presence.building.target||!same(c.site,v.site)||!marked||Number(marked.turn.slice(5))>=Number(c.build.source.slice(5))||c.commands.filter(e=>e.request.kind==='build').length!==1)return false;}
         const movement=c.commands.findLast(e=>['enter','exit'].includes(e.request.kind));if(c.inside&&movement?.request.kind!=='enter'||c.travel&&movement?.turn!==c.travel.turn)return false;
         return s.turns.every(t=>{if(t.result?.casino&&!c.commands.some(e=>e.turn===t.id))return false;if(!t.casino)return true;const v=t.casino;
