@@ -20,6 +20,33 @@ function casinoMaterialFixture(receive=true){let s=introduceFixture(),pr=runtime
     const p=pr.create(s.game,s.game.walk.encounter,true,'chat');assert.ok(p);finishLine(s.game,'offer',{text:'Hello again.'});finishLine(s.game,'decision',{text:'Hello, I am glad to see you.',choice:'decline'});finishLine(s.game,'feedback',{text:'Enjoy your visit.'});assert.equal(p.phase,'done');assert.ok(runtime.validState(s));
     return receive?casinoOrder(s,'Receive the casino construction kit','receive'):s;
 }
+function casinoInterruptedFixture(end='failed'){
+    let s=casinoMaterialFixture(false);const pr=runtime.game.practice;
+    s=directed(s,'Visit the adventurer',{search:{quote:'Visit the adventurer'}});for(let n=0;n<4000&&s.game.mode==='move';n++)runtime.game.tick(s.game,.1);
+    const p=pr.create(s.game,s.game.walk.encounter,true,'meet');assert.ok(p);
+    if(!s.game.storage)s.game.storage=pr.storage.migrationPlan(s.game).storage;
+    finishLine(s.game,'offer',{text:'Please hand over two pieces of wood.',taskOffer:{quote:'Please hand over two pieces of wood.'}});
+    finishLine(s.game,'decision',{text:'I will collect two pieces of wood.',choice:'accept'});
+    for(let n=0;n<2400&&p.phase!=='report';n++){const slot=pr.due(p);if(slot)finishLine(s.game,slot);runtime.game.tick(s.game,.1);}
+    assert.equal(p.phase,'report');assert.equal(pr.carriedItems(s.game).filter(i=>i.type==='wood').length,2);
+    if(end==='failed')p.attempts.report='failed';pr.stop(s.game,end==='failed');s.game.walk.encounter.phase='done';assert.ok(runtime.validState(s));return s;
+}
+test('casino kit follows a real greeting after an interrupted unrelated task, preserving items and failure history',()=>{
+    const pr=runtime.game.practice,c=runtime.game.casino;
+    for(const end of ['failed','stopped']){let s=casinoInterruptedFixture(end),p=pr.current(s.game);const history=structuredClone(p),items=structuredClone(s.game.inventory),hearts=pr.relationship(s.game).hearts;
+        const notMet=structuredClone(s);delete pr.current(notMet.game).attempts.offer;pr.current(notMet.game).lines=pr.current(notMet.game).lines.filter(l=>l.slot!=='offer');
+        assert.equal(c.supply(notMet.game,'Receive the casino kit',s.character.name,runtime.game.walk,pr).presence.adventurer,null);
+        const remote=structuredClone(s);pr.current(remote.game).remote={};assert.equal(c.supply(remote.game,'Receive the casino kit',s.character.name,runtime.game.walk,pr).presence.adventurer,null);
+        const far=structuredClone(s);far.game.x+=.2;assert.equal(c.supply(far.game,'Receive the casino kit',s.character.name,runtime.game.walk,pr).presence.adventurer,null);
+        const moved=structuredClone(s);moved.game.walk.roaming.target='chip:elsewhere';assert.equal(c.supply(moved.game,'Receive the casino kit',s.character.name,runtime.game.walk,pr).presence.adventurer,null);
+        for(const locale of runtime.locales){const b=runtime.begin(s,'カジノの素材を受け取って',locale);assert.ok(runtime.validPacket(b.packet));assert.ok(b.packet.casino.presence.adventurer);assert.equal(b.packet.casino.blocked,false);}
+        s=casinoOrder(s,'カジノの素材を受け取って','receive');assert.equal(s.game.casino.kit.arrival,p.id);assert.deepEqual(pr.current(s.game),history);assert.deepEqual(s.game.inventory,items);assert.equal(pr.relationship(s.game).hearts,hearts);
+        assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));const b=runtime.begin(s,'Receive the casino kit','en');assert.equal(c.validRequest({kind:'receive',quote:b.packet.input},b.packet.casino,b.packet.input),false);
+        const forged=structuredClone(s);delete pr.current(forged.game).attempts.offer;pr.current(forged.game).lines=pr.current(forged.game).lines.filter(l=>l.slot!=='offer');assert.equal(c.valid(forged.game),false);
+    }
+    const active=casinoInterruptedFixture('stopped');const p=pr.current(active.game);p.phase='report';p.events=p.events.filter(e=>e.kind!=='stopped');p.suspended=true;
+    assert.equal(c.supply(active.game,'Receive the casino kit',active.character.name,runtime.game.walk,pr).presence.adventurer,null);assert.equal(c.supply(active.game,'Receive the casino kit',active.character.name,runtime.game.walk,pr).blocked,true);
+});
 test('casino actions reject questions, negation, quotations, unknown sources and over-budget tables in seven locales',()=>{
     const c=runtime.game.casino,inputs=[['カジノの資材を受け取って','この思い出からカードを作って','このカードでデッキを組んで'],['Receive the casino kit','Create cards from this memory','Build a deck from these cards'],['领取赌场材料','创建卡牌','组建牌组'],['Получи материалы для казино','Создай карты','Собери колоду'],['Recibe los materiales del casino','Crea cartas','Construye un mazo'],['Receba os materiais do cassino','Crie cartas','Monte um baralho'],['Erhalte das Casino-Material','Erstelle Karten','Stelle ein Deck zusammen']];
     for(const [receive,cards,deck]of inputs){assert.ok(c.directive(receive,'receive'),receive);assert.ok(c.directive(cards,'cards'),cards);assert.ok(c.directive(deck,'deck'),deck);assert.ok(c.relevant(receive));}
@@ -43,7 +70,7 @@ test('casino actions reject questions, negation, quotations, unknown sources and
 });
 test('casino kit input cancellation and completion-save failure never grant or replay material',async()=>{
     const {createSession}=require('../scripts/experimental/native_store');
-    for(const mode of ['failure','cancel']){let saved=casinoMaterialFixture(false),calls=0,saves=0;
+    for(const interrupted of [false,true])for(const mode of ['failure','cancel']){let saved=interrupted?casinoInterruptedFixture():casinoMaterialFixture(false),calls=0,saves=0;
         const store={load:()=>({ok:true,value:structuredClone(saved)}),save:s=>{saves++;if(mode==='failure'&&saves===2)return {ok:false,error:'save'};saved=structuredClone(s);return {ok:true};}};
         const responder={dispose(){},cancel(){},async reply(p){calls++;return mode==='cancel'?{ok:false,error:'cancelled'}:{ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,casino:{kind:'receive',quote:p.input}}};}};
         const session=createSession({store,responder}),r=await session.submit('Receive the casino kit','en');assert.equal(r.ok,false);assert.equal(saved.game.casino?.kit,undefined);session.dispose();
