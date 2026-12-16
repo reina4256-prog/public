@@ -45,7 +45,7 @@
                 for(const raw of entries){const a=typeof raw==='string'?[raw]:raw;if(!Array.isArray(a)||a.length<1||a.length>4||typeof a[0]!=='string')return null;
                     const m=/^([cn])([1-9]\d*)(?::(card-[1-9]\d*))?$/.exec(a[0]),token=/^[cn]t[1-9]\d*$/.test(a[0]);if(!m&&!token)return null;
                     const id=m?m[1]+m[2]:a[0],definition=m?deck[Number(m[2])-1]:null;if(seen.has(id)||m&&(!definition||!definitions.has(definition)||m[3]&&m[3]!==definition))return null;seen.add(id);if(m)base.add(id);
-                    if(a.slice(1,3).some(v=>v!==null&&!Number.isFinite(v))||a[3]!==undefined&&!text(a[3],1000))return null;
+                    if(a.slice(1,3).some(v=>v!==null&&!Number.isFinite(v))||a[3]!==undefined&&a[3]!==''&&!text(a[3],1000))return null;
                     q[zone].push({id,definition,hp:a[1]??null,atk:a[2]??null,note:a[3]||'',token});}}
             out[side]=q;}
         if(base.size!==deck.length*2||!deck.every((_,i)=>base.has('c'+(i+1))&&base.has('n'+(i+1))))return null;
