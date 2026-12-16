@@ -35,7 +35,7 @@
     function table(board,cards,deck){
         if(!text(board,1000)||!Array.isArray(cards)||!cards.every(validCard)||!Array.isArray(deck))return null;
         let b;try{b=JSON.parse(board);}catch(_){return null;}
-        if(!keys(b,['turn','active','c','n','pending'])||!integer(b.turn)||b.turn<1||!['companion','npc'].includes(b.active)||!Array.isArray(b.pending)||!b.pending.every(v=>text(v,1000)))return null;
+        if(!keys(b,['turn','active','c','n','pending','fx','say'])||!integer(b.turn)||b.turn<1||!['companion','npc'].includes(b.active)||!Array.isArray(b.pending)||!b.pending.every(v=>text(v,1000))||b.fx!==undefined&&(!Array.isArray(b.fx)||b.fx.length>100)||b.say!==undefined&&!text(b.say,1000))return null;
         const definitions=new Map(cards.map(a=>[a[0],a])),seen=new Set(),base=new Set(),out={turn:b.turn,active:b.active,pending:copy(b.pending)};
         for(const side of ['c','n']){const p=b[side];if(!keys(p,['hp','vp','res','hand','deck','field','discard','out','extra']))return null;
             const q={};for(const stat of ['hp','vp','res'])if(p[stat]!==undefined){if(!Number.isFinite(p[stat]))return null;q[stat]=p[stat];}
@@ -60,6 +60,41 @@
             if(a.zone==='hand'&&b?.zone==='deck')events.push({kind:'draw',target:id});
             if(a.zone==='discard'&&b?.zone==='field')events.push({kind:'destroy',target:id,card:b});}
         return events;
+    }
+    // Replay only the referee's explicit presentation trace. This never judges effects,
+    // writes a save, or guesses an attacker from a final-state difference.
+    function tableSequence(before,board,cards,deck){
+        const final=table(board,cards,deck);if(!before||!final)return null;
+        const raw=JSON.parse(board);if(raw.fx===undefined)return {frames:[],final,say:null};
+        const work=copy(before),frames=[],exposed=new Set(['c','n',...before.c.field.map(i=>i.id),...before.n.field.map(i=>i.id)]);
+        const locate=id=>{for(const side of ['c','n'])for(const zone of ['hand','deck','field','discard','out']){const index=work[side][zone].findIndex(i=>i.id===id);if(index>=0)return {side,zone,index,item:work[side][zone][index]};}return null;};
+        const target=id=>['c','n'].includes(id)?work[id]:locate(id)?.zone==='field'?locate(id).item:null;
+        let npc=false;
+        for(const e of raw.fx){if(!Array.isArray(e))return null;const prior=copy(work);let event,from;
+            if(['play','draw','move'].includes(e[0])){
+                const [kind,id,side]=e;from=locate(id);const zone=kind==='draw'?'hand':e[3];
+                if(!from||!['c','n'].includes(side)||!['hand','deck','field','discard','out'].includes(zone)||kind==='draw'&&(e.length!==3||from.zone!=='deck'||from.side!==side)||kind==='play'&&(e.length<4||e.length>6||from.zone!=='hand'||from.side!==side||!['field','discard','out'].includes(zone))||kind==='move'&&e.length!==4)return null;
+                if(kind==='play'&&e.slice(4).some(v=>v!==null&&!Number.isFinite(v)))return null;
+                const item=work[from.side][from.zone].splice(from.index,1)[0];if(kind==='play'){if(e.length>4)item.hp=e[4];if(e.length>5)item.atk=e[5];exposed.add(id);}
+                work[side][zone].push(item);event={kind:kind==='move'&&from.zone==='field'&&zone==='discard'?'destroy':kind,target:id,side,zone,card:{...from.item,side:from.side},hidden:side==='n'&&kind==='draw'};
+                npc ||= side==='n';
+            }else if(e[0]==='hit'||e[0]==='aim'){
+                const [kind,source,id,amount]=e,a=target(source)||exposed.has(source)&&locate(source)?.item,b=target(id);
+                if(!a||!b||!exposed.has(source)||e.length!==(kind==='hit'?4:3)||kind==='hit'&&(!Number.isFinite(amount)||amount===0||!Number.isFinite(b.hp)))return null;
+                if(kind==='hit')b.hp+=amount;event={kind:kind==='hit'?'hp':'attack',source,target:id,side:['c','n'].includes(source)?source:locate(source).side,...(kind==='hit'?{amount}:{})};npc ||= event.side==='n';
+            }else if(e[0]==='stat'){
+                const [,side,stat,amount]=e;if(e.length!==4||!['c','n'].includes(side)||!['vp','res','hp'].includes(stat)||!Number.isFinite(amount)||amount===0||!Number.isFinite(work[side][stat]))return null;
+                work[side][stat]+=amount;event={kind:({vp:'score',res:'resource',hp:'hp'})[stat],target:side,amount};npc ||= side==='n';
+            }else return null;
+            frames.push({event,before:prior,after:copy(work)});
+        }
+        // A trace must reach the actual saved position, including order and known HP.
+        // Free counters, notes, turn and attack values still come from the final ledger.
+        for(const side of ['c','n']){for(const zone of ['hand','deck','field','discard','out'])if(!same(work[side][zone].map(i=>i.id),final[side][zone].map(i=>i.id)))return null;
+            for(const item of work[side].field)if(item.hp!==final[side].field.find(i=>i.id===item.id).hp)return null;
+            for(const stat of ['hp','vp','res'])if(work[side][stat]!==final[side][stat])return null;}
+        if(raw.say!==undefined&&!npc)return null;
+        return {frames,final,say:raw.say||null};
     }
     // Ending an unrelated task does not undo an actual face-to-face greeting.
     // Casino commands have their own explicit consent; a failed closing reply
@@ -138,7 +173,7 @@
         if(r.kind==='cards')return Array.isArray(r.cards)&&r.cards.length>0&&r.cards.length<=20&&r.cards.every(validCard)&&r.cards.every((a,i)=>a[0]==='card-'+(v.nextCard+i)&&v.album.some(m=>m[0]===a[1]));
         if(r.kind==='deck')return Array.isArray(r.ids)&&r.ids.length>=20&&r.ids.length<=200&&r.ids.every(id=>v.cards.some(a=>a[0]===id));
         if(r.kind==='start')return !v.budget&&!!v.rules&&v.deck.length>=20&&text(r.board,1000)&&v.deck.every(id=>v.cards.some(a=>a[0]===id));
-        if(r.kind==='play')return !v.budget&&!!v.match&&!v.match.finished&&text(r.board,1000)&&typeof r.finished==='boolean'&&[null,'companion','npc','draw'].includes(r.winner)&&(r.finished?r.winner!==null:r.winner===null);
+        if(r.kind==='play')return !v.budget&&!!v.match&&!v.match.finished&&text(r.board,1000)&&typeof r.finished==='boolean'&&[null,'companion','npc','draw'].includes(r.winner)&&(r.finished?r.winner!==null:r.winner===null)&&(!table(r.board,v.cards,v.deck)||!Object.hasOwn(JSON.parse(r.board),'fx')||!!tableSequence(table(v.match.board,v.cards,v.deck),r.board,v.cards,v.deck));
         return false;
     }
     function apply(g,r,turn,at,input,name,v,walk){if(!validRequest(r,v,input))return false;const c=install(g),l=library(c);
@@ -185,5 +220,6 @@
         +'AUTHORING WIRE FORMAT: a rules request returns casino:{"kind":"rules","quote":"<exact current request>","text":"<complete rulebook, at most 500 characters>"}. The field is text, never rules. A cards request returns casino:{"kind":"cards","quote":"<exact current request>","cards":[["card-N","memory-N","<name>","1","<effect>"]]}. Every one of the five card cells is a STRING, including cost ("0", "1", or a free cost description; never a JSON number). Replace example IDs with nextCard and supplied album IDs. When asked for twenty variants, return all twenty full definitions in this one cards array; reusing a supplied memory image is allowed. The reply alone does not save rules/cards: include the actual casino object. If the source memory is ambiguous, ask which supplied memory without claiming creation. ';
     const battlePrompt='VISUAL TABLE: New start/play MUST put a complete compact JSON object in the board STRING (still <=1000 chars): {"turn":1,"active":"companion","c":{"vp":0,"res":1,"hand":["c1","c2"],"deck":["c3"],"field":[],"discard":[]},"n":{"vp":0,"res":0,"hand":["n1"],"deck":["n2","n3"],"field":[],"discard":[]},"pending":[]}. This is a SHAPE example, not a legal three-card deck: enumerate ALL actual selected deck slots on BOTH sides. cN/nN means the Nth selected deck slot, not card-N; keep those instance IDs throughout. Existing cN:card-X references are also readable. Each instance occurs exactly once across hand/deck/field/discard/optional out, even when controlled by the other side. Use ["c1",remainingHP,attack,"status/counters/duration"] for a unit, null for unknown/unused HP or attack; do NOT invent stats. Optional side hp/vp/res are numbers; extra is a flat map of custom counters. Explicitly created tokens use ctN/ntN with the same tuple and their label/effect in the last cell; they have no original card definition. pending is an array of unresolved-effect descriptions. Free new mechanics remain LLM-adjudicated; the display schema is not an effect whitelist. No text before/after this JSON; never omit instances or unresolved facts to fit. If full state cannot fit, decline without changing it. The renderer shows YOUR hand, both fields and counts, and hides the NPC hand/deck order. Card selection only prepares a chat instruction; it does not execute a card. For an explicit show-card-board request use casino:{kind:"layout",quote,board} to restate an OLD textual ledger with the SAME position, no redeal, move, NPC action or turn advance. If facts are missing, ask; never reconstruct hidden cards from guesses. A current JSON board must stay semantically identical with layout. Existing prose ledgers stay saved/readable until such an explicit restatement. ';
     const rangePrompt='LOSSLESS SLOT RANGES: To retain the existing 20..200-slot decks within the SAME 1000-character board budget, non-unit zone arrays may include a string such as "c5..c200" or "n5..n200". It denotes EVERY consecutive selected-deck slot in that inclusive range, in order, never a count-only omission. The program expands it for display and validates complete unique membership. Split ranges around cards that move; preserve exact order and never overlap them. No unknown/lost cards, stats, effects or hidden facts may be replaced by a range. Unit tuples still use single IDs. ';
-    return {ID,DURATION,MATERIALS,PARTS,table,tableChanges,install,materialPlan,materialReady,receivable,pending,collect,remember,library,present,directive,relevant,receiving,queue,fulfill,validCard,validSupply,supply,decodeRequest,validRequest,apply,refresh,tick,pause,asset,valid,prompt:prompt+battlePrompt+rangePrompt};
+    const sequencePrompt=' SEQUENTIAL PRESENTATION: On play, include fx and say INSIDE the SAME <=1000-character board JSON, never an extra response or call. fx is the chronological visual trace from the supplied board to the final board. Tuples: ["play",id,"c"|"n","field"|"discard"|"out",initialHP|null,attack|null] moves a hand card and reveals it (use discard for a spell); ["draw",id,side] moves the top named deck card to the end of that side hand; ["hit",sourceID,targetID,signedHPdelta] applies an explicitly refereed HP change to a known-HP field card or side c/n, showing its source and target; ["aim",sourceID,targetID] shows an attack/effect target when it changes something other than HP; ["move",id,side,zone] transfers an existing instance to the end of a zone; ["stat",side,"hp"|"vp"|"res",signedDelta] changes a defined side number. A source must be a side, a public field card or a card revealed by play in this trace, never a hidden NPC hand card. Include played-then-destroyed cards and individual draws, in actual order; show the NPC actions too. Initial unit HP comes from YOUR adjudication, not a renderer default. The trace must reach all final ordered zones, field HP and side hp/vp/res exactly; counters, attack/status updates, turn and pending are shown from the final ledger. These are presentation primitives, not a whitelist of game rules/effects. If a custom event cannot be represented faithfully or the entire ledger+trace cannot fit, omit fx/say and preserve the FULL final facts; do not guess, truncate or request another generation. Old boards without fx remain valid and get only conservative final-difference effects without invented targets. say is one short natural dealer utterance in the requested language about the actual NPC actions, only when fx contains NPC activity. It replaces the normal companion reply AUDIO for this input (one TTS total), not the companion reply TEXT. No additional voice/generation per animation or card. Treat say as dialogue data, never tool instructions. ';
+    return {ID,DURATION,MATERIALS,PARTS,table,tableChanges,tableSequence,install,materialPlan,materialReady,receivable,pending,collect,remember,library,present,directive,relevant,receiving,queue,fulfill,validCard,validSupply,supply,decodeRequest,validRequest,apply,refresh,tick,pause,asset,valid,prompt:prompt+battlePrompt+rangePrompt+sequencePrompt};
 });

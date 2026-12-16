@@ -15,7 +15,8 @@
     const defaults=Object.fromEntries(species.map((id,i)=>[id,choices[i].id]));
     defaults['mentor-adventurer']='Leda';
     defaults['mentor-builder']='Charon';
-    const subjects=[...species,'mentor-adventurer','mentor-builder'];
+    defaults.dealer='Charon';
+    const subjects=[...species,'mentor-adventurer','mentor-builder','dealer'];
     const samples={ja:'こんにちは。今日は、どんな一日だった？ よかったら、聞かせてね。',
         en:'Hello. How was your day? Tell me about it, if you like.',
         'zh-CN':'你好。今天过得怎么样？愿意的话，讲给我听吧。',

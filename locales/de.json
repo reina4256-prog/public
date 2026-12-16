@@ -1,4 +1,11 @@
 {
+  "一手ずつ表示中": "Aktionen werden einzeln gezeigt",
+  "ディーラーの声": "Stimme des Dealers",
+  "演出を終えて盤面を見る": "Effekte beenden und Spielfeld zeigen",
+  "カードを1枚引く": "Eine Karte ziehen",
+  "カードを出す：{{0}}": "Karte ausspielen: {{0}}",
+  "対象：{{0}} → {{1}}": "Ziel: {{0}} → {{1}}",
+  "ディーラーの声の特徴をえらぼう。": "Wähle die Eigenschaften der Dealerstimme.",
   "HP：{{0}}": "LP: {{0}}",
   "カードのターンを終えて": "Beende den Kartenzug",
   "カードの盤面を見せて": "Zeige das Kartenspielfeld",

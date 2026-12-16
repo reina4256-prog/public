@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-17：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)の`tableSequence`が同じboard内fx/sayと最終盤面の整合、casino_ui／island CSSが順次途中表示・中央拡大／対象・中断収束、island_uiが一返答の表示完了と音声の排他を所有する。native_voiceは保存済み現在playとその台詞を照合し、voice rules/design/UIが独立dealer声を既存設定へ保存する。原子的ゲーム保存は既存storeのまま。一生成／一音声、全枠・全保留は非拡張。旧fxなし盤面は保持して差分表示し、途中の攻撃元を補完しない。
+
 2026-12-16対戦盤面：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)に従い、native_casino.table/tableChangesが保存JSONの読取投影と演出差分、runtimeが新規start/playの完全盤面検査と古い保存の保持、casino_ui／island CSSが対戦表示・公開／非公開カード・指示下書きと旧TCG由来の演出、island_uiがタイトル時の表示resetを所有する。layoutは同位置の表示整理のみでstep不変。旧TCGエンジン・職業・自動CPU裁定は起動しない。
 
 2026-12-16室内表示補修：[Nativeカード仕様](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)に従い、`casino_map_core.js`のNative専用分岐が既存の床・壁・TCG設備と四方向の本人／常駐ディーラーの描画を所有する。`casino_ui`はその描画を呼び、`game.supply`が現在の人物、`runtime`が室内でも単独の表示開閉を検査する。旧カジノ各IIFEはNativeでは起動しない。マイホームの描画所有は引き続き`myhome_map_core.js`。

@@ -114,7 +114,7 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
     }catch(_){/* A sample cache failure never changes the child or retries a request. */}}
     async function generate(request){
         // Only fixed classifications enter this local log: never request/response text, IDs or exceptions.
-        const started=Date.now(),diagnostic={version:1,at:new Date().toISOString(),kind:['design','preview','reply','mentor','practice'].includes(request?.kind)?request.kind:'invalid',stage:'preflight'};
+        const started=Date.now(),diagnostic={version:1,at:new Date().toISOString(),kind:['design','preview','reply','mentor','practice','casino'].includes(request?.kind)?request.kind:'invalid',stage:'preflight'};
         let result;
         try{result=await runGenerate(request,diagnostic);return result;}
         finally{
@@ -142,6 +142,14 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
         }else if(request.kind==='preview'&&Object.keys(request).sort().join(',')==='kind,locale,voice'&&Object.hasOwn(rules.samples,request.locale)){
             locale=request.locale;voice=resolveVoice(request.voice);if(!voice)return {ok:false,error:'input'};
             text=rules.samples[locale];file=cacheFile(voice,locale);const b=readSample(file);if(b){diagnostic.stage='cache';return {ok:true,audio:new Uint8Array(b)};}
+        }else if(request.kind==='casino'&&Object.keys(request).sort().join(',')==='kind,turnId'){
+            const s=session.load(),p=load(),state=s.state,turn=state?.turns.at(-1),casino=require('../../experimental_word_llm_native_casino');
+            if(!s.ok||!p.ok)return {ok:false,error:'save'};
+            if(!p.value.enabled||!state?.game?.casino?.inside||turn?.status!=='complete'||turn.id!==request.turnId||!turn.actionCheck?.accepted||turn.result?.casino?.kind!=='play')return {ok:false,error:'input'};
+            const supplied=turn.casino,plan=supplied&&casino.tableSequence(casino.table(supplied.match?.board,supplied.cards,supplied.deck),turn.result.casino.board,supplied.cards,supplied.deck);
+            if(!plan?.say||!state.game.casino.commands.some(e=>e.turn===turn.id&&e.request.board===turn.result.casino.board))return {ok:false,error:'input'};
+            text=plan.say;locale=state.locale;voice=resolveVoice(p.value.voices.dealer||rules.defaults.dealer);
+            cacheId=JSON.stringify(['casino',turn.id,text,locale,voice]);if(replyCache?.id===cacheId){diagnostic.stage='cache';return {ok:true,audio:new Uint8Array(replyCache.audio)};}
         }else if(request.kind==='reply'&&Object.keys(request).sort().join(',')==='kind,turnId'){
             const s=session.load(),p=load(),state=s.state,turn=state?.turns.at(-1);
             if(!s.ok||!p.ok)return {ok:false,error:'save'};

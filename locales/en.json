@@ -1,4 +1,11 @@
 {
+  "一手ずつ表示中": "Showing each action",
+  "ディーラーの声": "Dealer voice",
+  "演出を終えて盤面を見る": "Finish effects and show board",
+  "カードを1枚引く": "Draw one card",
+  "カードを出す：{{0}}": "Play a card: {{0}}",
+  "対象：{{0}} → {{1}}": "Target: {{0}} → {{1}}",
+  "ディーラーの声の特徴をえらぼう。": "Choose the traits of the dealer’s voice.",
   "HP：{{0}}": "HP: {{0}}",
   "カードのターンを終えて": "End the card turn",
   "カードの盤面を見せて": "Show the card board",

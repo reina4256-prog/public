@@ -1,4 +1,11 @@
 {
+  "一手ずつ表示中": "Mostrando cada ação",
+  "ディーラーの声": "Voz do crupiê",
+  "演出を終えて盤面を見る": "Encerrar efeitos e mostrar o tabuleiro",
+  "カードを1枚引く": "Comprar uma carta",
+  "カードを出す：{{0}}": "Jogar uma carta: {{0}}",
+  "対象：{{0}} → {{1}}": "Alvo: {{0}} → {{1}}",
+  "ディーラーの声の特徴をえらぼう。": "Escolha as características da voz do crupiê.",
   "HP：{{0}}": "PV: {{0}}",
   "カードのターンを終えて": "Termine o turno de cartas",
   "カードの盤面を見せて": "Mostre o tabuleiro de cartas",

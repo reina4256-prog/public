@@ -2,9 +2,9 @@
 (()=>{
     const rules=window.NativeVoiceRules,$=id=>document.getElementById(id),api=window.nativeMemory;
     const t=s=>window.GameI18n.translate(s);
-    let prefs=rules.fresh(),designs=[],drafts={},species='robot',locale='ja',loaded=false,broken=false,locked=false,context=null,source=null,sequence=0,waiting=false;
+    let prefs=rules.fresh(),designs=[],drafts={},species='robot',locale='ja',loaded=false,broken=false,locked=false,context=null,source=null,sequence=0,waiting=false,audioDone=null;
     const message=s=>{$('voice-status').textContent=t(s);};
-    function stop(){sequence++;waiting=false;api.voiceCancel();try{source?.stop();}catch(_){}source=null;message('');buttons();}
+    function stop(){sequence++;waiting=false;api.voiceCancel();try{source?.stop();}catch(_){}source=null;audioDone?.();audioDone=null;message('');buttons();}
     function buttons(){for(const el of $('voice-panel').querySelectorAll('select,textarea,button,input'))el.disabled=broken||locked;
         $('voice-listen').disabled=broken||locked||waiting;$('voice-make').disabled=broken||locked||waiting;$('voice-apply').disabled=broken||locked||waiting;}
     function readDraft(){return {version:1,traits:Object.fromEntries(rules.design.fields.map(f=>[f.id,$('voice-trait-'+f.id).value])),extra:$('voice-extra').value};}
@@ -20,7 +20,7 @@
         }$('voice-extra').value=draft.extra;
     }
     function prime(){try{context ||= new AudioContext();void context.resume().catch(()=>{});}catch(_){} }
-    function freshDraft(){const value=rules.design.fresh();if(species==='mentor-adventurer')Object.assign(value.traits,{pitch:'medium',size:'full',melody:'gentle',ending:'soft',mood:'calm',breath:'natural'});return value;}
+    function freshDraft(){const value=rules.design.fresh();if(['mentor-adventurer','dealer'].includes(species))Object.assign(value.traits,{pitch:species==='dealer'?'low':'medium',size:'full',melody:'gentle',ending:'soft',mood:'calm',breath:'natural'});return value;}
     function draw(){
         $('voice-choice').replaceChildren();
         for(const choice of rules.choices){const option=document.createElement('option');option.value=choice.id;option.textContent=t(choice.label)+(rules.defaults[species]===choice.id?' '+t('（おすすめ）'):'');option.dataset.i18nSkip='';$('voice-choice').append(option);}
@@ -36,14 +36,16 @@
         try{const r=await api.voiceSave(next);if(!r.ok)throw Error('save');prefs=next;message(choose?'この声に決まり！':'');return true;}
         catch(_){message('声の約束を残せませんでした。もう一度ためしてね。');return false;}
     }
-    async function play(request){
+    async function play(request,untilEnd=false){
         stop();prime();const ticket=sequence;waiting=true;buttons();message(request.kind==='design'?'この子の声をつくっています…':'声を待っています…');
         try{const r=await api.voiceGenerate(request);if(ticket!==sequence||document.hidden)return;
             if(r.design){if(!designs.some(d=>d.id===r.design.id))designs.push(r.design);draw();$('voice-choice').value=r.design.id;}
             if(!r.ok){if(r.error!=='cancelled')message(r.error==='limit'?'今日は声をおやすみするね。文字でお話ししよう。':'今は声が出せないみたい。文字でお話ししよう。');return;}
             if(!context)throw Error('audio');const bytes=new Uint8Array(r.audio),buffer=await context.decodeAudioData(bytes.buffer);
             if(ticket!==sequence||document.hidden)return;source=context.createBufferSource();source.buffer=buffer;source.connect(context.destination);source.onended=()=>{if(ticket===sequence){source=null;message('');}};
-            await context.resume();if(ticket!==sequence||document.hidden)return;source.start();message('');
+            await context.resume();if(ticket!==sequence||document.hidden)return;
+            const ended=untilEnd?new Promise(resolve=>{audioDone=resolve;source.onended=()=>{if(ticket===sequence){source=null;audioDone=null;message('');}resolve();};}):null;
+            source.start();message('');if(ended)await ended;
         }catch(_){if(ticket===sequence)message('今は声が出せないみたい。文字でお話ししよう。');}
         finally{if(ticket===sequence){waiting=false;buttons();}}
     }
@@ -56,11 +58,13 @@
     const ready=load();
     window.NativeVoiceUI={ready,stop,prime,save,get pending(){return waiting||!!source;},lock(value){locked=value;buttons();},
         mount(container,appearance,language){stop();species=appearance;locale=language;container.append($('voice-panel'));
-            $('voice-description').textContent=t(species==='mentor-adventurer'?'冒険家の声の特徴をえらぼう。':'小さく丸い、不思議な生き物の声をもとに、好きな特徴をえらぼう。');
+            $('voice-panel').setAttribute('aria-label',t(species==='dealer'?'ディーラーの声':'この子の声'));
+            $('voice-description').textContent=t(species==='dealer'?'ディーラーの声の特徴をえらぼう。':species==='mentor-adventurer'?'冒険家の声の特徴をえらぼう。':'小さく丸い、不思議な生き物の声をもとに、好きな特徴をえらぼう。');
             // A failed reply voice must remain visible even with the voice menu closed.
             if(container.id==='play-voice')container.parentElement.after($('voice-status'));else $('voice-panel').append($('voice-status'));
             draw();if(broken)message('声の約束を読み出せませんでした。');},
         reply(turnId){if(loaded&&!broken&&prefs.enabled&&!document.hidden)void play({kind:'reply',turnId});},
+        casino(turnId){if(loaded&&!broken&&prefs.enabled&&!document.hidden)return play({kind:'casino',turnId},true);return Promise.resolve();},
         resume(id){if(loaded&&!broken&&prefs.enabled&&!document.hidden)void play({kind:'resume',id});}
     };
 })();
