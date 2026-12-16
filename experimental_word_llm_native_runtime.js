@@ -221,8 +221,11 @@
         if(c.site&&(!marked||!same(c.site,source(marked.turn)?.casino?.site)))return false;
         if(c.reception){const t=source(c.reception.source);if(!t||t.status!=='complete'||!t.actionCheck?.accepted||!t.result?.search||!game.casino.receiving(t.input)||!t.casino||t.casino.phase!=='empty'||!t.casino.space||t.casino.blocked)return false;}
         if(c.kit){const v=source(c.kit.source)?.casino,deferred=c.reception?.status==='received'&&c.reception.source===c.kit.source;
-            if(deferred){if(c.commands.some(e=>e.request.kind==='receive')||!s.game.receipts.some(r=>r.id===c.kit.arrival&&r.target===c.kit.target&&r.cause===c.kit.source))return false;}
-            else if(!v?.presence.adventurer||c.kit.arrival!==v.presence.adventurer.id||c.kit.target!==v.presence.adventurer.target||c.commands.filter(e=>e.request.kind==='receive').length!==1)return false;}
+            if(deferred){if(c.commands.some(e=>e.request.kind==='receive'&&e.turn===c.kit.source)||!s.game.receipts.some(r=>r.id===c.kit.arrival&&r.target===c.kit.target&&r.cause===c.kit.source))return false;}
+            else if(!v?.presence.adventurer||c.kit.arrival!==v.presence.adventurer.id||c.kit.target!==v.presence.adventurer.target||c.commands.filter(e=>e.request.kind==='receive'&&e.turn===c.kit.source).length!==1)return false;
+            const unpack=c.commands.filter(e=>e.request.kind==='receive'&&e.turn!==c.kit.source);
+            if(unpack.length>1||unpack.length&&(!c.materials||unpack[0].turn!==c.materials.source||!source(unpack[0].turn)?.casino?.unpack||Number(c.materials.source.slice(5))<=Number(c.kit.source.slice(5))))return false;
+            if(c.materials&&c.materials.source!==c.kit.source&&unpack.length!==1)return false;}
         if(c.build){const v=source(c.build.source)?.casino;if(!v?.presence.building||c.build.arrival!==v.presence.building.id||c.build.target!==v.presence.building.target||!same(c.site,v.site)||!marked||Number(marked.turn.slice(5))>=Number(c.build.source.slice(5))||c.commands.filter(e=>e.request.kind==='build').length!==1)return false;}
         const movement=c.commands.findLast(e=>['enter','exit'].includes(e.request.kind));if(c.inside&&movement?.request.kind!=='enter'||c.travel&&movement?.turn!==c.travel.turn)return false;
         return s.turns.every(t=>{if(t.result?.casino&&!c.commands.some(e=>e.turn===t.id))return false;if(!t.casino)return true;const v=t.casino;

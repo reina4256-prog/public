@@ -6,7 +6,7 @@
     const copy=x=>structuredClone(x),integer=Number.isSafeInteger;
     const keys=(v,a)=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>a.includes(k));
     const rectangle=(w,h)=>Array.from({length:w*h},(_,n)=>[n%w,Math.floor(n/w)]);
-    const SHAPES={compass:[[0,0]],casino_kit:[[0,0]],wood:rectangle(2,1),stone:[[0,0]],flower:[[0,0]],bottle:rectangle(1,2),
+    const SHAPES={compass:[[0,0]],casino_kit:[[0,0]],mat_casino_1:[[0,0]],mat_casino_2:[[0,0]],mat_casino_3:[[0,0]],wood:rectangle(2,1),stone:[[0,0]],flower:[[0,0]],bottle:rectangle(1,2),
         bed_frame:rectangle(2,3),bed_head:rectangle(2,2),bed_linen:rectangle(2,2),bed_legs:rectangle(1,2),
         chest_body:rectangle(2,2),chest_lid:rectangle(2,2),chest_fittings:rectangle(1,2)};
     const PARTS={bed:['bed_frame','bed_head','bed_linen','bed_legs'],chest:['chest_body','chest_lid','chest_fittings']};
@@ -28,7 +28,7 @@
     // Existing acquisition records remain untouched. Locations describe custody,
     // not a second acquisition, and water remains inside the one awarded bottle.
     function owned(g){return [...(g.inventory?.items||[]).filter(i=>i.type!=='water').map(i=>({id:i.id,type:i.type})),
-        ...(g.casino?.kit&&!g.casino.build?[{id:g.casino.kit.id,type:'casino_kit'}]:[]),...(bottle(g)?[{id:BOTTLE,type:'bottle'}]:[]),...((g.practices||[]).some(p=>p.linkOffer?.grant&&p.linkAccept)?[{id:COMPASS,type:'compass'}]:[]),...(g.storage?.parts||[]).map(p=>({id:p.id,type:p.type}))];}
+        ...(g.casino?.kit&&!g.casino.build?(g.casino.materials?.items||[{id:g.casino.kit.id,type:'casino_kit'}]):[]),...(bottle(g)?[{id:BOTTLE,type:'bottle'}]:[]),...((g.practices||[]).some(p=>p.linkOffer?.grant&&p.linkAccept)?[{id:COMPASS,type:'compass'}]:[]),...(g.storage?.parts||[]).map(p=>({id:p.id,type:p.type}))];}
     function carried(g,id){return !g.storage||g.storage.locations[id]?.where==='hand';}
     function handItems(g){return (g.inventory?.items||[]).filter(i=>carried(g,i.type==='water'?BOTTLE:i.id));}
     function footprint(f){return f.kind==='bed'?{w:f.rotation?3:2,h:f.rotation?2:3}:{w:2,h:2};}
