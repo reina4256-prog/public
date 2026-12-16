@@ -67,6 +67,7 @@
         if(r?.search&&game.casino.receiving(p.input)&&!game.casino.receivable(p.casino))return false;
         if(r&&Object.hasOwn(r,'casino')){const {casino:raw,...rest}=r,casino=historical?raw:game.casino.decodeRequest(raw);
             if(!casino)return validResult(rest,p,historical);
+            if(!historical&&['start','play'].includes(casino.kind)&&!game.casino.table(casino.board,p.casino?.cards,p.casino?.deck))return false;
             if(r.interpretation?.kind!=='request'||!game.casino.validRequest(casino,p.casino,p.input)||['action','focus','confirmation','search','compass','inventoryView','taskView','affinityView','practiceChoice','handlingChoice','gather','away','home','furnitureChoice'].some(k=>r[k]))return false;
             return validResult(rest,p,historical);}
         if(r?.home&&p.casino&&/カジノ|cass?ino|kasino|赌场|казино/iu.test(p.input)&&!/(?<!築)家|マイホーム|小屋|自宅|\b(?:home|house|hut|casa|cabana|cabaña|haus|hütte)\b|дом|хижин|房子/iu.test(p.input))return false;

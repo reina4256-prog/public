@@ -1,5 +1,13 @@
 # 次チャットの開始文
 
+## Nativeのカード対戦盤面・手札・旧版演出（2026-12-16）
+
+最新a133078c-1a1e-4e8b-8441-07c9697eb679（7c62430）原1..12を範囲分割で実読し、初回出力で省略のあった2は再読。hash f559483dd3d841e7e26ddf5e47098bb21ffaa1263dde539908bb2d377c8e825fでprefix12だけack。ルール／20カード／デッキ／turn122の対戦開始は実モデル成功。開始boardは手札4／3・山札16／17・資源1／0を持つ完全JSONだったが、旧UIは室内とpre表示のみだった。原JSONを非破壊で投影できることも別照合済み。
+
+casino.table/tableChangesが全デッキ枠の個体追跡・表示投影と確定差分を所有。runtimeは新規start/playに完全な表示JSONを要求し、古いprose保存は歴史検査で保持する。明示layoutは同位置の表示整理だけでstep／ターンを進めない。独自カウンター・トークンと自由効果のLLM裁定は維持。casino_ui／island CSSが上に相手・下にこの子の場と手札／各枚数・定義済み数値、カード詳細・指示下書きを表示する。相手の手札は裏面、山札の順番は非公開。旧TCGのfelt／金枠・既存カード画像とdealer_battle_enemy.png、floatDmg／slashAnim／screenHit／cardDestroyの動きを移植し、旧エンジンや費用条件は起動しない。タイトル時の表示reset、保存再開・言語変更時の演出非再演、動きを減らす設定を扱う。表示のための追加生成なし。
+
+正本はword_memory_card_gameのNative現行節、操作はPLAYER_GUIDE、担当はOWNERS。関連Node5件（旧保存互換、200枚の損失なし範囲表記、保存成功／失敗／取消6case含む）成功。最終native-casino-TkbDsQは19模擬生成／18合成音声・errors0、全10確認成功。七言語二幅／HP訳の実DOM、実VFX、reduced motion、タイトル続行と実window/session保存再開・backup／非再演を確認。非表示windowのcaptureは古いframeを拾う場合があり、同runのbattle-start／ja1160は開始／日本語画像の証拠にしない。ja420／en1160／de1160／zh420／damage2は最終実見。七言語15809文／catalog再構築成功。全回帰word-verification-GCpRDMは162ファイル4130件／32チェックpass、失敗・取消・skip・todo・未実行0。rawは未分類UI/CSS／工具4件だけのincompleteを保持し、casino-board-implementation-review-20261216.jsonで所有・直接依存／全hashを別監査して解消。HPキーは明示catalog参照で七言語訳を表示する。commit/pushの確定結果はCURRENT参照。新promptの実モデル判断・自由裁定品質／実TTS品質・本人受入は未確認。本人セーブと%SystemDrive%/は非操作。全原思い出・画像・現物ID／証拠・水筒、小屋並行計画・backupと原子的保存、全文字枠／生成音声回数と全保留を維持。他session・過去開始文を一括読了にせず、欠落本文を復元したと説明しない。次は再discoveryから本人の盤面試遊を確認する。
+
 ## カジノのルール・20種類のカード作成応答（2026-12-16）
 
 最新52059f24（f628a7e）原1..14を範囲分割で実読、hash a24463a56112f1ea349a9a3ff26162b04821d5b3d0c94992c0ff287fddc3675cでprefix14のみack。turn116の本文がcasino.rules、turn117の20カードのコストが数値で、正規text／文字列の検査に合わず返答ごとoutput拒否されていた。casino.decodeRequestで新規応答の単独本文別名／非負safe整数costだけを非破壊に正規化し、runtimeの出力検査とfinishへ接続。保存turn／命令には同じ正規形を残し、履歴検査は変換しない。promptにも完全JSON形状・文字列cost・全20件を明示。引用／出所・件数／文字数・活動状態・混在禁止と原子的保存を維持する。失敗済み依頼は自動再演せず、カジノ内で同じ文を改めて頼める。

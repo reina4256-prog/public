@@ -13,7 +13,7 @@
         return {materials:c.materials,locations:d.storage.locations};}
     function materialReady(g){const c=g.casino;return !!c?.materials&&!c.build&&c.materials.items.every(i=>storage.carried(g,i.id));}
     const PARTS=Object.freeze({turn_draw:'Draw the agreed number of cards at the start of a turn.',resource_cost:'Gain agreed resources; pay the stated cost before resolving a card.',persistent_unit:'A played unit remains on the field until an agreed removal condition.',damage:'Track damage and remove a unit at its agreed limit.',trigger:'When the stated game event happens, queue the defined effect once per occurrence.',response_stack:'Allow agreed response windows; resolve the last queued response first.',overlay:'Attach a card to an existing unit and apply its explicitly defined changes.',victory_points:'Track each side\'s points and finish at the agreed threshold.'});
-    const kinds=['receive','site','build','enter','exit','rules','cards','deck','start','play','page','stop','pause'];
+    const kinds=['receive','site','build','enter','exit','rules','cards','deck','start','play','layout','page','stop','pause'];
     function install(g){if(!g.casino)g.casino={version:1,baseline:{receipts:g.receipts.length,practices:(g.practices||[]).length},album:[],commands:[],page:0,inside:false};return g.casino;}
     function remember(g,kind,id,snapshot,at,name){const c=install(g);if(c.album.some(m=>m.kind===kind&&m.source===id))return;
         c.album.push({id:'memory-'+(c.album.length+1),kind,source:id,at,name,skin:g.origin.appearance,snapshot:copy(snapshot)});}
@@ -28,8 +28,39 @@
         if(r.kind==='deck')deck=copy(r.ids);
         if(r.kind==='start')match={source:e.turn,step:0,board:r.board,finished:false,winner:null};
         if(r.kind==='play'&&match)match={...match,step:match.step+1,board:r.board,finished:r.finished,winner:r.winner};
+        if(r.kind==='layout'&&match)match={...match,board:r.board};
         if(r.kind==='stop'&&match)match={...match,finished:true,winner:'stopped'};
     }return {rules,cards,deck,match};}
+    // A display projection of the saved LLM ledger, never a second rules engine.
+    function table(board,cards,deck){
+        if(!text(board,1000)||!Array.isArray(cards)||!cards.every(validCard)||!Array.isArray(deck))return null;
+        let b;try{b=JSON.parse(board);}catch(_){return null;}
+        if(!keys(b,['turn','active','c','n','pending'])||!integer(b.turn)||b.turn<1||!['companion','npc'].includes(b.active)||!Array.isArray(b.pending)||!b.pending.every(v=>text(v,1000)))return null;
+        const definitions=new Map(cards.map(a=>[a[0],a])),seen=new Set(),base=new Set(),out={turn:b.turn,active:b.active,pending:copy(b.pending)};
+        for(const side of ['c','n']){const p=b[side];if(!keys(p,['hp','vp','res','hand','deck','field','discard','out','extra']))return null;
+            const q={};for(const stat of ['hp','vp','res'])if(p[stat]!==undefined){if(!Number.isFinite(p[stat]))return null;q[stat]=p[stat];}
+            if(p.extra!==undefined&&(!p.extra||!keys(p.extra,Object.keys(p.extra))||!Object.entries(p.extra).every(([k,v])=>text(k,1000)&&(text(v,1000)||typeof v==='boolean'||Number.isFinite(v)))))return null;q.extra=copy(p.extra||{});
+            for(const zone of ['hand','deck','field','discard','out']){if(zone==='out'&&p[zone]===undefined){q[zone]=[];continue;}if(!Array.isArray(p[zone])||p[zone].length>240)return null;q[zone]=[];
+                const entries=p[zone].flatMap(raw=>{const range=typeof raw==='string'&&/^([cn])([1-9]\d*)\.\.\1([1-9]\d*)$/.exec(raw);if(range&&integer(Number(range[2]))&&Number(range[2])<=Number(range[3])&&Number(range[3])<=deck.length)return Array.from({length:Number(range[3])-Number(range[2])+1},(_,i)=>range[1]+(Number(range[2])+i));return [raw];});
+                for(const raw of entries){const a=typeof raw==='string'?[raw]:raw;if(!Array.isArray(a)||a.length<1||a.length>4||typeof a[0]!=='string')return null;
+                    const m=/^([cn])([1-9]\d*)(?::(card-[1-9]\d*))?$/.exec(a[0]),token=/^[cn]t[1-9]\d*$/.test(a[0]);if(!m&&!token)return null;
+                    const id=m?m[1]+m[2]:a[0],definition=m?deck[Number(m[2])-1]:null;if(seen.has(id)||m&&(!definition||!definitions.has(definition)||m[3]&&m[3]!==definition))return null;seen.add(id);if(m)base.add(id);
+                    if(a.slice(1,3).some(v=>v!==null&&!Number.isFinite(v))||a[3]!==undefined&&!text(a[3],1000))return null;
+                    q[zone].push({id,definition,hp:a[1]??null,atk:a[2]??null,note:a[3]||'',token});}}
+            out[side]=q;}
+        if(base.size!==deck.length*2||!deck.every((_,i)=>base.has('c'+(i+1))&&base.has('n'+(i+1))))return null;
+        return out;
+    }
+    function tableChanges(before,after){const events=[];if(!before||!after)return events;
+        const items=b=>new Map(['c','n'].flatMap(s=>['hand','deck','field','discard','out'].flatMap(z=>b[s][z].map(i=>[i.id,{...i,side:s,zone:z}])))),old=items(before),now=items(after);
+        for(const s of ['c','n'])if(Number.isFinite(before[s].hp)&&Number.isFinite(after[s].hp)&&before[s].hp!==after[s].hp)events.push({kind:'hp',target:s,amount:after[s].hp-before[s].hp});
+        for(const s of ['c','n'])for(const [stat,kind]of [['vp','score'],['res','resource']])if(Number.isFinite(before[s][stat])&&Number.isFinite(after[s][stat])&&before[s][stat]!==after[s][stat])events.push({kind,target:s,amount:after[s][stat]-before[s][stat]});
+        for(const [id,a]of now){const b=old.get(id);if(a.zone==='field'&&b?.zone==='field'&&a.hp!==null&&b.hp!==null&&a.hp!==b.hp)events.push({kind:'hp',target:id,amount:a.hp-b.hp});
+            if(a.zone==='field'&&b?.zone!=='field')events.push({kind:'summon',target:id});
+            if(a.zone==='hand'&&b?.zone==='deck')events.push({kind:'draw',target:id});
+            if(a.zone==='discard'&&b?.zone==='field')events.push({kind:'destroy',target:id,card:b});}
+        return events;
+    }
     // Ending an unrelated task does not undo an actual face-to-face greeting.
     // Casino commands have their own explicit consent; a failed closing reply
     // does not erase a real spoken meeting or complete the unrelated hut task.
@@ -44,8 +75,8 @@
         const verbs={receive:/もらって|貰って|受け取|受取|receive|collect|get|recibe|receb[ae]|erhalte|получи|领取|拿取/u,site:/場所|用地|丸|印|site|spot|mark|lugar|terreno|platz|мест|位置|空地/u,build:/建てて|建てよう|着工|建設して|build|constru|baue|построй|建造/u,
             enter:/(?:入|はい)って|enter|entr[ae]|betritt|войди|进入/u,exit:/出て|退出|leave|exit|salir|sai|verlass|выйди|出去/u,rules:/決めて|作って|追加して|変えて|設定|define|create|set|add|crea|crie|defin|erstelle|создай|创建|制定/u,
             cards:/作って|生成して|追加して|create|generate|make|add|crea|crie|erstelle|создай|创建|生成/u,deck:/組んで|構築|選んで|build|select|compose|assemble|elige|constru|mont[ae]|wähle|stelle|выбери|собери|组建|选择/u,start:/始めて|開始|遊んで|start|begin|play|empieza|come[cç][ae]|jog[au]|spiele|starte|начни|开始/u,
-            play:/使って|出して|攻撃|守って|引いて|進めて|終了|終えて|任せ|やって|play|use|attack|defend|draw|end|continue|juega|usa|jogue|nutze|spiele|сыграй|используй|出牌|使用|攻击|继续/u,page:/次|前|見せて|開いて|next|previous|show|open|siguiente|anterior|mostr|próxim|zeige|nächste|покажи|следующ|下一|上一|显示/u,stop:/止めて|止まって|中止|やめて|stop|cancel|para|detén|abbrech|останови|停止/u};
-        const verb=verbs[kind==='pause'?'stop':kind],at=verb?s.search(verb):-1;
+            play:/使って|出して|攻撃|守って|引いて|進めて|終了|終えて|任せ|やって|play|use|attack|defend|draw|end|continue|juega|usa|jogue|termin[ae]|nutze|spiele|beende|сыграй|используй|заверши|出牌|使用|攻击|继续|结束/u,page:/次|前|見せて|開いて|next|previous|show|open|siguiente|anterior|mostr|mu[eé]str|próxim|zeige|nächste|покажи|следующ|下一|上一|显示/u,stop:/止めて|止まって|中止|やめて|stop|cancel|para|detén|abbrech|останови|停止/u};
+        const verb=kind==='layout'?verbs.page:verbs[kind==='pause'?'stop':kind],at=verb?s.search(verb):-1;
         if(at<0||/と(?:言った|言いました|言って|頼んだ|頼みました|お願いした|お願いしました)|って(?:言|頼)|建てて(?:いた|た|いました|います|いる|る|おり)/u.test(s)||/\b(?:said|told|asked|yesterday)\b/u.test(s.slice(0,at)))return false;
         return topic||kind==='play'||kind==='exit'||kind==='stop'||kind==='pause';
     }
@@ -89,7 +120,7 @@
         return r;
     }
     function validRequest(r,v,input){if(r===null||r===undefined)return true;if(!validSupply(v)||!keys(r,['kind','quote','text','cards','ids','board','finished','winner','page'])||!kinds.includes(r.kind)||!text(r.quote,300)||!input.includes(r.quote)||!directive(input,r.kind)||!directive(r.quote,r.kind))return false;
-        const allowed={rules:['text'],cards:['cards'],deck:['ids'],start:['board'],play:['board','finished','winner'],page:['page']}[r.kind]||[];
+        const allowed={rules:['text'],cards:['cards'],deck:['ids'],start:['board'],play:['board','finished','winner'],layout:['board'],page:['page']}[r.kind]||[];
         if(Object.keys(r).some(k=>!['kind','quote',...allowed].includes(k)))return false;
         if(r.kind==='page')return integer(r.page)&&r.page>=0&&r.page<v.pages;
         if(r.kind==='pause')return v.moving;
@@ -101,7 +132,8 @@
         if(r.kind==='exit')return v.inside;
         if(!v.inside||v.phase!=='ready')return false;
         if(r.kind==='stop')return v.active;
-        if(v.active&&r.kind!=='play')return false;
+        if(v.active&&!['play','layout'].includes(r.kind))return false;
+        if(r.kind==='layout'){const next=table(r.board,v.cards,v.deck),prior=v.match&&table(v.match.board,v.cards,v.deck);return !v.budget&&!!v.match&&!!next&&(!prior||same(prior,next));}
         if(r.kind==='rules')return text(r.text,500);
         if(r.kind==='cards')return Array.isArray(r.cards)&&r.cards.length>0&&r.cards.length<=20&&r.cards.every(validCard)&&r.cards.every((a,i)=>a[0]==='card-'+(v.nextCard+i)&&v.album.some(m=>m[0]===a[1]));
         if(r.kind==='deck')return Array.isArray(r.ids)&&r.ids.length>=20&&r.ids.length<=200&&r.ids.every(id=>v.cards.some(a=>a[0]===id));
@@ -151,5 +183,7 @@
         +'play adjudicates the requested companion action and NPC response, then writes the complete next board with finished:boolean,winner:null|companion|npc|draw. stop retains the board and ends without a victory. Defining new rules after a FINISHED match clears only the current-table pointer; all prior boards stay in the command history. This also allows a stopped over-budget table to prepare the next game. Never clear an active match this way. No automatic rounds after loading or chat without a current play instruction. page chooses a 0-based catalogue page; it never erases saved records. '
         +'Use casino:{kind,quote:exact current imperative substring <=300,...}, only relevant fields: rules text; cards cards; deck ids; start board; play board,finished,winner; page page. Otherwise casino:null. All other action/view fields must be null with casino. Inspect/open/show can use page. Speak naturally in the requested locale; movement replies announce a decision, not an arrival. '
         +'AUTHORING WIRE FORMAT: a rules request returns casino:{"kind":"rules","quote":"<exact current request>","text":"<complete rulebook, at most 500 characters>"}. The field is text, never rules. A cards request returns casino:{"kind":"cards","quote":"<exact current request>","cards":[["card-N","memory-N","<name>","1","<effect>"]]}. Every one of the five card cells is a STRING, including cost ("0", "1", or a free cost description; never a JSON number). Replace example IDs with nextCard and supplied album IDs. When asked for twenty variants, return all twenty full definitions in this one cards array; reusing a supplied memory image is allowed. The reply alone does not save rules/cards: include the actual casino object. If the source memory is ambiguous, ask which supplied memory without claiming creation. ';
-    return {ID,DURATION,MATERIALS,PARTS,install,materialPlan,materialReady,receivable,pending,collect,remember,library,present,directive,relevant,receiving,queue,fulfill,validCard,validSupply,supply,decodeRequest,validRequest,apply,refresh,tick,pause,asset,valid,prompt};
+    const battlePrompt='VISUAL TABLE: New start/play MUST put a complete compact JSON object in the board STRING (still <=1000 chars): {"turn":1,"active":"companion","c":{"vp":0,"res":1,"hand":["c1","c2"],"deck":["c3"],"field":[],"discard":[]},"n":{"vp":0,"res":0,"hand":["n1"],"deck":["n2","n3"],"field":[],"discard":[]},"pending":[]}. This is a SHAPE example, not a legal three-card deck: enumerate ALL actual selected deck slots on BOTH sides. cN/nN means the Nth selected deck slot, not card-N; keep those instance IDs throughout. Existing cN:card-X references are also readable. Each instance occurs exactly once across hand/deck/field/discard/optional out, even when controlled by the other side. Use ["c1",remainingHP,attack,"status/counters/duration"] for a unit, null for unknown/unused HP or attack; do NOT invent stats. Optional side hp/vp/res are numbers; extra is a flat map of custom counters. Explicitly created tokens use ctN/ntN with the same tuple and their label/effect in the last cell; they have no original card definition. pending is an array of unresolved-effect descriptions. Free new mechanics remain LLM-adjudicated; the display schema is not an effect whitelist. No text before/after this JSON; never omit instances or unresolved facts to fit. If full state cannot fit, decline without changing it. The renderer shows YOUR hand, both fields and counts, and hides the NPC hand/deck order. Card selection only prepares a chat instruction; it does not execute a card. For an explicit show-card-board request use casino:{kind:"layout",quote,board} to restate an OLD textual ledger with the SAME position, no redeal, move, NPC action or turn advance. If facts are missing, ask; never reconstruct hidden cards from guesses. A current JSON board must stay semantically identical with layout. Existing prose ledgers stay saved/readable until such an explicit restatement. ';
+    const rangePrompt='LOSSLESS SLOT RANGES: To retain the existing 20..200-slot decks within the SAME 1000-character board budget, non-unit zone arrays may include a string such as "c5..c200" or "n5..n200". It denotes EVERY consecutive selected-deck slot in that inclusive range, in order, never a count-only omission. The program expands it for display and validates complete unique membership. Split ranges around cards that move; preserve exact order and never overlap them. No unknown/lost cards, stats, effects or hidden facts may be replaced by a range. Unit tuples still use single IDs. ';
+    return {ID,DURATION,MATERIALS,PARTS,table,tableChanges,install,materialPlan,materialReady,receivable,pending,collect,remember,library,present,directive,relevant,receiving,queue,fulfill,validCard,validSupply,supply,decodeRequest,validRequest,apply,refresh,tick,pause,asset,valid,prompt:prompt+battlePrompt+rangePrompt};
 });

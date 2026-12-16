@@ -1,12 +1,50 @@
 (function(){
     'use strict';
-    const t=(key,...args)=>window.GameI18n.translate(key).replace(/\{\{(\d+)\}\}/g,(_,n)=>String(args[Number(n)]??'')),pictures=new Map();let panel,key='';
+    const t=(key,...args)=>(window.GAME_I18N_CATALOGS?.[window.GameI18n.language]?.[key]||window.GameI18n.translate(key)).replace(/\{\{(\d+)\}\}/g,(_,n)=>String(args[Number(n)]??'')),pictures=new Map();let panel,key='',battle,battleKey='',last=null,room=false,selected=null,current=null;
     function node(tag,parent,value,generated=false){const n=document.createElement(tag);if(value!==undefined)n.textContent=generated?value:t(value);if(generated)n.dataset.i18nSkip='';parent.append(n);return n;}
     function picture(parent,skin){const c=node('canvas',parent);c.width=240;c.height=190;c.setAttribute('aria-hidden','true');let p=pictures.get(skin);
         const paint=()=>{if(!p.complete||!p.naturalWidth)return;const a=window.NativeCasinoArt?.[skin],x=a?.sx||0,y=a?.sy||0,w=a?.sw||p.naturalWidth,h=a?.sh||p.naturalHeight;c.getContext('2d').drawImage(p,x,y,w,h,0,0,240,190);};
         if(!p){p=new Image();pictures.set(skin,p);p.src=skin+'_card.png';}if(p.complete)paint();else p.addEventListener('load',paint,{once:true});}
-    function render(g){if(!panel){panel=document.createElement('details');panel.id='casino-panel';document.getElementById('terrarium').append(panel);}const c=g.casino;
-        panel.hidden=!c;if(!c)return;const next=JSON.stringify([c.inside,!!c.travel,c.travel?.paused,c.kit?.id,c.site?.id,c.build?Math.max(0,Math.ceil((c.build.readyAt-c.now)/1000)):null,c.album,c.commands.length,document.documentElement.lang]);if(next===key)return;key=next;const l=NativeCasino.library(c),opened=panel.open,albumOpened=!!panel.querySelector('.casino-album')?.open;panel.replaceChildren();node('summary',panel,'思い出とカード遊び');panel.open=c.inside||opened;
+    function button(parent,label,click){const b=node('button',parent,label);b.type='button';b.onclick=click;return b;}
+    function prepare(text){const input=document.getElementById('input');if(!input.value.trim())input.value=text;input.focus();input.scrollIntoView({block:'nearest'});}
+    function switchView(){const active=!!current?.g.casino?.inside&&!!current?.l.match;document.body.classList.toggle('native-table-active',active&&!room);if(battle)battle.hidden=!active||room;const back=document.getElementById('native-table-return');if(back){back.hidden=!active||!room;back.textContent=t('対戦画面に戻る');}}
+    function inspect(item,canUse){selected={item,canUse};const host=document.getElementById('native-table-inspector');if(!host||!current)return;host.replaceChildren();const a=current.l.cards.find(a=>a[0]===item.definition);
+        node('h4',host,a?a[2]:'トークン',!!a);node('p',host,item.id+(a?' · '+a[0]:''),true);if(a){node('p',host,t('コスト：{{0}}',a[3]),true);node('p',host,a[4],true);}if(item.note)node('p',host,item.note,true);
+        if(canUse&&!current.l.match.finished)button(host,'このカードを使う指示を書く',()=>prepare(t('このカードを使って：{{0}}',item.id+(a?' ('+a[0]+')':''))));button(host,'閉じる',()=>{selected=null;host.replaceChildren();node('p',host,'カードを選ぶと、効果とコストを確認できます。操作はこの子への会話で頼んでください。');});}
+    function card(parent,item,canUse){const a=current.l.cards.find(a=>a[0]===item.definition),b=button(parent,'',()=>inspect(item,canUse));b.className='native-card';b.dataset.i18nSkip='';b.dataset.instance=item.id;b.setAttribute('aria-label',a?a[2]+' · '+item.id:t('トークン')+' · '+item.id);
+        node('strong',b,a?a[2]:'トークン',!!a);if(a){const m=current.g.casino.album.find(m=>m.id===a[1]);picture(b,m.skin);node('span',b,t('コスト：{{0}}',a[3]),true);}else node('span',b,'✦',true);
+        node('small',b,item.id,true);if(item.hp!==null)node('span',b,t('HP：{{0}}',item.hp),true);if(item.atk!==null)node('span',b,t('攻撃力：{{0}}',item.atk),true);if(item.note)node('small',b,item.note,true);return b;}
+    function effects(events){if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(const event of events){let target=event.target==='c'||event.target==='n'?battle.querySelector('[data-player="'+event.target+'"]'):Array.from(battle.querySelectorAll('[data-instance]')).find(n=>n.dataset.instance===event.target);
+        if(event.kind==='destroy'){const row=battle.querySelector('.native-field[data-side="'+event.card.side+'"]');target=card(row,event.card,false);target.classList.add('native-destroy');target.dataset.fx='destroy';setTimeout(()=>target.remove(),1250);continue;}if(!target)continue;
+        if(['hp','score','resource'].includes(event.kind)){const value=(event.amount>0?'+':'')+event.amount,pop=node('b',target,event.kind==='hp'?value:t(event.kind==='score'?'勝利点：{{0}}':'資源：{{0}}',value),true);pop.className='native-damage';pop.dataset.fx=event.kind==='hp'?(event.amount<0?'damage':'heal'):event.kind;if(event.kind!=='hp')pop.classList.add('native-'+event.kind);else if(event.amount<0){const slash=node('i',target,'',true);slash.className='native-slash';setTimeout(()=>slash.remove(),500);target.classList.add('native-hit');}else pop.classList.add('native-heal');setTimeout(()=>{pop.remove();target.classList.remove('native-hit');},1250);}
+        else{target.classList.add('native-arrive');target.dataset.fx=event.kind;setTimeout(()=>{target.classList.remove('native-arrive');delete target.dataset.fx;},1250);}}}
+    function renderBattle(g,l){current={g,l};if(!battle){battle=node('section',document.getElementById('terrarium'));battle.id='native-table';battle.setAttribute('aria-label',t('カード対戦の盤面'));document.getElementById('terrarium').prepend(battle);const back=button(document.getElementById('terrarium'),'対戦画面に戻る',()=>{room=false;switchView();});back.id='native-table-return';back.hidden=true;}
+        if(!g.casino?.inside||!l.match){last=null;room=false;battleKey='';switchView();return;}
+        const identity=l.match.source+':'+g.casino.commands.find(e=>e.turn===l.match.source)?.at,next=JSON.stringify([identity,l.match,document.documentElement.lang]);if(next===battleKey){switchView();return;}const entering=!last||last.identity!==identity,advanced=!entering&&l.match.step>last.step;if(entering||advanced)room=false;if(entering)selected=null;battleKey=next;
+        const view=NativeCasino.table(l.match.board,l.cards,l.deck),animations=!entering&&last&&l.match.step>last.step&&view?NativeCasino.tableChanges(last.view,view):[];battle.replaceChildren();
+        const head=node('header',battle);node('h3',head,l.match.finished?'対戦終了':'対戦中');button(head,'室内に戻る',()=>{room=true;switchView();});
+        if(l.match.finished)node('p',battle,({companion:'この子の勝ち',npc:'相手の勝ち',draw:'引き分け',stopped:'対戦を中止しました。'})[l.match.winner]||'対戦終了');
+        if(!view){node('p',battle,'保存された文章の盤面です。カードの盤面を見せて、と頼むと今の状態を表示用に整えます。');button(battle,'盤面表示の指示を書く',()=>prepare(t('カードの盤面を見せて')));const raw=node('details',battle);node('summary',raw,'保存された盤面');node('pre',raw,l.match.board,true);}
+        else{const turn=node('p',battle,t('ターン {{0}} · {{1}}',view.turn,t(view.active==='companion'?'この子の手番':'相手の手番')),true);turn.setAttribute('role','status');
+            const surface=node('div',battle);surface.className='native-table-surface';
+            for(const side of ['n','c']){const p=view[side],area=node('section',surface);area.className='native-side '+(side==='n'?'native-opponent':'native-companion');const hud=node('div',area);hud.className='native-player';hud.dataset.player=side;
+                if(side==='n'){const avatar=node('span',hud);avatar.className='native-dealer';avatar.setAttribute('role','img');avatar.setAttribute('aria-label',t('ディーラー'));}node('strong',hud,side==='n'?'ディーラー':'この子');
+                for(const [stat,label]of [['hp','HP：{{0}}'],['vp','勝利点：{{0}}'],['res','資源：{{0}}']])if(p[stat]!==undefined)node('span',hud,t(label,p[stat]),true);
+                for(const [name,value]of Object.entries(p.extra))node('span',hud,name+': '+value,true);
+                const counts=node('div',area);counts.className='native-piles';for(const [zone,label]of [['deck','山札：{{0}} 枚'],['hand','手札：{{0}} 枚'],['discard','捨て札：{{0}} 枚'],['out','除外：{{0}} 枚']])node('span',counts,t(label,p[zone].length),true);
+                if(side==='n'){const hidden=node('div',area);hidden.className='native-hidden-hand';hidden.setAttribute('aria-label',t('相手の手札は非公開です。'));for(let i=0;i<Math.min(p.hand.length,8);i++){const back=node('span',hidden);back.className='native-card-back';back.setAttribute('aria-hidden','true');}}
+                node('h4',area,side==='n'?'相手の場':'この子の場');const field=node('div',area);field.className='native-field';field.dataset.side=side;if(!p.field.length)node('p',field,'場にカードはありません。');for(const item of p.field)card(field,item,side==='c');
+                for(const zone of ['discard','out'])if(p[zone].length){const details=node('details',area);node('summary',details,zone==='discard'?'捨て札':'除外');const row=node('div',details);row.className='native-field';for(const item of p[zone])card(row,item,false);}}
+            node('h4',battle,'この子の手札');const hand=node('div',battle);hand.className='native-hand';if(!view.c.hand.length)node('p',hand,'手札はありません。');for(const item of view.c.hand)card(hand,item,true);
+            if(view.pending.length){node('h4',battle,'未解決の効果');for(const pending of view.pending)node('p',battle,pending,true);}
+            const info=node('section',battle);info.id='native-table-inspector';node('p',info,'カードを選ぶと、効果とコストを確認できます。操作はこの子への会話で頼んでください。');
+            if(selected){const visible=[...view.c.hand,...view.c.field,...view.n.field,...view.c.discard,...view.n.discard,...view.c.out,...view.n.out].find(i=>i.id===selected.item.id);if(visible)inspect(visible,view.c.hand.includes(visible)||view.c.field.includes(visible));else selected=null;}
+            const controls=node('div',battle);controls.className='native-table-controls';if(!l.match.finished){button(controls,'ターン終了の指示を書く',()=>prepare(t('カードのターンを終えて')));button(controls,'この子に任せる指示を書く',()=>prepare(t('カードを使って進めて')));}}
+        const rules=node('details',battle);node('summary',rules,'対戦ルール');node('p',rules,l.rules||'',true);last={identity,view,step:l.match.step};switchView();effects(animations);if(entering||advanced)battle.scrollIntoView({block:'start'});
+    }
+    function reset(){last=null;battleKey='';room=false;selected=null;document.body.classList.remove('native-table-active');}
+    function render(g){if(!panel){panel=document.createElement('details');panel.id='casino-panel';document.getElementById('terrarium').append(panel);}const c=g.casino;renderBattle(g,c?NativeCasino.library(c):{match:null});
+        panel.hidden=!c;if(!c)return;const next=JSON.stringify([c.inside,!!c.travel,c.travel?.paused,c.kit?.id,c.site?.id,c.build?Math.max(0,Math.ceil((c.build.readyAt-c.now)/1000)):null,c.album,c.commands.length,document.documentElement.lang]);if(next===key)return;key=next;const l=NativeCasino.library(c),opened=panel.open,albumOpened=!!panel.querySelector('.casino-album')?.open;panel.replaceChildren();node('summary',panel,'思い出とカード遊び');panel.open=!l.match&&(c.inside||opened);
         if(c.travel)node('p',panel,c.travel.paused?'一時停止':'歩いている');
         if(c.kit&&!c.build)node('p',panel,'カジノ建築資材一式');
         if(c.site&&!c.build)node('p',panel,'場所を確認しました。建築は別の明示依頼で頼んでください。');
@@ -22,10 +60,10 @@
         node('h3',panel,'TCGテーブル');node('p',panel,t('デッキ：{{0}} 枚',l.deck.length),true);
         const parts=node('details',panel);node('summary',parts,'組み合わせられるルール部品');for(const label of ['ターン開始のドロー','資源と支払い','場に残るユニット','ダメージと退場','条件付きの誘発','応答を積む処理','重ねて強化する','勝利点と勝利条件'])node('p',parts,label);
         if(l.rules){node('h4',panel,'対戦ルール');node('p',panel,l.rules,true);}
-        if(l.match){node('h4',panel,l.match.finished?'対戦終了':'対戦中');node('pre',panel,l.match.board,true);}
+        if(l.match){node('h4',panel,l.match.finished?'対戦終了':'対戦中');button(panel,'対戦画面に戻る',()=>{room=false;switchView();battle.scrollIntoView({block:'start'});});}
         const list=node('div',panel);list.className='casino-cards';
         for(const a of l.cards){const item=node('article',list),m=c.album.find(m=>m.id===a[1]);picture(item,m.skin);node('h4',item,a[0]+' · '+a[2],true);node('p',item,t('コスト：{{0}}',a[3]),true);node('p',item,a[4],true);node('p',item,t('元の思い出：{{0}}',a[1]),true);}
     }
     function draw(ctx,w,h,g){window.NativeCasinoInterior.draw(ctx,w,h,g);}
-    window.NativeCasinoUI={render,draw};
+    window.NativeCasinoUI={render,draw,reset};
 })();
