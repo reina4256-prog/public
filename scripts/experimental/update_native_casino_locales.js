@@ -1,6 +1,9 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const rows=[
+['カードの拡大表示','Enlarged card','放大卡牌','Увеличенная карта','Carta ampliada','Carta ampliada','Vergrößerte Karte'],
+['カードを拡大：{{0}}','Enlarge card: {{0}}','放大卡牌：{{0}}','Увеличить карту: {{0}}','Ampliar carta: {{0}}','Ampliar carta: {{0}}','Karte vergrößern: {{0}}'],
+['{{0}}〜{{1}} / {{2}} 枚','{{0}}–{{1}} / {{2}} cards','{{0}}～{{1}} / {{2}} 张','{{0}}–{{1}} / {{2}} карт','{{0}}–{{1}} / {{2}} cartas','{{0}}–{{1}} / {{2}} cartas','{{0}}–{{1}} / {{2}} Karten'],
 ['小屋とカジノは並行して進められます。会話を終えてから、進めたい建築を頼んでください。','The hut and casino can progress in parallel. Finish the conversation, then ask which building to work on.','小屋与赌场可以同时推进。结束对话后，请说出要推进哪项建造。','Хижину и казино можно строить параллельно. Завершите разговор, затем попросите продолжить нужную стройку.','La cabaña y el casino pueden avanzar en paralelo. Termina la conversación y pide continuar la construcción que quieras.','A cabana e o cassino podem avançar em paralelo. Termine a conversa e peça para continuar a construção desejada.','Hütte und Casino können parallel vorankommen. Beende das Gespräch und bitte dann darum, den gewünschten Bau fortzusetzen.'],
 ['組み合わせられるルール部品','Rule building blocks','可组合的规则部件','Составные элементы правил','Componentes de reglas','Componentes de regras','Kombinierbare Regelbausteine'],
 ['ターン開始のドロー','Draw at turn start','回合开始时抽牌','Добор в начале хода','Robar al inicio del turno','Comprar no início do turno','Ziehen zu Zugbeginn'],

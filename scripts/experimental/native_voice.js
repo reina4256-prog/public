@@ -148,7 +148,7 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
             if(!p.value.enabled||!state?.game?.casino?.inside||turn?.status!=='complete'||turn.id!==request.turnId||!turn.actionCheck?.accepted||turn.result?.casino?.kind!=='play')return {ok:false,error:'input'};
             const supplied=turn.casino,plan=supplied&&casino.tableSequence(casino.table(supplied.match?.board,supplied.cards,supplied.deck),turn.result.casino.board,supplied.cards,supplied.deck);
             if(!plan?.say||!state.game.casino.commands.some(e=>e.turn===turn.id&&e.request.board===turn.result.casino.board))return {ok:false,error:'input'};
-            text=plan.say;locale=state.locale;voice=resolveVoice(p.value.voices.dealer||rules.defaults.dealer);
+            text=plan.say;locale=state.locale;voice=rules.defaults.dealer;
             cacheId=JSON.stringify(['casino',turn.id,text,locale,voice]);if(replyCache?.id===cacheId){diagnostic.stage='cache';return {ok:true,audio:new Uint8Array(replyCache.audio)};}
         }else if(request.kind==='reply'&&Object.keys(request).sort().join(',')==='kind,turnId'){
             const s=session.load(),p=load(),state=s.state,turn=state?.turns.at(-1);

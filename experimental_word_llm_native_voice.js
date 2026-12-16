@@ -15,7 +15,8 @@
     const defaults=Object.fromEntries(species.map((id,i)=>[id,choices[i].id]));
     defaults['mentor-adventurer']='Leda';
     defaults['mentor-builder']='Charon';
-    defaults.dealer='Charon';
+    // Fixed cast voice; retain the legacy preference key only for save compatibility.
+    defaults.dealer='Kore';
     const subjects=[...species,'mentor-adventurer','mentor-builder','dealer'];
     const samples={ja:'こんにちは。今日は、どんな一日だった？ よかったら、聞かせてね。',
         en:'Hello. How was your day? Tell me about it, if you like.',

@@ -20,7 +20,7 @@
         }$('voice-extra').value=draft.extra;
     }
     function prime(){try{context ||= new AudioContext();void context.resume().catch(()=>{});}catch(_){} }
-    function freshDraft(){const value=rules.design.fresh();if(['mentor-adventurer','dealer'].includes(species))Object.assign(value.traits,{pitch:species==='dealer'?'low':'medium',size:'full',melody:'gentle',ending:'soft',mood:'calm',breath:'natural'});return value;}
+    function freshDraft(){const value=rules.design.fresh();if(species==='mentor-adventurer')Object.assign(value.traits,{pitch:'medium',size:'full',melody:'gentle',ending:'soft',mood:'calm',breath:'natural'});return value;}
     function draw(){
         $('voice-choice').replaceChildren();
         for(const choice of rules.choices){const option=document.createElement('option');option.value=choice.id;option.textContent=t(choice.label)+(rules.defaults[species]===choice.id?' '+t('（おすすめ）'):'');option.dataset.i18nSkip='';$('voice-choice').append(option);}
@@ -57,9 +57,9 @@
     $('voice-stop').onclick=stop;$('voice-apply').onclick=()=>void save();
     const ready=load();
     window.NativeVoiceUI={ready,stop,prime,save,get pending(){return waiting||!!source;},lock(value){locked=value;buttons();},
-        mount(container,appearance,language){stop();species=appearance;locale=language;container.append($('voice-panel'));
-            $('voice-panel').setAttribute('aria-label',t(species==='dealer'?'ディーラーの声':'この子の声'));
-            $('voice-description').textContent=t(species==='dealer'?'ディーラーの声の特徴をえらぼう。':species==='mentor-adventurer'?'冒険家の声の特徴をえらぼう。':'小さく丸い、不思議な生き物の声をもとに、好きな特徴をえらぼう。');
+        mount(container,appearance,language){if(appearance==='dealer')return;stop();species=appearance;locale=language;container.append($('voice-panel'));
+            $('voice-panel').setAttribute('aria-label',t('この子の声'));
+            $('voice-description').textContent=t(species==='mentor-adventurer'?'冒険家の声の特徴をえらぼう。':'小さく丸い、不思議な生き物の声をもとに、好きな特徴をえらぼう。');
             // A failed reply voice must remain visible even with the voice menu closed.
             if(container.id==='play-voice')container.parentElement.after($('voice-status'));else $('voice-panel').append($('voice-status'));
             draw();if(broken)message('声の約束を読み出せませんでした。');},

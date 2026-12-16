@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-17本人の再指定：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)のディーラーは旧版の女性人格と固定Kore声。casinoのpromptが人物口調、native_voiceが旧dealer設定を無視した固定配役、casino_ui／island CSSが3段一画面・全件ページ切替／カード内効果／虫眼鏡dialogを所有。island HTML/UIから専用声設定を撤去。旧キーの互換読込・他人物設定と一生成／一音声・全保存境界は維持する。以下の独立声選択はこの最新指定で置換する。
+
 2026-12-17：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)の`tableSequence`が同じboard内fx/sayと最終盤面の整合、casino_ui／island CSSが順次途中表示・中央拡大／対象・中断収束、island_uiが一返答の表示完了と音声の排他を所有する。native_voiceは保存済み現在playとその台詞を照合し、voice rules/design/UIが独立dealer声を既存設定へ保存する。原子的ゲーム保存は既存storeのまま。一生成／一音声、全枠・全保留は非拡張。旧fxなし盤面は保持して差分表示し、途中の攻撃元を補完しない。
 
 2026-12-16対戦盤面：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)に従い、native_casino.table/tableChangesが保存JSONの読取投影と演出差分、runtimeが新規start/playの完全盤面検査と古い保存の保持、casino_ui／island CSSが対戦表示・公開／非公開カード・指示下書きと旧TCG由来の演出、island_uiがタイトル時の表示resetを所有する。layoutは同位置の表示整理のみでstep不変。旧TCGエンジン・職業・自動CPU裁定は起動しない。

@@ -4918,7 +4918,6 @@
   "カードパックを引く (100 G)": "Robar un paquete de cartas (100 G)",
   "カードは眺めるだけでなく、デッキを組んでバトルにも使えます。": "No solo puedes mirar las cartas, también puedes construir mazos y usarlos en la batalla.",
   "カードを1枚引いた": "Robar una carta",
-  "カードを1枚引く": "Robar una carta",
   "カードを2枚引き、手札をランダムに1枚捨てる": "Roba 2 cartas y descarta 1 carta al azar de tu mano.",
   "カードを獲得しました！": "¡Tienes la tarjeta!",
   "カードを掲げる": "Levanta la tarjeta",
@@ -15980,5 +15979,8 @@
   "応答を積む処理": "Respuestas en pila",
   "重ねて強化する": "Mejoras por superposición",
   "勝利点と勝利条件": "Puntos y condiciones de victoria",
-  "小屋とカジノは並行して進められます。会話を終えてから、進めたい建築を頼んでください。": "La cabaña y el casino pueden avanzar en paralelo. Termina la conversación y pide continuar la construcción que quieras."
+  "小屋とカジノは並行して進められます。会話を終えてから、進めたい建築を頼んでください。": "La cabaña y el casino pueden avanzar en paralelo. Termina la conversación y pide continuar la construcción que quieras.",
+  "カードの拡大表示": "Carta ampliada",
+  "カードを拡大：{{0}}": "Ampliar carta: {{0}}",
+  "{{0}}〜{{1}} / {{2}} 枚": "{{0}}–{{1}} / {{2}} cartas"
 }

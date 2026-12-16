@@ -77,7 +77,6 @@
     window.addEventListener('native-practice-update',event=>{if(screen==='play'&&state?.game){state={...state,game:event.detail};window.NativePracticeUI.sync(state.game,state.character.name);meters();}});
     $('mentor-voice-menu').ontoggle=()=>{if($('mentor-voice-menu').open&&!busy)window.NativeVoiceUI.mount($('mentor-voice'),'mentor-adventurer',$('locale').value);};
     $('voice-menu').ontoggle=()=>{if($('voice-menu').open&&!busy&&state?.game&&$('voice-panel').parentElement!==$('play-voice'))window.NativeVoiceUI.mount($('play-voice'),state.game.origin.appearance,$('locale').value);};
-    $('dealer-voice-menu').ontoggle=()=>{if($('dealer-voice-menu').open&&!busy&&state?.game?.casino?.inside){window.NativeCasinoUI.finish();window.NativeVoiceUI.mount($('dealer-voice'),'dealer',$('locale').value);}};
     async function resumeCharacter(id){if(busy||blocked)return;busy=true;window.NativeVoiceUI.stop();try{const r=await api.selectCharacter(id);if(!r.ok){status(errors[r.error]||errors.failed);return;}state=r.state;startingNew=false;answers=[];question=0;strokes=[];pointer=null;
         $('locale').value=state.locale;window.GameI18n.setLanguage(state.locale);if(state.game){const entered=await api.enter();if(!entered.ok){status(errors.save);return;}state=entered.state;paused=false;render();const owner=state;resuming=true;void api.resumeReport().then(report=>{const allowed=resuming;resuming=false;if(!allowed||screen!=='play'||state!==owner||document.hidden)return;if(report.state){state=report.state;render();}if(report.resume&&!paused&&!$('input').value.trim())window.NativeVoiceUI.resume(report.resume);}).catch(()=>{resuming=false;status(errors.failed);});}else showQuestion();
         }catch(_){status(errors.failed);}finally{busy=false;warmup();}}
@@ -100,7 +99,6 @@
         if(!state?.game){showQuestion();return;}
         screen='play';$('entry').hidden=true;document.body.classList.remove('entry-active');
         $('mentor-voice-menu').hidden=!state.game.walk?.met;
-        $('dealer-voice-menu').hidden=!state.game.casino?.inside;
         renderCalendar();
         $('questions').hidden=$('setup').hidden=true;$('play').hidden=false;$('character-name').textContent=state.character.name;$('nameplate').textContent=state.character.name;
         window.NativeVoiceUI.mount($('play-voice'),state.game.origin.appearance,$('locale').value);

@@ -2,7 +2,7 @@
   "一手ずつ表示中": "Showing each action",
   "ディーラーの声": "Dealer voice",
   "演出を終えて盤面を見る": "Finish effects and show board",
-  "カードを1枚引く": "Draw one card",
+  "カードを1枚引く": "Draw a card",
   "カードを出す：{{0}}": "Play a card: {{0}}",
   "対象：{{0}} → {{1}}": "Target: {{0}} → {{1}}",
   "ディーラーの声の特徴をえらぼう。": "Choose the traits of the dealer’s voice.",
@@ -4918,7 +4918,6 @@
   "カードパックを引く (100 G)": "Draw a card pack (100 G)",
   "カードは眺めるだけでなく、デッキを組んでバトルにも使えます。": "Not only can you look at the cards, you can also build decks and use them in battle.",
   "カードを1枚引いた": "Draw a card",
-  "カードを1枚引く": "Draw a card",
   "カードを2枚引き、手札をランダムに1枚捨てる": "Draw 2 cards and randomly discard 1 card from your hand.",
   "カードを獲得しました！": "You got the card!",
   "カードを掲げる": "Hold up the card",
@@ -15980,5 +15979,8 @@
   "応答を積む処理": "Stacked responses",
   "重ねて強化する": "Overlay upgrades",
   "勝利点と勝利条件": "Victory points and conditions",
-  "小屋とカジノは並行して進められます。会話を終えてから、進めたい建築を頼んでください。": "The hut and casino can progress in parallel. Finish the conversation, then ask which building to work on."
+  "小屋とカジノは並行して進められます。会話を終えてから、進めたい建築を頼んでください。": "The hut and casino can progress in parallel. Finish the conversation, then ask which building to work on.",
+  "カードの拡大表示": "Enlarged card",
+  "カードを拡大：{{0}}": "Enlarge card: {{0}}",
+  "{{0}}〜{{1}} / {{2}} 枚": "{{0}}–{{1}} / {{2}} cards"
 }

@@ -38,14 +38,14 @@ test('chronological presentation retains a played-then-destroyed card, individua
     assert.deepEqual(c.tableSequence(before,l.match.board,l.cards,l.deck).frames,[],'old boards do not acquire invented chronology');
 });
 
-test('dealer uses one saved utterance and independently saved voice, rejects injected or stale speech and reuses the same-turn audio',async t=>{
+test('dealer uses one saved utterance and fixed female cast voice, ignores old overrides and rejects injected or stale speech',async t=>{
     const fs=require('node:fs'),path=require('node:path'),directory=fs.mkdtempSync(path.resolve(__dirname,'../docs/.local-history/verification-runs/casino-voice-')),voice=require('../scripts/experimental/native_voice'),rules=require('../experimental_word_llm_native_voice');
     const initial=casinoMatchFixture(),deck=runtime.game.casino.library(initial.game.casino).deck;let state=casinoOrder(initial,'Use a card','play',{board:casinoSequenceBoard(deck),finished:false,winner:null});
     const calls=[],wav=Buffer.alloc(4844);wav.write('RIFF');wav.writeUInt32LE(4836,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(24000,24);wav.writeUInt32LE(48000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(4800,40);
     const make=()=>voice.createVoice({directory,session:{load:()=>({ok:true,state})},key:()=> 'fixture',fetcher:async(_u,o)=>{calls.push(JSON.parse(o.body));return new Response(JSON.stringify({outputs:[{type:'audio',data:wav.toString('base64')}]}));}});let service=make();t.after(()=>service.dispose());
     const request={kind:'casino',turnId:state.turns.at(-1).id};assert.equal((await service.generate({...request,text:'Injected'})).ok,false);assert.equal(calls.length,0);
     assert.ok((await service.generate(request)).ok);assert.equal(calls.length,1);assert.equal(calls[0].generation_config.speech_config[0].voice,rules.defaults.dealer);assert.equal(calls[0].input[0].content[0].text,JSON.parse(state.turns.at(-1).result.casino.board).say);assert.ok((await service.generate(request)).ok);assert.equal(calls.length,1);
-    assert.ok(service.save({version:1,enabled:true,voices:{dealer:'Orus',balloon:'Puck'}}).ok);service.dispose();service=make();assert.equal(service.load().value.voices.dealer,'Orus');assert.ok((await service.generate(request)).ok);assert.equal(calls.at(-1).generation_config.speech_config[0].voice,'Orus');
+    assert.equal(rules.defaults.dealer,'Kore');assert.match(runtime.game.casino.prompt,/adult woman/);assert.ok(service.save({version:1,enabled:true,voices:{dealer:'Orus',balloon:'Puck'}}).ok);service.dispose();service=make();assert.equal(service.load().value.voices.dealer,'Orus');assert.equal(service.load().value.voices.balloon,'Puck');assert.ok((await service.generate(request)).ok);assert.equal(calls.at(-1).generation_config.speech_config[0].voice,'Kore');
     state.turns.at(-1).status='failed';assert.equal((await service.generate(request)).ok,false);state.turns.at(-1).status='complete';state.turns.at(-1).actionCheck.accepted=false;assert.equal((await service.generate(request)).ok,false);state=initial;assert.equal((await service.generate(request)).ok,false);assert.equal(calls.length,2);
 });
 

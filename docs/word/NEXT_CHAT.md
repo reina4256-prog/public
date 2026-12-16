@@ -1,5 +1,13 @@
 # 次チャットの開始文
 
+## ディーラーの固定女性声・一画面とカード内説明（2026-12-17）
+
+全回帰poJBXPの162ファイル4133件／35チェック、七言語15815と最新10JS構文が成功。rawの未分類UI／工具7件だけのincomplete・reading未記録は保持し、casino-viewport-implementation-review-20261217.jsonで所有／依存・全原出力hashと最終ソースを別監査する。最終renderer aInZirは21模擬生成／18合成音声・12確認／errors0・55PNG／36ソースhash一致。七言語1160／420のscroll差0、拡大と全手札ページ／Escape・focus、固定女性Kore／旧声設定無視、監視3→0→3、実window/session再開・backupと非再演が成功。最終ja二幅と拡大画像を実見。計画後は表示leafの監視終了と旧bubble overflow除去・工具の観測だけで、これらを除くとplan元hashへ一致。実モデル人格／実TTS聴感は未確認。発行はCURRENTを参照する。
+
+本人の最新指定でディーラーの専用声設定UIを撤去し、女性Koreへ固定。旧casino_map_coreのdealer台詞とai_core.masterFlavor.dealerの落ち着いた自信ある女性人格・口調を生成指示へ引き継ぐ。旧dealer声キーは互換読込だけに残し発声では無視、他人物設定を保持。casino_ui／island CSSは相手場・本人場・手札の3段を一画面へ収め、全件ページ切替、カード内効果文、虫眼鏡dialogで元画像と全文・コスト／HP等・個体IDを表示。閉じる／Escapeで戻り、使用ボタンは共通入力への下書きのみ。演出・一生成／一音声・非公開手札・全予算／全保存証拠・本人セーブ非操作は維持する。
+
+再discoveryはcasino-viewport-discovery-20261217.json。最新b9c31675-ab23-44c8-8bc0-2fb4412d0bd9（15a6c35）原1、2..3、4、5を実読しprefix5/hash55c49569111d7912f3c060c559b4738e81752404d9671ec23cb1fbf290a6a7f6だけack。turn126「森の案内人を出して」は成功しfx/sayも原記録にある。再開一報はoutput失敗で本文なし。他session／歴史開始文は一括既読化しない。最新の検証・未確認・commit/push結果はCURRENTを参照し、実モデル人格／実TTS品質を模擬検証と区別する。次回もdiscoveryから必要原資料だけを実読する。
+
 ## カードの順次演出・ディーラーの声（2026-12-17）
 
 mainのa8c7b16から、瞬時に最終盤面へ切り替わる問題を修正・検証済み。本人追加依頼でディーラーの声も接続。latest99533cf8-6882-4b5e-9792-261e412c862d原1、2..3、4、5を分割実読し、hash41847a69a241cdb1e9e35d9ae4525035a5ca3ed6a6d9fba706c0ab9adbda66e1でprefix5だけack。turn125は成功したが、c1使用→ドロー→相手の使用→n2がc1破壊まで一返答で進み、元記録は最終盤面だけだった。他session／歴史開始文は一括既読化せず、失われた本文を復元したと扱わない。

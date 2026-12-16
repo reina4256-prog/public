@@ -2,7 +2,7 @@
   "一手ずつ表示中": "Mostrando cada ação",
   "ディーラーの声": "Voz do crupiê",
   "演出を終えて盤面を見る": "Encerrar efeitos e mostrar o tabuleiro",
-  "カードを1枚引く": "Comprar uma carta",
+  "カードを1枚引く": "Compre uma carta",
   "カードを出す：{{0}}": "Jogar uma carta: {{0}}",
   "対象：{{0}} → {{1}}": "Alvo: {{0}} → {{1}}",
   "ディーラーの声の特徴をえらぼう。": "Escolha as características da voz do crupiê.",
@@ -4918,7 +4918,6 @@
   "カードパックを引く (100 G)": "Sorte um pacote de cartas (100 G)",
   "カードは眺めるだけでなく、デッキを組んでバトルにも使えます。": "Você não só pode olhar as cartas, mas também construir decks e usá-los em batalha.",
   "カードを1枚引いた": "Compre uma carta",
-  "カードを1枚引く": "Compre uma carta",
   "カードを2枚引き、手札をランダムに1枚捨てる": "Compre 2 cartas e descarte aleatoriamente 1 carta da sua mão.",
   "カードを獲得しました！": "Você recebeu o cartão!",
   "カードを掲げる": "Segure o cartão",
@@ -15980,5 +15979,8 @@
   "応答を積む処理": "Respostas em pilha",
   "重ねて強化する": "Melhorias por sobreposição",
   "勝利点と勝利条件": "Pontos e condições de vitória",
-  "小屋とカジノは並行して進められます。会話を終えてから、進めたい建築を頼んでください。": "A cabana e o cassino podem avançar em paralelo. Termine a conversa e peça para continuar a construção desejada."
+  "小屋とカジノは並行して進められます。会話を終えてから、進めたい建築を頼んでください。": "A cabana e o cassino podem avançar em paralelo. Termine a conversa e peça para continuar a construção desejada.",
+  "カードの拡大表示": "Carta ampliada",
+  "カードを拡大：{{0}}": "Ampliar carta: {{0}}",
+  "{{0}}〜{{1}} / {{2}} 枚": "{{0}}–{{1}} / {{2}} cartas"
 }

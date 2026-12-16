@@ -2,7 +2,7 @@
   "一手ずつ表示中": "Aktionen werden einzeln gezeigt",
   "ディーラーの声": "Stimme des Dealers",
   "演出を終えて盤面を見る": "Effekte beenden und Spielfeld zeigen",
-  "カードを1枚引く": "Eine Karte ziehen",
+  "カードを1枚引く": "Ziehe eine Karte",
   "カードを出す：{{0}}": "Karte ausspielen: {{0}}",
   "対象：{{0}} → {{1}}": "Ziel: {{0}} → {{1}}",
   "ディーラーの声の特徴をえらぼう。": "Wähle die Eigenschaften der Dealerstimme.",
@@ -4918,7 +4918,6 @@
   "カードパックを引く (100 G)": "Zeichne ein Kartenpaket (100 G)",
   "カードは眺めるだけでなく、デッキを組んでバトルにも使えます。": "Sie können sich die Karten nicht nur ansehen, sondern auch Decks zusammenstellen und diese im Kampf einsetzen.",
   "カードを1枚引いた": "Ziehe eine Karte",
-  "カードを1枚引く": "Ziehe eine Karte",
   "カードを2枚引き、手札をランダムに1枚捨てる": "Ziehe 2 Karten und wirf zufällig 1 Karte aus deiner Hand ab.",
   "カードを獲得しました！": "Du hast die Karte!",
   "カードを掲げる": "Halten Sie die Karte hoch",
@@ -15980,5 +15979,8 @@
   "応答を積む処理": "Gestapelte Antworten",
   "重ねて強化する": "Verstärkung durch Überlagern",
   "勝利点と勝利条件": "Siegpunkte und Siegbedingungen",
-  "小屋とカジノは並行して進められます。会話を終えてから、進めたい建築を頼んでください。": "Hütte und Casino können parallel vorankommen. Beende das Gespräch und bitte dann darum, den gewünschten Bau fortzusetzen."
+  "小屋とカジノは並行して進められます。会話を終えてから、進めたい建築を頼んでください。": "Hütte und Casino können parallel vorankommen. Beende das Gespräch und bitte dann darum, den gewünschten Bau fortzusetzen.",
+  "カードの拡大表示": "Vergrößerte Karte",
+  "カードを拡大：{{0}}": "Karte vergrößern: {{0}}",
+  "{{0}}〜{{1}} / {{2}} 枚": "{{0}}–{{1}} / {{2}} Karten"
 }
