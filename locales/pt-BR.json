@@ -1,4 +1,12 @@
 {
+  "ユニット": "Unidade",
+  "サポート": "Suporte",
+  "継続効果": "Efeito contínuo",
+  "種類未確定": "Tipo indefinido",
+  "場に残るユニットです。": "Uma unidade que permanece em campo.",
+  "効果の処理後は場に残らないカードです。": "Uma carta que sai de campo após resolver seu efeito.",
+  "場に残って効果を発揮するカードです。": "Uma carta que permanece em campo para aplicar seu efeito.",
+  "元の定義だけでは種類を確定できません。効果文と対戦ルールを確認してください。": "A definição original não determina o tipo. Confira o efeito e as regras da partida.",
   "一手ずつ表示中": "Mostrando cada ação",
   "ディーラーの声": "Voz do crupiê",
   "演出を終えて盤面を見る": "Encerrar efeitos e mostrar o tabuleiro",

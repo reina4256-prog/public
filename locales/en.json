@@ -1,4 +1,12 @@
 {
+  "ユニット": "Unit",
+  "サポート": "Support",
+  "継続効果": "Ongoing",
+  "種類未確定": "Type unknown",
+  "場に残るユニットです。": "A unit that remains on the field.",
+  "効果の処理後は場に残らないカードです。": "A card that leaves the field after its effect resolves.",
+  "場に残って効果を発揮するカードです。": "A card that stays on the field to apply its effect.",
+  "元の定義だけでは種類を確定できません。効果文と対戦ルールを確認してください。": "The original definition does not establish a type. Check the effect text and match rules.",
   "一手ずつ表示中": "Showing each action",
   "ディーラーの声": "Dealer voice",
   "演出を終えて盤面を見る": "Finish effects and show board",

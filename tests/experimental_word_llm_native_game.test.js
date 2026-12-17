@@ -2,6 +2,17 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const runtime=require('../experimental_word_llm_native_runtime'),base=require('../experimental_word_llm_native');
 const island=require('../scripts/experimental/native_island').createIsland();
+test('casino card categories are a read-only projection with conservative legacy compatibility',()=>{
+    const show=effect=>{const card=Object.freeze(['card-1','memory-1','Same picture','2',effect]);const before=JSON.stringify(card),out=runtime.game.casino.cardDisplay(card);assert.equal(JSON.stringify(card),before);return out;};
+    for(const kind of ['unit','support','ongoing'])assert.deepEqual(show('['+kind+'] A completely new mechanic.'),{kind,effect:'A completely new mechanic.'});
+    for(const effect of ['場に出た時、カードを1枚引く。耐久1。','攻撃力3・耐久4。倒された時、勝利点を1得る。','このユニットが倒された時、相手ユニット1体に3ダメージ。耐久1。'])assert.equal(show(effect).kind,'unit');
+    assert.equal(show('場に残り、毎ターン開始時に勝利点を1得る。耐久2。').kind,'ongoing');
+    for(const effect of ['相手ユニット1体に1ダメージ与える。','味方ユニット1体のダメージを2回復する。','次の相手ターン、自分のユニットはダメージを受けない。','次のターン開始時、追加で資源を1つ得る。'])assert.equal(show(effect).kind,'support');
+    // A delayed effect is not a permanent card; a buff is not a base combat statistic.
+    for(const effect of ['味方の攻撃力2・耐久3。','耐久2を増やす。','場に残るがHPを持たない。','Unknown custom rule.','[custom] A different category.','[unit]x [support]y']){
+        const out=show(effect);assert.equal(out.effect,effect.startsWith('[unit]')?effect.slice(6):effect);if(!effect.startsWith('[unit]'))assert.equal(out.kind,'unknown');}
+    assert.deepEqual(runtime.game.casino.cardDisplay(null),{kind:'unknown',effect:''});
+});
 // Preserve the old physical-loop fixtures as compatibility tests for saved history.
 const make=()=>({...base.create({name:'Pico',self:'I',player:'you'},'en'),version:2,game:runtime.game.create([0,0,0,0,0,0,0],island)});
 const response=(p,action=null)=>({reply:'I will try.',interpretation:{kind:'request',summary:'A request.'},memories:[],references:[],terms:[{word:p.input,quote:p.input}],action});
