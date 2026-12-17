@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-17ひらがなの対戦開始：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.directiveのstartが先頭行末の「はじめて」等を検査し、supplyとvalidRequestが同じ入力表現を共有する。元quote・既存の拒否／場所／活動／盤面／保存条件と全予算は非変更。ルール別所属と供給の所有は下記のまま。
+
 2026-12-17ルール別カード所属：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.ruleLibraryが受理済み命令からルールID／所属カード／専用デッキを投影し、applyが新命令のrule参照、supplyが現在ルールと対戦デッキの使用定義だけの供給を所有する。runtime.validCasinoHistoryは新参照を照合し旧snapshotを互換保持、casino_uiは各ルールとカード／デッキの閲覧を所有。既存storeの原子的保存とbackup、旧現物・全予算・生成／声回数は維持する。
 
 2026-12-17ルール作成意思の受理：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.directive／ruleWishesがルール作成に限る七言語の現在依頼と否定／質問／引用境界、validRequestが原quoteと活動条件、libraryが終了盤面からの参照解除を所有する。runtimeの原入力／命令履歴照合・既存storeの原子的保存を維持し、失敗turnや旧カードを移行しない。表示と保存形式の所有は従前どおり。

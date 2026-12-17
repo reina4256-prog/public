@@ -25,6 +25,24 @@ function casinoOrder(s,input,kind,extra={},at=Date.now()){
 function casinoBoard(deck,change=()=>{}){const side=s=>({hp:10,vp:0,res:1,hand:deck.slice(0,4).map((_,i)=>s+(i+1)),deck:deck.slice(4).map((_,i)=>s+(i+5)),field:[],discard:[]}),b={turn:1,active:'companion',c:side('c'),n:side('n'),pending:[]};change(b);return JSON.stringify(b);}
 function casinoInsideFixture(){let s=builderMeeting(casinoMaterialFixture());builderLine(s,'offer',{text:'Hello.',choice:null});builderLine(s,'decision',{text:'Thank you.',choice:'decline'});builderLine(s,'feedback',{text:'Until next time.',choice:null});s=casinoOrder(s,'Mark a site for the casino','site');s=casinoOrder(s,'Build the casino','build');const at=s.game.casino.build.readyAt+1;runtime.game.casino.refresh(s.game,at,s.character.name);s=casinoOrder(s,'Enter the casino','enter',{},at);for(let n=0;n<5000&&s.game.casino.travel;n++)runtime.game.tick(s.game,.1);assert.ok(s.game.casino.inside);assert.ok(runtime.validState(s));return s;}
 function casinoMatchFixture(start=true){let s=casinoInsideFixture();s=casinoOrder(s,'Create rules','rules',{text:'Alternate turns; draw one, gain one resource. Win at ten points.'});s=casinoOrder(s,'Create cards','cards',{cards:[['card-1',s.game.casino.album[0].id,'A','1','Gain one point.']]});s=casinoOrder(s,'Build a deck','deck',{ids:Array(20).fill('card-1')});return start?casinoOrder(s,'Start the card match','start',{board:casinoBoard(Array(20).fill('card-1'))}):s;}
+test('hiragana match-start requests preserve original quotes, seven-locale starts and atomic save boundaries',async()=>{
+    const c=runtime.game.casino,initial=casinoMatchFixture(false),input='このデッキで新しく対戦をはじめて',deck=c.library(initial.game.casino).deck,board=casinoBoard(deck);
+    for(const command of [input,'カードの対戦をはじめてください。','対戦をはじめてね！','対戦を始めて','Start the card match','开始对战','Начни матч','Empieza la partida','Comece a partida','Starte das Spiel']){
+        const b=runtime.begin(initial,command,'ja'),r={...response(b.packet),terms:[],focus:null,confirmation:null,casino:{kind:'start',quote:command,board}};
+        assert.ok(c.directive(command,'start'),command);assert.ok(runtime.validPacket(b.packet));assert.ok(runtime.validResult(r,b.packet));const saved=runtime.finish(b.state,b.packet.id,b.state.revision,r);
+        assert.ok(runtime.validState(saved));assert.equal(saved.turns.at(-1).input,command);assert.equal(saved.game.casino.commands.at(-1).request.quote,command);
+    }
+    for(const command of ['対戦をはじめて？','対戦をはじめないで','対戦をはじめてはいけない','「対戦をはじめて」','対戦をはじめてと言いました','昨日対戦をはじめて楽しかった','うん'])assert.equal(c.directive(command,'start'),false,command);
+    const v=runtime.begin(initial,input,'ja').packet.casino,request={kind:'start',quote:input,board};
+    for(const delta of [{inside:false},{blocked:true},{moving:true},{active:true},{phase:'building'},{deck:[]},{budget:'full'}])assert.equal(c.validRequest(request,{...v,...delta},input),false);
+    const {createSession}=require('../scripts/experimental/native_store');
+    for(const mode of ['success','failure','cancel']){let saved=structuredClone(initial),calls=0;const n=saved.turns.length,old=structuredClone(saved.game.casino.commands);
+        const store={load:()=>({ok:true,value:structuredClone(saved)}),save:value=>{if(mode==='failure'&&value.turns.length>n&&value.turns.at(-1).status==='complete')return {ok:false,error:'save'};saved=structuredClone(value);return {ok:true};}};
+        const responder={dispose(){},cancel(){},async reply(p){calls++;return mode==='cancel'?{ok:false,error:'cancelled'}:{ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,casino:request}};}};
+        const session=createSession({store,responder,clock:()=>0}),r=await session.submit(input,'ja');assert.equal(r.ok,mode==='success');if(mode!=='success')assert.deepEqual(saved.game.casino.commands,old);session.dispose();
+        const reopened=createSession({store,responder});assert.ok(reopened.load().ok);assert.ok(runtime.validState(reopened.load().state));assert.equal(!!c.library(reopened.load().state.game.casino).match,mode==='success');assert.equal(calls,1);reopened.dispose();
+    }
+});
 test('rule provenance isolates old cards, retains each deck and supplies only distinct selected definitions for sixty-slot battles',()=>{
     const c=runtime.game.casino;let s=casinoInsideFixture();const memory=s.game.casino.album[0].id;
     s=casinoOrder(s,'Create cards','cards',{cards:[['card-1',memory,'Before rules','0','Unknown ownership.']]});
