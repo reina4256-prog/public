@@ -208,6 +208,14 @@
     }
     // Decode only unambiguous transport spellings. Context/source/budget validation still follows.
     function decodeRequest(r){
+        // Only repair one surplus closing brace after an otherwise complete object.
+        // Context, membership and visual trace validation still run before saving.
+        if(['start','play','layout'].includes(r?.kind)&&text(r.board,1000)){
+            try{JSON.parse(r.board);}catch(_){
+                const board=r.board.replace(/\}(\s*)$/u,'$1');
+                if(board!==r.board)try{const parsed=JSON.parse(board);if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))r={...r,board};}catch(_){}
+            }
+        }
         if(r?.kind==='rules'&&keys(r,['kind','quote','rules'])&&Object.hasOwn(r,'rules')){
             const {rules,...rest}=r;return {...rest,text:rules};}
         if(r?.kind==='cards'&&Array.isArray(r.cards))return {...r,cards:r.cards.map(a=>Array.isArray(a)&&a.length===5&&integer(a[3])&&a[3]>=0?[...a.slice(0,3),String(a[3]),a[4]]:a)};

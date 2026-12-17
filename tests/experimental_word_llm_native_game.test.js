@@ -119,10 +119,10 @@ test('field stacks preserve every instance and group only explicit same-field at
     assert.match(c.prompt,/ATTACHMENTS:/);assert.match(c.prompt,/same field/);
 });
 
-test('attachment notes survive atomic commit and reload while save failure or cancellation retains the prior table',async()=>{
+test('corrected casino board and attachment notes save atomically without replay after save failure or cancellation',async()=>{
     const c=runtime.game.casino,initial=casinoMatchFixture(),l=c.library(initial.game.casino),board=casinoBoard(l.deck,b=>{b.turn=2;b.c.field=[[b.c.hand.shift(),3,2],[b.c.hand.shift(),null,null,'[attach:c1]']];}),at=initial.turns.at(-1).at+1;
     const {createSession}=require('../scripts/experimental/native_store');
-    for(const mode of ['success','failure','cancel']){let saved=structuredClone(initial),calls=0;const store={load:()=>({ok:true,value:structuredClone(saved)}),save:s=>{if(mode==='failure'&&c.library(s.game.casino).match.step>0)return {ok:false,error:'save'};saved=structuredClone(s);return {ok:true};}},responder={cancel(){},dispose(){},async reply(p){calls++;return mode==='cancel'?{ok:false,error:'cancelled'}:{ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,casino:{kind:'play',quote:p.input,board,finished:false,winner:null}}};}};
+    for(const mode of ['success','failure','cancel']){let saved=structuredClone(initial),calls=0;const store={load:()=>({ok:true,value:structuredClone(saved)}),save:s=>{if(mode==='failure'&&c.library(s.game.casino).match.step>0)return {ok:false,error:'save'};saved=structuredClone(s);return {ok:true};}},responder={cancel(){},dispose(){},async reply(p){calls++;return mode==='cancel'?{ok:false,error:'cancelled'}:{ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,casino:{kind:'play',quote:p.input,board:board+'}',finished:false,winner:null}}};}};
         const session=createSession({store,responder,clock:()=>0,wallClock:()=>at}),result=await session.submit('Use a card','en');assert.equal(result.ok,mode==='success');assert.deepEqual(saved.game.storage,initial.game.storage);assert.deepEqual(saved.game.casino.album,initial.game.casino.album);assert.deepEqual(c.library(saved.game.casino).cards,l.cards);assert.deepEqual(c.library(saved.game.casino).deck,l.deck);
         if(mode==='success'){const match=c.library(saved.game.casino).match;assert.equal(match.board,board);assert.equal(c.tableStacks(c.table(match.board,l.cards,l.deck).c.field)[0].attachments[0].item.id,'c2');}else assert.deepEqual(saved.game.casino,initial.game.casino);
         session.dispose();const reopened=createSession({store,responder,clock:()=>0,wallClock:()=>at});assert.ok(runtime.validState(reopened.load().state));assert.deepEqual(reopened.load().state.game.casino,saved.game.casino);assert.equal(calls,1);reopened.dispose();}
@@ -440,6 +440,19 @@ test('casino authoring decoder preserves strict boundaries, costs and original p
     for(const input of ['Do not create cards','Can you create cards?','"Create cards"','Yes'])assert.equal(c.validRequest(c.decodeRequest({...raw,quote:input}),v,input),false);
     for(const state of [{...v,inside:false},{...v,active:true},{...v,blocked:true},{...v,moving:true}])assert.equal(c.validRequest(decoded,state,quote),false);
     const prompt=runtime.prompt(b.packet);assert.match(prompt,/AUTHORING WIRE FORMAT/);assert.ok(prompt.includes('"text":"<complete rulebook'));assert.match(prompt,/five card cells is a STRING/);assert.match(prompt,/all twenty full definitions/);
+});
+
+test('casino board decoder only removes one surplus trailing brace without rewriting facts or raw proposals',()=>{
+    const c=runtime.game.casino,board=JSON.stringify({pending:['literal } and { remain unchanged'],c:{note:'quoted " brace }'}});
+    for(const kind of ['start','play','layout']){
+        const raw={kind,quote:'Use a card',board:board+'} \n'},before=structuredClone(raw);
+        assert.equal(c.decodeRequest(raw).board,board+' \n');assert.deepEqual(raw,before);
+        assert.equal(c.decodeRequest({...raw,board}).board,board);
+    }
+    for(const malformed of [board+'}}',board+'} prose',board.slice(0,-1),'{"pending":[],}', '[]}', 'null}', '"text"}', '{"pending":}}', ' '.repeat(1000)+board+'}']){
+        const raw={kind:'play',quote:'Use a card',board:malformed};assert.deepEqual(c.decodeRequest(raw),raw);
+    }
+    const unrelated={kind:'rules',quote:'Create rules',board:board+'}'};assert.deepEqual(c.decodeRequest(unrelated),unrelated);
 });
 
 test('casino authored rule alias and twenty numeric costs save atomically and never replay after cancellation or save failure',async()=>{
