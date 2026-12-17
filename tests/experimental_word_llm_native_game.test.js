@@ -43,7 +43,15 @@ test('basic placement contract enforces both sides, phase barriers and unknown/e
     const fx=structuredClone(placed);fx.fx=[['play','c1','c','field',4,2],['hit','c1','c1',-1],['play','n1','n','field',3,2]];assert.ok(c.tableSequence(c.table(p.casino.match.board,p.casino.cards,p.casino.deck),JSON.stringify(fx),p.casino.cards,p.casino.deck));assert.equal(runtime.validResult(result(fx),p),false);
     for(const input of ['配置を終えて','Finish placement','结束布置','Заверши расстановку','Finaliza la colocación','Finalize a preparação','Beende die Aufstellung']){const next={...prior,phase:'turn'};assert.ok(runtime.validResult(result(next,input),{...p,input}),input);assert.equal(runtime.validResult(result({...placed,phase:'turn'},input),{...p,input}),false);}
     const normal={...p,casino:{...p.casino,match:{...p.casino.match,board:JSON.stringify({...placed,phase:'turn'})}}},b={...placed,phase:'placement',turn:2,active:'npc'};
-    assert.ok(runtime.validResult(result(b),normal));assert.equal(runtime.validResult(result({...b,turn:3}),normal),false);assert.equal(runtime.validResult(result({...b,phase:'turn'}),normal),false);
+    assert.equal(runtime.validResult(result(b),normal),false);assert.equal(runtime.validResult(result({...b,phase:'turn'}),normal),false);
+    assert.ok(runtime.validResult(result({...b,phase:'turn',turn:3,active:'companion'}),normal));
+    assert.ok(runtime.validResult(result({...placed,phase:'turn'}),normal));
+    for(const next of [{...b,phase:'turn',turn:4,active:'companion'},{...b,phase:'turn',turn:3,active:'npc'},{...b,phase:'placement',turn:3,active:'companion'}])assert.equal(runtime.validResult(result(next),normal),false);
+    const legacyNpc={...p,casino:{...p.casino,match:{...p.casino.match,board:JSON.stringify(b)}}};
+    assert.equal(c.placementPhase(c.table(JSON.stringify(b),p.casino.cards,p.casino.deck),p.casino.rules,3),'turn');
+    assert.ok(runtime.validResult(result({...b,phase:'turn',turn:3,active:'companion'}),legacyNpc));
+    assert.equal(runtime.validResult(result({...b,phase:'turn'}),legacyNpc),false);
+    assert.ok(runtime.validResult({...result({...b,phase:'turn'}),casino:{...result({...b,phase:'turn'}).casino,finished:true,winner:'npc'}},legacyNpc));
     const legacy={...p,casino:{...p.casino,match:{...p.casino.match,board:JSON.stringify({...prior,phase:undefined,pending:['配置フェーズ（マリガン可）']})}}};assert.ok(runtime.validResult(result(placed),legacy));
     assert.equal(c.placementRule('Free rules without a setup restriction.'),false);assert.equal(c.placementRule('各ターン開始前の配置フェーズでは手札の基本ユニットのみ配置可（進化不可）。'),true);
     assert.equal(runtime.resultFailure(result({...placed,phase:'turn'}),p),'casino_placement');
@@ -64,6 +72,23 @@ test('placement preserves existing units, supports a single initial mulligan and
     for(const change of [b=>b.c.field[0][1]++,b=>b.c.field[0][2]++,b=>b.c.field[0][3]='changed',b=>b.c.discard.push(b.c.field.shift())]){const b=structuredClone(placed);change(b);assert.equal(c.validPlacement(request(b),after,'Use a card'),false);}
     const unknown={...v,rules:'A wholly custom game without placement.'};assert.ok(c.validPlacement(request({...placed,phase:undefined,turn:7}),unknown,'Use a card'));
     for(const bad of [{phase:'combat'},{phase:1},{redraw:['c','c']},{redraw:['x']}])assert.equal(c.table(JSON.stringify({...prior,...bad}),v.cards,v.deck),null);
+});
+
+test('initial-only placement resumes a saved later dealer placement without resetting facts or adding calls',async()=>{
+    const c=runtime.game.casino;let s=casinoPlacementFixture(),b=JSON.parse(c.library(s.game.casino).match.board);
+    s=casinoOrder(s,'Finish placement','play',{board:JSON.stringify({...b,phase:'turn'}),finished:false,winner:null});
+    s=casinoOrder(s,'Use a card','play',{board:JSON.stringify({...b,phase:'turn',turn:3}),finished:false,winner:null});
+    // A historical accepted later placement remains readable; only the temporary fixture is changed.
+    const legacy=JSON.stringify({...b,phase:'placement',turn:2,active:'npc',pending:['Resolve a custom delayed effect.']});
+    s.game.casino.commands.at(-1).request.board=legacy;s.turns.at(-1).result.casino.board=legacy;assert.ok(runtime.validState(s));
+    const prior=JSON.stringify(s.game.casino),history=structuredClone(s.game.casino.commands),{createSession}=require('../scripts/experimental/native_store');
+    for(const mode of ['success','failure','cancel']){let saved=structuredClone(s),calls=0;
+        const store={load:()=>({ok:true,value:structuredClone(saved)}),save:value=>{if(mode==='failure'&&value.turns.at(-1).status==='complete'&&value.turns.length>s.turns.length)return {ok:false,error:'save'};saved=structuredClone(value);return {ok:true};}};
+        const responder={cancel(){},dispose(){},async reply(p){calls++;assert.equal(p.casino.match.board,legacy);const board=JSON.parse(legacy);board.phase='turn';board.turn=3;board.active='companion';return mode==='cancel'?{ok:false,error:'cancelled'}:{ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,casino:{kind:'play',quote:p.input,board:JSON.stringify(board),finished:false,winner:null}}};}};
+        const session=createSession({store,responder,clock:()=>0,wallClock:()=>s.turns.at(-1).at+1}),result=await session.submit('カードを使って進めて','ja');assert.equal(result.ok,mode==='success');assert.equal(calls,1);
+        if(mode==='success'){assert.deepEqual(saved.game.casino.commands.slice(0,-1),history);const after=JSON.parse(c.library(saved.game.casino).match.board);assert.equal(after.phase,'turn');assert.equal(after.turn,3);assert.equal(after.active,'companion');assert.deepEqual(after.pending,JSON.parse(legacy).pending);assert.deepEqual(after.c,b.c);assert.deepEqual(after.n,b.n);}else assert.equal(JSON.stringify(saved.game.casino),prior);
+        session.dispose();const reopened=createSession({store,responder});assert.ok(reopened.load().ok);assert.ok(runtime.validState(reopened.load().state));assert.equal(calls,1);reopened.dispose();
+    }
 });
 
 test('placement guards reject before publication and preserve atomic save, cancellation and reopened history',async()=>{

@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-18初回だけの配置：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.placementPhaseは旧turn>1配置を通常として読取投影し、validPlacementは配置への再入場を拒否、通常の同手番／同生成での相手応戦後の本人手番・実勝敗を検査する。placementPromptは旧毎ターン文言より初回のみを優先し、相手の完了指示待ちを禁止する。casino_uiは既存の投影関数から表示し、runtime／applyの新応答検査と旧履歴互換、native_storeの原子的保存／backupは従前どおり。本人保存の直接移行や追加生成・自動入力はしない。
+
 2026-12-17停止後の再戦：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.supplyは終了後の明示開始だけ旧matchを供給から外し、runtime.validCasinoHistoryはその条件と旧完全供給の互換を検査する。保存の旧盤面／全命令・ルール別カード／デッキ・全予算と原子的保存は維持する。
 
 2026-12-17基本限定の配置：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casinoのplacementRule／basicUnit／placementPhase／validPlacementが明示契約・基本定義とphase／redraw／配置差分、runtimeが新応答だけの拒否／旧履歴保持と失敗理由、applyが新命令の二重検査を所有。casino_uiがフェーズ見出し・配置完了下書き、native_storeが理由返却と既存原子的保存／backup、island_uiが制約違反の固定案内を所有する。全7catalogとruntime catalogが表示文／命令の翻訳を所有。自由ルール全体の固定裁定化・旧保存の移行はしない。
