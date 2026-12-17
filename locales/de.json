@@ -1,4 +1,7 @@
 {
+"装着先：{{0}}": "Angelegt an: {{0}}",
+"装着カード：{{0}} 枚": "Angelegte Karten: {{0}}",
+"{{0}}〜{{1}} / {{2}} 組": "{{0}}–{{1}} / {{2}} Gruppen",
   "ユニット": "Einheit",
   "サポート": "Unterstützung",
   "継続効果": "Dauereffekt",

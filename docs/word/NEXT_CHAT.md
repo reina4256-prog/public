@@ -1,5 +1,15 @@
 # 次チャットの開始文
 
+## マナ・装備を取り付け先と重ねる表示（2026-12-17）
+
+最新依頼により、native_casino.tableStacksが既存の状態文全体「c29の上」と、今後の言語中立の先頭[attach:c29]から同じ場の明示個体関係だけを読取投影する。casino_ui／island CSSが主カードと装着カードの束、枚数・最大2枚（狭幅1枚）の小表示、全件拡大／直接の装着先・束単位ページを担当する。自己／場外／曖昧／循環は推測せず原文表示。保存形式と原盤面／カード・個体ID、自由裁定、全文字枠・生成／声回数、既存画像と全現物証拠・水筒／原子的保存／backupを維持。進行中の対戦やカードの再作成は不要。
+
+開始時に再discoveryし、最新3ddd2646（fab70c8／0161c50）原1..2、3..6、7..10を省略なし実読、prefix10/hash6b37a14e5904cfe541517f95cdca2d74d470a394223094763725de7f594e4ad0のみack。turn164のc3→c29という実採用盤面から、読取専用でc29+[c3]と独立c47を確認。原資料hash764c0133f26e2d7412347b9a8206a57237b89370962cfe67dc5b1abb1892ceb3は不変。af762e65はprefix2のみack、27..30実読未ackと3..26未読扱いを維持。「用意して」の判定不足は前ターンで原因回答のみで今回未修正。他sessionとdd3ccde1の11..22は未読、欠落e5c9498d本文を復元しない。本人保存・声設定と%SystemDrive%/は非操作。
+
+最終Node回帰0FRxVKは162ファイル4144件／29チェック全pass・fail／cancel／skip／todo／pending・未実行0。rawのUI／CSS静的未分類2件によるincompleteを保持し、casino-attachments-implementation-review-20261217.jsonで担当／動的依存を別監査して解消。計画後は狭幅の列幅と実小表示件数の2式、束のCSSだけを調整し、正確に逆置換するとplanの両source hashに一致する。他source・全Node原出力・最終renderer38ソース・原試遊資料hashを照合済み。最終renderer VVpVjMは16確認／errors0・26模擬生成／42音声要求（合成WAV・1取消）・実exit0。七言語1160／420、複数／入れ子／場外参照の非推測・全件拡大／先頭focus／ページ、3枚目の対象表示とdamage／slashの非隠蔽、実window/session再開とbackup／非再演が成功。旧音声→演出と全保留も維持。ja大小・拡大／再開画像を実見し、動的な対象表示は原assertで確認（対象PNGは取得遅延で演出後）。終了時native-pulse IPC解除診断は原launchに残し、ゲーム中errors0と分ける。七言語15842・変更JS／工具構文・文書リンク11件errors0／diffが成功。中間の画像窮屈さ・geometry／target timeout・旧工具のlocale待ち不足は原出力を保持し、最終成功と混同しない。
+
+正本は[Nativeカード仕様](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#思い出からカードを作りカジノで遊ぶ)、発行結果はCURRENT参照。実モデルによる新attach記法の判断／自由裁定品質・実TTS聴感／本人受入は未確認。次回も新ログ再discoveryから、実際に読んだ範囲だけhash付きackする。
+
 ## 「このデッキで新しく対戦をはじめて」の拒否（2026-12-17）
 
 本人の再試行167a4280（14c2e80／564bc68）原1、2、3..4を範囲実読しprefix4/hash70060dbeab9955fac1c5168e40419329775740d07861e805180022996606b13aだけack。turn146は2638文字の供給／使用15定義・60枠で容量修正が実際に効いている。224文字の初期盤面が原記録にありtable検査は成功だが、directiveのstartが「始めて」だけでひらがなの「はじめて」を認めず、schema_action_or_contextで不採用だった。失敗した提案を本人保存へ自動適用・再実行しない。

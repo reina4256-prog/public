@@ -117,6 +117,25 @@ body.native-table-active{overflow:hidden}.native-table-active #workspace{positio
 @keyframes nativeTarget{50%{transform:translateX(6px);filter:drop-shadow(0 0 18px #ff532a)}}
 @media(max-width:760px){.native-cutin{top:7dvh;height:52dvh;gap:8px;padding:60px 10px 10px}.native-cutin .native-card{min-height:190px!important}.native-cutin .native-card canvas{height:85px!important}.native-target-arrow{font-size:30px}.native-fx-caption{font-size:.9rem}}
 @media(prefers-reduced-motion:reduce){.native-cutin,.native-cutin *{animation:none!important}}
+/* Attached instances share their host's page and keep individual inspection targets. */
+.native-card-stack{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;padding:0 5px 0 0}
+.native-card-stack>.native-card{flex:1;min-height:0!important;height:auto!important;z-index:2;gap:1px!important;padding:3px!important}
+.native-table-active .native-card-stack>.native-card>canvas{height:22px;min-height:0;flex:1 1 22px}
+.native-table-active .native-card-stack>.native-card>strong{padding:0 26px!important}
+.native-table-active .native-card-stack>.native-card>.native-card-kind{top:0;left:auto;right:26px;max-width:calc(100% - 56px);font-size:7px!important;line-height:9px!important;padding:0 2px}
+.native-table-active #native-table .native-card-stack>.native-card>.native-card-effect{min-height:14px;-webkit-line-clamp:2}
+.native-table-active .native-card-stack>.native-card>small{max-height:1.2em;overflow:hidden;flex-shrink:0;font-size:10px;line-height:1.1}
+.native-attachment-rail{position:relative;flex:0 0 auto;display:flex;flex-direction:column;gap:2px;padding-top:17px;margin-bottom:-2px}
+.native-attachment-count{position:absolute;right:0;top:0;max-width:100%;height:17px;padding:0 3px!important;font-size:10px!important;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#173d39!important;color:#ffe5a2!important;border:1px solid #9e864e!important;border-radius:3px}
+.native-table-active .native-attachment-rail .native-attached-card{position:relative;display:block;width:calc(100% - 8px);height:24px!important;min-height:24px!important;margin-left:8px;padding:2px 26px 2px 26px!important;box-shadow:0 -2px 5px #0009;border-radius:5px 5px 0 0!important;cursor:pointer}
+.native-table-active .native-attachment-rail .native-attached-card:nth-of-type(2){margin-left:4px}
+.native-table-active .native-attached-card>strong{display:block!important;position:static!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0!important;font-size:11px!important;line-height:16px!important}
+.native-table-active .native-attached-card>canvas{position:absolute;left:2px;top:2px;width:20px!important;height:18px!important;object-fit:cover}
+.native-table-active .native-attached-card>:not(strong):not(canvas):not(.native-card-zoom):not(.native-damage):not(.native-slash){display:none!important}
+.native-table-active .native-attachment-rail .native-attached-card:has(.native-damage){overflow:visible;z-index:25}
+.native-table-active .native-attached-card>.native-card-zoom{width:20px;height:20px;top:0;right:0;font-size:16px!important}
+.native-attached-card:focus-within{outline:2px solid #8cffff;z-index:3}
+@media(max-width:760px){.native-attachment-rail>.native-attached-card:nth-of-type(2){display:none!important}}
 /* Classic battle composition: opponent rail, perspective felt, player/hand dock.
    Perspective belongs to the felt only; card text and hit targets stay upright. */
 .native-table-active #workspace{background:#050909;gap:8px;padding:6px}

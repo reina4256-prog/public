@@ -108,6 +108,26 @@ test('rule-authoring wishes after a finished match preserve old boards, cards an
 function casinoLegacyMatch(){const s=casinoMatchFixture(false),b=runtime.begin(s,'Start the card match','en'),r={...response(b.packet),terms:[],focus:null,confirmation:null,casino:{kind:'start',quote:b.packet.input,board:'Turn 1 companion. Each side hp10, vp0, res1. Companion hand c1..c4; deck c5..c20; NPC hand n1..n4, deck n5..n20. No field, discard or pending effects. IDs refer to the selected deck slots.'}};
     assert.equal(runtime.validResult(r,b.packet),false);assert.ok(runtime.validResult(r,b.packet,true));const next=structuredClone(b.state),t=next.turns.at(-1);next.revision++;t.status='complete';t.result=r;t.actionCheck={accepted:true};assert.ok(runtime.game.casino.apply(next.game,r.casino,t.id,t.at,t.input,next.character.name,t.casino,runtime.game.walk));assert.ok(runtime.validState(next));return next;}
 
+test('field stacks preserve every instance and group only explicit same-field attachment links',()=>{
+    const c=runtime.game.casino,item=(id,note='')=>({id,definition:'card-1',hp:null,atk:null,note,token:false});
+    const field=[item('c3','c29の上'),item('c29','炎マナ1'),item('c47'),item('c4','[attach:c29] equipment'),item('ct1','[attach:c4] counter')],before=structuredClone(field),groups=c.tableStacks(field);
+    assert.deepEqual(groups.map(g=>[g.item.id,g.attachments.map(a=>[a.item.id,a.parent])]),[['c29',[['c3','c29'],['c4','c29'],['ct1','c4']]],['c47',[]]]);assert.deepEqual(field,before);
+    for(const note of ['c29に攻撃','c29の上ではない','[attach:c99]','[attach:c3]','[attach:c29][attach:c47]','perhaps [attach:c29]','attached to c29?'])assert.equal(c.tableStacks([item('c3',note),item('c29')]).length,2,note);
+    assert.equal(c.tableStacks([item('c3','Ｃ２９の上'),item('c29')]).length,1);
+    const cyclic=[item('c1','[attach:c2]'),item('c2','[attach:c1]'),item('c3','[attach:c1]')];assert.equal(c.tableStacks(cyclic).length,3);
+    const controlled=[item('n1','[attach:ct1]'),item('ct1')];assert.equal(c.tableStacks(controlled)[0].attachments[0].item.id,'n1');
+    assert.match(c.prompt,/ATTACHMENTS:/);assert.match(c.prompt,/same field/);
+});
+
+test('attachment notes survive atomic commit and reload while save failure or cancellation retains the prior table',async()=>{
+    const c=runtime.game.casino,initial=casinoMatchFixture(),l=c.library(initial.game.casino),board=casinoBoard(l.deck,b=>{b.turn=2;b.c.field=[[b.c.hand.shift(),3,2],[b.c.hand.shift(),null,null,'[attach:c1]']];}),at=initial.turns.at(-1).at+1;
+    const {createSession}=require('../scripts/experimental/native_store');
+    for(const mode of ['success','failure','cancel']){let saved=structuredClone(initial),calls=0;const store={load:()=>({ok:true,value:structuredClone(saved)}),save:s=>{if(mode==='failure'&&c.library(s.game.casino).match.step>0)return {ok:false,error:'save'};saved=structuredClone(s);return {ok:true};}},responder={cancel(){},dispose(){},async reply(p){calls++;return mode==='cancel'?{ok:false,error:'cancelled'}:{ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,casino:{kind:'play',quote:p.input,board,finished:false,winner:null}}};}};
+        const session=createSession({store,responder,clock:()=>0,wallClock:()=>at}),result=await session.submit('Use a card','en');assert.equal(result.ok,mode==='success');assert.deepEqual(saved.game.storage,initial.game.storage);assert.deepEqual(saved.game.casino.album,initial.game.casino.album);assert.deepEqual(c.library(saved.game.casino).cards,l.cards);assert.deepEqual(c.library(saved.game.casino).deck,l.deck);
+        if(mode==='success'){const match=c.library(saved.game.casino).match;assert.equal(match.board,board);assert.equal(c.tableStacks(c.table(match.board,l.cards,l.deck).c.field)[0].attachments[0].item.id,'c2');}else assert.deepEqual(saved.game.casino,initial.game.casino);
+        session.dispose();const reopened=createSession({store,responder,clock:()=>0,wallClock:()=>at});assert.ok(runtime.validState(reopened.load().state));assert.deepEqual(reopened.load().state.game.casino,saved.game.casino);assert.equal(calls,1);reopened.dispose();}
+});
+
 test('visual table projects all saved slots, public stats and arbitrary counters without inventing or mutating cards',()=>{
     const c=runtime.game.casino,cards=[['card-1','memory-1','A','1','Free effect.'],['card-2','memory-1','B','x','Another free effect.']],deck=Array.from({length:20},(_,i)=>'card-'+(i%2+1));
     const board=casinoBoard(deck,b=>{b.c.field.push([b.c.hand.shift(),3,2,'moon2 until next turn']);b.n.field.push(b.c.hand.shift());b.c.field.push(['ct1',1,0,'Moon token']);b.c.extra={moon:2,phase:'new mechanic'};b.pending=['Resolve the custom moon trigger.'];}),snapshot=JSON.parse(board),p=c.table(board,cards,deck);assert.ok(p);assert.equal(p.c.field[0].definition,'card-1');assert.equal(p.n.field[0].id,'c2');assert.equal(p.c.field[1].token,true);assert.deepEqual(p.c.extra,snapshot.c.extra);assert.equal(JSON.stringify(snapshot),board);
