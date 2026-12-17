@@ -238,7 +238,8 @@
             const prior={...c,commands:c.commands.filter(e=>Number(e.turn.slice(5))<Number(t.id.slice(5)))},l=game.casino.library(prior);
             const scoped=Object.hasOwn(v,'rule'),scope=scoped?game.casino.ruleLibrary(prior):null,active=!!l.match&&!l.match.finished,deck=scoped&&!active?scope.deck:l.deck,available=scoped&&!active?(scope.current?scope.cards:scope.unknown):l.cards,entry=c.commands.find(e=>e.turn===t.id);
             if(scoped&&(v.rule!==scope.current||entry&&['rules','cards','deck','start','play','layout','stop'].includes(entry.request.kind)&&entry.rule!==(entry.request.kind==='rules'?t.id:scope.current)))return false;
-            return v.nextCard===l.cards.length+1&&v.active===active&&same(v.rules,l.rules)&&(v.budget==='full'||same(v.deck,deck)&&same(v.match,l.match))&&v.cards.every(a=>available.some(b=>same(a,b)))&&v.album.every(a=>c.album.some(m=>same(a,[m.id,m.kind,m.name,m.skin])&&m.at<=t.gameAt))
+            const matchSupply=same(v.match,l.match)||v.match===null&&!active&&game.casino.directive(t.input,'start');
+            return v.nextCard===l.cards.length+1&&v.active===active&&same(v.rules,l.rules)&&(v.budget==='full'||same(v.deck,deck)&&matchSupply)&&v.cards.every(a=>available.some(b=>same(a,b)))&&v.album.every(a=>c.album.some(m=>same(a,[m.id,m.kind,m.name,m.skin])&&m.at<=t.gameAt))
                 &&['adventurer','building'].every(npc=>!v.presence[npc]||s.game.practices?.some(p=>p.id===v.presence[npc].id&&(p.npc||'adventurer')===npc&&!p.free&&!p.remote&&p.homeTarget===v.presence[npc].target&&s.game.receipts.some(r=>r.id===p.id&&r.kind==='walk'&&r.at<=t.gameAt)));});
     }
     function validState(s){

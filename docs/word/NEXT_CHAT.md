@@ -1,5 +1,13 @@
 # 次チャットの開始文
 
+## 停止した対戦の後、同じデッキで新規開始する供給（2026-12-17）
+
+本人の停止後「新しく対戦をはじめて」が容量不足で拒否された件。最新3a2eccfd原1..6を実読し、prefix6/hash ce7f47175800fd3f7b072658e09bd78a8dcc7347052066b4e0d4f0b4bc97a2c0だけack。192の停止は成功、193にはbudget:fullが渡りcasino:nullの拒否返答。以前実読した190/191受理記録と今回の192停止から読取再計算すると、旧終了盤面込み3952字、matchだけ省くと2742字（15定義60枠）。原資料hash6d982edeee43d3a5b938c545f26e598998d38d4954408774237f667e7607806eは不変。失敗本文の復元ではなく、本人保存を変更していない。他sessionの未読／未ackは下記とCURRENTのまま。
+
+native_casino.supplyは対戦が非activeかつ明示startの場合だけmatch:nullを供給し、現ルール／専用デッキ／使用定義を完全保持。runtime.validCasinoHistoryは同条件だけ省略を認め、旧完全供給と全履歴を互換保持する。進行中・通常照会の盤面や容量超過の拒否を緩めず、古い盤面を保存から消さない。新規対戦であり停止盤面の続行は未追加。再起動後「新しく対戦をはじめて」で再試遊する。基本限定配置・声→演出・既存画像・現物ID／証拠・水筒・全枠・全保留を維持。
+
+依存検証SFulvWは5ファイル388件／8チェック全pass、fail/cancel/skip/todo/pending/未分類0。対象外157ファイルの全回帰は今回未実行。JS構文、七言語15847、文書リンク11件／errors0、diffを確認。最終rendererSMYR4Xは40ソースhash・ゲーム中errors0・実process exit0、1模擬生成／音声0。停止済み大盤面の保持、実チャットで新規開始・旧履歴保持、七言語二幅、原子的backup／実window/session保存再開・再生成再演なしを確認。狭幅jaと直前runの再開画像を実見。終了時native-pulse解除診断はゲーム中errors0と別に原logへ保持。renderer初回oq2KUyは工具の起動待機不足、2回目uW9QjZは同ゲーム確認成功だがshell1、最終はラッパーで実exit0を計測。Node初回mmQoBiとfocused初回2件の失敗も原記録保持。実モデル再試遊・実TTS品質と本人受入は未確認。正本／PLAYER_GUIDE／OWNERS更新済み。発行結果はCURRENT参照。次も再discovery・実読prefixのみackする。
+
 ## 基本ユニットだけの配置フェーズを独立して検査（2026-12-17）
 
 本人が「基本だけ」と追加した後もマナ／フィールドが出ると報告し、確認で配置／通常ターンを別表示、「配置を終えて」まで通常へ進めない方式を選択。native_casinoのplacementRule／basicUnit／placementPhase／validPlacementが任意[placement:basic]ルール契約と限定した既存日本語、[unit:basic]／[unit:evolution]／旧[unit]基本ユニット、phase=placement/turnとredrawを検査する。対象対戦の新開始は空の場の配置から、配置は双方の実手札の基本だけを自分の場へ移す。元の場／数値／他zone／turn／未解決効果を保持し、マナ／フィールド／進化／不明種類・装着・攻撃・通常ドローを拒否。明示完了だけが移動なしでturnへ、通常は同turnか1turn先の次配置まで。元ルールの最初のマリガンは空の場で各側1回・手札同枚数／山札だけを保持する。自由効果の裁定全体を固定化せず、全枠・画像・現物ID／証拠・水筒・声／生成回数と原子的保存／backupを維持。

@@ -93,6 +93,30 @@ test('hiragana match-start requests preserve original quotes, seven-locale start
         const reopened=createSession({store,responder});assert.ok(reopened.load().ok);assert.ok(runtime.validState(reopened.load().state));assert.equal(!!c.library(reopened.load().state.game.casino).match,mode==='success');assert.equal(calls,1);reopened.dispose();
     }
 });
+test('fresh starts omit only finished boards from supply without deleting history or bypassing capacity',()=>{
+    const c=runtime.game.casino;let s=casinoInsideFixture();
+    s=casinoOrder(s,'Create rules','rules',{text:'Alternate turns. '+ 'r'.repeat(240)});
+    const cards=Array.from({length:15},(_,i)=>['card-'+(i+1),s.game.casino.album[0].id,'Unit '+i,'0','[unit] '+ 'x'.repeat(65)]),deck=Array.from({length:60},(_,i)=>cards[i%15][0]);
+    s=casinoOrder(s,'Create cards','cards',{cards});s=casinoOrder(s,'Build a deck','deck',{ids:deck});
+    const initialBoard=JSON.stringify({turn:1,active:'companion',c:{hand:['c1'],deck:['c2..c60'],field:[],discard:[]},n:{hand:['n1'],deck:['n2..n60'],field:[],discard:[]},pending:[]});
+    s=casinoOrder(s,'Start the card match','start',{board:initialBoard});
+    const b=JSON.parse(initialBoard);b.pending=['x'.repeat(700)];const board=JSON.stringify(b);assert.ok(board.length<=1000);
+    const beforeLarge=s;s=casinoOrder(s,'Use a card','play',{board,finished:false,winner:null});
+    assert.equal(runtime.begin(s,'Start the card match','en').packet.casino.budget,'full');
+    for(const finished of [casinoOrder(s,'Stop the card match','stop'),casinoOrder(beforeLarge,'Use a card','play',{board,finished:true,winner:'npc'})]){
+        const original=JSON.stringify(finished),history=structuredClone(finished.game.casino.commands);
+        assert.equal(runtime.begin(finished,'Show the card match','en').packet.casino.budget,'full');
+        for(const [i,input] of ['新しく対戦をはじめて','Start the card match','开始对战','Начни матч','Empieza la partida','Comece a partida','Starte das Spiel'].entries()){
+            const p=runtime.begin(finished,input,runtime.locales[i]).packet;
+            assert.ok(runtime.validPacket(p));assert.equal(p.casino.budget,undefined);assert.equal(p.casino.match,null);assert.equal(p.casino.active,false);assert.deepEqual(p.casino.cards,cards);assert.deepEqual(p.casino.deck,deck);
+            const fresh=casinoOrder(finished,input,'start',{board:initialBoard});assert.ok(runtime.validState(JSON.parse(JSON.stringify(fresh))));assert.deepEqual(fresh.game.casino.commands.slice(0,-1),history);assert.equal(c.library(fresh.game.casino).match.step,0);
+        }
+        assert.equal(JSON.stringify(finished),original);
+        const oversized=structuredClone(finished);oversized.game.casino.commands.find(e=>e.request.kind==='cards').request.cards.forEach(a=>a[4]='x'.repeat(160));
+        assert.equal(runtime.begin(oversized,'Start the card match','en').packet.casino.budget,'full');
+    }
+});
+
 test('rule provenance isolates old cards, retains each deck and supplies only distinct selected definitions for sixty-slot battles',()=>{
     const c=runtime.game.casino;let s=casinoInsideFixture();const memory=s.game.casino.album[0].id;
     s=casinoOrder(s,'Create cards','cards',{cards:[['card-1',memory,'Before rules','0','Unknown ownership.']]});
