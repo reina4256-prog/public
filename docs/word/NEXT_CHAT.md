@@ -1,5 +1,13 @@
 # 次チャットの開始文
 
+## 共有された旧TCG盤面へ外観を調整（2026-12-17）
+
+本人の旧盤面画像に合わせ、casino_ui／island CSSを上部の相手情報・奥行きある暗緑色の双方の場・下部の本人情報／重なる手札／操作欄へ変更した。カードは暗い枠・黄色コスト・名前帯・色付き効果／定義済み数値と虫眼鏡を持つ。自由ルール・保存形式・一生成／一音声・固定女性Kore・順次演出・全件ページ／拡大・入力下書きと全証拠は維持する。旧HP200・専用カード枠・自動CPUは導入しない。全回帰j20A2Iは162ファイル4133件／27チェックpass・未実行0。raw未分類UI／工具3件のincompleteとreading未記録は維持し、casino-classic-implementation-review-20261217.jsonで所有／依存・全原出力hashと最終ソースを別監査する。計画後のブラウザCSSと工具追加assertだけを正確に戻すとplan元hashへ一致する。
+
+最終renderer kvm2oPは13確認／errors0、21模擬生成／18合成音声、57PNG／36ソースhash一致。七言語1160／420（実inner幅1146／406）の盤面・手札・入力／scroll差0、全ボタン・全枚数の枠内配置と本文scrollHeight、旧風の配置／色・手札の重なり、全ページ／拡大・Escape／focus／下書き保持、演出・Kore・OFF／中断・監視3→0→3、実window/session保存再開・backup／非再演を確認。最終ja／pt-BRの大小4画像を実見し、見切れ解消を確認した。中間のBunmzK／fk0qFVの自動成功は実見で見切れが残ったため最終成功根拠にしない。共通buttonのfont優先度にも注意。最新発行状態はCURRENTを参照する。
+
+開始時のdiscoveryはcasino-classic-style-discovery-20261217.json。8f2eaaed原1..5（turn127「出会いの挨拶を場に出して」成功、c2使用／n1退場／n5配置／次ドロー・女性口調say）を分割実読しprefix5/hash02218c978df941b7f27aa596398492880467e29fe9395a5d494fbb5699bf7185だけack。7a4e7b55原1..3は再開一報だけ、prefix3/hashfac024545ac2ba956e5e4f8710b7fa943f39c43dc8178304a545d3ec8456c97eだけack。他sessionと歴史開始文は一括既読化しない。本人セーブ・無関係な%SystemDrive%/は非操作。次回も再discoveryし必要原資料を実読・hash ackする。模擬応答／合成WAVと実モデル／実TTS品質・本人受入を区別する。
+
 ## ディーラーの固定女性声・一画面とカード内説明（2026-12-17）
 
 全回帰poJBXPの162ファイル4133件／35チェック、七言語15815と最新10JS構文が成功。rawの未分類UI／工具7件だけのincomplete・reading未記録は保持し、casino-viewport-implementation-review-20261217.jsonで所有／依存・全原出力hashと最終ソースを別監査する。最終renderer aInZirは21模擬生成／18合成音声・12確認／errors0・55PNG／36ソースhash一致。七言語1160／420のscroll差0、拡大と全手札ページ／Escape・focus、固定女性Kore／旧声設定無視、監視3→0→3、実window/session再開・backupと非再演が成功。最終ja二幅と拡大画像を実見。計画後は表示leafの監視終了と旧bubble overflow除去・工具の観測だけで、これらを除くとplan元hashへ一致。実モデル人格／実TTS聴感は未確認。発行はCURRENTを参照する。
