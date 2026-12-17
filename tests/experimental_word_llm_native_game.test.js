@@ -250,12 +250,27 @@ test('field stacks preserve every instance and group only explicit same-field at
 });
 
 test('corrected casino board and attachment notes save atomically without replay after save failure or cancellation',async()=>{
-    const c=runtime.game.casino,initial=casinoMatchFixture(),l=c.library(initial.game.casino),board=casinoBoard(l.deck,b=>{b.turn=2;b.c.field=[[b.c.hand.shift(),3,2],[b.c.hand.shift(),null,null,'[attach:c1]']];}),at=initial.turns.at(-1).at+1;
+    const c=runtime.game.casino,initial=casinoMatchFixture(),l=c.library(initial.game.casino),board=casinoBoard(l.deck,b=>{b.turn=2;b.c.field=[[b.c.hand.shift(),3,2],[b.c.hand.shift(),null,null,'[attach:c1]']];b.fx=[['play','c1','c','field',3,2],['play','c2','c','field',null,null,'[attach:c1]']];}),at=initial.turns.at(-1).at+1;
     const {createSession}=require('../scripts/experimental/native_store');
     for(const mode of ['success','failure','cancel']){let saved=structuredClone(initial),calls=0;const store={load:()=>({ok:true,value:structuredClone(saved)}),save:s=>{if(mode==='failure'&&c.library(s.game.casino).match.step>0)return {ok:false,error:'save'};saved=structuredClone(s);return {ok:true};}},responder={cancel(){},dispose(){},async reply(p){calls++;return mode==='cancel'?{ok:false,error:'cancelled'}:{ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,casino:{kind:'play',quote:p.input,board:board+'}',finished:false,winner:null}}};}};
         const session=createSession({store,responder,clock:()=>0,wallClock:()=>at}),result=await session.submit('Use a card','en');assert.equal(result.ok,mode==='success');assert.deepEqual(saved.game.storage,initial.game.storage);assert.deepEqual(saved.game.casino.album,initial.game.casino.album);assert.deepEqual(c.library(saved.game.casino).cards,l.cards);assert.deepEqual(c.library(saved.game.casino).deck,l.deck);
         if(mode==='success'){const match=c.library(saved.game.casino).match;assert.equal(match.board,board);assert.equal(c.tableStacks(c.table(match.board,l.cards,l.deck).c.field)[0].attachments[0].item.id,'c2');}else assert.deepEqual(saved.game.casino,initial.game.casino);
         session.dispose();const reopened=createSession({store,responder,clock:()=>0,wallClock:()=>at});assert.ok(runtime.validState(reopened.load().state));assert.deepEqual(reopened.load().state.game.casino,saved.game.casino);assert.equal(calls,1);reopened.dispose();}
+});
+
+test('deployment notes stack mana on its play frame, retain both sides through later actions and never borrow final links',()=>{
+    const c=runtime.game.casino,s=casinoMatchFixture(),l=c.library(s.game.casino),before=c.table(l.match.board,l.cards,l.deck),original=structuredClone(before);
+    const raw=JSON.parse(casinoBoard(l.deck,b=>{b.c.field=[[b.c.hand.shift(),3,2],[b.c.hand.shift(),2,null,'[attach:c1]']];b.n.field=[[b.n.hand.shift(),4,1],[b.n.hand.shift(),2,null,'[attach:n1]']];
+        b.fx=[['play','c1','c','field',3,2],['play','c2','c','field',2,null,'[attach:c1]'],['play','n1','n','field',4,1],['play','n2','n','field',2,null,'[attach:n1]']];}));
+    const plan=c.tableSequence(before,JSON.stringify(raw),l.cards,l.deck);assert.ok(plan);assert.deepEqual(before,original);
+    assert.equal(plan.frames[1].before.c.field.length,1);assert.equal(c.tableStacks(plan.frames[1].after.c.field)[0].attachments[0].item.id,'c2');
+    assert.equal(c.tableStacks(plan.frames[2].before.c.field)[0].attachments[0].parent,'c1');assert.equal(c.tableStacks(plan.frames[3].after.n.field)[0].attachments[0].item.id,'n2');
+    assert.equal(c.tableSpeech(plan,l.cards,k=>k).length,4);assert.ok(runtime.validState(casinoOrder(s,'Use a card','play',{board:JSON.stringify(raw),finished:false,winner:null})));
+    const legacy=structuredClone(raw);legacy.fx[1].pop();legacy.fx[3].pop();const old=c.tableSequence(before,JSON.stringify(legacy),l.cards,l.deck);assert.ok(old);assert.equal(c.tableStacks(old.frames[1].after.c.field).length,2);assert.equal(c.tableStacks(old.final.c.field).length,1);
+    for(const note of [null,{},1,'\u0000','x'.repeat(1001),'[attach:c3]']){const bad=structuredClone(raw);bad.fx[1][6]=note;assert.equal(c.tableSequence(before,JSON.stringify(bad),l.cards,l.deck),null);}
+    for(const note of ['[attach:c3]','[attach:n1]','[attach:c2]','[attach:c1][attach:c3]']){const bad=structuredClone(raw);bad.fx[1][6]=bad.c.field[1][3]=note;assert.equal(c.tableSequence(before,JSON.stringify(bad),l.cards,l.deck),null,'cannot attach to a future, other-field, self or ambiguous host');}
+    const outside=structuredClone(raw);outside.fx[1][3]='discard';assert.equal(c.tableSequence(before,JSON.stringify(outside),l.cards,l.deck),null);
+    assert.match(c.prompt,/DEPLOYMENT NOTES:/);
 });
 
 test('visual table projects all saved slots, public stats and arbitrary counters without inventing or mutating cards',()=>{
@@ -275,7 +290,7 @@ test('chronological presentation retains a played-then-destroyed card, individua
     const s=casinoMatchFixture(),c=runtime.game.casino,l=c.library(s.game.casino),before=c.table(l.match.board,l.cards,l.deck),board=casinoSequenceBoard(l.deck),original=structuredClone(before),plan=c.tableSequence(before,board,l.cards,l.deck);
     assert.ok(board.length<=1000);assert.ok(plan);assert.deepEqual(before,original);assert.deepEqual(plan.frames.map(f=>f.event.kind),['play','draw','play','play','hp','destroy','score','resource']);assert.equal(plan.frames[0].after.c.field[0].id,'c1');assert.equal(plan.frames[4].before.c.field[0].hp,1);assert.equal(plan.frames[4].after.c.field[0].hp,0);assert.equal(plan.frames[4].event.source,'n2');assert.equal(plan.frames[4].event.target,'c1');assert.equal(plan.final.c.field.length,0);assert.equal(plan.final.c.discard[0].id,'c1');assert.equal(plan.say,JSON.parse(board).say);
     const next=casinoOrder(s,'Use a card','play',{board,finished:false,winner:null});assert.ok(runtime.validState(JSON.parse(JSON.stringify(next))));assert.equal(c.library(next.game.casino).match.board,board);assert.match(runtime.prompt(runtime.begin(s,'Use a card','en').packet),/One TTS per committed event/);
-    for(const change of [b=>b.fx[4][1]='n3',b=>b.fx[4][2]='c999',b=>b.fx[4][2]='n1',b=>b.fx.splice(5,1),b=>b.fx[1][1]='c1',b=>b.fx[0][4]='1',b=>b.fx[0].push('extra'),b=>b.fx.reverse(),b=>b.say='\u0000',b=>b.fx='script']){const b=JSON.parse(board);change(b);const raw=JSON.stringify(b);assert.equal(!!c.tableSequence(before,raw,l.cards,l.deck),false);const p=runtime.begin(s,'Use a card','en').packet;assert.equal(runtime.validResult({...response(p),terms:[],casino:{kind:'play',quote:p.input,board:raw,finished:false,winner:null}},p),false);}
+    for(const change of [b=>b.fx[4][1]='n3',b=>b.fx[4][2]='c999',b=>b.fx[4][2]='n1',b=>b.fx.splice(5,1),b=>b.fx[1][1]='c1',b=>b.fx[0][4]='1',b=>b.fx[0].push({invalid:'note'}),b=>b.fx.reverse(),b=>b.say='\u0000',b=>b.fx='script']){const b=JSON.parse(board);change(b);const raw=JSON.stringify(b);assert.equal(!!c.tableSequence(before,raw,l.cards,l.deck),false);const p=runtime.begin(s,'Use a card','en').packet;assert.equal(runtime.validResult({...response(p),terms:[],casino:{kind:'play',quote:p.input,board:raw,finished:false,winner:null}},p),false);}
     assert.deepEqual(c.tableSequence(before,l.match.board,l.cards,l.deck).frames,[],'old boards do not acquire invented chronology');
 });
 
