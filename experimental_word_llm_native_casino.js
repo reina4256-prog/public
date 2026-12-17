@@ -126,7 +126,18 @@
         const near=Number.isFinite(p?.home?.x)&&Number.isFinite(p?.home?.y)&&Math.hypot((g.x-p.home.x)*800,(g.y-p.home.y)*480)<=51;
         return !!(e&&met(p,npc)&&near&&p.homeTarget===e.target&&roamer?.target===e.target&&g.receipts.some(r=>r.id===e.id&&r.kind==='walk'&&r.target===e.target)&&g.mode==='idle'&&!g.home?.inside&&!g.casino?.inside&&!g.casino?.travel);
     }
-    function directive(input,kind){if(!text(input,4000))return false;const s=input.normalize('NFKC').toLowerCase().trim().replace(/[「『“"][^」』”"]*[」』”"]/gu,'').split(/[:：\n]/u)[0];
+    const ruleWishes=[
+        /^(?:(?:今から|新しく|新しい|オリジナルの?|独自の|自作の|自分の)\s*)*(?:(?:カードゲーム|カード|対戦|tcg)の?)?ルールを(?:作りたい|作成したい)(?:です)?[。.!！]*$/u,
+        /^i (?:want|would like) to (?:create|make|define) (?:(?:new|original|custom|my own) )*(?:(?:card|tcg)(?: game)? )?rules[.!]*$/u,
+        /^(?:我想|我要)(?:创建|制定)(?:新|新的|原创|自定义)?(?:卡牌游戏|卡牌|对战)?规则[。.!！]*$/u,
+        /^(?:я )?хочу (?:создать|составить|придумать) (?:(?:новые|свои|оригинальные|собственные) )?правила[.!]*$/u,
+        /^quiero crear (?:(?:nuevas|mis propias) )?reglas(?: originales| personalizadas)?[.!]*$/u,
+        /^quero criar (?:(?:novas|minhas próprias) )?regras(?: originais| personalizadas)?[.!]*$/u,
+        /^ich möchte (?:(?:neue|eigene|individuelle) )?regeln erstellen[.!]*$/u
+    ];
+    function directive(input,kind){if(!text(input,4000))return false;const header=input.normalize('NFKC').toLowerCase().trim().replace(/[「『“"][^」』”"]*[」』”"]/gu,'').split(/[:：\n]/u)[0];
+        // A complete current authoring request, not a physical-action wish. Never rewrite the saved input or quote.
+        const s=kind==='rules'&&ruleWishes.some(pattern=>pattern.test(header))?'create rules':header;
         if(/[「」『』“”]|[?？]|しない|ないで|なくて|ません|とは|意味|できる|できます|したい|don't|do not|never|\bnot\b|не |不要|别|不用|não|nicht|\b(?:can|could|would|may|what|why|how)\b/u.test(s)||/^(?:はい|うん|yes|sí|sim|ja|да|对|是的)[。.!！\s]*$/u.test(s))return false;
         const topic=/カジノ|カード|デッキ|ルール|対戦|効果|思い出|アルバム|cass?ino|kasino|cards?|deck|rules?|match|effect|album|memory|赌场|卡牌|牌组|规则|对战|相册|казино|карт|колод|правил|матч|альбом|carta|baralho|regra|álbum|mazo|regla|partida|karte|regel|spiel/iu.test(s);
         const verbs={receive:/もらって|貰って|受け取|受取|receive|collect|get|recibe|receb[ae]|erhalte|получи|领取|拿取/u,site:/場所|用地|丸|印|site|spot|mark|lugar|terreno|platz|мест|位置|空地/u,build:/建てて|建てよう|着工|建設して|build|constru|baue|построй|建造/u,

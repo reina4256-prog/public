@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-17ルール作成意思の受理：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.directive／ruleWishesがルール作成に限る七言語の現在依頼と否定／質問／引用境界、validRequestが原quoteと活動条件、libraryが終了盤面からの参照解除を所有する。runtimeの原入力／命令履歴照合・既存storeの原子的保存を維持し、失敗turnや旧カードを移行しない。表示と保存形式の所有は従前どおり。
+
 2026-12-17カードの種類表示：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.cardDisplayが効果先頭の中立タグと限定した旧記法の読取投影、同promptが新規タグ作成、casino_ui／island CSSが種類名・説明と枠色を所有する。既存の定義／盤面・LLM裁定／保存所有は変更せず、不明な自由定義は断定しない。対戦中の表示だけで生成・声・保存・一手を追加しない。
 
 2026-12-17動作別音声の最新指定：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casinoのtalk index検査／tableSpeechが保存列と話者・七言語宣言／非公開名保護、casino_uiが宣言完了→演出、native_voiceが最新保存済みplayと命令原本／index照合・この子の選択声／固定Kore・同動作再生成抑止を所有する。voice_uiは各音声終了を待つ。文章生成・全文字枠は非拡張、対戦の音声のみ一動作最大一TTSへ置換し、まとめの追加音声は出さない。以下の一返答一音声記述はこの最新対戦範囲を除く。
