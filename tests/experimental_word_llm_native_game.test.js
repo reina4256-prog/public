@@ -25,6 +25,49 @@ function casinoOrder(s,input,kind,extra={},at=Date.now()){
 function casinoBoard(deck,change=()=>{}){const side=s=>({hp:10,vp:0,res:1,hand:deck.slice(0,4).map((_,i)=>s+(i+1)),deck:deck.slice(4).map((_,i)=>s+(i+5)),field:[],discard:[]}),b={turn:1,active:'companion',c:side('c'),n:side('n'),pending:[]};change(b);return JSON.stringify(b);}
 function casinoInsideFixture(){let s=builderMeeting(casinoMaterialFixture());builderLine(s,'offer',{text:'Hello.',choice:null});builderLine(s,'decision',{text:'Thank you.',choice:'decline'});builderLine(s,'feedback',{text:'Until next time.',choice:null});s=casinoOrder(s,'Mark a site for the casino','site');s=casinoOrder(s,'Build the casino','build');const at=s.game.casino.build.readyAt+1;runtime.game.casino.refresh(s.game,at,s.character.name);s=casinoOrder(s,'Enter the casino','enter',{},at);for(let n=0;n<5000&&s.game.casino.travel;n++)runtime.game.tick(s.game,.1);assert.ok(s.game.casino.inside);assert.ok(runtime.validState(s));return s;}
 function casinoMatchFixture(start=true){let s=casinoInsideFixture();s=casinoOrder(s,'Create rules','rules',{text:'Alternate turns; draw one, gain one resource. Win at ten points.'});s=casinoOrder(s,'Create cards','cards',{cards:[['card-1',s.game.casino.album[0].id,'A','1','Gain one point.']]});s=casinoOrder(s,'Build a deck','deck',{ids:Array(20).fill('card-1')});return start?casinoOrder(s,'Start the card match','start',{board:casinoBoard(Array(20).fill('card-1'))}):s;}
+test('rule provenance isolates old cards, retains each deck and supplies only distinct selected definitions for sixty-slot battles',()=>{
+    const c=runtime.game.casino;let s=casinoInsideFixture();const memory=s.game.casino.album[0].id;
+    s=casinoOrder(s,'Create cards','cards',{cards:[['card-1',memory,'Before rules','0','Unknown ownership.']]});
+    s=casinoOrder(s,'Create rules','rules',{text:'Custom rules.'});const first=s.game.casino.commands.at(-1).turn;
+    const old=Array.from({length:20},(_,i)=>['card-'+(i+2),memory,'Old '+i,'0','x'.repeat(100)]);
+    s=casinoOrder(s,'Create cards','cards',{cards:old});s=casinoOrder(s,'Build a deck','deck',{ids:old.map(a=>a[0])});
+    s=casinoOrder(s,'Create rules','rules',{text:'Custom rules.'});const second=s.game.casino.commands.at(-1).turn;
+    assert.notEqual(first,second);assert.deepEqual(runtime.begin(s,'Start the card match','en').packet.casino.deck,[]);
+    const fresh=Array.from({length:15},(_,i)=>['card-'+(i+22),memory,'New '+i,'0','[unit] HP3. '+ 'x'.repeat(30)]);
+    s=casinoOrder(s,'Create cards','cards',{cards:fresh});const ids=Array.from({length:60},(_,i)=>fresh[i%15][0]);
+    s=casinoOrder(s,'Build a deck','deck',{ids});const original=JSON.stringify(s),scope=c.ruleLibrary(s.game.casino);
+    assert.deepEqual(scope.groups.map(g=>g.cards.length),[20,15]);assert.equal(scope.unknown[0][0],'card-1');assert.equal(scope.groups[0].deck.length,20);assert.deepEqual(scope.deck,ids);
+    for(const locale of runtime.locales){const p=runtime.begin(s,'Start the card match',locale).packet;
+        assert.ok(runtime.validPacket(p));assert.equal(p.casino.budget,undefined);assert.equal(p.casino.cards.length,15);assert.equal(p.casino.deck.length,60);assert.equal(p.casino.rule,second);assert.ok(JSON.stringify(p.casino).length<=3800);
+        assert.equal(c.validRequest({kind:'deck',quote:'Build a deck',ids:Array(20).fill('card-2')},p.casino,'Build a deck'),false);}
+    assert.equal(JSON.stringify(s),original);
+    const board=JSON.stringify({turn:1,active:'companion',c:{hand:['c1'],deck:['c2..c60'],field:[],discard:[]},n:{hand:['n1'],deck:['n2..n60'],field:[],discard:[]},pending:[]});
+    s=casinoOrder(s,'Start the card match','start',{board});assert.ok(c.table(board,fresh,ids));
+    const p=runtime.begin(s,'Use a card','en').packet;assert.deepEqual(p.casino.cards,fresh);assert.equal(p.casino.deck.length,60);
+    s=casinoOrder(s,'Use a card','play',{board:board.replace('"turn":1','"turn":2'),finished:false,winner:null});
+    const restored=JSON.parse(JSON.stringify(s));assert.ok(runtime.validState(restored));assert.deepEqual(c.ruleLibrary(restored.game.casino).deck,ids);
+    const forged=structuredClone(s);forged.game.casino.commands.find(e=>e.request.kind==='cards'&&e.rule===second).rule=first;assert.equal(runtime.validState(forged),false);
+});
+test('legacy ownership is projected from recorded rule creation without mutating history or trusting orphan cards',()=>{
+    const c=runtime.game.casino,s=casinoMatchFixture(false);
+    for(const e of s.game.casino.commands)delete e.rule;
+    for(const t of s.turns)if(t.casino)delete t.casino.rule;
+    assert.ok(runtime.validState(s));const before=JSON.stringify(s),scope=c.ruleLibrary(s.game.casino);
+    assert.equal(scope.cards.length,1);assert.equal(scope.deck.length,20);assert.equal(JSON.stringify(s),before);
+    const b=runtime.begin(s,'Start the card match','en');assert.equal(b.packet.casino.cards.length,1);assert.equal(b.packet.casino.deck.length,20);assert.ok(runtime.validPacket(b.packet));
+});
+test('rule-owned cards and decks remain atomic across completion-save failure and cancellation',async()=>{
+    const {createSession}=require('../scripts/experimental/native_store'),c=runtime.game.casino;
+    for(const kind of ['rules','cards','deck'])for(const mode of ['success','failure','cancel']){
+        let saved=casinoMatchFixture(false),calls=0;const before=c.ruleLibrary(saved.game.casino),commands=structuredClone(saved.game.casino.commands),turnCount=saved.turns.length;
+        const store={load:()=>({ok:true,value:structuredClone(saved)}),save:value=>{if(mode==='failure'&&value.turns.length>turnCount&&value.turns.at(-1).status==='complete')return {ok:false,error:'save'};saved=structuredClone(value);return {ok:true};}};
+        const responder={cancel(){},dispose(){},async reply(p){calls++;return mode==='cancel'?{ok:false,error:'cancelled'}:{ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,casino:{kind,quote:p.input,...(kind==='rules'?{text:'New custom rules.'}:kind==='cards'?{cards:[['card-2',p.casino.album[0][0],'B','0','[support] Custom effect.']]}:{ids:Array(60).fill('card-1')})}}};}};
+        const session=createSession({store,responder,clock:()=>0}),r=await session.submit({rules:'Create rules',cards:'Create cards',deck:'Build a deck'}[kind],'en');assert.equal(r.ok,mode==='success');
+        if(mode==='success'){assert.equal(saved.game.casino.commands.length,commands.length+1);assert.equal(saved.game.casino.commands.at(-1).rule,kind==='rules'?saved.turns.at(-1).id:before.current);}
+        else{assert.deepEqual(saved.game.casino.commands,commands);assert.deepEqual(c.ruleLibrary(saved.game.casino),before);}
+        session.dispose();const reopened=createSession({store,responder});assert.ok(reopened.load().ok);assert.ok(runtime.validState(reopened.load().state));assert.equal(calls,1);reopened.dispose();
+    }
+});
 test('rule-authoring wishes add seven-locale forms while preserving existing imperative and rejection boundaries',()=>{
     const c=runtime.game.casino,requests=['新しく対戦ルールを作りたい','オリジナルルールを作りたい','新しいカードゲームのルールを作成したいです。','I want to create custom rules','I would like to create new rules','我想制定新规则','Я хочу создать новые правила','Quiero crear nuevas reglas','Quero criar novas regras','Ich möchte neue Regeln erstellen'];
     for(const input of requests){assert.equal(c.directive(input,'rules'),true,input);assert.equal(c.directive(input+'\n先攻の最初のターンはドローしない。','rules'),true,input);for(const kind of ['build','enter','start'])assert.equal(c.directive(input,kind),false,input+'/'+kind);}

@@ -109,12 +109,19 @@
             node('p',item,({material:'カジノ建築資材一式',construction:'カジノ',encounter:'出会い',eat:'食事',rest:'休息'})[m.kind]);
             if(m.snapshot.lines)for(const line of m.snapshot.lines)node('p',item,line.text,true);}
         if(!c.inside)return;
-        node('h3',panel,'TCGテーブル');node('p',panel,t('デッキ：{{0}} 枚',l.deck.length),true);
+        const scope=NativeCasino.ruleLibrary(c);
+        node('h3',panel,'TCGテーブル');node('p',panel,t('選択中のルール：{{0}}',scope.current||t('所属ルール不明')),true);node('p',panel,t('デッキ：{{0}} 枚',l.match&&!l.match.finished?l.deck.length:scope.deck.length),true);
         const parts=node('details',panel);node('summary',parts,'組み合わせられるルール部品');for(const label of ['ターン開始のドロー','資源と支払い','場に残るユニット','ダメージと退場','条件付きの誘発','応答を積む処理','重ねて強化する','勝利点と勝利条件'])node('p',parts,label);
         if(l.rules){node('h4',panel,'対戦ルール');node('p',panel,l.rules,true);}
         if(l.match){node('h4',panel,l.match.finished?'対戦終了':'対戦中');button(panel,'対戦画面に戻る',()=>{room=false;switchView();battle.scrollIntoView({block:'start'});});}
-        const list=node('div',panel);list.className='casino-cards';
-        for(const a of l.cards){const item=node('article',list),m=c.album.find(m=>m.id===a[1]);picture(item,m.skin);node('h4',item,a[0]+' · '+a[2],true);const display=category(item,a);node('p',item,t('コスト：{{0}}',a[3]),true);node('p',item,display.effect,true);node('p',item,t('元の思い出：{{0}}',a[1]),true);}
+        node('h4',panel,'ルール別のカードとデッキ');
+        for(const group of [...scope.groups,...(scope.unknown.length?[{id:null,text:null,cards:scope.unknown,deck:[]}]:[])]){
+            const section=node('details',panel);section.className='casino-rule-group';section.dataset.rule=group.id||'';section.open=group.id===scope.current;
+            node('summary',section,group.id?t('ルール：{{0}}',group.id):t('所属ルール不明'),true);if(group.text)node('p',section,group.text,true);node('p',section,t('デッキ：{{0}} 枚',group.deck.length),true);
+            if(group.deck.length)node('p',section,group.deck.join(', '),true);
+            const list=node('div',section);list.className='casino-cards';
+            for(const a of group.cards){const item=node('article',list),m=c.album.find(m=>m.id===a[1]);picture(item,m.skin);node('h4',item,a[0]+' · '+a[2],true);const display=category(item,a);node('p',item,t('コスト：{{0}}',a[3]),true);node('p',item,display.effect,true);node('p',item,t('元の思い出：{{0}}',a[1]),true);}
+        }
     }
     function draw(ctx,w,h,g){window.NativeCasinoInterior.draw(ctx,w,h,g);}
     window.NativeCasinoUI={render,draw,reset,present,finish,get pending(){return !!playback;}};

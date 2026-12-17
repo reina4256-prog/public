@@ -16002,5 +16002,9 @@
   "{{0}}を移動するよ。": "Ich bewege {{0}}.",
   "勝利点が{{0}}になるよ。": "Die Siegpunkte werden auf {{0}} gesetzt.",
   "資源が{{0}}になるよ。": "Die Ressourcen werden auf {{0}} gesetzt.",
-  "HPが{{0}}になるよ。": "Die HP werden auf {{0}} gesetzt."
+  "HPが{{0}}になるよ。": "Die HP werden auf {{0}} gesetzt.",
+  "選択中のルール：{{0}}": "Aktuelle Regeln: {{0}}",
+  "所属ルール不明": "Regelzuordnung unbekannt",
+  "ルール別のカードとデッキ": "Karten und Decks nach Regeln",
+  "ルール：{{0}}": "Regeln: {{0}}"
 }

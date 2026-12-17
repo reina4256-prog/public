@@ -16002,5 +16002,9 @@
   "{{0}}を移動するよ。": "I'll move {{0}}.",
   "勝利点が{{0}}になるよ。": "The victory points will become {{0}}.",
   "資源が{{0}}になるよ。": "The resources will become {{0}}.",
-  "HPが{{0}}になるよ。": "The HP will become {{0}}."
+  "HPが{{0}}になるよ。": "The HP will become {{0}}.",
+  "選択中のルール：{{0}}": "Current rules: {{0}}",
+  "所属ルール不明": "Rule ownership unknown",
+  "ルール別のカードとデッキ": "Cards and decks by rules",
+  "ルール：{{0}}": "Rules: {{0}}"
 }

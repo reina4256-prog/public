@@ -1,6 +1,10 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const rows=[
+['選択中のルール：{{0}}','Current rules: {{0}}','当前规则：{{0}}','Текущие правила: {{0}}','Reglas actuales: {{0}}','Regras atuais: {{0}}','Aktuelle Regeln: {{0}}'],
+['所属ルール不明','Rule ownership unknown','所属规则不明','Принадлежность к правилам неизвестна','Reglas de origen desconocidas','Regras de origem desconhecidas','Regelzuordnung unbekannt'],
+['ルール別のカードとデッキ','Cards and decks by rules','按规则查看卡牌和牌组','Карты и колоды по правилам','Cartas y mazos por reglas','Cartas e baralhos por regras','Karten und Decks nach Regeln'],
+['ルール：{{0}}','Rules: {{0}}','规则：{{0}}','Правила: {{0}}','Reglas: {{0}}','Regras: {{0}}','Regeln: {{0}}'],
 ['カードの拡大表示','Enlarged card','放大卡牌','Увеличенная карта','Carta ampliada','Carta ampliada','Vergrößerte Karte'],
 ['カードを拡大：{{0}}','Enlarge card: {{0}}','放大卡牌：{{0}}','Увеличить карту: {{0}}','Ampliar carta: {{0}}','Ampliar carta: {{0}}','Karte vergrößern: {{0}}'],
 ['{{0}}〜{{1}} / {{2}} 枚','{{0}}–{{1}} / {{2}} cards','{{0}}～{{1}} / {{2}} 张','{{0}}–{{1}} / {{2}} карт','{{0}}–{{1}} / {{2}} cartas','{{0}}–{{1}} / {{2}} cartas','{{0}}–{{1}} / {{2}} Karten'],

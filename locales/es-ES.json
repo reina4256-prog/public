@@ -16002,5 +16002,9 @@
   "{{0}}を移動するよ。": "Voy a mover a {{0}}.",
   "勝利点が{{0}}になるよ。": "Los puntos de victoria pasarán a {{0}}.",
   "資源が{{0}}になるよ。": "Los recursos pasarán a {{0}}.",
-  "HPが{{0}}になるよ。": "Los PV pasarán a {{0}}."
+  "HPが{{0}}になるよ。": "Los PV pasarán a {{0}}.",
+  "選択中のルール：{{0}}": "Reglas actuales: {{0}}",
+  "所属ルール不明": "Reglas de origen desconocidas",
+  "ルール別のカードとデッキ": "Cartas y mazos por reglas",
+  "ルール：{{0}}": "Reglas: {{0}}"
 }
