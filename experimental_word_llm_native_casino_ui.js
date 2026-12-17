@@ -36,10 +36,12 @@
         else{target.classList.add('native-arrive');target.dataset.fx=event.kind;setTimeout(()=>{target.classList.remove('native-arrive');delete target.dataset.fx;},1250);}}}
     function renderBattle(g,l){if(!battle){battle=node('section',document.getElementById('terrarium'));battle.id='native-table';battle.setAttribute('aria-label',t('カード対戦の盤面'));document.getElementById('terrarium').prepend(battle);const back=button(document.getElementById('terrarium'),'対戦画面に戻る',()=>{room=false;switchView();});back.id='native-table-return';back.hidden=true;}
         if(!g.casino?.inside||!l.match){finish();clearRows();document.getElementById('native-table-inspector')?.close();current={g,l};last=null;room=false;battleKey='';switchView();return;}
-        const identity=l.match.source+':'+g.casino.commands.find(e=>e.turn===l.match.source)?.at,next=JSON.stringify([identity,l.match,document.documentElement.lang]);if(next===battleKey){switchView();return;}const entering=!last||last.identity!==identity,advanced=!entering&&l.match.step>last.step;if(entering||advanced)room=false;if(entering)selected=null;battleKey=next;
+        const identity=l.match.source+':'+g.casino.commands.find(e=>e.turn===l.match.source)?.at,next=JSON.stringify([identity,l.match,document.documentElement.lang]);if(next===battleKey){switchView();return;}const entering=!last||last.identity!==identity,advanced=!entering&&l.match.step>last.step;
+        const command=g.casino.commands.at(-1),started=entering&&!!current&&command?.request.kind==='start'&&command.turn!==current.g.casino?.commands.at(-1)?.turn;
+        if(entering||advanced)room=false;if(entering)selected=null;battleKey=next;
         finish();current={g,l};const view=NativeCasino.table(l.match.board,l.cards,l.deck),plan=advanced&&view?NativeCasino.tableSequence(last.view,l.match.board,l.cards,l.deck):null,animations=advanced&&view?NativeCasino.tableChanges(last.view,view):[];
         const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if(advanced&&view&&(!reduced&&(plan?.frames.length||animations.length)||plan?.say)){playback={plan,animations,reduced,final:view,initial:last.view,turn:g.casino.commands.at(-1).turn,controller:new AbortController(),done:null};drawBattle(!reduced&&plan?.frames.length?last.view:view);}
+        if(view&&(started||advanced&&(!reduced&&(plan?.frames.length||animations.length)||plan?.say||l.match.finished||view.turn!==last.view?.turn))){playback={plan,animations,reduced,started,result:advanced&&l.match.finished,final:view,initial:last?.view,turn:g.casino.commands.at(-1).turn,controller:new AbortController(),done:null};drawBattle(!reduced&&plan?.frames.length?last.view:view);}
         else drawBattle(view);
         last={identity,view,step:l.match.step};switchView();if(entering||advanced)battle.scrollIntoView({block:'start'});
     }
@@ -49,7 +51,9 @@
         const head=node('header',battle);node('h3',head,playback?'一手ずつ表示中':l.match.finished?'対戦終了':phase==='placement'?'配置フェーズ':phase==='turn'?'通常ターン':'対戦中');button(head,'室内に戻る',()=>{finish();room=true;switchView();});
         if(view)node('span',head,t('ターン {{0}} · {{1}}',view.turn,t(view.active==='companion'?'この子の手番':'相手の手番')),true);
         if(playback)button(head,'演出を終えて盤面を見る',()=>finish());
-        if(l.match.finished&&!playback)node('p',battle,({companion:'この子の勝ち',npc:'相手の勝ち',draw:'引き分け',stopped:'対戦を中止しました。'})[l.match.winner]||'対戦終了');
+        if(l.match.finished&&!playback){const result=node('section',battle);result.className='native-match-result';result.setAttribute('role','status');
+            node('strong',result,({companion:'この子の勝ち',npc:'相手の勝ち',draw:'引き分け',stopped:'対戦を中止しました。'})[l.match.winner]||'対戦終了');
+            node('p',result,'対戦は終了しました。結果を確認したら「室内に戻る」で戻れます。');button(result,'室内に戻る',()=>{room=true;switchView();});}
         if(!view){node('p',battle,'保存された文章の盤面です。カードの盤面を見せて、と頼むと今の状態を表示用に整えます。');button(battle,'盤面表示の指示を書く',()=>prepare(t('カードの盤面を見せて')));const raw=node('details',battle);node('summary',raw,'保存された盤面');node('pre',raw,l.match.board,true);}
         else{
             const opponent=node('section',battle);opponent.className='native-opponent-hud';const surface=node('div',battle);surface.className='native-table-surface';const dock=node('div',battle);dock.className='native-table-dock';const companion=node('section',dock);companion.className='native-companion-hud';
@@ -81,12 +85,19 @@
         return stage;
     }
     function wait(p,ms){return new Promise(resolve=>{if(p.controller.signal.aborted)return resolve();const end=()=>{clearTimeout(timer);p.controller.signal.removeEventListener('abort',end);resolve();},timer=setTimeout(end,ms);p.controller.signal.addEventListener('abort',end,{once:true});});}
+    async function banner(p,text,kind){if(p.controller.signal.aborted||p.reduced)return;const overlay=node('div',document.body,text,true);overlay.className='native-text-cutin';overlay.dataset.banner=kind;overlay.setAttribute('role','status');overlay.setAttribute('lang','en');overlay.dataset.i18nSkip='';
+        await wait(p,1550);overlay.remove();}
+    const turnText=view=>t('TURN {{0}}',view.turn)+'\n'+t(view.active==='companion'?'YOUR TURN':'ENEMY TURN');
     async function present(turn,allowVoice){const p=playback;if(!p||p.turn!==turn)return false;if(p.done)return p.done;
         p.done=(async()=>{let voiced=false;try{
             const frames=p.plan?.frames||[];
             const speeches=p.plan?NativeCasino.tableSpeech(p.plan,current.l.cards,t):[];
+            if(p.started)await banner(p,t('BATTLE START !!')+'\n'+t('VS DEALER'),'start');
+            if((p.started||p.result)&&!frames.length&&!p.controller.signal.aborted&&allowVoice()){p.voice=true;await window.NativeVoiceUI.reply(turn,true);p.voice=false;}
+            if(p.started)await banner(p,turnText(p.final),'turn');
             if(!frames.length){for(const event of p.animations){if(p.controller.signal.aborted)break;effects([event]);await wait(p,1400);}}
             for(const [index,frame]of frames.entries()){if(p.controller.signal.aborted)break;const e=frame.event;drawBattle(frame.before);
+                if(e.kind==='turn'){await banner(p,turnText(frame.after),'turn');drawBattle(frame.after);continue;}
                 const speech=speeches[index],line=node('p',battle,t(speech.side==='n'?'ディーラー':'この子')+' · '+speech.text,true);line.className='native-dealer-line native-action-line';line.dataset.speaker=speech.side;line.dataset.speechIndex=index;line.setAttribute('role','status');
                 let spoken=false;if(allowVoice()){p.voice=true;spoken=await window.NativeVoiceUI.casino(turn,index);p.voice=false;}if(p.controller.signal.aborted)break;if(!spoken)await wait(p,900);if(p.controller.signal.aborted)break;
                 voiced=true;if(p.reduced){drawBattle(frame.after);continue;}
@@ -98,12 +109,14 @@
                 else if(e.kind==='destroy'){effects([e]);await wait(p,1250);if(p.controller.signal.aborted)break;drawBattle(frame.after);}
                 else{drawBattle(frame.after);effects([e]);await wait(p,1400);}
             }
+            if(!p.started&&!frames.some(f=>f.event.kind==='turn')&&p.initial?.turn!==p.final.turn&&!p.result)await banner(p,turnText(p.final),'turn');
+            if(p.result){drawBattle(p.final);await banner(p,t(({companion:'YOU WIN!!',npc:'YOU LOSE...',draw:'DRAW',stopped:'MATCH ENDED'})[current.l.match.winner]||'MATCH ENDED'),'result');}
         }finally{if(playback===p){playback=null;drawBattle(p.final);}}
             // Even an interrupted presentation consumes this boundary: never speak a stale recap.
-            return frames.length>0||voiced||p.controller.signal.aborted;
+            return p.started||p.result||frames.length>0||voiced||p.controller.signal.aborted;
         })();return p.done;
     }
-    function reset(){finish();clearRows();document.getElementById('native-table-inspector')?.close();pages.clear();last=null;battleKey='';room=false;selected=null;document.body.classList.remove('native-table-active');}
+    function reset(){finish();clearRows();document.getElementById('native-table-inspector')?.close();pages.clear();last=null;current=null;battleKey='';room=false;selected=null;document.body.classList.remove('native-table-active');}
     function render(g){if(!panel){panel=document.createElement('details');panel.id='casino-panel';document.getElementById('terrarium').append(panel);}const c=g.casino;renderBattle(g,c?NativeCasino.library(c):{match:null});
         panel.hidden=!c;if(!c)return;const next=JSON.stringify([c.inside,!!c.travel,c.travel?.paused,c.kit?.id,c.site?.id,c.build?Math.max(0,Math.ceil((c.build.readyAt-c.now)/1000)):null,c.album,c.commands.length,document.documentElement.lang]);if(next===key)return;key=next;const l=NativeCasino.library(c),opened=panel.open,albumOpened=!!panel.querySelector('.casino-album')?.open;panel.replaceChildren();node('summary',panel,'思い出とカード遊び');panel.open=!l.match&&(c.inside||opened);
         if(c.travel)node('p',panel,c.travel.paused?'一時停止':'歩いている');
@@ -133,5 +146,5 @@
         }
     }
     function draw(ctx,w,h,g){window.NativeCasinoInterior.draw(ctx,w,h,g);}
-    window.NativeCasinoUI={render,draw,reset,present,finish,get pending(){return !!playback;}};
+    window.NativeCasinoUI={render,draw,reset,present,finish,get pending(){return !!playback;},get music(){return {visible:!!current?.l.match&&!room,view:current?.view,finished:!!current?.l.match?.finished&&!playback,winner:current?.l.match?.winner,buildingDeck:!!panel?.open&&!current?.l.match};}};
 })();

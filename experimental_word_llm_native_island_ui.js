@@ -224,7 +224,9 @@
     $('input').addEventListener('focus',warmup);$('input').addEventListener('input',()=>{interruptResume();window.NativeCasinoUI?.finish();window.NativeVoiceUI.stop();warmup();});
     $('locale').value=window.GameI18n.language;$('locale').onchange=()=>{window.NativeCasinoUI?.finish();window.NativeVoiceUI.stop();window.GameI18n.setLanguage($('locale').value);if(screen==='play'&&state?.game){render();void saveCalendar();}else if(!$('questions').hidden)showQuestion();else if(screen==='setup')window.NativeVoiceUI.mount($('setup-voice'),ExperimentalWordStartQuestions.resolve(answers).appearance,$('locale').value);};
     window.NativeScene.load();const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+    $('bgm-volume').value=window.GameSettings.getBgmVolume();$('bgm-volume').oninput=()=>window.audioManager.setVolume($('bgm-volume').value);
     async function frame(time){
+        window.NativeMusic?.sync(screen,state?.game,window.NativeCasinoUI?.music);
         const dt=lastFrame?Math.min(.1,(time-lastFrame)/1000):0;lastFrame=time;
         passage.tick(dt,paused||blocked||document.hidden||screen!=='play'||$('chat-view').hidden||!!$('input').value.trim());
         if(screen==='logo'&&!document.hidden)drawLogo(time);

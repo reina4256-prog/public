@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-18 BGMと対戦演出／配役：[カード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)と[音楽正本](../specs/internal/runtime_platform_and_audio.md#native島版の共通音楽2026-12-18)。native_musicが画面別選曲、既存island_shared／GameSettingsが単一Audioと音量を所有。casinoのtableSequence／tableSpeechが任意の実話者セルと無音手番境界の検査、casino_uiが保存後だけの旧英字カットイン・音声完了待ち・終了後の帰室案内、native_voiceが保存済み配役と固定Kore／本人選択声を所有する。runtimeは現在の本人一人称と供給styleの指示、storeは実供給styleのログ、native_electronは版archive対象を所有。旧二セル／境界なし列と全予算・原子的保存を保持し、旧記録を移行しない。
+
 2026-12-18初回だけの配置：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.placementPhaseは旧turn>1配置を通常として読取投影し、validPlacementは配置への再入場を拒否、通常の同手番／同生成での相手応戦後の本人手番・実勝敗を検査する。placementPromptは旧毎ターン文言より初回のみを優先し、相手の完了指示待ちを禁止する。casino_uiは既存の投影関数から表示し、runtime／applyの新応答検査と旧履歴互換、native_storeの原子的保存／backupは従前どおり。本人保存の直接移行や追加生成・自動入力はしない。
 
 2026-12-17停止後の再戦：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.supplyは終了後の明示開始だけ旧matchを供給から外し、runtime.validCasinoHistoryはその条件と旧完全供給の互換を検査する。保存の旧盤面／全命令・ルール別カード／デッキ・全予算と原子的保存は維持する。

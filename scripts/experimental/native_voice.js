@@ -152,6 +152,7 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
             if(Object.hasOwn(request,'index')){
                 if(!Number.isSafeInteger(request.index)||request.index<0||request.index>=plan.frames.length)return {ok:false,error:'input'};
                 const catalog=require('../../locales/'+locale+'.json'),t=(key,...args)=>(catalog[key]||key).replace(/\{\{(\d+)\}\}/g,(_,n)=>String(args[Number(n)]??'')),line=casino.tableSpeech(plan,supplied.cards,t)[request.index],species=state.game.origin.appearance;
+                if(!line.text)return {ok:false,error:'input'};
                 text=line.text;voice=line.side==='n'?rules.defaults.dealer:resolveVoice(p.value.voices[species]||rules.defaults[species]);
                 actionKey=turn.id+':'+request.index;if(actionTurn!==turn.id){actionTurn=turn.id;spokenActions.clear();}
             }else {if(!plan.say)return {ok:false,error:'input'};text=plan.say;voice=rules.defaults.dealer;}

@@ -1,5 +1,7 @@
 # 新方式：普段読む入口
 
+2026-12-18：[対戦の文字演出・話者・終了案内](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)と[画面別BGM](../specs/internal/runtime_platform_and_audio.md#native島版の共通音楽2026-12-18)を接続。一人称／本人の口調と選択声・女性ディーラー固定Koreを維持し、追加生成／案内音声なし。[操作](PLAYER_GUIDE.md#思い出からカードを作りカジノで遊ぶ)、検証と未確認はCURRENT／NEXT先頭。
+
 2026-12-16：[Nativeカジノと自由カード遊び](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)を接続。[操作・入力例](PLAYER_GUIDE.md#思い出からカードを作りカジノで遊ぶ)を参照。専用資材のみ／5分、最低20枚、同じ画像の派生カードと部品外の自由効果、LLM裁定。検証／実モデル未確認はCURRENT／NEXT。以下のカード未実装はこの初回範囲を除く履歴。
 
 2026-12-16：[短い人物探索](../specs/core/word_llm_native_system.md#人物を近い場所から探す共通の依頼2026-11-27)と今後の日本語呼称「建築士」を整理。操作はPLAYER_GUIDE、検証／発行はCURRENT／NEXT。[カード案](../specs/core/word_memory_card_game.md#llmnative版のカジノ自作カードゲームへの導線2026-12-16相談中)は別の相談で、今回同時実装しない。

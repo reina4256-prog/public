@@ -1,6 +1,8 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const rows=[
+['対戦は終了しました。結果を確認したら「室内に戻る」で戻れます。','The match is over. When you have checked the result, choose “Return to the room”.','对战已结束。查看结果后，请选择“返回室内”。','Матч завершён. Посмотрев результат, нажмите «Вернуться в помещение».','La partida ha terminado. Revisa el resultado y elige «Volver a la sala».','A partida terminou. Confira o resultado e escolha “Voltar para a sala”.','Das Spiel ist beendet. Sieh dir das Ergebnis an und wähle „Zurück in den Raum“.'],
+...['BATTLE START !!','VS DEALER','YOUR TURN','ENEMY TURN','YOU WIN!!','YOU LOSE...','DRAW','MATCH ENDED','TURN {{0}}'].map(text=>Array(7).fill(text)),
 ['選択中のルール：{{0}}','Current rules: {{0}}','当前规则：{{0}}','Текущие правила: {{0}}','Reglas actuales: {{0}}','Regras atuais: {{0}}','Aktuelle Regeln: {{0}}'],
 ['所属ルール不明','Rule ownership unknown','所属规则不明','Принадлежность к правилам неизвестна','Reglas de origen desconocidas','Regras de origem desconhecidas','Regelzuordnung unbekannt'],
 ['ルール別のカードとデッキ','Cards and decks by rules','按规则查看卡牌和牌组','Карты и колоды по правилам','Cartas y mazos por reglas','Cartas e baralhos por regras','Karten und Decks nach Regeln'],

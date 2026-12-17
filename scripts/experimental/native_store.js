@@ -206,7 +206,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         syncRoaming();if(blocked)return {ok:false,error:'save'};
         try { next=core.begin(state,input,locale,wallClock()); } catch (_) { return {ok:false,error:'input'}; }
         if (!persist(next.state,'input',next.packet.id).ok) return {ok:false,error:'save'};
-        state=next.state;busy=true;log('input',{packet:next.packet,revision:state.revision});
+        state=next.state;busy=true;log('input',{packet:stylePacket(next.packet),revision:state.revision});
         try {
             const result=await responder.reply(next.packet);
             const receivedMs=performance.now()-started;

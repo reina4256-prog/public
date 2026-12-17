@@ -2,6 +2,37 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const runtime=require('../experimental_word_llm_native_runtime'),base=require('../experimental_word_llm_native');
 const island=require('../scripts/experimental/native_island').createIsland();
+
+test('screen music reuses legacy assets, honors saved mute and has one active player across redraws',()=>{
+    const fs=require('node:fs'),vm=require('node:vm'),players=[],listeners={};let volume=.25;
+    class Audio{constructor(src){this.src=src;this.paused=true;players.push(this);}play(){this.paused=false;return Promise.resolve();}pause(){this.paused=true;}addEventListener(){}}
+    const window={GameSettings:{getBgmVolume:()=>volume},addEventListener:(name,fn)=>listeners[name]=fn},context=vm.createContext({window,Audio,console,document:{addEventListener:(name,fn)=>listeners[name]=fn}});
+    for(const file of ['island_shared.js','experimental_word_llm_native_music.js'])vm.runInContext(fs.readFileSync(require('node:path').resolve(__dirname,'..',file),'utf8'),context);
+    const music=window.NativeMusic,g={origin:{appearance:'balloon'},casino:{inside:false}},sync=(screen,table)=>music.sync(screen,g,table),track=()=>players.at(-1)?.src;
+    sync('logo');assert.equal(players.length,0);sync('title');assert.match(track(),/^\.\/bgm_title_(main|balloon)\.mp3$/);sync('title');assert.equal(players.length,1);
+    sync('questions');assert.equal(track(),'./bgm_personality.mp3');sync('setup');assert.equal(players.length,2);sync('play');assert.equal(track(),'./bgm_balloon.mp3');
+    g.casino.inside=true;sync('play');assert.equal(track(),'./bgm_card_lobby.mp3');sync('play',{buildingDeck:true});assert.equal(track(),'./bgm_card_deck_build.mp3');
+    sync('play',{visible:true,view:{c:{},n:{}}});assert.equal(track(),'./bgm_card_main.mp3');const count=players.length;for(let i=0;i<30;i++)sync('play',{visible:true,view:{c:{},n:{}}});assert.equal(players.length,count);
+    for(const [view,type]of [[{c:{hp:30},n:{hp:100}},'pinch'],[{c:{hp:30},n:{hp:40}},'chance']]){sync('play',{visible:true,view});assert.equal(track(),'./bgm_card_'+type+'.mp3');}
+    volume=0;sync('play',{visible:true,finished:true,winner:'companion'});assert.equal(track(),'./bgm_card_victory.mp3');assert.equal(players.at(-1).volume,0);
+    sync('play',{visible:true,finished:true,winner:'npc'});assert.equal(track(),'./bgm_card_lose.mp3');assert.equal(players.at(-1).volume,0);
+    sync('play',{visible:false,finished:true,winner:'npc'});assert.equal(track(),'./bgm_card_lobby.mp3');assert.equal(players.filter(p=>!p.paused).length,1);
+    for(const p of players)assert.ok(fs.existsSync(require('node:path').resolve(__dirname,'..',p.src)));
+    listeners.pagehide();assert.equal(players.filter(p=>!p.paused).length,0);
+});
+
+test('explicit action speakers separate dealer reactions from affected companion points; turn markers are silent',()=>{
+    const c=runtime.game.casino,s=casinoMatchFixture(),l=c.library(s.game.casino),before=c.table(l.match.board,l.cards,l.deck),raw=JSON.parse(l.match.board);raw.c.vp++;raw.fx=[['stat','c','vp',1]];raw.talk=[[0,'見事な一手ね、私の負けよ。','n']];
+    let plan=c.tableSequence(before,JSON.stringify(raw),l.cards,l.deck);assert.ok(plan);assert.equal(c.tableSpeech(plan,l.cards,k=>k)[0].side,'n');
+    const saved=casinoOrder(s,'Use a card','play',{board:JSON.stringify(raw),finished:true,winner:'companion'});assert.ok(runtime.validState(JSON.parse(JSON.stringify(saved))));
+    raw.turn=3;raw.fx=[['turn',2,'n'],['stat','c','vp',1],['turn',3,'c']];raw.talk=[[1,'My points increased.','c']];plan=c.tableSequence(before,JSON.stringify(raw),l.cards,l.deck);assert.ok(plan);assert.equal(plan.frames[0].after.active,'npc');assert.deepEqual(c.tableSpeech(plan,l.cards,k=>k).map(l=>l.text),['','My points increased.','']);
+    for(const fx of [[['turn',3,'n']],[['turn',2,'c']],[['turn',2,'n']],[['turn',2,'n'],['turn',3,'n']]])assert.equal(c.tableSequence(before,JSON.stringify({...raw,fx,talk:[]}),l.cards,l.deck),null);
+    assert.equal(c.tableSequence(before,JSON.stringify({...raw,talk:[[0,'extra voice','n']]}),l.cards,l.deck),null);
+    const hidden=JSON.parse(l.match.board);hidden.n.hand.push(hidden.n.deck.shift());hidden.fx=[['draw','n5','n']];hidden.talk=[[0,'secret','c']];assert.equal(c.tableSequence(before,JSON.stringify(hidden),l.cards,l.deck),null);
+    for(const character of [{name:'バール',self:'バールくん',player:'きみ'},{name:'Luma',self:'Luma',player:'friend'}]){
+        const p={...runtime.begin(s,'Use a card','en').packet,character,speechStyle:'関西弁で話す'},prompt=runtime.prompt(p);assert.ok(prompt.includes(JSON.stringify(character)));assert.match(prompt,/EVERY companion action declaration/);assert.match(prompt,/learned dialect/);assert.ok(prompt.includes('関西弁で話す'));assert.equal(prompt.includes('バール'),character.name==='バール');
+    }
+});
 test('casino card categories are a read-only projection with conservative legacy compatibility',()=>{
     const show=effect=>{const card=Object.freeze(['card-1','memory-1','Same picture','2',effect]);const before=JSON.stringify(card),out=runtime.game.casino.cardDisplay(card);assert.equal(JSON.stringify(card),before);return out;};
     for(const kind of ['unit','support','ongoing'])assert.deepEqual(show('['+kind+'] A completely new mechanic.'),{kind,effect:'A completely new mechanic.'});
@@ -269,7 +300,7 @@ test('per-action dialogue is indexed to the saved trace, preserves dialect, hide
     const c=runtime.game.casino,s=casinoMatchFixture(),l=c.library(s.game.casino),b=JSON.parse(casinoSequenceBoard(l.deck));b.talk=[[0,'Aを場にだすで〜！'],[2,'私もAを出すわね。']];const board=JSON.stringify(b),before=c.table(l.match.board,l.cards,l.deck),plan=c.tableSequence(before,board,l.cards,l.deck);assert.ok(plan);assert.ok(board.length<=1000);
     const saved=casinoOrder(s,'ふわふわ気球を場にだして','play',{board,finished:false,winner:null});assert.equal(c.library(saved.game.casino).match.board,board);assert.ok(runtime.validState(JSON.parse(JSON.stringify(saved))));
     for(const locale of runtime.locales){const catalog=require('../locales/'+locale+'.json'),t=(key,...args)=>(catalog[key]||key).replace(/\{\{(\d+)\}\}/g,(_,n)=>String(args[Number(n)]??'')),lines=c.tableSpeech(plan,l.cards,t);assert.deepEqual(lines.map(x=>x.side),['c','c','n','n','n','c','n','c']);assert.equal(lines[0].text,b.talk[0][1]);assert.equal(lines[2].text,b.talk[1][1]);assert.ok(lines.every(x=>x.text&&!x.text.includes('{{')));const drawn=structuredClone(plan);drawn.frames[1].event.hidden=true;drawn.frames[1].event.side='n';drawn.frames[1].speech='A hidden card name must never be spoken';assert.equal(c.tableSpeech(drawn,l.cards,t)[1].text,t('カードを1枚引くよ。'));drawn.frames[1].event={kind:'move',target:'n3',side:'n',zone:'deck'};drawn.frames[1].speech=null;assert.equal(c.tableSpeech(drawn,l.cards,t)[1].text,t("{{0}}を移動するよ。",t("カード")));}
-    for(const talk of [[[0,'a'],[0,'b']],[[-1,'a']],[[8,'a']],[[0,'x'.repeat(161)]],[[0,'\u0000']],[[0,'a','n']],null]){assert.equal(c.table(JSON.stringify({...b,talk}),l.cards,l.deck),null);}
+    for(const talk of [[[0,'a'],[0,'b']],[[-1,'a']],[[8,'a']],[[0,'x'.repeat(161)]],[[0,'\u0000']],[[0,'a','dealer']],[[0,'a',null]],[[0,'a','n','extra']],null]){assert.equal(c.table(JSON.stringify({...b,talk}),l.cards,l.deck),null);}
     const noTrace={...b};delete noTrace.fx;assert.equal(c.table(JSON.stringify(noTrace),l.cards,l.deck),null);
     for(const input of ['ふわふわ気球を場にださないで','「ふわふわ気球を場にだして」と言った','ふわふわ気球を場にだして？'])assert.equal(c.directive(input,'play'),false);
 });
