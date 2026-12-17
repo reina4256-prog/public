@@ -15982,5 +15982,17 @@
   "小屋とカジノは並行して進められます。会話を終えてから、進めたい建築を頼んでください。": "La cabaña y el casino pueden avanzar en paralelo. Termina la conversación y pide continuar la construcción que quieras.",
   "カードの拡大表示": "Carta ampliada",
   "カードを拡大：{{0}}": "Ampliar carta: {{0}}",
-  "{{0}}〜{{1}} / {{2}} 枚": "{{0}}–{{1}} / {{2}} cartas"
+  "{{0}}〜{{1}} / {{2}} 枚": "{{0}}–{{1}} / {{2}} cartas",
+  "自分": "mí",
+  "{{0}}を場に出すよ。": "Voy a poner a {{0}} en el campo.",
+  "手札の{{0}}を使うよ。": "Voy a usar {{0}} de mi mano.",
+  "カードを1枚引くよ。": "Voy a robar una carta.",
+  "{{0}}で{{1}}を回復するよ。": "Voy a usar {{0}} para curar a {{1}}.",
+  "{{0}}で{{1}}を攻撃するよ。": "Voy a atacar a {{1}} con {{0}}.",
+  "{{0}}で{{1}}を狙うよ。": "Voy a elegir a {{1}} como objetivo de {{0}}.",
+  "{{0}}が場を離れるよ。": "{{0}} va a abandonar el campo.",
+  "{{0}}を移動するよ。": "Voy a mover a {{0}}.",
+  "勝利点が{{0}}になるよ。": "Los puntos de victoria pasarán a {{0}}.",
+  "資源が{{0}}になるよ。": "Los recursos pasarán a {{0}}.",
+  "HPが{{0}}になるよ。": "Los PV pasarán a {{0}}."
 }

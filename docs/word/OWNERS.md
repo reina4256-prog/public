@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-17動作別音声の最新指定：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casinoのtalk index検査／tableSpeechが保存列と話者・七言語宣言／非公開名保護、casino_uiが宣言完了→演出、native_voiceが最新保存済みplayと命令原本／index照合・この子の選択声／固定Kore・同動作再生成抑止を所有する。voice_uiは各音声終了を待つ。文章生成・全文字枠は非拡張、対戦の音声のみ一動作最大一TTSへ置換し、まとめの追加音声は出さない。以下の一返答一音声記述はこの最新対戦範囲を除く。
+
 2026-12-17共有旧盤面画像：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)に従い、casino_ui／island CSSが相手情報・奥行きある双方の場・下部の本人情報と重なる手札／操作欄、暗いカード枠・黄色コスト・色付き効果／定義済み数値を所有する。背景だけを遠近変形し、本文・クリック領域と自由ルール／全保存形式は維持する。以下の3段一画面はこの配置へ更新する。固定女性Kore・順次演出・全件ページ／虫眼鏡・生成音声回数の境界は変更しない。
 
 2026-12-17本人の再指定：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)のディーラーは旧版の女性人格と固定Kore声。casinoのpromptが人物口調、native_voiceが旧dealer設定を無視した固定配役、casino_ui／island CSSが3段一画面・全件ページ切替／カード内効果／虫眼鏡dialogを所有。island HTML/UIから専用声設定を撤去。旧キーの互換読込・他人物設定と一生成／一音声・全保存境界は維持する。以下の独立声選択はこの最新指定で置換する。

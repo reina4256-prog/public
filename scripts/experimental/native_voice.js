@@ -96,7 +96,7 @@ function createPreferences(directory){
 function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY||'',fetcher=globalThis.fetch,timeout=60000}){
     const preferences=createPreferences(directory),cacheDir=path.join(directory,'native-voice-samples-v1');
     const designs=require('./native_voice_designs').createDesigns(directory),cloudId=require('./native_voice_designs').cloudId;
-    let current=null,closed=false,replyCache=null,designAudio=null;
+    let current=null,closed=false,replyCache=null,designAudio=null,actionTurn=null;const spokenActions=new Set();
     const view=e=>({id:e.id,species:e.species,locale:e.locale,settings:e.settings});
     function load(){const r=preferences.load(),d=designs.load();return r.ok&&d.ok&&Object.entries(r.value.voices).every(([species,id])=>!rules.design.validId(id)||d.entries.some(e=>e.id===id&&e.species===species))?{ok:true,value:r.value,designs:d.entries.map(view)}:{ok:false,error:'save'};}
     function save(value){cancel();replyCache=null;const prior=load();if(!prior.ok)return prior;
@@ -127,7 +127,7 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
     async function runGenerate(request,diagnostic){
         if(closed||current)return {ok:false,error:'busy'};
         if(!request||typeof request!=='object'||Array.isArray(request))return {ok:false,error:'input'};
-        let text,voice,locale,cacheId=null,file=null,creating=false;
+        let text,voice,locale,cacheId=null,file=null,creating=false,actionKey=null;
         if(request.kind==='design'){
             if(Object.keys(request).sort().join(',')!=='kind,locale,settings,species'||!rules.subjects.includes(request.species)||!Object.hasOwn(rules.samples,request.locale)||!rules.design.valid(request.settings))return {ok:false,error:'input'};
             const p=load(),d=designs.load();if(!p.ok||!d.ok)return {ok:false,error:'save'};
@@ -142,14 +142,21 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
         }else if(request.kind==='preview'&&Object.keys(request).sort().join(',')==='kind,locale,voice'&&Object.hasOwn(rules.samples,request.locale)){
             locale=request.locale;voice=resolveVoice(request.voice);if(!voice)return {ok:false,error:'input'};
             text=rules.samples[locale];file=cacheFile(voice,locale);const b=readSample(file);if(b){diagnostic.stage='cache';return {ok:true,audio:new Uint8Array(b)};}
-        }else if(request.kind==='casino'&&Object.keys(request).sort().join(',')==='kind,turnId'){
+        }else if(request.kind==='casino'&&['kind,turnId','index,kind,turnId'].includes(Object.keys(request).sort().join(','))){
             const s=session.load(),p=load(),state=s.state,turn=state?.turns.at(-1),casino=require('../../experimental_word_llm_native_casino');
             if(!s.ok||!p.ok)return {ok:false,error:'save'};
             if(!p.value.enabled||!state?.game?.casino?.inside||turn?.status!=='complete'||turn.id!==request.turnId||!turn.actionCheck?.accepted||turn.result?.casino?.kind!=='play')return {ok:false,error:'input'};
             const supplied=turn.casino,plan=supplied&&casino.tableSequence(casino.table(supplied.match?.board,supplied.cards,supplied.deck),turn.result.casino.board,supplied.cards,supplied.deck);
-            if(!plan?.say||!state.game.casino.commands.some(e=>e.turn===turn.id&&e.request.board===turn.result.casino.board))return {ok:false,error:'input'};
-            text=plan.say;locale=state.locale;voice=rules.defaults.dealer;
-            cacheId=JSON.stringify(['casino',turn.id,text,locale,voice]);if(replyCache?.id===cacheId){diagnostic.stage='cache';return {ok:true,audio:new Uint8Array(replyCache.audio)};}
+            if(!plan||!state.game.casino.commands.some(e=>e.turn===turn.id&&e.request.board===turn.result.casino.board))return {ok:false,error:'input'};
+            locale=state.locale;
+            if(Object.hasOwn(request,'index')){
+                if(!Number.isSafeInteger(request.index)||request.index<0||request.index>=plan.frames.length)return {ok:false,error:'input'};
+                const catalog=require('../../locales/'+locale+'.json'),t=(key,...args)=>(catalog[key]||key).replace(/\{\{(\d+)\}\}/g,(_,n)=>String(args[Number(n)]??'')),line=casino.tableSpeech(plan,supplied.cards,t)[request.index],species=state.game.origin.appearance;
+                text=line.text;voice=line.side==='n'?rules.defaults.dealer:resolveVoice(p.value.voices[species]||rules.defaults[species]);
+                actionKey=turn.id+':'+request.index;if(actionTurn!==turn.id){actionTurn=turn.id;spokenActions.clear();}
+            }else {if(!plan.say)return {ok:false,error:'input'};text=plan.say;voice=rules.defaults.dealer;}
+            cacheId=JSON.stringify(['casino',turn.id,request.index??null,text,locale,voice]);if(replyCache?.id===cacheId){diagnostic.stage='cache';return {ok:true,audio:new Uint8Array(replyCache.audio)};}
+            if(actionKey&&spokenActions.has(actionKey))return {ok:false,error:'input'};
         }else if(request.kind==='reply'&&Object.keys(request).sort().join(',')==='kind,turnId'){
             const s=session.load(),p=load(),state=s.state,turn=state?.turns.at(-1);
             if(!s.ok||!p.ok)return {ok:false,error:'save'};
@@ -177,6 +184,7 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
         }else return {ok:false,error:'input'};
         if(!creating&&(typeof text!=='string'||!text.trim()||text.length>1200||!(rules.validVoice(voice)||cloudId(voice))))return {ok:false,error:'input'};
         const secret=key();if(typeof secret!=='string'||!secret.trim()||secret.length>512)return {ok:false,error:'missing'};
+        if(actionKey)spokenActions.add(actionKey);
         const controller=new AbortController();current=controller;let timedOut=false;
         const timer=setTimeout(()=>{timedOut=true;controller.abort();},timeout);
         try{

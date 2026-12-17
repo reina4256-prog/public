@@ -15982,5 +15982,17 @@
   "小屋とカジノは並行して進められます。会話を終えてから、進めたい建築を頼んでください。": "The hut and casino can progress in parallel. Finish the conversation, then ask which building to work on.",
   "カードの拡大表示": "Enlarged card",
   "カードを拡大：{{0}}": "Enlarge card: {{0}}",
-  "{{0}}〜{{1}} / {{2}} 枚": "{{0}}–{{1}} / {{2}} cards"
+  "{{0}}〜{{1}} / {{2}} 枚": "{{0}}–{{1}} / {{2}} cards",
+  "自分": "myself",
+  "{{0}}を場に出すよ。": "I'll play {{0}} onto the field.",
+  "手札の{{0}}を使うよ。": "I'll use {{0}} from my hand.",
+  "カードを1枚引くよ。": "I'll draw a card.",
+  "{{0}}で{{1}}を回復するよ。": "I'll use {{0}} to heal {{1}}.",
+  "{{0}}で{{1}}を攻撃するよ。": "I'll attack {{1}} with {{0}}.",
+  "{{0}}で{{1}}を狙うよ。": "I'll target {{1}} with {{0}}.",
+  "{{0}}が場を離れるよ。": "{{0}} is leaving the field.",
+  "{{0}}を移動するよ。": "I'll move {{0}}.",
+  "勝利点が{{0}}になるよ。": "The victory points will become {{0}}.",
+  "資源が{{0}}になるよ。": "The resources will become {{0}}.",
+  "HPが{{0}}になるよ。": "The HP will become {{0}}."
 }

@@ -45,7 +45,7 @@
             if(ticket!==sequence||document.hidden)return;source=context.createBufferSource();source.buffer=buffer;source.connect(context.destination);source.onended=()=>{if(ticket===sequence){source=null;message('');}};
             await context.resume();if(ticket!==sequence||document.hidden)return;
             const ended=untilEnd?new Promise(resolve=>{audioDone=resolve;source.onended=()=>{if(ticket===sequence){source=null;audioDone=null;message('');}resolve();};}):null;
-            source.start();message('');if(ended)await ended;
+            source.start();message('');if(ended)await ended;return ticket===sequence;
         }catch(_){if(ticket===sequence)message('今は声が出せないみたい。文字でお話ししよう。');}
         finally{if(ticket===sequence){waiting=false;buttons();}}
     }
@@ -64,7 +64,7 @@
             if(container.id==='play-voice')container.parentElement.after($('voice-status'));else $('voice-panel').append($('voice-status'));
             draw();if(broken)message('声の約束を読み出せませんでした。');},
         reply(turnId){if(loaded&&!broken&&prefs.enabled&&!document.hidden)void play({kind:'reply',turnId});},
-        casino(turnId){if(loaded&&!broken&&prefs.enabled&&!document.hidden)return play({kind:'casino',turnId},true);return Promise.resolve();},
+        casino(turnId,index){if(loaded&&!broken&&prefs.enabled&&!document.hidden)return play({kind:'casino',turnId,...(index===undefined?{}:{index})},true);return Promise.resolve(false);},
         resume(id){if(loaded&&!broken&&prefs.enabled&&!document.hidden)void play({kind:'resume',id});}
     };
 })();

@@ -74,13 +74,12 @@
     async function present(turn,allowVoice){const p=playback;if(!p||p.turn!==turn)return false;if(p.done)return p.done;
         p.done=(async()=>{let voiced=false;try{
             const frames=p.plan?.frames||[];
-            if(p.reduced){drawBattle(p.final);if(p.plan.say){const line=node('p',battle,p.plan.say,true);line.className='native-dealer-line';if(allowVoice()){voiced=true;p.voice=true;await window.NativeVoiceUI.casino(turn);p.voice=false;}}return voiced||p.controller.signal.aborted;}
+            const speeches=p.plan?NativeCasino.tableSpeech(p.plan,current.l.cards,t):[];
             if(!frames.length){for(const event of p.animations){if(p.controller.signal.aborted)break;effects([event]);await wait(p,1400);}}
-            for(const frame of frames){if(p.controller.signal.aborted)break;const e=frame.event;drawBattle(frame.before);
-                const npc=e.side==='n';
-                if(!voiced&&npc&&p.plan.say){voiced=true;const line=node('p',battle,p.plan.say,true);line.className='native-dealer-line';line.setAttribute('role','status');line.scrollIntoView({block:'nearest'});
-                    if(allowVoice()){p.voice=true;await window.NativeVoiceUI.casino(turn);p.voice=false;}else await wait(p,1600);
-                    if(p.controller.signal.aborted)break;}
+            for(const [index,frame]of frames.entries()){if(p.controller.signal.aborted)break;const e=frame.event;drawBattle(frame.before);
+                const speech=speeches[index],line=node('p',battle,t(speech.side==='n'?'ディーラー':'この子')+' · '+speech.text,true);line.className='native-dealer-line native-action-line';line.dataset.speaker=speech.side;line.dataset.speechIndex=index;line.setAttribute('role','status');
+                let spoken=false;if(allowVoice()){p.voice=true;spoken=await window.NativeVoiceUI.casino(turn,index);p.voice=false;}if(p.controller.signal.aborted)break;if(!spoken)await wait(p,900);if(p.controller.signal.aborted)break;
+                voiced=true;if(p.reduced){drawBattle(frame.after);continue;}
                 let overlay;
                 if(['play','draw'].includes(e.kind)){overlay=cutin(e,frame.after);await wait(p,e.kind==='play'?1700:1200);if(p.controller.signal.aborted)break;overlay.remove();drawBattle(frame.after);effects([{...e,kind:e.kind==='play'?'summon':'draw'}]);await wait(p,550);}
                 else if(e.source){overlay=cutin(e,frame.before);await wait(p,850);if(p.controller.signal.aborted)break;
@@ -91,7 +90,7 @@
             }
         }finally{if(playback===p){playback=null;drawBattle(p.final);}}
             // Even an interrupted presentation consumes this boundary: never speak a stale recap.
-            return voiced||p.controller.signal.aborted;
+            return frames.length>0||voiced||p.controller.signal.aborted;
         })();return p.done;
     }
     function reset(){finish();clearRows();document.getElementById('native-table-inspector')?.close();pages.clear();last=null;battleKey='';room=false;selected=null;document.body.classList.remove('native-table-active');}
