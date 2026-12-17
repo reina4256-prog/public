@@ -45,7 +45,8 @@
     }
     function drawBattle(view){const {l}=current;current.view=view;document.getElementById('native-table-inspector')?.close();clearRows();battle.replaceChildren();
         document.body.classList.toggle('native-table-presenting',!!playback);
-        const head=node('header',battle);node('h3',head,playback?'一手ずつ表示中':l.match.finished?'対戦終了':'対戦中');button(head,'室内に戻る',()=>{finish();room=true;switchView();});
+        const phase=NativeCasino.placementPhase(view,l.rules,l.match.step);
+        const head=node('header',battle);node('h3',head,playback?'一手ずつ表示中':l.match.finished?'対戦終了':phase==='placement'?'配置フェーズ':phase==='turn'?'通常ターン':'対戦中');button(head,'室内に戻る',()=>{finish();room=true;switchView();});
         if(view)node('span',head,t('ターン {{0}} · {{1}}',view.turn,t(view.active==='companion'?'この子の手番':'相手の手番')),true);
         if(playback)button(head,'演出を終えて盤面を見る',()=>finish());
         if(l.match.finished&&!playback)node('p',battle,({companion:'この子の勝ち',npc:'相手の勝ち',draw:'引き分け',stopped:'対戦を中止しました。'})[l.match.winner]||'対戦終了');
@@ -61,7 +62,7 @@
                 node('h4',area,side==='n'?'相手の場':'この子の場');row(area,p.field,side==='c',side,true);}
             const own=node('section',dock);own.className='native-own-hand';node('h4',own,'この子の手札');row(own,view.c.hand,true,'hand');
             if(view.pending.length)button(head,'未解決の効果',()=>detail(host=>{for(const pending of view.pending)node('p',host,pending,true);}));
-            const controls=node('div',dock);controls.className='native-table-controls';if(!l.match.finished){button(controls,'ターン終了の指示を書く',()=>prepare(t('カードのターンを終えて')));button(controls,'この子に任せる指示を書く',()=>prepare(t('カードを使って進めて')));}}
+            const controls=node('div',dock);controls.className='native-table-controls';if(!l.match.finished){button(controls,phase==='placement'?'配置完了の指示を書く':'ターン終了の指示を書く',()=>prepare(t(phase==='placement'?'配置を終えて':'カードのターンを終えて')));button(controls,'この子に任せる指示を書く',()=>prepare(t('カードを使って進めて')));}}
         button(head,'対戦ルール',()=>detail(host=>node('p',host,l.rules||'',true)));
         // Keep the saved line readable with voice off, failed synthesis or reduced motion.
         // Loading this text does not schedule speech or replay an action.

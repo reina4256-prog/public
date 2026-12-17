@@ -222,7 +222,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             log('result',{id:next.packet.id,error,result:accepted?result.proposal:null,supplied:next.packet.memories.map(m=>m.sourceId),
                 ...(!accepted?{diagnostic:require('./gemini_reply').safeDiagnostic(result.diagnostic),validation:rejectedResult(result,next.packet)}:{}),
                 timing:{helper:result.timing||null,receivedMs,totalMs:performance.now()-started}});
-            return {ok:!!accepted,error,state:copy()};
+            return {ok:!!accepted,error,...(!accepted&&result.ok?{reason:core.resultFailure(result.proposal,next.packet)}:{}),state:copy()};
         } catch (_) {
             const updated=core.finish(state,next.packet.id,next.state.revision,null);
             if (persist(updated,'failure',next.packet.id).ok) state=updated;else blocked=true;

@@ -1,4 +1,9 @@
 {
+"配置フェーズの制約を満たさない返答だったため、盤面は変更していません。基本ユニットだけを配置し、準備ができたら配置完了を指示してください。": "La respuesta no cumplía las restricciones de colocación, así que el tablero no ha cambiado. Coloca solo unidades básicas y, cuando termines, indica que finalice la colocación.",
+"配置フェーズ": "Fase de colocación",
+"通常ターン": "Turno normal",
+"配置完了の指示を書く": "Preparar la orden de finalizar la colocación",
+"配置を終えて": "Finaliza la colocación",
 "装着先：{{0}}": "Unida a: {{0}}",
 "装着カード：{{0}} 枚": "Cartas unidas: {{0}}",
 "{{0}}〜{{1}} / {{2}} 組": "{{0}}–{{1}} / {{2}} grupos",

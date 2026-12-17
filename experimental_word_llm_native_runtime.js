@@ -68,6 +68,7 @@
         if(r&&Object.hasOwn(r,'casino')){const {casino:raw,...rest}=r,casino=historical?raw:game.casino.decodeRequest(raw);
             if(!casino)return validResult(rest,p,historical);
             if(!historical&&['start','play'].includes(casino.kind)&&!game.casino.table(casino.board,p.casino?.cards,p.casino?.deck))return false;
+            if(!historical&&!game.casino.validPlacement(casino,p.casino,p.input))return false;
             if(r.interpretation?.kind!=='request'||!game.casino.validRequest(casino,p.casino,p.input)||['action','focus','confirmation','search','compass','inventoryView','taskView','affinityView','practiceChoice','handlingChoice','gather','away','home','furnitureChoice'].some(k=>r[k]))return false;
             return validResult(rest,p,historical);}
         if(r?.home&&p.casino&&/カジノ|cass?ino|kasino|赌场|казино/iu.test(p.input)&&!/(?<!築)家|マイホーム|小屋|自宅|\b(?:home|house|hut|casa|cabana|cabaña|haus|hütte)\b|дом|хижин|房子/iu.test(p.input))return false;
@@ -140,6 +141,7 @@
         if(validResult(r,p))return null;
         if(!r||typeof r!=='object'||Array.isArray(r))return 'schema';
         if(!base.validResult(stripped(r),p))return 'reply_or_sources';
+        if(r.casino&&!game.casino.validPlacement(game.casino.decodeRequest(r.casino),p.casino,p.input))return 'casino_placement';
         if(r.handlingChoice){const h=r.handlingChoice,g=r.gather,ground=game.practice.ground;
             if(!ground.validChoice(h,p.inventory?.handling,r.reply))return 'handling_announcement';
             if(g&&!(h.kind==='drop'&&p.inventory?.capacity?.[g.type]===false&&p.inventory?.handling?.prepare?.some(a=>a[0]===ground.types.indexOf(g.type)&&a[1]===ground.types.indexOf(h.type)&&a[2]===h.count)))return 'handling_preparation';

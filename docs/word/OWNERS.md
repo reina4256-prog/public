@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-17基本限定の配置：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casinoのplacementRule／basicUnit／placementPhase／validPlacementが明示契約・基本定義とphase／redraw／配置差分、runtimeが新応答だけの拒否／旧履歴保持と失敗理由、applyが新命令の二重検査を所有。casino_uiがフェーズ見出し・配置完了下書き、native_storeが理由返却と既存原子的保存／backup、island_uiが制約違反の固定案内を所有する。全7catalogとruntime catalogが表示文／命令の翻訳を所有。自由ルール全体の固定裁定化・旧保存の移行はしない。
+
 2026-12-17盤面の余分な末尾括弧：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.decodeRequestが新応答だけの単一余剰閉じ括弧を限定補正し、runtime.validResult／finishが完全盤面・演出整合と履歴、既存native_storeが原子的保存／backupを所有する。旧保存や失敗応答の再適用・文字枠拡張はしない。
 
 2026-12-17装着カード表示：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.tableStacksが同じ場の明示個体リンクを表示用に投影し、promptが既存状態文内の中立attach記法を案内する。casino_ui／island CSSが束・装着カードの小表示と全件拡大／直接の装着先・ページ／演出対象を所有する。保存盤面と現物ID・自由裁定・予算／生成音声回数は非変更。

@@ -1,4 +1,9 @@
 {
+"配置フェーズの制約を満たさない返答だったため、盤面は変更していません。基本ユニットだけを配置し、準備ができたら配置完了を指示してください。": "A resposta não cumpriu as restrições da preparação, por isso o tabuleiro não mudou. Coloque apenas unidades básicas e, quando estiver pronto, peça para concluir a preparação.",
+"配置フェーズ": "Fase de preparação",
+"通常ターン": "Turno normal",
+"配置完了の指示を書く": "Preparar instrução para concluir a preparação",
+"配置を終えて": "Finalize a preparação",
 "装着先：{{0}}": "Anexada a: {{0}}",
 "装着カード：{{0}} 枚": "Cartas anexadas: {{0}}",
 "{{0}}〜{{1}} / {{2}} 組": "{{0}}–{{1}} / {{2}} grupos",

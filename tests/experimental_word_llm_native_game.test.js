@@ -25,6 +25,56 @@ function casinoOrder(s,input,kind,extra={},at=Date.now()){
 function casinoBoard(deck,change=()=>{}){const side=s=>({hp:10,vp:0,res:1,hand:deck.slice(0,4).map((_,i)=>s+(i+1)),deck:deck.slice(4).map((_,i)=>s+(i+5)),field:[],discard:[]}),b={turn:1,active:'companion',c:side('c'),n:side('n'),pending:[]};change(b);return JSON.stringify(b);}
 function casinoInsideFixture(){let s=builderMeeting(casinoMaterialFixture());builderLine(s,'offer',{text:'Hello.',choice:null});builderLine(s,'decision',{text:'Thank you.',choice:'decline'});builderLine(s,'feedback',{text:'Until next time.',choice:null});s=casinoOrder(s,'Mark a site for the casino','site');s=casinoOrder(s,'Build the casino','build');const at=s.game.casino.build.readyAt+1;runtime.game.casino.refresh(s.game,at,s.character.name);s=casinoOrder(s,'Enter the casino','enter',{},at);for(let n=0;n<5000&&s.game.casino.travel;n++)runtime.game.tick(s.game,.1);assert.ok(s.game.casino.inside);assert.ok(runtime.validState(s));return s;}
 function casinoMatchFixture(start=true){let s=casinoInsideFixture();s=casinoOrder(s,'Create rules','rules',{text:'Alternate turns; draw one, gain one resource. Win at ten points.'});s=casinoOrder(s,'Create cards','cards',{cards:[['card-1',s.game.casino.album[0].id,'A','1','Gain one point.']]});s=casinoOrder(s,'Build a deck','deck',{ids:Array(20).fill('card-1')});return start?casinoOrder(s,'Start the card match','start',{board:casinoBoard(Array(20).fill('card-1'))}):s;}
+
+function casinoPlacementFixture(){let s=casinoInsideFixture();s=casinoOrder(s,'Create rules','rules',{text:'[placement:basic] Before each turn, place basic units only. One initial mulligan. Other cards are allowed during normal turns.'});
+    const effects=['[unit:basic] HP3 attack2.','[unit] 基本ユニット・HP4・攻撃1。','[unit:evolution] Evolve a basic unit.','[ongoing] Mana.','[ongoing] Field.','[support] Damage.','[unit] Unknown subtype.'];
+    s=casinoOrder(s,'Create cards','cards',{cards:effects.map((e,i)=>['card-'+(i+1),s.game.casino.album[0].id,'Type '+i,'0',e])});const deck=Array.from({length:20},(_,i)=>'card-'+(i%7+1));s=casinoOrder(s,'Build a deck','deck',{ids:deck});return casinoOrder(s,'Start the card match','start',{board:casinoBoard(deck,b=>{b.phase='placement';})});}
+
+test('basic placement contract enforces both sides, phase barriers and unknown/evolution exclusions without trace loopholes',()=>{
+    const c=runtime.game.casino,s=casinoPlacementFixture(),p=runtime.begin(s,'Use a card','en').packet,prior=JSON.parse(p.casino.match.board);
+    const result=(b,input=p.input)=>({...response({...p,input}),terms:[],focus:null,confirmation:null,casino:{kind:'play',quote:input,board:JSON.stringify(b),finished:false,winner:null}});
+    const placed=structuredClone(prior);for(const side of ['c','n'])placed[side].field.push([placed[side].hand.shift(),3,2,'']);
+    assert.ok(runtime.validResult(result(placed),p));assert.ok(runtime.validResult(result({...placed,fx:[['play','c1','c','field',3,2],['play','n1','n','field',3,2]]}),p));
+    for(const effect of ['[unit:evolution] Evolve.','[unit] 進化ユニット・基本ユニットに重ねる。','[ongoing] Mana.','[ongoing] Field.','[ongoing] Artifact.','[support] Free effect.','[unit] Unknown subtype.']){
+        for(const side of ['c','n']){const supply=structuredClone(p);supply.casino.cards[0][4]=effect;assert.equal(runtime.validResult(result(placed),supply),false,effect+' '+side);}
+    }
+    for(const mutate of [b=>{b.phase='turn';},b=>{b.turn=3;},b=>{b.active='npc';},b=>{b.c.hp--;},b=>{b.n.extra={mana:3};},b=>{b.c.hand.push(b.c.deck.shift());},b=>{b.n.field.push([b.n.hand.splice(1,1)[0],2,null,'']);},b=>{b.pending.push('Invented effect');},b=>{b.c.field[0][3]='[attach:n1]';}]){
+        const b=structuredClone(placed);mutate(b);assert.equal(runtime.validResult(result(b),p),false,mutate.toString());}
+    const fx=structuredClone(placed);fx.fx=[['play','c1','c','field',4,2],['hit','c1','c1',-1],['play','n1','n','field',3,2]];assert.ok(c.tableSequence(c.table(p.casino.match.board,p.casino.cards,p.casino.deck),JSON.stringify(fx),p.casino.cards,p.casino.deck));assert.equal(runtime.validResult(result(fx),p),false);
+    for(const input of ['配置を終えて','Finish placement','结束布置','Заверши расстановку','Finaliza la colocación','Finalize a preparação','Beende die Aufstellung']){const next={...prior,phase:'turn'};assert.ok(runtime.validResult(result(next,input),{...p,input}),input);assert.equal(runtime.validResult(result({...placed,phase:'turn'},input),{...p,input}),false);}
+    const normal={...p,casino:{...p.casino,match:{...p.casino.match,board:JSON.stringify({...placed,phase:'turn'})}}},b={...placed,phase:'placement',turn:2,active:'npc'};
+    assert.ok(runtime.validResult(result(b),normal));assert.equal(runtime.validResult(result({...b,turn:3}),normal),false);assert.equal(runtime.validResult(result({...b,phase:'turn'}),normal),false);
+    const legacy={...p,casino:{...p.casino,match:{...p.casino.match,board:JSON.stringify({...prior,phase:undefined,pending:['配置フェーズ（マリガン可）']})}}};assert.ok(runtime.validResult(result(placed),legacy));
+    assert.equal(c.placementRule('Free rules without a setup restriction.'),false);assert.equal(c.placementRule('各ターン開始前の配置フェーズでは手札の基本ユニットのみ配置可（進化不可）。'),true);
+    assert.equal(runtime.resultFailure(result({...placed,phase:'turn'}),p),'casino_placement');
+    // PHASE BOUNDARY REVIEW: quoted wishes are not completion, and custody is not the ID prefix.
+    for(const input of ['Use a card, memo "Finish placement"','カードを使って進めて。メモ「配置を終えて」','Use a card\nFinish placement','Use a card: Finish placement','Do not finish placement','Can you finish placement?'])assert.equal(runtime.validResult(result({...prior,phase:'turn'},input),{...p,input}),false,input);
+    const custody=structuredClone(prior);custody.c.hand.push(custody.n.hand.shift());const custodyPacket={...p,casino:{...p.casino,match:{...p.casino.match,board:JSON.stringify(custody)}}},custodyNext=structuredClone(custody);custodyNext.c.hand.splice(custodyNext.c.hand.indexOf('n1'),1);custodyNext.c.field.push(['n1',3,2,'']);assert.ok(runtime.validResult(result(custodyNext),custodyPacket));assert.equal(custodyNext.c.field[0][0],'n1');
+    // END PHASE BOUNDARY REVIEW.
+    assert.deepEqual(c.cardDisplay(['card-1','memory-1','A','0','[unit:basic] Free effect.']),{kind:'unit',effect:'Free effect.'});
+});
+
+test('placement preserves existing units, supports a single initial mulligan and keeps normal custom rules free',()=>{
+    const c=runtime.game.casino,initial=casinoPlacementFixture(),v=c.supply(initial.game,'Use a card',initial.character.name,runtime.game.walk,runtime.game.practice),prior=JSON.parse(v.match.board);
+    const request=b=>({kind:'play',quote:'Use a card',board:JSON.stringify(b),finished:false,winner:null});
+    const mulligan=structuredClone(prior);mulligan.c.hand=[mulligan.c.deck.shift(),...mulligan.c.hand.slice(1)];mulligan.c.deck.push(prior.c.hand[0]);mulligan.redraw=['c'];
+    assert.ok(c.validPlacement({...request(mulligan),quote:'Mulligan'},v,'Mulligan'));assert.equal(c.validPlacement(request(mulligan),v,'Use a card'),false);
+    const used={...v,match:{...v.match,board:JSON.stringify(mulligan),step:1}};assert.equal(c.validPlacement({...request(mulligan),quote:'Mulligan'},used,'Mulligan'),false);
+    const placed=structuredClone(prior);placed.c.field.push([placed.c.hand.shift(),3,2,'status']);const after={...v,match:{...v.match,board:JSON.stringify(placed),step:1}};
+    for(const change of [b=>b.c.field[0][1]++,b=>b.c.field[0][2]++,b=>b.c.field[0][3]='changed',b=>b.c.discard.push(b.c.field.shift())]){const b=structuredClone(placed);change(b);assert.equal(c.validPlacement(request(b),after,'Use a card'),false);}
+    const unknown={...v,rules:'A wholly custom game without placement.'};assert.ok(c.validPlacement(request({...placed,phase:undefined,turn:7}),unknown,'Use a card'));
+    for(const bad of [{phase:'combat'},{phase:1},{redraw:['c','c']},{redraw:['x']}])assert.equal(c.table(JSON.stringify({...prior,...bad}),v.cards,v.deck),null);
+});
+
+test('placement guards reject before publication and preserve atomic save, cancellation and reopened history',async()=>{
+    const c=runtime.game.casino,initial=casinoPlacementFixture(),v=c.library(initial.game.casino),board=JSON.parse(v.match.board);board.c.field.push([board.c.hand.shift(),3,2,'']);const {createSession}=require('../scripts/experimental/native_store');
+    for(const mode of ['success','forbidden','failure','cancel']){let saved=structuredClone(initial),calls=0;const candidate=structuredClone(board);if(mode==='forbidden')candidate.c.field.push([candidate.c.hand.splice(2,1)[0],null,null,'']);
+        const responder={cancel(){},dispose(){},async reply(p){calls++;return mode==='cancel'?{ok:false,error:'cancelled'}:{ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,casino:{kind:'play',quote:p.input,board:JSON.stringify(candidate),finished:false,winner:null}}};}},store={load:()=>({ok:true,value:structuredClone(saved)}),save:s=>{if(mode==='failure'&&c.library(s.game.casino).match.step>0)return {ok:false,error:'save'};saved=structuredClone(s);return {ok:true};}};
+        const session=createSession({store,responder,clock:()=>0,wallClock:()=>initial.turns.at(-1).at+1}),r=await session.submit('Use a card','en');assert.equal(r.ok,mode==='success');if(mode==='forbidden')assert.equal(r.reason,'casino_placement');
+        if(mode==='success')assert.equal(c.library(saved.game.casino).match.board,JSON.stringify(board));else assert.deepEqual(saved.game.casino,initial.game.casino);
+        assert.deepEqual(saved.game.storage,initial.game.storage);assert.deepEqual(saved.game.casino.album,initial.game.casino.album);session.dispose();const reopened=createSession({store,responder});assert.ok(runtime.validState(reopened.load().state));assert.equal(calls,1);reopened.dispose();
+    }
+});
 test('hiragana match-start requests preserve original quotes, seven-locale starts and atomic save boundaries',async()=>{
     const c=runtime.game.casino,initial=casinoMatchFixture(false),input='このデッキで新しく対戦をはじめて',deck=c.library(initial.game.casino).deck,board=casinoBoard(deck);
     for(const command of [input,'カードの対戦をはじめてください。','対戦をはじめてね！','対戦を始めて','Start the card match','开始对战','Начни матч','Empieza la partida','Comece a partida','Starte das Spiel']){

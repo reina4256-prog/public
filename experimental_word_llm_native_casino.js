@@ -46,8 +46,8 @@
     }
     // Presentation only: preserve the original definition and never decide a move from a badge.
     function cardDisplay(card){
-        const effect=typeof card?.[4]==='string'?card[4]:'',tag=/^\[(unit|support|ongoing)\]\s*/u.exec(effect);
-        if(tag)return {kind:tag[1],effect:effect.slice(tag[0].length)};
+        const effect=typeof card?.[4]==='string'?card[4]:'',tag=/^\[(unit(?::basic|:evolution)?|support|ongoing)\]\s*/u.exec(effect);
+        if(tag)return {kind:tag[1].split(':')[0],effect:effect.slice(tag[0].length)};
         // Read only unambiguous legacy notation. Missing combat numbers alone prove nothing.
         const base=/(?:^|[。\n])(攻撃力\d+・)?耐久\d+。/u.exec(effect);
         if(base)return {kind:!base[1]&&/^場に残り、毎ターン/u.test(effect)?'ongoing':'unit',effect};
@@ -58,9 +58,11 @@
     function table(board,cards,deck){
         if(!text(board,1000)||!Array.isArray(cards)||!cards.every(validCard)||!Array.isArray(deck))return null;
         let b;try{b=JSON.parse(board);}catch(_){return null;}
-        if(!keys(b,['turn','active','c','n','pending','fx','say','talk'])||!integer(b.turn)||b.turn<1||!['companion','npc'].includes(b.active)||!Array.isArray(b.pending)||!b.pending.every(v=>text(v,1000))||b.fx!==undefined&&(!Array.isArray(b.fx)||b.fx.length>100)||b.say!==undefined&&!text(b.say,1000))return null;
+        if(!keys(b,['turn','active','c','n','pending','fx','say','talk','phase','redraw'])||!integer(b.turn)||b.turn<1||!['companion','npc'].includes(b.active)||!Array.isArray(b.pending)||!b.pending.every(v=>text(v,1000))||b.fx!==undefined&&(!Array.isArray(b.fx)||b.fx.length>100)||b.say!==undefined&&!text(b.say,1000))return null;
+        if(b.phase!==undefined&&!['placement','turn'].includes(b.phase)||b.redraw!==undefined&&(!Array.isArray(b.redraw)||b.redraw.some(s=>!['c','n'].includes(s))||new Set(b.redraw).size!==b.redraw.length))return null;
         if(b.talk!==undefined&&(!Array.isArray(b.fx)||!Array.isArray(b.talk)||b.talk.length>b.fx.length||b.talk.some(a=>!Array.isArray(a)||a.length!==2||!integer(a[0])||a[0]<0||a[0]>=b.fx.length||!text(a[1],160))||new Set(b.talk.map(a=>a[0])).size!==b.talk.length))return null;
         const definitions=new Map(cards.map(a=>[a[0],a])),seen=new Set(),base=new Set(),out={turn:b.turn,active:b.active,pending:copy(b.pending)};
+        if(b.phase!==undefined)out.phase=b.phase;if(b.redraw!==undefined)out.redraw=copy(b.redraw);
         for(const side of ['c','n']){const p=b[side];if(!keys(p,['hp','vp','res','hand','deck','field','discard','out','extra']))return null;
             const q={};for(const stat of ['hp','vp','res'])if(p[stat]!==undefined){if(!Number.isFinite(p[stat]))return null;q[stat]=p[stat];}
             if(p.extra!==undefined&&(!p.extra||!keys(p.extra,Object.keys(p.extra))||!Object.entries(p.extra).every(([k,v])=>text(k,1000)&&(text(v,1000)||typeof v==='boolean'||Number.isFinite(v)))))return null;q.extra=copy(p.extra||{});
@@ -74,6 +76,41 @@
             out[side]=q;}
         if(base.size!==deck.length*2||!deck.every((_,i)=>base.has('c'+(i+1))&&base.has('n'+(i+1))))return null;
         return out;
+    }
+    // An opt-in phase contract, independent of arbitrary card effects and combat adjudication.
+    function placementRule(rules){return typeof rules==='string'&&(/^\[placement:basic\](?:\s|$)/u.test(rules)||/(?:配置フェーズ|配置段階)[^。\n]{0,100}基本ユニット(?:のみ|だけ)/u.test(rules)&&/(?:進化不可|進化カードは出せない|進化(?:以外|ではない|を除く))/u.test(rules));}
+    function basicUnit(card){const effect=card?.[4]||'';return /^\[unit:basic\](?:\s|$)/u.test(effect)||/^\[unit\]\s*基本ユニット(?:[・、。\s]|$)/u.test(effect);}
+    function placementPhase(view,rules,step=0){if(!view||!placementRule(rules))return null;return view.phase||(view.turn===1&&step===0&&['c','n'].every(s=>view[s].field.length===0)?'placement':'turn');}
+    function placementRequest(input,pattern){return directive(input,'play')&&pattern.test(input.normalize('NFKC').replace(/[「『“"][^」』”"]*[」』”"]/gu,'').split(/[:：\n]/u)[0]);}
+    function placementDone(input){return placementRequest(input,/配置を終えて|配置を終了して|finish (?:the )?placement|end (?:the )?placement|结束布置|заверши расстановку|finaliza la colocación|finalize a preparação|beende die aufstellung/iu);}
+    function validPlacement(r,v,input){
+        if(!r||!['start','play'].includes(r.kind)||!placementRule(v?.rules))return true;
+        const next=table(r.board,v.cards,v.deck);if(!next||!next.phase)return false;
+        const raw=JSON.parse(r.board),sides=['c','n'],redraw=next.redraw||[],fx=raw.fx||[];
+        if(r.kind==='start')return next.phase==='placement'&&next.turn===1&&redraw.length===0&&sides.every(s=>['field','discard','out'].every(z=>next[s][z].length===0))&&fx.length===0;
+        const before=table(v.match?.board,v.cards,v.deck);if(!before)return false;
+        const phase=placementPhase(before,v.rules,v.match.step),used=before.redraw||[];
+        if(phase==='turn')return same(used,redraw)&&(next.turn===before.turn&&next.active===before.active&&next.phase==='turn'||!r.finished&&next.turn===before.turn+1&&next.active!==before.active&&next.phase==='placement');
+        if(r.finished||r.winner!==null||next.turn!==before.turn||next.active!==before.active)return false;
+        // Legacy phase-only pending labels are display metadata, not unresolved effects.
+        const pending=b=>b.pending.filter(p=>!/^(?:配置フェーズ（マリガン可）|マリガンまたはターン開始前のユニット配置)$/u.test(p));
+        if(!same(pending(before),pending(next)))return false;
+        if(placementDone(input))return placementDone(r.quote)&&next.phase==='turn'&&same(used,redraw)&&fx.length===0&&sides.every(s=>same(before[s],next[s]));
+        if(next.phase!=='placement')return false;
+        const redrawRequest=s=>placementRequest(s,/マリガン|引き直して|mulligan|redraw|重新抽牌|пересдай|mão inicial|starthand/iu),mulligan=redrawRequest(input)&&redrawRequest(r.quote);
+        if(mulligan){
+            if(before.turn!==1||!/(?:マリガン|mulligan)/iu.test(v.rules)||sides.some(s=>before[s].field.length)||used.some(s=>!redraw.includes(s)))return false;
+            const added=redraw.filter(s=>!used.includes(s));if(!added.length)return false;
+            return sides.every(s=>{if(!added.includes(s))return same(before[s],next[s]);const a=before[s],b=next[s];return same({...a,hand:[],deck:[]},{...b,hand:[],deck:[]})&&a.hand.length===b.hand.length&&same([...a.hand,...a.deck].map(i=>i.id).sort(),[...b.hand,...b.deck].map(i=>i.id).sort());})&&fx.every(e=>['move','draw'].includes(e[0]));
+        }
+        if(!same(used,redraw))return false;
+        const allowed=new Set();
+        for(const s of sides){const a=before[s],b=next[s],old=a.field.length,added=b.field.slice(old);
+            if(b.field.length<old||!same(a.field,b.field.slice(0,old))||!same({...a,field:[],hand:[]},{...b,field:[],hand:[]}))return false;
+            for(const item of added){if(!a.hand.some(i=>i.id===item.id)||item.token||!basicUnit(v.cards.find(c=>c[0]===item.definition))||/\[attach:/u.test(item.note))return false;allowed.add(item.id);}
+            if(!same(a.hand.filter(i=>!added.some(j=>j.id===i.id)),b.hand))return false;
+        }
+        return fx.every(e=>e[0]==='play'&&e[3]==='field'&&allowed.has(e[1]));
     }
     // Display projection only: a declared instance link, never inferred from a card's effect.
     function tableStacks(items){
@@ -169,7 +206,7 @@
         const verbs={receive:/もらって|貰って|受け取|受取|receive|collect|get|recibe|receb[ae]|erhalte|получи|领取|拿取/u,site:/場所|用地|丸|印|site|spot|mark|lugar|terreno|platz|мест|位置|空地/u,build:/建てて|建てよう|着工|建設して|build|constru|baue|построй|建造/u,
             enter:/(?:入|はい)って|enter|entr[ae]|betritt|войди|进入/u,exit:/出て|退出|leave|exit|salir|sai|verlass|выйди|出去/u,rules:/決めて|作って|追加して|変えて|設定|define|create|set|add|crea|crie|defin|erstelle|создай|创建|制定/u,
             cards:/作って|生成して|追加して|create|generate|make|add|crea|crie|erstelle|создай|创建|生成/u,deck:/組んで|構築|選んで|build|select|compose|assemble|elige|constru|mont[ae]|wähle|stelle|выбери|собери|组建|选择/u,start:/始めて|はじめて(?:ください|ね)?[。.!！\s]*$|開始|遊んで|start|begin|play|empieza|come[cç][ae]|jog[au]|spiele|starte|начни|开始/u,
-            play:/使って|(?:出|だ)して|攻撃|守って|引いて|進めて|終了|終えて|任せ|やって|play|use|attack|defend|draw|end|continue|juega|usa|jogue|termin[ae]|nutze|spiele|beende|сыграй|используй|заверши|出牌|使用|攻击|继续|结束/u,page:/次|前|見せて|開いて|next|previous|show|open|siguiente|anterior|mostr|mu[eé]str|próxim|zeige|nächste|покажи|следующ|下一|上一|显示/u,stop:/止めて|止まって|中止|やめて|stop|cancel|para|detén|abbrech|останови|停止/u};
+            play:/使って|(?:出|だ)して|攻撃|守って|引いて|進めて|終了|終えて|任せ|やって|マリガン|引き直して|play|use|attack|defend|draw|end|finish|continue|mulligan|juega|usa|jogue|termin[ae]|finaliz|nutze|spiele|beende|сыграй|используй|заверши|пересдай|出牌|使用|攻击|继续|结束|重新抽牌/u,page:/次|前|見せて|開いて|next|previous|show|open|siguiente|anterior|mostr|mu[eé]str|próxim|zeige|nächste|покажи|следующ|下一|上一|显示/u,stop:/止めて|止まって|中止|やめて|stop|cancel|para|detén|abbrech|останови|停止/u};
         const verb=kind==='layout'?verbs.page:verbs[kind==='pause'?'stop':kind],at=verb?s.search(verb):-1;
         if(at<0||/と(?:言った|言いました|言って|頼んだ|頼みました|お願いした|お願いしました)|って(?:言|頼)|建てて(?:いた|た|いました|います|いる|る|おり)/u.test(s)||/\b(?:said|told|asked|yesterday)\b/u.test(s.slice(0,at)))return false;
         return topic||kind==='play'||kind==='exit'||kind==='stop'||kind==='pause';
@@ -243,7 +280,7 @@
         if(r.kind==='play')return !v.budget&&!!v.match&&!v.match.finished&&text(r.board,1000)&&typeof r.finished==='boolean'&&[null,'companion','npc','draw'].includes(r.winner)&&(r.finished?r.winner!==null:r.winner===null)&&(!table(r.board,v.cards,v.deck)||!Object.hasOwn(JSON.parse(r.board),'fx')||!!tableSequence(table(v.match.board,v.cards,v.deck),r.board,v.cards,v.deck));
         return false;
     }
-    function apply(g,r,turn,at,input,name,v,walk){if(!validRequest(r,v,input))return false;const c=install(g),l=library(c);
+    function apply(g,r,turn,at,input,name,v,walk){if(!validRequest(r,v,input)||!validPlacement(r,v,input))return false;const c=install(g),l=library(c);
         if(r.kind==='cards'&&r.cards.some(a=>l.cards.some(b=>b[0]===a[0])))return false;
         if(r.kind==='receive'){if(c.materials||c.build||!g.storage||!present(g,'adventurer'))return false;const legacy=!!c.kit,plan=materialPlan(g,turn,legacy);if(!plan)return false;
             if(!legacy)c.kit={id:'casino-kit:'+turn,source:turn,arrival:v.presence.adventurer.id,target:v.presence.adventurer.target};c.materials=plan.materials;g.storage.locations=plan.locations;for(const key of ['reception','exchange'])if(c[key]?.status==='waiting')c[key].status='paused';if(!legacy)remember(g,'material',turn,copy(c.kit),g.elapsed,name);}
@@ -296,5 +333,6 @@
     // Cast from casino_map_core CASINO_MASTER_TCG_LINES and ai_core masterFlavor.dealer.
     const dealerPrompt=' DEALER CHARACTER: The resident dealer is an adult woman, poised, perceptive and confidently playful, courteous to a worthy opponent. Preserve her legacy speech: calm feminine Japanese wa/yo/kashira endings, a knowing challenge to read her next move, and gracious praise when outplayed. Use the same personality naturally in other locales. Do not copy the companion dialect or present her as male. Her short say describes only the actual NPC move; never invent a bet, coin cost, reward or rule. ';
     const attachmentPrompt='ATTACHMENTS: For mana, equipment or any card attached to another card on the same field, start the attached card instance tuple note with [attach:c29] (replace c29 with the exact target instance ID, including n/ct/nt IDs). Keep both instances in field exactly once and preserve this link while attached; remove or update it only when the adjudicated attachment changes. Other status text may follow the marker. Do not encode a relationship only in the host note or card definition. Never infer a missing attachment or change rules to fit the display. ';
-    return {ID,DURATION,MATERIALS,PARTS,cardDisplay,table,tableStacks,tableChanges,tableSequence,tableSpeech,install,materialPlan,materialReady,receivable,pending,collect,remember,library,ruleLibrary,present,directive,relevant,receiving,queue,fulfill,validCard,validSupply,supply,decodeRequest,validRequest,apply,refresh,tick,pause,asset,valid,prompt:prompt+battlePrompt+rangePrompt+sequencePrompt+dealerPrompt+attachmentPrompt};
+    const placementPrompt=' BASIC-ONLY PLACEMENT CONTRACT: If the player explicitly defines a separate placement phase limited to non-evolution basic units, start the rulebook with [placement:basic] WITHIN rules500. Never add this restriction to other free rules. Existing Japanese rules explicitly stating placement basic units only and excluding evolution also activate it. Mark new basic unit effects [unit:basic] and evolution effects [unit:evolution] WITHIN effect160; [unit] followed by Japanese 基本ユニット is the legacy basic notation. Unknown or merely unit-tagged definitions are NOT proof of basic status. For this contract board MUST include phase:"placement" or "turn" WITHIN board1000. Start with turn1, phase placement and EMPTY fields/discards/out. Placement play may ONLY move any number of actual hand basic units to their own fields, including the NPC, keeping all existing field items/stats/notes, decks/discards/out/counters and turn/active unchanged. No mana, field, artifact, support, evolution, attachments, draws, attacks, effects or victory. NEVER combine placement and a normal turn in one reply. Only an explicit Finish placement request (e.g. 配置を終えて) switches phase to turn, with no cards/stats/turn change or fx. Then normal effects and turn-start draws are LLM-adjudicated on the NEXT request. A normal play stays on the same turn/active/phase or ends exactly ONE turn, increments turn by1, flips active and enters placement; never bundle the next normal turn. Finished matches remain on the current normal turn. During initial empty-field placement, an explicit mulligan allowed by the rulebook may only reshuffle each choosing side hand+deck with the same hand size; store used sides in optional redraw:["c","n"], each at most once and preserve forever. No mulligan after deployment. Legacy boards are never rewritten: a first-turn step0 empty field is placement, other unmarked boards continue as normal until the next placement boundary. Do not reset or remove old cards. On a forbidden placement request, explain without a casino command or invented successful action. ';
+    return {ID,DURATION,MATERIALS,PARTS,cardDisplay,table,placementRule,basicUnit,placementPhase,placementDone,validPlacement,tableStacks,tableChanges,tableSequence,tableSpeech,install,materialPlan,materialReady,receivable,pending,collect,remember,library,ruleLibrary,present,directive,relevant,receiving,queue,fulfill,validCard,validSupply,supply,decodeRequest,validRequest,apply,refresh,tick,pause,asset,valid,prompt:prompt+battlePrompt+rangePrompt+sequencePrompt+dealerPrompt+attachmentPrompt+placementPrompt};
 });

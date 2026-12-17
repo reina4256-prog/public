@@ -1,4 +1,9 @@
 {
+"配置フェーズの制約を満たさない返答だったため、盤面は変更していません。基本ユニットだけを配置し、準備ができたら配置完了を指示してください。": "The reply did not satisfy the placement phase constraints, so the board has not changed. Place only basic units, then instruct the character to finish placement when ready.",
+"配置フェーズ": "Placement phase",
+"通常ターン": "Normal turn",
+"配置完了の指示を書く": "Prepare a finish-placement instruction",
+"配置を終えて": "Finish placement",
 "装着先：{{0}}": "Attached to: {{0}}",
 "装着カード：{{0}} 枚": "Attached cards: {{0}}",
 "{{0}}〜{{1}} / {{2}} 組": "{{0}}–{{1}} / {{2}} groups",
