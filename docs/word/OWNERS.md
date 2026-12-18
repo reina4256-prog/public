@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-18デッキ除外ID：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.supplyは非活動の明示deckを個別ID／対戦語彙より優先し、現在ルールの全候補を渡す。validRequestの供給済みID／deckFits、runtimeの履歴検査・保存と全保留は維持。smoke_native_deployment --deck-editは実画面からの除外依頼・七言語二幅・専用保存／backupと実window-session再開を検査する。
+
 2026-12-18配置時の登場状態：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casinoのentryUnit／validPlacementが今回の基本配置と宣言済み登場特性の出所・状態追記だけの例外を検査し、tableSequenceが既存play時点で状態を反映、battleBoardが処理済みentryだけを次供給から外す。状態文／残量／期限とpendingは原子的保存・既存表示／音声経路へそのまま渡す。追加動作／生成／TTSや本人保存の遡及補完はしない。
 
 2026-12-18日次TTS切替：[声の正本](../specs/core/word_llm_native_system.md#声を選んで同じ子と話す2026-11-23)。native_voice_routingが固定Flash／Liteの日次判別・Pacific日付・独立上限証拠／送信間隔、native_voiceが保存済み同じ台詞／声IDで最大一回の切替・同時生成と取消／cache・診断を所有。voice_uiとisland.cssは七言語の静的案内を対戦中も表示する。native_electronは新routing sourceも原archiveへ含める。本人保存／配役・予算設定・他モデル／Liveの保留は維持。

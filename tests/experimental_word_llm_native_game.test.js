@@ -76,7 +76,18 @@ test('deck transport includes new current-rule cards without finished boards and
     for(const change of [v=>v.active=true,v=>v.match=c.library(s.game.casino).match,v=>v.projects={},v=>v.cards.push(v.cards[0])]){const v=structuredClone(p.casino);change(v);assert.equal(c.validSupply(v),false);}
     assert.equal(runtime.validPacket({...p,input:'Create cards'}),false);assert.equal(runtime.validPacket({...p,practice:{}}),false);assert.equal(c.validRequest({kind:'rules',quote:'Create rules',text:'changed'},p.casino,'Create rules'),false);
     const tampered=structuredClone(next);tampered.turns.at(-1).casino.cards.at(-1)[4]='Invented effect';assert.equal(runtime.validState(tampered),false);
-    const specific=runtime.begin(s,'Build a deck with card-22','en').packet;assert.deepEqual(specific.casino.cards.map(a=>a[0]),['card-22']);assert.ok(c.validRequest({kind:'deck',quote:specific.input,ids:Array(20).fill('card-22')},specific.casino,specific.input));
+    const specific=runtime.begin(s,'Build a deck with card-22','en').packet;assert.deepEqual(specific.casino.cards,p.casino.cards);assert.ok(c.validRequest({kind:'deck',quote:specific.input,ids:Array(20).fill('card-22')},specific.casino,specific.input));
+});
+
+test('deck edits keep full candidates for exclusion IDs in seven locales and preserve the exact request through reload',()=>{
+    const s=casinoDeckBudgetFixture(),c=runtime.game.casino,prior=JSON.stringify(s),cards=c.ruleLibrary(s.game.casino).cards;
+    const inputs=[['ja','card-2とcard-3を外して、card-21とcard-22を含めたデッキを組んで。'],['en','Build a deck without card-2 and card-3, including card-21 and card-22.'],['zh-CN','组建牌组，移除card-2和card-3，加入card-21和card-22。'],['ru','Собери колоду без card-2 и card-3, включи card-21 и card-22.'],['es-ES','Construye un mazo sin card-2 y card-3, con card-21 y card-22.'],['pt-BR','Monte um baralho sem card-2 e card-3, incluindo card-21 e card-22.'],['de','Stelle ein Deck ohne card-2 und card-3 mit card-21 und card-22 zusammen.']];
+    for(const [locale,input] of inputs){const b=runtime.begin(s,input,locale),p=b.packet;assert.ok(runtime.validPacket(p),locale);assert.equal(p.casino.transport,'deck-v1',locale);assert.deepEqual(p.casino.cards,cards);assert.equal(p.input,input);assert.equal(p.casino.budget,undefined);
+        const ids=[...p.casino.deck.filter(id=>!['card-2','card-3'].includes(id)),'card-21','card-22'],r={...response(p),terms:[],focus:null,confirmation:null,casino:{kind:'deck',quote:input,ids}};assert.ok(runtime.validResult(r,p),locale);
+        const next=runtime.finish(b.state,p.id,b.state.revision,r),reopened=JSON.parse(JSON.stringify(next));assert.ok(runtime.validState(reopened),locale);assert.deepEqual(c.library(reopened.game.casino).deck,ids);assert.deepEqual(c.library(reopened.game.casino).cards,c.library(s.game.casino).cards);assert.deepEqual(reopened.game.casino.commands.slice(0,-1),s.game.casino.commands);assert.deepEqual(reopened.game.storage,s.game.storage);assert.equal(reopened.turns.at(-1).input,input);
+    }
+    assert.equal(JSON.stringify(s),prior);const inspect=runtime.begin(casinoBudgetFixture(),'Tell me about card-18','en').packet;assert.deepEqual(inspect.casino.cards.map(a=>a[0]),['card-18']);
+    const crowded=structuredClone(s);for(const e of crowded.game.casino.commands)if(e.request.kind==='cards')for(const a of e.request.cards){a[2]='N'.repeat(40);a[3]='C'.repeat(40);a[4]='E'.repeat(160);}const p=runtime.begin(crowded,inputs[1][1],'en').packet;assert.equal(p.casino.budget,'full');assert.deepEqual(p.casino.cards,[]);assert.deepEqual(p.casino.deck,[]);assert.equal(c.validRequest({kind:'deck',quote:p.input,ids:Array(20).fill('card-22')},p.casino,p.input),false);
 });
 
 test('new deck save failure and cancel retain completed match, new cards and old deck; successful reopen never repeats generation',async()=>{
