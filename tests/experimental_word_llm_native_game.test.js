@@ -64,6 +64,29 @@ function casinoBudgetFixture(){let s=casinoInsideFixture();const memory=s.game.c
 }
 function casinoBudgetBoard(deck,change=()=>{}){const b=JSON.parse(casinoBoard(deck));for(const side of ['c','n'])b[side].deck=[side+'5..'+side+deck.length];change(b);return JSON.stringify(b);}
 
+function casinoDeckBudgetFixture(){let s=casinoBudgetFixture();const c=runtime.game.casino,deck=c.library(s.game.casino).deck;s=casinoOrder(s,'Start the card match','start',{board:casinoBudgetBoard(deck)});s=casinoOrder(s,'Use a card','play',{board:casinoBudgetBoard(deck,b=>{b.pending=['x'.repeat(650)];}),finished:true,winner:'companion'});return casinoOrder(s,'Create cards','cards',{cards:Array.from({length:4},(_,i)=>['card-'+(19+i),'memory-1','New '+i,'0','[support] Retrieve one chosen mana or evolution card.'])});}
+
+test('deck transport includes new current-rule cards without finished boards and reserves the proposed battle deck',()=>{
+    const c=runtime.game.casino,s=casinoDeckBudgetFixture(),original=JSON.stringify(s),p=runtime.begin(s,'Build a deck including the new cards','en').packet;
+    assert.ok(runtime.validPacket(p));assert.equal(p.casino.transport,'deck-v1');assert.equal(p.casino.budget,undefined);assert.equal(p.casino.cards.length,22);assert.equal(p.casino.match,null);assert.equal(p.casino.site,null);assert.deepEqual(p.casino.album,[]);assert.equal(p.practice,undefined);assert.equal(p.mentorConversation,undefined);assert.equal(JSON.stringify(s),original);
+    const legacy={...p.casino};delete legacy.transport;legacy.match=c.library(s.game.casino).match;legacy.site=s.game.casino.site;legacy.album=s.game.casino.album.slice(0,3).map(m=>[m.id,m.kind,m.name,m.skin]);assert.ok(JSON.stringify(legacy).length>3800);assert.equal(c.validSupply(legacy),false);
+    const ids=[...p.casino.deck.slice(4),'card-19','card-20','card-21','card-22'];assert.ok(c.validRequest({kind:'deck',quote:p.input,ids},p.casino,p.input));
+    const next=casinoOrder(s,p.input,'deck',{ids}),start=runtime.begin(next,'Start the card match','en').packet;assert.ok(runtime.validState(JSON.parse(JSON.stringify(next))));assert.equal(start.casino.transport,'battle-v1');assert.equal(start.casino.budget,undefined);assert.ok(c.battleReserve(start.casino)<=c.BATTLE_LIMIT);assert.deepEqual(start.casino.deck,ids);assert.ok(start.casino.cards.some(a=>a[0]==='card-22'));assert.deepEqual(next.game.casino.commands.slice(0,-1),s.game.casino.commands);
+    const oversized=structuredClone(p.casino);oversized.cards.forEach(a=>a[4]='x'.repeat(160));assert.ok(c.validSupply(oversized));assert.equal(c.validRequest({kind:'deck',quote:p.input,ids:Array.from({length:200},(_,i)=>oversized.cards[i%22][0])},oversized,p.input),false);
+    for(const change of [v=>v.active=true,v=>v.match=c.library(s.game.casino).match,v=>v.projects={},v=>v.cards.push(v.cards[0])]){const v=structuredClone(p.casino);change(v);assert.equal(c.validSupply(v),false);}
+    assert.equal(runtime.validPacket({...p,input:'Create cards'}),false);assert.equal(runtime.validPacket({...p,practice:{}}),false);assert.equal(c.validRequest({kind:'rules',quote:'Create rules',text:'changed'},p.casino,'Create rules'),false);
+    const tampered=structuredClone(next);tampered.turns.at(-1).casino.cards.at(-1)[4]='Invented effect';assert.equal(runtime.validState(tampered),false);
+    const specific=runtime.begin(s,'Build a deck with card-22','en').packet;assert.deepEqual(specific.casino.cards.map(a=>a[0]),['card-22']);assert.ok(c.validRequest({kind:'deck',quote:specific.input,ids:Array(20).fill('card-22')},specific.casino,specific.input));
+});
+
+test('new deck save failure and cancel retain completed match, new cards and old deck; successful reopen never repeats generation',async()=>{
+    const c=runtime.game.casino,initial=casinoDeckBudgetFixture(),{createSession}=require('../scripts/experimental/native_store'),ids=[...c.library(initial.game.casino).deck.slice(4),'card-19','card-20','card-21','card-22'];
+    for(const mode of ['success','failure','cancel']){let saved=structuredClone(initial),calls=0;const store={load:()=>({ok:true,value:structuredClone(saved)}),save:s=>{if(mode==='failure'&&s.game.casino.commands.length>initial.game.casino.commands.length)return {ok:false,error:'save'};saved=structuredClone(s);return {ok:true};}},responder={cancel(){},dispose(){},async reply(p){calls++;assert.equal(p.casino.transport,'deck-v1');return mode==='cancel'?{ok:false,error:'cancelled'}:{ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,casino:{kind:'deck',quote:p.input,ids}}};}};
+        let session=createSession({store,responder});assert.equal((await session.submit('Build a deck including new cards','en')).ok,mode==='success');assert.equal(calls,1);assert.deepEqual(c.library(saved.game.casino).cards,c.library(initial.game.casino).cards);assert.deepEqual(c.library(saved.game.casino).deck,mode==='success'?ids:c.library(initial.game.casino).deck);assert.deepEqual(saved.game.storage,initial.game.storage);assert.deepEqual(saved.game.casino.album,initial.game.casino.album);assert.deepEqual(saved.game.casino.commands.slice(0,initial.game.casino.commands.length),initial.game.casino.commands);
+        session.dispose();session=createSession({store,responder});assert.ok(runtime.validState(session.load().state));assert.equal(calls,1);session.dispose();
+    }
+});
+
 test('battle transport separates saved presentation, omits only preparation, and retains every current fact and selected definition',()=>{
     const c=runtime.game.casino,s=casinoBudgetFixture(),deck=c.library(s.game.casino).deck;
     const started=casinoOrder(s,'Start the card match','start',{board:casinoBudgetBoard(deck)}),raw=JSON.parse(casinoBudgetBoard(deck,b=>{b.c.field=[[b.c.hand.shift(),3,2,'frozen'],[b.c.hand.shift(),2,null,'[attach:c1]']];b.n.field=[[b.n.hand.shift(),3,2]];b.c.extra={moon:7};b.pending=['Resolve a custom trigger.'];b.fx=[['play','c1','c','field',3,2],['play','c2','c','field',2,null,'[attach:c1]'],['play','n1','n','field',3,2]];b.talk=[[0,'My own line.','c'],[2,'Dealer line.','n']];}));
@@ -256,7 +279,7 @@ test('rule provenance isolates old cards, retains each deck and supplies only di
 test('legacy ownership is projected from recorded rule creation without mutating history or trusting orphan cards',()=>{
     const c=runtime.game.casino,s=casinoMatchFixture(false);
     for(const e of s.game.casino.commands)delete e.rule;
-    for(const t of s.turns)if(t.casino)delete t.casino.rule;
+    for(const t of s.turns)if(t.casino){delete t.casino.rule;delete t.casino.transport;}
     assert.ok(runtime.validState(s));const before=JSON.stringify(s),scope=c.ruleLibrary(s.game.casino);
     assert.equal(scope.cards.length,1);assert.equal(scope.deck.length,20);assert.equal(JSON.stringify(s),before);
     const b=runtime.begin(s,'Start the card match','en');assert.equal(b.packet.casino.cards.length,1);assert.equal(b.packet.casino.deck.length,20);assert.ok(runtime.validPacket(b.packet));

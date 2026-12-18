@@ -1,5 +1,7 @@
 # 新方式：普段読む入口
 
+2026-12-18：[新カードを含むデッキ作成の容量](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。非活動・明示deckの送信から終了盤面／建築証拠を分離し、専用6000／6200と完成案の対戦容量検査を接続。全原カード／画像・保存と回数を保持。[操作](PLAYER_GUIDE.md#思い出からカードを作りカジノで遊ぶ)、検証／未読はCURRENT／NEXT先頭。
+
 2026-12-18：[対戦用の現在状態送信と容量予約](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。直前の演出／台詞と準備情報を次の供給から分け、対戦専用の枠と最大盤面の余裕を確保。原保存・全カード／装着・未解決効果と声／演出を保持する。[操作](PLAYER_GUIDE.md#思い出からカードを作りカジノで遊ぶ)、検証と未確認はCURRENT／NEXT先頭。
 
 2026-12-18：[対戦の文字演出・話者・終了案内](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)と[画面別BGM](../specs/internal/runtime_platform_and_audio.md#native島版の共通音楽2026-12-18)を接続。一人称／本人の口調と選択声・女性ディーラー固定Koreを維持し、追加生成／案内音声なし。[操作](PLAYER_GUIDE.md#思い出からカードを作りカジノで遊ぶ)、検証と未確認はCURRENT／NEXT先頭。

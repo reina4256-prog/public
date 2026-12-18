@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-18デッキ準備の容量：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.supplyが非活動・明示deckのdeck-v1（候補／既存deck保持、終了match／準備証拠の入力省略）を所有。validSupply／validRequestとdeckFitsが6000／6200・当時候補・完成deckのbattleReserveを検査。runtime.validPacket／validCasinoHistoryは非活動・明示deck・旧完全snapshot互換と省略matchを監査する。元命令・全カード／画像／証拠・生成／音声回数と原子的保存は保持。
+
 2026-12-18対戦供給の分離：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.battleBoard／battleMatch／battleSupplyが送信専用の現在状態投影、battleReserve／battleFitsが最大盤面の予約と新応答の容量検査を所有。新battle-v1だけ6000／wrapper6200、準備と旧形式3800／4000・rules500／effect160／board1000を保持。runtime.validPacket／beginとvalidCasinoHistoryが形式別の合算枠・旧完全snapshotと新投影の監査を所有する。元commandのfx/talk/say、rendererと話者別音声、個体／全証拠と原子的保存／backupは保持し、本人保存へ移行書込しない。smoke_native_deployment --budgetは18種60枠・状態成長・七言語／再開の専用一時検証。
 
 2026-12-18配置直後の装着：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.tableSequenceがplayの任意第7セルの初期状態文・その時点の有効な装着先と最終note一致を検査し、既存tableStacks／casino_uiへ各動作後の状態を渡す。promptが配置時の装着先をplayと最終fieldの両方へ供給する。旧4〜6セルと本人保存は非移行、最終状態からの時点推測・全文字枠／生成／声回数の拡張はしない。

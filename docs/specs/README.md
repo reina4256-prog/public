@@ -1,5 +1,7 @@
 # ゲーム仕様書インデックス
 
+2026-12-18：[Nativeデッキ作成用の送信](core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)を追加。終了済み盤面と準備証拠を送信から分け、新カードを含む候補／既存deckと原保存を保持。非活動・明示deckだけ6000／合算6200、完成案の対戦盤面枠も事前検査。その他の準備は旧枠。実読・検証はCURRENT、操作はPLAYER_GUIDE。
+
 2026-12-18：[Native対戦用の現在状態送信と容量予約](core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)を接続。完了済み演出／台詞と準備情報を次の供給から分離し、原保存・声と演出・全カード／盤面事実を保持。battle-v1専用6000／合算6200、準備と旧形式3800／4000。board1000までの余裕を開始前から検査する。実読・検証／未確認はCURRENT、操作はPLAYER_GUIDE。
 
 2026-12-18：[Nativeの対戦演出・実話者と終了案内](core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)、[画面別BGM](internal/runtime_platform_and_audio.md#native島版の共通音楽2026-12-18)を接続。本人一人称／学習済み口調、旧女性ディーラー・固定Koreを保持し、追加生成／案内音声は増やさない。実試遊の証拠、模擬検証、実モデル／実TTSの未確認はCURRENT、操作はPLAYER_GUIDE。

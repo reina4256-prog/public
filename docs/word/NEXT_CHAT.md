@@ -1,5 +1,19 @@
 # 次チャットの開始文
 
+## 新カードを含むデッキ作成の容量（2026-12-18）
+
+60f895c/mainから、非活動・室内ready・明示deckだけdeck-v1を接続。前回battle-v1の対象外だった作成時に、終了済み盤面と建築／album証拠も旧3800枠へ入っていた。現在ルールの新カードを含む候補（ID指定時はその候補）と既存デッキの全枠・ルールを保ち、終了match／準備証拠を送信からだけ分離して6000／合算6200へ。供給外ID・進行中編集・他準備／NPCへの流用を拒否し、提案deckは全使用定義と全枠をbattleReserveへ投影してboard1000の余裕まで受理前に検査する。元カード・画像／ID・終了盤面と全命令・所属・現物／全証拠・水筒・原子的保存／backup・生成／声回数と全保留は維持。本人保存の直接移行／リセット・自動再試行なし。新UI固定文は追加せず、catalog再構築と七言語15848を確認。正本・OWNERS・manual更新。最終検証と発行はCURRENT参照。
+
+再discovery最新ff1deace-7fa1-41c0-81b3-45600d6a05d1（60f895c・runtimed9b71a2a・18行）の原17は「新しいカードも含めてデッキを組んで」、budget:fullで定義なし、原18は容量案内・casino:nullの正常応答。原1..2を全実読しprefix2/hash197188e47154a56ee18c5db94b5adcca1eab8436f93d9683d44624cdc8ebe65cだけack。3..18は入力／reply概要と9..18のcasino・result等の抽出を実読、13の長いpacket出力は一部欠落、他packet／recent／memory等も未読を残し未ack。原SHA256 6cd5f75ca14bc62054c931ce3fcb94ee1131c23fefe5e5326e0f6037c60e2b05。従前未読は開始前CURRENT archiveを保持し、以下の過去開始文は一括読了にしない。e5c9498d失敗decision本文は未復元。%SystemDrive%/は非操作。
+
+本人244turn保存はfs読取だけで旧validState・新begin／deck提案を検査。旧4110→新3103文字、22候補、新カードを含む検証用60枠の予約5148文字で成功。session/store・finish/save・実モデル／TTSは呼ばず、入力object・save／backup／pointer前後hash不変。詳細deck-budget-personal-readonly-20261218.json。原ログには前回版で実モデルの対戦継続・勝利とcard-99..102作成があるが、今回修正後の実モデル／実TTS・本人受入は未確認。模擬生成／合成音声のrendererと分ける。
+
+最終依存t8pIkvは5ファイル398件・8チェック全pass、失敗／中断／skip／todo／pending／reviewRequired0、実行時の3変更source hash一致。登録済み部品の推移的依存を実行し、全回帰は今回再実行していない（以前の4157は前回版）。最終専用renderer eATfmCは1模擬生成／1合成音声、3確認・errors0・実exit0、16source hash一致。新カード4種を含む22候補・60枠の受理、七言語1160／420、原命令とbackup、実window/session再開・非再生成／再声、次の開始容量を確認。初期のprompt宣言差分の適用位置と旧schema fixtureに新transportを残した失敗は修正後と区別し保持。同時実行のMEfG5s／UcAot2は時間上限で失敗、原記録を残し単独再検証。終了時native-pulse handler解除診断はゲーム中errors0・実exit0と別記録。対戦互換の最終結果はCURRENT参照。本人保存を使うモデル／TTS試験は行わない。
+
+最終対戦互換NK3GANは3模擬生成／5合成音声、4確認・errors0・実exit0、16source hash一致。既存budget工具と同じassertionで18種60枠、七言語二幅、装着／配役、盤面成長後3800超で次操作、pending・自由数値、実window/session再開／backupと非再声／再演を確認。local wrapperは期限だけ600秒へ明示し、本体と検証内容は変更なし。詳細deck-budget-validation-audit-20261218.json。終了前再discoveryも18行・prefix2のまま、追加ackなし。
+
+次はアプリ再起動後に同じデッキ依頼を改めて送れる。カードの作り直しや終了済み対戦の中止は不要。本人試遊を再discoveryし、実際のdeck-v1供給と受理を必要範囲だけ実読してprefixだけackする。
+
 ## 対戦供給と演出の分離・盤面容量の予約（2026-12-18）
 
 本人の根本対策の依頼をcdb5f5b/mainから実装。native_casino.battleBoard／battleMatch／battleSupplyは、室内readyの進行中／新規開始だけbattle-v1の送信コピーを作り、前のfx/talk/sayと準備のsite／album／projects等を入力から分ける。元命令・保存の演出／台詞と全画像・現物ID／受諾・消費・預かり・水筒、zone順序／数値／装着note／自由カウンター・pendingを保持。新形式だけ6000／wrapper6200、準備と旧形式3800／4000、rules500／effect160／board1000等は維持。battleReserveはcanonical盤面1000の外側escape最大2002字とstep／nextCard最大桁・winnerを予約し、開始時と各供給／応答を検査。小さい開始盤面が入るだけでは開始しない。原データや定義を部分切捨てして通さず、真の超過は全保留する。runtimeは同時NPC供給／準備への流用を拒否し、履歴監査で旧完全matchと新投影を照合する。本人保存への移行書込・リセットや追加生成／TTSはない。
