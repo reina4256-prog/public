@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),{createHash}=require('node:crypto');
 const rules=require('../../experimental_word_llm_native_voice');
+const routingRules=require('./native_voice_routing');
 const endpoint='https://generativelanguage.googleapis.com/v1beta/interactions';
 const MAX_AUDIO=5760044,MAX_RESPONSE=8*1024*1024;
 function writeErrorDetails(directory,diagnostic,body,secret){
@@ -13,7 +14,7 @@ function writeErrorDetails(directory,diagnostic,body,secret){
             for(const echo of [...new Set([secret,JSON.stringify(secret).slice(1,-1),encodeURIComponent(secret)])].sort((a,b)=>b.length-a.length))if(echo)text=text.split(echo).join('[REDACTED_KEY]');
         }
         fs.mkdirSync(directory,{recursive:true});
-        fs.appendFileSync(path.join(directory,'native-voice-error-details.jsonl'),JSON.stringify({version:1,at:diagnostic.at,kind:diagnostic.kind,httpStatus:diagnostic.httpStatus,bodyState:diagnostic.errorBodyState,body:text??null})+'\n',{encoding:'utf8',flush:true});
+        fs.appendFileSync(path.join(directory,'native-voice-error-details.jsonl'),JSON.stringify({version:1,at:diagnostic.at,kind:diagnostic.kind,model:diagnostic.model,httpStatus:diagnostic.httpStatus,bodyState:diagnostic.errorBodyState,body:text??null})+'\n',{encoding:'utf8',flush:true});
     }catch(_){console.error('[word-native-voice] error_details_write_failed');}
 }
 function classifyExplanation(error,privateTexts=[]){
@@ -93,8 +94,9 @@ function createPreferences(directory){
         fs.writeFileSync(file+'.tmp',JSON.stringify(value),{encoding:'utf8',flush:true});fs.renameSync(file+'.tmp',file);return {ok:true};
     }catch(_){return {ok:false,error:'save'};}}};
 }
-function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY||'',fetcher=globalThis.fetch,timeout=60000}){
+function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY||'',fetcher=globalThis.fetch,timeout=60000,clock}){
     const preferences=createPreferences(directory),cacheDir=path.join(directory,'native-voice-samples-v1');
+    const routing=routingRules.createRouting(directory,clock);
     const designs=require('./native_voice_designs').createDesigns(directory),cloudId=require('./native_voice_designs').cloudId;
     let current=null,closed=false,replyCache=null,designAudio=null,actionTurn=null;const spokenActions=new Set();
     const view=e=>({id:e.id,species:e.species,locale:e.locale,settings:e.settings});
@@ -105,7 +107,7 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
     function resolveVoice(id){if(rules.validVoice(id))return id;const d=designs.load();return d.ok?d.entries.find(e=>e.id===id)?.cloudId:null;}
     function speechStyle(species){const p=load();return p.ok?p.designs.find(d=>d.species===species&&d.id===p.value.voices[species])?.settings.extra||'':'';}
     function cancel(){current?.abort();}
-    function cacheFile(voice,locale){return path.join(cacheDir,createHash('sha256').update(JSON.stringify([rules.model,voice,locale,rules.samples[locale]])).digest('hex')+'.wav');}
+    function cacheFile(voice,locale,model=rules.model){return path.join(cacheDir,createHash('sha256').update(JSON.stringify([model,voice,locale,rules.samples[locale]])).digest('hex')+'.wav');}
     function readSample(file){try{if(fs.statSync(file).size>MAX_AUDIO)return null;const b=fs.readFileSync(file);return validWav(b)?b:null;}catch(_){return null;}}
     function writeSample(file,audio){try{
         fs.mkdirSync(cacheDir,{recursive:true});const files=fs.readdirSync(cacheDir).filter(n=>/^[a-f0-9]{64}\.wav$/.test(n)).map(n=>({file:path.join(cacheDir,n),stat:fs.statSync(path.join(cacheDir,n))})).sort((a,b)=>a.stat.mtimeMs-b.stat.mtimeMs);
@@ -189,21 +191,36 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
         const controller=new AbortController();current=controller;let timedOut=false;
         const timer=setTimeout(()=>{timedOut=true;controller.abort();},timeout);
         try{
+            for(let attempt=0;attempt<(creating?1:2);attempt++){
+            const selection=creating?{ok:true,model:rules.model}:routing.choose();
+            if(!selection.ok)return {ok:false,error:'save'};
+            if(!selection.model){diagnostic.stage='daily_limit';return {ok:false,error:'limit',voiceRoute:'daily'};}
+            const model=selection.model,voiceRoute=model===routingRules.MODELS[1]?'fallback':'primary';diagnostic.model=model;
+            if(!creating){
+                if(file){file=cacheFile(voice,locale,model);const cached=readSample(file);if(cached){diagnostic.stage='cache';return {ok:true,audio:new Uint8Array(cached),voiceRoute};}}
+                diagnostic.stage='pacing';const ready=await routing.before(model,controller.signal);if(!ready.ok)return ready;
+                if(controller.signal.aborted||closed)return {ok:false,error:'cancelled'};
+            }
             const language={ja:'ja-JP',en:'en-US','zh-CN':'zh-CN',ru:'ru-RU','es-ES':'es-ES','pt-BR':'pt-BR',de:'de-DE'};
             const body=creating?{store:true,voice:{model:rules.model,type:'prompted',display_name:'Companion voice',language_code:language[locale],gender:'neutral',prompted:{input:rules.design.prompt(request.settings,request.species)}}}
-                :{model:rules.model,input:[{type:'user_input',content:[{type:'text',text}]}],response_format:{type:'audio'},generation_config:{speech_config:[{voice}]},store:false};
+                :{model,input:[{type:'user_input',content:[{type:'text',text}]}],response_format:{type:'audio'},generation_config:{speech_config:[{voice}]},store:false};
             diagnostic.stage='network';
-            const response=await fetcher(creating?'https://generativelanguage.googleapis.com/v1beta/voices':endpoint,{method:'POST',redirect:'error',signal:controller.signal,headers:{'Content-Type':'application/json','x-goog-api-key':secret},body:JSON.stringify(body)});
+            const pendingResponse=fetcher(creating?'https://generativelanguage.googleapis.com/v1beta/voices':endpoint,{method:'POST',redirect:'error',signal:controller.signal,headers:{'Content-Type':'application/json','x-goog-api-key':secret},body:JSON.stringify(body)});
+            // Account for disk/scheduling time between the preflight reservation and dispatch.
+            if(!creating&&!routing.sent(model)){controller.abort();await Promise.resolve(pendingResponse).catch(()=>{});return {ok:false,error:'save'};}
+            const response=await pendingResponse;
             diagnostic.httpStatus=response.status;
+            (diagnostic.attempts||=[]).push({model,httpStatus:response.status});
             if(!response.ok){
                 diagnostic.stage='http';
                 // Error messages may echo the player's prompt or key. Extract enums only, within 16 KiB.
                 diagnostic.errorBodyState='reading';
-                let errorBody;
+                let errorBody,providerError;
                 try{const reader=response.body.getReader(),chunks=[];let size=0;
                     try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>16384){diagnostic.errorBodyState='too_large';await reader.cancel();break;}chunks.push(Buffer.from(value));}
                         if(size<=16384){errorBody=Buffer.concat(chunks).toString('utf8');const error=JSON.parse(errorBody).error;
                             diagnostic.errorBodyState='parsed';
+                            providerError=error;
                             Object.assign(diagnostic,classifyExplanation(error,[secret,creating?rules.design.prompt(request.settings,request.species):text,creating?request.settings.extra:'']));
                             if(['INVALID_ARGUMENT','UNAUTHENTICATED','PERMISSION_DENIED','RESOURCE_EXHAUSTED','FAILED_PRECONDITION','NOT_FOUND','INTERNAL','UNAVAILABLE','DEADLINE_EXCEEDED'].includes(error?.status))diagnostic.providerStatus=error.status;
                             const reasons=(Array.isArray(error?.details)?error.details:[]).map(d=>d?.reason).filter(r=>['RATE_LIMIT_EXCEEDED','QUOTA_EXCEEDED','BILLING_DISABLED','BILLING_NOT_ACTIVE','API_KEY_INVALID','API_KEY_EXPIRED','API_KEY_SERVICE_BLOCKED','ACCESS_DENIED','SERVICE_DISABLED','CONSUMER_INVALID','SAFETY','PROHIBITED_CONTENT'].includes(r));
@@ -212,6 +229,17 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
                     }finally{reader.releaseLock();}
                 }catch(error){if(diagnostic.errorBodyState!=='too_large')diagnostic.errorBodyState=error instanceof SyntaxError?'invalid_json':'unreadable';}
                 writeErrorDetails(directory,diagnostic,errorBody,secret);
+                if(!creating&&response.status===429){
+                    const kind=routingRules.limitKind(providerError,model,[secret,text]);diagnostic.attempts.at(-1).limitKind=kind;
+                    if(kind==='daily'){
+                        if(!routing.block(model))return {ok:false,error:'save'};
+                        if(controller.signal.aborted||closed)return {ok:false,error:'cancelled'};
+                        if(model===routingRules.MODELS[0])continue;
+                        return {ok:false,error:'limit',voiceRoute:'daily'};
+                    }
+                    if(!routing.cool(model))return {ok:false,error:'save'};
+                    return {ok:false,error:'limit',voiceRoute:'rate'};
+                }
                 return {ok:false,error:[402,403,429].includes(response.status)?'limit':'failed'};
             }
             diagnostic.stage='response_size';
@@ -240,7 +268,8 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
             diagnostic.stage='speech_wav';const audio=Buffer.from(part.data,'base64');if(!validWav(audio))return {ok:false,error:'output'};
             if(controller.signal.aborted||closed)return {ok:false,error:'cancelled'};
             if(file)writeSample(file,audio);else replyCache={id:cacheId,audio};
-            diagnostic.stage='complete';return {ok:true,audio:new Uint8Array(audio)};
+            diagnostic.stage='complete';return {ok:true,audio:new Uint8Array(audio),voiceRoute};
+            }
         }catch(_){return {ok:false,error:controller.signal.aborted?'cancelled':'failed'};}
         finally{if(controller.signal.aborted)diagnostic.stage=timedOut?'timeout':'cancelled';clearTimeout(timer);if(current===controller)current=null;}
     }

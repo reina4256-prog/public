@@ -3,7 +3,15 @@
     const rules=window.NativeVoiceRules,$=id=>document.getElementById(id),api=window.nativeMemory;
     const t=s=>window.GameI18n.translate(s);
     let prefs=rules.fresh(),designs=[],drafts={},species='robot',locale='ja',loaded=false,broken=false,locked=false,context=null,source=null,sequence=0,waiting=false,audioDone=null;
-    const message=s=>{$('voice-status').textContent=t(s);};
+    let routeNotice='';
+    const routeKeys={fallback:'音声の利用上限に達したため、予備の音声生成に切り替えました。',daily:'今日は声をおやすみするね。文字でお話ししよう。',rate:'今は声が出せないみたい。文字でお話ししよう。'};
+    const message=s=>{
+        const key=routeKeys[routeNotice];$('voice-status').textContent=s?t(s):'';
+        let notice=$('native-voice-route-notice');
+        if(key){if(!notice){notice=document.createElement('div');notice.id='native-voice-route-notice';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');$('chat-view')?.prepend(notice);}notice.textContent=t(key);notice.dataset.route=routeNotice;
+            if($('chat-view')?.hidden||!$('play')||$('play').hidden)$('voice-status').textContent=[t(key),s?t(s):''].filter(Boolean).join('\n');
+        }else notice?.remove();
+    };
     function stop(){sequence++;waiting=false;api.voiceCancel();try{source?.stop();}catch(_){}source=null;audioDone?.();audioDone=null;message('');buttons();}
     function buttons(){for(const el of $('voice-panel').querySelectorAll('select,textarea,button,input'))el.disabled=broken||locked;
         $('voice-listen').disabled=broken||locked||waiting;$('voice-make').disabled=broken||locked||waiting;$('voice-apply').disabled=broken||locked||waiting;}
@@ -33,14 +41,15 @@
     async function save(choose=true){
         if(choose&&waiting){message('声を待っています…');return false;}
         if(!loaded||broken){message('声の約束を読み出せませんでした。');return false;}stop();const next={version:1,enabled:$('voice-enabled').checked,voices:{...prefs.voices,...(choose?{[species]:$('voice-choice').value}:{})}};
-        try{const r=await api.voiceSave(next);if(!r.ok)throw Error('save');prefs=next;message(choose?'この声に決まり！':'');return true;}
+        try{const r=await api.voiceSave(next);if(!r.ok)throw Error('save');prefs=next;routeNotice='';message(choose?'この声に決まり！':'');return true;}
         catch(_){message('声の約束を残せませんでした。もう一度ためしてね。');return false;}
     }
     async function play(request,untilEnd=false){
         stop();prime();const ticket=sequence;waiting=true;buttons();message(request.kind==='design'?'この子の声をつくっています…':'声を待っています…');
         try{const r=await api.voiceGenerate(request);if(ticket!==sequence||document.hidden)return;
+            if(['primary','fallback','daily','rate'].includes(r.voiceRoute)){routeNotice=r.voiceRoute==='primary'?'':r.voiceRoute;message('');}
             if(r.design){if(!designs.some(d=>d.id===r.design.id))designs.push(r.design);draw();$('voice-choice').value=r.design.id;}
-            if(!r.ok){if(r.error!=='cancelled')message(r.error==='limit'?'今日は声をおやすみするね。文字でお話ししよう。':'今は声が出せないみたい。文字でお話ししよう。');return;}
+            if(!r.ok){if(r.error!=='cancelled'&&!r.voiceRoute)message(r.error==='limit'?'今日は声をおやすみするね。文字でお話ししよう。':'今は声が出せないみたい。文字でお話ししよう。');return;}
             if(!context)throw Error('audio');const bytes=new Uint8Array(r.audio),buffer=await context.decodeAudioData(bytes.buffer);
             if(ticket!==sequence||document.hidden)return;source=context.createBufferSource();source.buffer=buffer;source.connect(context.destination);source.onended=()=>{if(ticket===sequence){source=null;message('');}};
             await context.resume();if(ticket!==sequence||document.hidden)return;

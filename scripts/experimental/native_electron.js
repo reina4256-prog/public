@@ -32,7 +32,7 @@ else {
             'experimental_word_llm_native_book.css','experimental_word_llm_native_island.css','experimental_word_start_questions.js',
             'experimental_word_island_boot.js','experimental_word_island_navigation.js','data.js','island_shared.js','game_settings_core.js','experimental_word_llm_native_music.js',
             'view_renderer.js','localization_core.js','localization_catalog.js','experimental_word_llm_native_voice.js',
-            'experimental_word_llm_native_voice_ui.js','experimental_word_llm_native_voice_design.js','scripts/experimental/native_voice_designs.js','scripts/experimental/native_voice.js','scripts/experimental/native_voice_credentials.js','scripts/experimental/native_voice_key.js',
+            'experimental_word_llm_native_voice_ui.js','experimental_word_llm_native_voice_design.js','scripts/experimental/native_voice_designs.js','scripts/experimental/native_voice.js','scripts/experimental/native_voice_routing.js','scripts/experimental/native_voice_credentials.js','scripts/experimental/native_voice_key.js',
             'scripts/experimental/native_mentor.js','experimental_word_llm_native_mentor_ui.js','experimental_word_llm_native_mentor.css','experimental_word_master_window.js','experimental_word_master_window.css','experimental_word_llm_native_walk.js',
             'experimental_word_llm_native_calendar.js','experimental_word_llm_native_compass.js','experimental_word_llm_native_practice.js','scripts/experimental/native_practice.js']});
         const sessionId=randomUUID();let sequence=0;

@@ -1,4 +1,5 @@
 {
+  "音声の利用上限に達したため、予備の音声生成に切り替えました。": "Se ha alcanzado el límite de voz y se ha activado el generador de voz de reserva.",
   "配置フェーズの制約を満たさない返答だったため、盤面は変更していません。基本ユニットだけを配置し、準備ができたら配置完了を指示してください。": "La respuesta no cumplía las restricciones de colocación, así que el tablero no ha cambiado. Coloca solo unidades básicas y, cuando termines, indica que finalice la colocación.",
   "配置フェーズ": "Fase de colocación",
   "通常ターン": "Turno normal",

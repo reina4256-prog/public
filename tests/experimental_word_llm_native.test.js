@@ -140,6 +140,62 @@ function voiceWav(){const pcm=Buffer.alloc(4800),b=Buffer.alloc(44+pcm.length);b
 const voiceResponse=()=>new Response(JSON.stringify({steps:[{type:'model_output',content:[{type:'audio',data:voiceWav().toString('base64')}]}]}));
 const designResponse=(id='voice_fixture')=>new Response(JSON.stringify({type:'prompted',id,sample_audio:{mime_type:'audio/wav',data:voiceWav().toString('base64')}}));
 
+const voiceRouting=require('../scripts/experimental/native_voice_routing');
+function routingFixture(t,fetcher,clock){
+    const dir=directory(t),state={locale:'ja',game:{origin:{appearance:'robot'}},turns:[{id:'turn-1',status:'complete',world:{},result:{reply:'A saved line.'}}]};
+    let time=Date.parse('2026-12-18T07:50:00Z');const waits=[],calls=[];
+    clock||={now:()=>time,sleep:async(ms,signal)=>{assert.equal(signal.aborted,false);waits.push(ms);time+=ms;}};
+    const options={directory:dir,session:{load:()=>({ok:true,state})},key:()=> 'private-routing-key',clock,fetcher:async(url,o)=>{const body=JSON.parse(o.body);calls.push({url,body,at:clock.now()});return fetcher(body,o,calls.length);}};
+    return {dir,state,waits,calls,options,service:nativeVoice.createVoice(options),request:()=>({kind:'reply',turnId:state.turns.at(-1).id}),next(){state.turns.push({id:'turn-'+(state.turns.length+1),status:'complete',world:{},result:{reply:'Next saved line.'}});},advance(ms){time+=ms;}};
+}
+const dailyVoiceResponse=model=>new Response(JSON.stringify({error:{code:'too_many_requests',message:'Rate limit exceeded for model '+model+' (limit: 100 requests per day on Tier 1). Please retry in 6h10m or upgrade your tier at https://aistudio.google.com/rate-limit.'}}),{status:429});
+
+test('daily TTS fallback changes only model, keeps selected custom voice and text, and persists the route across reopen',async t=>{
+    const [primary,lite]=voiceRouting.MODELS,f=routingFixture(t,b=>b.model===primary?dailyVoiceResponse(primary):voiceResponse());
+    const designs=require('../scripts/experimental/native_voice_designs').createDesigns(f.dir);assert.ok(designs.add({voice:'voice_same_child',species:'robot',locale:'ja',settings:voiceRules.design.fresh()}).ok);
+    const id=designs.load().entries[0].id;assert.ok(f.service.save({version:1,enabled:true,voices:{robot:id}}).ok);const prefs=fs.readFileSync(path.join(f.dir,'native-voice-preferences.json'),'utf8');
+    const r=await f.service.generate(f.request());assert.ok(r.ok);assert.equal(r.voiceRoute,'fallback');assert.equal(f.calls.length,2);const first=structuredClone(f.calls[0].body);first.model=lite;assert.deepEqual(f.calls[1].body,first);assert.equal(first.generation_config.speech_config[0].voice,'voice_same_child');assert.equal(first.store,false);
+    await f.service.generate(f.request());assert.equal(f.calls.length,2,'same successful turn uses only its cache');f.service.dispose();f.service=nativeVoice.createVoice(f.options);assert.equal(f.calls.length,2);f.next();assert.ok((await f.service.generate(f.request())).ok);assert.deepEqual(f.calls.map(x=>x.body.model),[primary,lite,lite]);assert.ok(f.waits.includes(6100));assert.equal(fs.readFileSync(path.join(f.dir,'native-voice-preferences.json'),'utf8'),prefs);
+    const log=fs.readFileSync(path.join(f.dir,'native-voice-diagnostics.jsonl'),'utf8');assert.ok(!log.includes('private-routing-key'));assert.ok(!log.includes('A saved line.'));const firstLog=JSON.parse(log.split('\n')[0]);assert.deepEqual(firstLog.attempts.map(a=>a.httpStatus),[429,200]);f.service.dispose();
+});
+
+test('both daily TTS limits stop later requests and survive restart, resetting on Pacific midnight',async t=>{
+    let reject=true;const f=routingFixture(t,b=>reject?dailyVoiceResponse(b.model):voiceResponse());const r=await f.service.generate(f.request());assert.equal(r.voiceRoute,'daily');assert.equal(f.calls.length,2);f.next();assert.equal((await f.service.generate(f.request())).voiceRoute,'daily');assert.equal(f.calls.length,2);f.service.dispose();f.service=nativeVoice.createVoice(f.options);f.next();assert.equal((await f.service.generate(f.request())).voiceRoute,'daily');assert.equal(f.calls.length,2);
+    f.advance(11*60000);reject=false;f.next();assert.ok((await f.service.generate(f.request())).ok);assert.equal(f.calls.at(-1).body.model,voiceRouting.MODELS[0]);assert.equal(f.calls.length,3);f.service.dispose();
+    assert.equal(voiceRouting.day(Date.parse('2026-07-01T06:59:59Z')),'2026-06-30');assert.equal(voiceRouting.day(Date.parse('2026-07-01T07:00:00Z')),'2026-07-01');
+});
+
+test('TTS never falls back on budget, authentication, unknown429, per-minute, malformed or network errors',async t=>{
+    for(const [status,message]of [[402,'Insufficient credits'],[403,'Access denied'],[429,'Rate limit exceeded: 10 requests per minute'],[429,'Quota exceeded'],[429,'Rate limit exceeded for model gemini-3.8-flash-tts (limit: 100 requests per day on Tier 1). Billing disabled.'],[500,'Internal error']]){
+        const f=routingFixture(t,()=>new Response(JSON.stringify({error:{message}}),{status}));assert.equal((await f.service.generate(f.request())).ok,false);assert.equal(f.calls.length,1);if(status===429){f.next();assert.equal((await f.service.generate(f.request())).voiceRoute,'rate');assert.equal(f.calls.length,1,'cooldown suppresses repeated unknown429');}f.service.dispose();
+    }
+    for(const fetcher of [()=>new Response('{',{status:429}),()=>{throw Error('network');}]){const f=routingFixture(t,fetcher);assert.equal((await f.service.generate(f.request())).ok,false);assert.equal(f.calls.length,1);f.service.dispose();}
+});
+
+test('TTS cancellation prevents a fallback or a queued per-minute request from reaching the network',async t=>{
+    const f=routingFixture(t,()=>{f.service.cancel();return dailyVoiceResponse(voiceRouting.MODELS[0]);});assert.equal((await f.service.generate(f.request())).error,'cancelled');assert.equal(f.calls.length,1);f.service.dispose();
+    let waiting,release;const clock={now:()=>Date.parse('2026-12-18T07:50:00Z'),sleep:(_ms,signal)=>{waiting=true;return new Promise((_r,reject)=>{release=()=>reject(Error('cancelled'));signal.addEventListener('abort',release,{once:true});});}};
+    const g=routingFixture(t,()=>voiceResponse(),clock);assert.ok((await g.service.generate(g.request())).ok);g.next();const pending=g.service.generate(g.request());await new Promise(r=>setImmediate(r));assert.ok(waiting);g.service.cancel();assert.equal((await pending).error,'cancelled');assert.equal(g.calls.length,1);g.service.dispose();
+});
+
+test('TTS pacing reserves at most ten sends per minute including restart; broken routing evidence is preserved',async t=>{
+    const f=routingFixture(t,()=>voiceResponse());for(let i=0;i<12;i++){if(i)f.next();assert.ok((await f.service.generate(f.request())).ok);if(i===4){f.service.dispose();f.service=nativeVoice.createVoice(f.options);}}
+    for(let i=1;i<f.calls.length;i++)assert.ok(f.calls[i].at-f.calls[i-1].at>=6100);f.service.dispose();
+    const file=path.join(f.dir,'native-voice-routing-v1.json');fs.writeFileSync(file,'{broken');const service=nativeVoice.createVoice(f.options);f.next();assert.equal((await service.generate(f.request())).error,'save');assert.equal(f.calls.length,12);assert.equal(fs.readFileSync(file,'utf8'),'{broken');service.dispose();
+});
+
+test('fallback fixed-sample cache is model-specific; designing a new voice never retries another model',async t=>{
+    const f=routingFixture(t,b=>b.model===voiceRouting.MODELS[0]?dailyVoiceResponse(b.model):voiceResponse()),request={kind:'preview',voice:'Kore',locale:'ja'};
+    assert.ok((await f.service.generate(request)).ok);assert.equal(f.calls.length,2);assert.ok((await f.service.generate(request)).ok);assert.equal(f.calls.length,2);const files=fs.readdirSync(path.join(f.dir,'native-voice-samples-v1'));const expected=require('node:crypto').createHash('sha256').update(JSON.stringify([voiceRouting.MODELS[1],'Kore','ja',voiceRules.samples.ja])).digest('hex')+'.wav';assert.deepEqual(files,[expected]);f.service.dispose();
+    const g=routingFixture(t,()=>dailyVoiceResponse(voiceRouting.MODELS[0]));assert.equal((await g.service.generate({kind:'design',species:'robot',locale:'ja',settings:voiceRules.design.fresh()})).ok,false);assert.equal(g.calls.length,1);g.service.dispose();
+});
+
+test('TTS dispatch spacing includes variable preflight disk time rather than shortening the next interval',async t=>{
+    const f=routingFixture(t,()=>voiceResponse()),rename=fs.renameSync;let delayed=false;
+    t.mock.method(fs,'renameSync',function(from,to){const result=rename.call(fs,from,to);if(!delayed&&String(to).endsWith('native-voice-routing-v1.json')){delayed=true;f.advance(350);}return result;});
+    assert.ok((await f.service.generate(f.request())).ok);f.next();assert.ok((await f.service.generate(f.request())).ok);assert.ok(f.calls[1].at-f.calls[0].at>=6100);f.service.dispose();
+});
+
 test('voice diagnostics retain fixed hints for unfamiliar and localized explanations without leaking echoes',async t=>{
     const settings={...voiceRules.design.fresh(),extra:'age copyright child unsupported language'},secret='safety policy billing token';
     const body={error:{status:'INVALID_ARGUMENT',message:'Synthesis could not proceed: this voice description uses an unsupported language. Echo: "'+settings.extra+'". '+secret,details:[{'@type':'type.googleapis.com/google.rpc.LocalizedMessage',locale:'ja',message:'入力の音声生成に失敗しました。言語は未対応です。'},{'@type':'private-unknown-type',message:'private-message'}]}};

@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-18日次TTS切替：[声の正本](../specs/core/word_llm_native_system.md#声を選んで同じ子と話す2026-11-23)。native_voice_routingが固定Flash／Liteの日次判別・Pacific日付・独立上限証拠／送信間隔、native_voiceが保存済み同じ台詞／声IDで最大一回の切替・同時生成と取消／cache・診断を所有。voice_uiとisland.cssは七言語の静的案内を対戦中も表示する。native_electronは新routing sourceも原archiveへ含める。本人保存／配役・予算設定・他モデル／Liveの保留は維持。
+
 2026-12-18デッキ準備の容量：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.supplyが非活動・明示deckのdeck-v1（候補／既存deck保持、終了match／準備証拠の入力省略）を所有。validSupply／validRequestとdeckFitsが6000／6200・当時候補・完成deckのbattleReserveを検査。runtime.validPacket／validCasinoHistoryは非活動・明示deck・旧完全snapshot互換と省略matchを監査する。元命令・全カード／画像／証拠・生成／音声回数と原子的保存は保持。
 
 2026-12-18対戦供給の分離：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.battleBoard／battleMatch／battleSupplyが送信専用の現在状態投影、battleReserve／battleFitsが最大盤面の予約と新応答の容量検査を所有。新battle-v1だけ6000／wrapper6200、準備と旧形式3800／4000・rules500／effect160／board1000を保持。runtime.validPacket／beginとvalidCasinoHistoryが形式別の合算枠・旧完全snapshotと新投影の監査を所有する。元commandのfx/talk/say、rendererと話者別音声、個体／全証拠と原子的保存／backupは保持し、本人保存へ移行書込しない。smoke_native_deployment --budgetは18種60枠・状態成長・七言語／再開の専用一時検証。
