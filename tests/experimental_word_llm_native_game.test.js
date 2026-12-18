@@ -57,6 +57,54 @@ function casinoBoard(deck,change=()=>{}){const side=s=>({hp:10,vp:0,res:1,hand:d
 function casinoInsideFixture(){let s=builderMeeting(casinoMaterialFixture());builderLine(s,'offer',{text:'Hello.',choice:null});builderLine(s,'decision',{text:'Thank you.',choice:'decline'});builderLine(s,'feedback',{text:'Until next time.',choice:null});s=casinoOrder(s,'Mark a site for the casino','site');s=casinoOrder(s,'Build the casino','build');const at=s.game.casino.build.readyAt+1;runtime.game.casino.refresh(s.game,at,s.character.name);s=casinoOrder(s,'Enter the casino','enter',{},at);for(let n=0;n<5000&&s.game.casino.travel;n++)runtime.game.tick(s.game,.1);assert.ok(s.game.casino.inside);assert.ok(runtime.validState(s));return s;}
 function casinoMatchFixture(start=true){let s=casinoInsideFixture();s=casinoOrder(s,'Create rules','rules',{text:'Alternate turns; draw one, gain one resource. Win at ten points.'});s=casinoOrder(s,'Create cards','cards',{cards:[['card-1',s.game.casino.album[0].id,'A','1','Gain one point.']]});s=casinoOrder(s,'Build a deck','deck',{ids:Array(20).fill('card-1')});return start?casinoOrder(s,'Start the card match','start',{board:casinoBoard(Array(20).fill('card-1'))}):s;}
 
+test('facility visitors use real thirty-minute roaming, complete reachable casino and active opponent hold',()=>{
+    const s=casinoMatchFixture(false),g=s.game,w=runtime.game.walk,c=runtime.game.casino;
+    for(const [npc,roamer]of [['adventurer',g.walk.roaming],['building',g.walk.builder]]){let now=roamer.nextAt;for(let i=0;i<100&&roamer.target!==c.ID;i++){(npc==='building'?w.roamBuilder:w.roam)(g,now);now+=w.stayMs;}
+        assert.equal(roamer.target,c.ID);assert.ok(c.visitors(g).includes(npc));assert.ok(runtime.validState(s));}
+    const before=structuredClone(g);g.casino.now=g.casino.build.readyAt-1;assert.deepEqual(c.visitors(g),[]);assert.equal(w.valid(g),false);Object.assign(g,before);
+    const started=casinoOrder(s,'Start a card match with the builder','start',{opponent:'building',board:casinoBoard(c.library(g.casino).deck)}),b=started.game.walk.builder;
+    assert.equal(w.roamBuilder(started.game,b.nextAt+w.stayMs),false);assert.equal(b.target,c.ID);
+    const stopped=casinoOrder(started,'Stop the card match','stop');assert.ok(w.roamBuilder(stopped.game,b.nextAt+w.stayMs));assert.notEqual(stopped.game.walk.builder.target,c.ID);
+    const noBuilding=casinoMatchFixture(false).game;delete noBuilding.casino.build;const original=noBuilding.walk.roaming.target;for(let i=0;i<30;i++){w.roam(noBuilding,noBuilding.walk.roaming.nextAt);assert.notEqual(noBuilding.walk.roaming.target,c.ID);}assert.ok(original);
+});
+
+test('visitor challenges in seven languages reject absent, ambiguous, quoted and stale presence and never publish a failed save',async()=>{
+    const historicalDeck=casinoOrder(casinoMatchFixture(false),'Select cards','deck',{ids:Array(20).fill('card-1')});assert.ok(runtime.validState(JSON.parse(JSON.stringify(historicalDeck))));
+    const historicalStart=casinoMatchFixture(),oldTurn=historicalStart.turns.at(-1),oldCommand=historicalStart.game.casino.commands.at(-1);oldTurn.input='Start the match with adventurer cards';oldTurn.supplied=base.packet(historicalStart,oldTurn).memories.map(m=>m.sourceId);oldTurn.result.casino.quote=oldTurn.input;oldCommand.request.quote=oldTurn.input;delete oldTurn.casino.visitors;assert.ok(runtime.validState(historicalStart));assert.equal(runtime.game.casino.matches(historicalStart.game.casino)[0].opponent,'dealer');
+    const c=runtime.game.casino,s=casinoMatchFixture(false),g=s.game;g.walk.builder.target=c.ID;const board=casinoBoard(c.library(g.casino).deck);
+    const inputs=['建築士さんとカード対戦を始めて','Start a card match with the builder','与建筑师开始卡牌对战','Начни карточный матч со строителем','Empieza una partida de cartas con el constructor','Comece uma partida de cartas com o construtor','Starte ein Kartenspiel mit dem Architekten'];
+    for(const [i,input]of inputs.entries()){const p=runtime.begin(s,input,runtime.locales[i]).packet,r={kind:'start',quote:input,opponent:'building',board};assert.ok(runtime.validPacket(p));assert.ok(c.validRequest(r,p.casino,input),input);for(const bad of [input+'?', '"'+input+'"'])assert.equal(c.validRequest({...r,quote:bad},p.casino,bad),false);const absent=structuredClone(g);absent.walk.builder.target=g.walk.encounter.target;assert.equal(c.apply(absent,r,'turn-999',Date.now(),input,s.character.name,p.casino,runtime.game.walk),false);}
+    const mixed='Start a card match with the builder and adventurer',p=runtime.begin(s,mixed,'en').packet;assert.equal(c.validRequest({kind:'start',quote:mixed,opponent:'building',board},p.casino,mixed),false);for(const visitors of [[null],[{}],[1],[['building',1],['building',2]]]){const bad={...p.casino,visitors};assert.doesNotThrow(()=>c.validSupply(bad));assert.equal(c.validSupply(bad),false);}
+    for(const side of ['c','n']){let hidden=casinoMatchFixture();const view=JSON.parse(c.library(hidden.game.casino).match.board),id=view[side].deck.shift();view[side].hand.push(id);view.fx=[['draw',id,side]];hidden=casinoOrder(hidden,'Continue the card match','play',{board:JSON.stringify(view),finished:true,winner:'draw'});assert.equal(c.recollection(hidden.game.casino,'dealer').event,undefined,'a hidden hand draw is never a shared reunion event');}
+    for(const mode of ['failure','cancel']){let saved=structuredClone(s),calls=0;const initial=structuredClone(saved.game.casino),{createSession}=require('../scripts/experimental/native_store'),session=createSession({wallClock:()=>g.casino.now,store:{load:()=>({ok:true,value:structuredClone(saved)}),save:v=>{if(mode==='failure'&&v.game.casino.commands.length>initial.commands.length)return {ok:false,error:'save'};saved=structuredClone(v);return {ok:true};}},responder:{cancel(){},dispose(){},async reply(p){calls++;return mode==='cancel'?{ok:false,error:'cancelled'}:{ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,casino:{kind:'start',quote:p.input,opponent:'building',board}}};}}});
+        const r=await session.submit(inputs[1],'en');assert.equal(r.ok,false);assert.deepEqual(saved.game.casino,initial);assert.deepEqual(c.matches(saved.game.casino),[]);assert.equal(calls,1);session.dispose();}
+});
+
+test('named visitor match, immutable facts, save resume and person-specific grounded reunion within existing budgets',()=>{
+    const c=runtime.game.casino,pr=runtime.game.practice,packets=require('../scripts/experimental/native_practice');
+    for(const npc of ['adventurer','building']){let s=casinoMatchFixture(false),roamer=npc==='building'?s.game.walk.builder:s.game.walk.roaming;roamer.target=c.ID;
+        const input='Start a card match with the '+(npc==='building'?'builder':'adventurer'),p=runtime.begin(s,input,'en').packet,board=casinoBoard(c.library(s.game.casino).deck);
+        assert.ok(c.personPrompt(p.casino,input).includes(c.personas[npc].speech));assert.ok(runtime.protocol.prompt(p).includes('ACTUAL VISITING OPPONENT'));
+        assert.equal(c.validRequest({kind:'start',quote:input,board},p.casino,input),false);
+        assert.equal(c.validRequest({kind:'start',quote:input,board,opponent:npc},{...p.casino,visitors:[]},input),false);
+        const hearts=npc==='building'?pr.building(s.game).hearts:pr.relationship(s.game).hearts;
+        s=casinoOrder(s,input,'start',{opponent:npc,board});const start=s.game.casino.commands.at(-1).turn;
+        const winner=npc==='building'?'npc':'companion',winningSide=winner==='npc'?'n':'c',next=JSON.parse(board);next[winningSide].vp=10;next.c.field.push([next.c.hand.shift(),3,1]);next.fx=[['play','c1','c','field',3,1],['stat',winningSide,'vp',10]];next.talk=[[1,'A memorable finish.','n']];
+        s=casinoOrder(s,'Continue the card match','play',{board:JSON.stringify(next),finished:true,winner});
+        const records=c.matches(s.game.casino),m=records.at(-1);assert.equal(m.opponent,npc);assert.equal(m.source,start);assert.deepEqual(m.deck,Array(20).fill('card-1'));assert.equal(m.actions.length,2);assert.equal(m.winner,winner);
+        const memory=c.recollection(s.game.casino,npc);assert.deepEqual(memory.event.action,['play','c1','c','field',3,1]);assert.deepEqual(memory.event.cards,[['card-1','A']]);assert.equal(c.recollection(s.game.casino,'dealer'),null);
+        const resumed=JSON.parse(JSON.stringify(s));assert.ok(runtime.validState(resumed));assert.deepEqual(c.matches(resumed.game.casino),records);
+        s=casinoOrder(s,'Create rules','rules',{text:'Different rules.'});assert.deepEqual(c.matches(s.game.casino),records);
+        assert.equal(npc==='building'?pr.building(s.game).hearts:pr.relationship(s.game).hearts,hearts);
+        s=casinoOrder(s,'Leave the casino','exit');roamer=npc==='building'?s.game.walk.builder:s.game.walk.roaming;roamer.target=npc==='building'?s.game.walk.builder.lastMeeting?.target||s.game.walk.encounter.target:s.game.walk.encounter.target;
+        if(npc==='adventurer'){s.game.walk.roaming.target=s.game.walk.encounter.target;}
+        const g=s.game,target=roamer.target,path=runtime.game.walk.plan(g,target);g.x=path.at(-1).x;g.y=path.at(-1).y;
+        const receipt={id:'event-'+(g.receipts.length+1),kind:'walk',target,cause:s.turns.at(-1).id,at:g.elapsed};g.receipts.push(receipt);g.walk.encounter={id:receipt.id,target,phase:'conversation',...(npc==='building'?{npc}:{})};
+        const visit=pr.create(g,g.walk.encounter,false,'chat');assert.ok(visit);const packet=packets.packet(s,visit,'offer',Date.now());assert.deepEqual(packet.context.cardMemory,memory);assert.ok(packets.protocol.valid(packet));assert.ok(JSON.stringify(packet.context).length<=1200);assert.match(packets.protocol.prompt(packet),/SAVED ACTUAL CARD MATCH/);
+        const other=structuredClone(s);other.game.casino.commands=other.game.casino.commands.filter(e=>e.turn!==start);assert.equal(c.matches(other.game.casino).length,0);
+    }
+});
+
 function casinoBudgetFixture(){let s=casinoInsideFixture();const memory=s.game.casino.album[0].id;
     s=casinoOrder(s,'Create rules','rules',{text:'Six attributes. Strong attacks deal twice the damage, weak attacks half, once only. Mana attaches to units. Keep all zones and pending effects. '+ 'r'.repeat(250)});
     const cards=Array.from({length:18},(_,i)=>['card-'+(i+1),memory,'Card '+(i+1),'0',i%3===0?'[unit:basic] Attribute F; HP3 ATK2; mana F to attack.':i%3===1?'[ongoing] Attribute F mana; HP2; attach to a unit.':'[support] Deal 2 damage to one card.']);

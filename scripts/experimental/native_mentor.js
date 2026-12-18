@@ -3,10 +3,7 @@ const {randomUUID}=require('node:crypto');
 const locales=['ja','en','zh-CN','ru','es-ES','pt-BR','de'];
 const runtime=require('../../experimental_word_llm_native_runtime'),{validConversation}=runtime;
 // Public persona follows the existing explore master's calm, encouraging feminine speech.
-const persona=Object.freeze({id:'explore',name:'冒険家',profession:'Adventurer mentor',
-    character:'An experienced adult woman, composed, curious and encouraging. Speaks warmly and directly, never condescendingly.',
-    speech:'First person 私 in Japanese; gentle feminine endings such as かしら and わね, used sparingly.',
-    topics:'Greetings, curiosity, approaches to exploration. No quests, rewards, exams, lore inventions or claims of shared experience.'});
+const persona=runtime.game.casino.personas.adventurer;
 const text=(s,n)=>typeof s==='string'&&s.trim().length>0&&s.length<=n&&!/[\u0000-\u001f\u007f]/.test(s);
 function valid(p){if(p?.speechStyle!==undefined){if(typeof p.speechStyle!=='string'||p.speechStyle.length>300)return false;p={...p};delete p.speechStyle;}return p&&Object.keys(p).filter(k=>k!=='calendar').sort().join(',')===(p.previous?'character,id,locale,mentor,previous,recent':'character,id,locale,mentor,recent')&&(!p.calendar||runtime.game.walk.calendar.valid(p.calendar))&&/^mentor-[a-f0-9-]{36}-[123]$/.test(p.id)
     &&locales.includes(p.locale)&&JSON.stringify(p.mentor)===JSON.stringify(persona)

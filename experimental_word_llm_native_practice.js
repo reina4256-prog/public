@@ -267,7 +267,7 @@
         if(p.social)c.relationship=relationship(g,p,true);
         if(JSON.stringify(c).length>1200)throw Error('practice_budget');return c;
     }
-    function validContext(c){if(c?.goal==='compass-call')return compass.validContext(c)&&(c.calendar===undefined||walk.calendar.valid(c.calendar));
+    function validContext(c){if(c?.cardMemory!==undefined){const {cardMemory,...rest}=c;return walk.casino.validRecollection(cardMemory)&&cardMemory.opponent===(c.goal==='builder-visit'?'building':'adventurer')&&JSON.stringify(c).length<=1200&&validContext(rest);}if(c?.goal==='compass-call')return compass.validContext(c)&&(c.calendar===undefined||walk.calendar.valid(c.calendar));
         if(c?.goal==='builder-visit')return keys(c,['id','goal','phase','suspended','target','home','choice','results','experience','calendar','meeting','link','building','builderOffer','available','heard','delivery','construction','craft'])&&(!c.craft||furniture.validMeeting(c.craft))&&(!c.construction||home.validContext(c.construction))&&(!c.link||validLink(c.link))
         &&(c.building===undefined||validBuilding(c.building))&&(c.builderOffer===undefined||short(c.builderOffer,120))&&(c.available===undefined||Number.isInteger(c.available)&&c.available>=0&&c.available<=2)
         &&(c.heard===undefined||validSpeech(c.heard)&&c.heard.every(l=>l.slot==='decision'))&&(c.delivery===undefined||keys(c.delivery,['type','count'])&&['wood','stone'].includes(c.delivery.type)&&[1,2].includes(c.delivery.count))

@@ -1,5 +1,15 @@
 # 次チャットの開始文
 
+## 人物の施設訪問・カード対戦と再会（2026-12-19）
+
+本人の今回依頼と追加回答で、既存30分巡回へ完成済みカジノを追加し、実来客の冒険家／紹介済み建築士との同一deck対戦、進行中の相手保持、対戦のみでは好感度非変更を採用。walkの実所在→casino.visitors→start.opponent→受理済みcommandsから当時のmatches復元→後の実屋外再会context.cardMemoryを接続した。人格は既存mentor／builderと共有、声は既存人物別subject（設定優先、標準Leda／Charon）、ディーラーだけKore。新職業の一括登場・他施設・人物固有deck／非対称deck・独自訪問確率／滞在時間と関係採点は未実装／未決定。正本は[人物訪問](../specs/core/word_memory_card_game.md#人物の施設訪問カード対戦と再会2026-12-19)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#思い出からカードを作りカジノで遊ぶ)。
+
+開始main／HEAD6b8918f／origin/main。原画像・現物ID・全証拠・水筒／原子的保存・backup・全文字枠／生成音声回数と全保留を維持し、本人保存／設定・無関係な%SystemDrive%/は非操作。検証とcommit／pushの最終結果はCURRENTを正とし、作業中の未完を過去run成功で置換しない。実モデル／実TTSは未実施で、模擬応答／合成音声・rendererと区別する。終了後盤面の最新deck参照、マナ回答／マリガン・汎用容量error・罠等の既知別件は今回修正済みではない。
+
+最終full uXZAS1は全162ファイル4175pass／失敗取消skip等・pending／未実行0、40check全passed。rawは自動分類4件によるincomplete／実exit1を保ち、全対象を維持した個別実読・renderer／構文／catalog監査を別保存。最後のcasino／main practice／testの3変更は既知依存全5ファイルqOHdjn（414pass／8check全passed・実exit0・reviewRequired／pending0）で再確認した。最終人物renderer Yu3KxEは工具込み23hash現物一致、両人物・七言語二幅・人物別声・実backupとwindow/session再開、非再生成／非再声／非再演、模擬4生成／合成4音声・errors0・実exit0。旧dealer lChAjzも15確認成功（模擬26生成／合成要求42、取消を含む）。終了時handler解除／console-message警告はstderr原文へ分離し、捕捉errorsと混同しない。catalog15853と七言語、旧catalogの削除／既存訳変更0。最終文書・発行はCURRENT。新規再会の実モデルによる感想／実TTS聴感は未確認。
+
+再discovery最新f3e7646aは29行。原1..5全実読、prefix5/hash a337d8093adc1480339de31f5168356e023067c86777e2f9dd8524d340cbf179までack。turn321の除外card87..92の60枠deck受理成功を確認。6..29未読、他sessionの既読／未読は開始前CURRENT archiveを維持。e5c9498dの欠落decision本文は未復元。以下の過去開始文は一括読了にしない。
+
 ## デッキ編集の除外ID（2026-12-18）
 
 本人承認で、native_casino.supplyの非活動・明示デッキ依頼は現在ルールの全候補を供給するよう修正。入力中の除外／追加IDを採用候補の限定と誤認しない。対戦語彙にも一致するドイツ語依頼でもデッキ供給を優先する。全候補送信は全採用ではなく、実際の採用は元依頼に従う。通常のカード照会・進行中対戦、6000／6200・盤面1000予約・20〜200枠、容量超過の全保留、原カード／画像／ID・履歴・原子的保存とbackup、生成／音声回数を保持。候補全体が上限超過する場合は未解決のまま、ID列挙による送信候補の縮小は行わない。

@@ -4,6 +4,10 @@
     const movementKinds=['walk_start','walk','walk_failed','walk_interrupted'];
     function install(g){if(!g.walk)g.walk={version:1,confirmed:null,encounter:null,met:false};return g.walk;}
     const stayMs=30*60*1000;
+    const facility=(g,id)=>id===casino.ID&&!!g.casino?.build&&g.casino.now>=g.casino.build.readyAt;
+    const atFacility=g=>facility(g,casino.ID)&&!!plan(g,casino.ID);
+    const playing=(g,npc)=>{const m=g.casino&&casino.library(g.casino).match;return !!m&&!m.finished&&m.opponent===npc;};
+    const roamCandidates=(g,npc)=>[...candidates(g).filter(npc==='building'?forest:()=>true),...(atFacility(g)?[casino.ID]:[])];
     const nature=id=>/^chip:(?:mountain_|palms_)/.test(id);
     const forest=id=>typeof id==='string'&&id.startsWith('chip:palms_');
     // New outdoor people use this same search pipeline; register their public aliases,
@@ -51,16 +55,16 @@
     function builderDirective(input){return typeof input==='string'&&directive(input,'walk')
         &&/建築士|建筑师|строител|архитектор|\b(?:builder|architect|constructor|construtor|arquitecto|arquiteto)\b|baumeister|architekt/iu.test(input);}
     const waiting=(g,npc,now)=>(g.practices||[]).some(p=>p.remote?.npc===npc&&p.remote.until>now);
-    function roamBuilder(g,now,held=false){const b=g.walk?.builder;if(!b||held||waiting(g,'building',now)||!Number.isSafeInteger(now)||now<b.nextAt)return false;
-        const list=candidates(g).filter(forest);if(list.length<2)return false;
+    function roamBuilder(g,now,held=false){const b=g.walk?.builder;if(!b||held||playing(g,'building')||waiting(g,'building',now)||!Number.isSafeInteger(now)||now<b.nextAt)return false;
+        const list=roamCandidates(g,'building');if(list.length<2)return false;
         b.target=list[(list.indexOf(b.target)+1)%list.length];b.nextAt=now+stayMs;
         if(g.walk.encounter?.npc==='building'&&g.walk.encounter.phase==='pending')g.walk.encounter.phase='done';return true;}
     function candidates(g){const visible=perception.chips(g).map(p=>p.id);return [...new Set([...visible,...Object.keys(g.island.assets).map(id=>'chip:'+id)])].filter(id=>nature(id)&&plan(g,id));}
     function roam(g,now,held=false){if(g.perception!==2||!Number.isSafeInteger(now)||now<0)return false;
         const w=install(g);if(!w.roaming){const list=candidates(g),old=w.encounter?.target;w.roaming={target:old&&list.includes(old)?old:list[0]||null,nextAt:now+stayMs,lastMeeting:null};return true;}
-        const r=w.roaming;if(now<r.nextAt||held||waiting(g,'adventurer',now))return false;
+        const r=w.roaming;if(now<r.nextAt||held||playing(g,'adventurer')||waiting(g,'adventurer',now))return false;
         const p=g.practices?.at(-1);if(p&&!p.free&&!p.remote&&p.npc!=='building'&&!['done','declined','stopped','failed'].includes(p.phase))return false;
-        const list=candidates(g);if(list.length<2)return false;const index=list.indexOf(r.target);
+        const list=roamCandidates(g,'adventurer');if(list.length<2)return false;const index=list.indexOf(r.target);
         r.target=list[(index+1)%list.length];r.nextAt=now+stayMs;if(w.encounter?.phase==='pending'&&w.encounter.npc!=='building')w.encounter.phase='done';return true;}
     const validMeeting=m=>m===null||m&&Object.keys(m).sort().join(',')==='at,target'&&Number.isSafeInteger(m.at)&&m.at>=0&&nature(m.target)&&m.target.length<=80;
     function graph(g){
@@ -193,9 +197,9 @@
     }
     function valid(g){if(!Array.isArray(g.route)||!Array.isArray(g.receipts))return false;const w=g.walk;if(!w)return g.mode==='idle'&&g.destination===null&&g.intent===null&&g.route.length===0&&g.remaining===0;
         if(w.version!==1||typeof w.met!=='boolean'||!Object.keys(w).every(k=>['version','met','confirmed','encounter','roaming','builder','visit','search'].includes(k))||!validSearch(g))return false;
-        if(w.builder){const b=w.builder;if(Object.keys(b).sort().join(',')!=='lastMeeting,met,nextAt,target'||!forest(b.target)||!perception.asset(g,b.target)||!Number.isSafeInteger(b.nextAt)||b.nextAt<0||typeof b.met!=='boolean'||!validMeeting(b.lastMeeting)||b.lastMeeting&&!forest(b.lastMeeting.target))return false;}
+        if(w.builder){const b=w.builder;if(Object.keys(b).sort().join(',')!=='lastMeeting,met,nextAt,target'||!(forest(b.target)||facility(g,b.target))||!perception.asset(g,b.target)||!Number.isSafeInteger(b.nextAt)||b.nextAt<0||typeof b.met!=='boolean'||!validMeeting(b.lastMeeting)||b.lastMeeting&&!forest(b.lastMeeting.target))return false;}
         if(w.visit){const v=w.visit;if(Object.keys(v).sort().join(',')!=='quote,target,turn'||!w.builder||!forest(v.target)||!perception.asset(g,v.target)||!/^turn-[1-9]\d*$/.test(v.turn)||typeof v.quote!=='string'||v.quote.length>1000||!builderDirective(v.quote))return false;}
-        if(w.roaming){const r=w.roaming;if(Object.keys(r).sort().join(',')!=='lastMeeting,nextAt,target'||!(r.target===null||nature(r.target)&&perception.asset(g,r.target))||!Number.isSafeInteger(r.nextAt)||r.nextAt<0||!validMeeting(r.lastMeeting)||r.lastMeeting&&!perception.asset(g,r.lastMeeting.target))return false;}
+        if(w.roaming){const r=w.roaming;if(Object.keys(r).sort().join(',')!=='lastMeeting,nextAt,target'||!(r.target===null||(nature(r.target)||facility(g,r.target))&&perception.asset(g,r.target))||!Number.isSafeInteger(r.nextAt)||r.nextAt<0||!validMeeting(r.lastMeeting)||r.lastMeeting&&!perception.asset(g,r.lastMeeting.target))return false;}
         const c=w.confirmed;if(c&&(!perception.asset(g,c.targetId)||!/^turn-[1-9]\d*$/.test(c.turnId)||typeof c.quote!=='string'||c.quote.length>1000))return false;
         const e=w.encounter;if(e&&(!Object.keys(e).every(k=>['id','target','phase','at','previous','npc'].includes(k))||e.npc!==undefined&&(e.npc!=='building'||!w.builder||!forest(e.target))||(e.at!==undefined&&(!Number.isSafeInteger(e.at)||e.at<0||!validMeeting(e.previous)))||!['pending','video','conversation','done'].includes(e.phase)||!/^chip:(?:mountain_|palms_)/.test(e.target)||!g.receipts.some(r=>r.id===e.id&&r.kind==='walk'&&r.target===e.target)))return false;
         if(g.mode==='idle')return g.destination===null&&g.intent===null&&g.route.length===0&&g.remaining===0;
@@ -206,5 +210,5 @@
         const a=perception.asset(g,g.destination),end=g.route.at(-1);
         return Math.hypot(g.route[0].x*800-g.x*800,g.route[0].y*480-g.y*480)<=51&&Math.hypot(end.x*800-(a.dx+a.sw*a.scale/2),end.y*480-(a.dy+a.sh*a.scale))<=85;
     }
-    return {install,plan,directive,apply,tick,valid,movementKinds,graph,roam,stayMs,calendar,forest,builderDirective,roamBuilder,searchDirective,searchRequest,searchFromPacket,searchPerson,searchOptions,searchAllowed,searchLabel,searchActive,searchStart,searchStop,searchSupply,validSearchSupply,visitPurpose,personVisit};
+    return {casino,install,plan,directive,apply,tick,valid,movementKinds,graph,roam,stayMs,calendar,forest,builderDirective,roamBuilder,searchDirective,searchRequest,searchFromPacket,searchPerson,searchOptions,searchAllowed,searchLabel,searchActive,searchStart,searchStop,searchSupply,validSearchSupply,visitPurpose,personVisit};
 });

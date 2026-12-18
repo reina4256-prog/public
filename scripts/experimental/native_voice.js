@@ -155,9 +155,10 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
                 if(!Number.isSafeInteger(request.index)||request.index<0||request.index>=plan.frames.length)return {ok:false,error:'input'};
                 const catalog=require('../../locales/'+locale+'.json'),t=(key,...args)=>(catalog[key]||key).replace(/\{\{(\d+)\}\}/g,(_,n)=>String(args[Number(n)]??'')),line=casino.tableSpeech(plan,supplied.cards,t)[request.index],species=state.game.origin.appearance;
                 if(!line.text)return {ok:false,error:'input'};
-                text=line.text;voice=line.side==='n'?rules.defaults.dealer:resolveVoice(p.value.voices[species]||rules.defaults[species]);
+                const subject=casino.PEOPLE[supplied.match?.opponent||'dealer'].subject;
+                text=line.text;voice=line.side==='n'?(subject==='dealer'?rules.defaults.dealer:resolveVoice(p.value.voices[subject]||rules.defaults[subject])):resolveVoice(p.value.voices[species]||rules.defaults[species]);
                 actionKey=turn.id+':'+request.index;if(actionTurn!==turn.id){actionTurn=turn.id;spokenActions.clear();}
-            }else {if(!plan.say)return {ok:false,error:'input'};text=plan.say;voice=rules.defaults.dealer;}
+            }else {if(!plan.say)return {ok:false,error:'input'};text=plan.say;const subject=casino.PEOPLE[supplied.match?.opponent||'dealer'].subject;voice=subject==='dealer'?rules.defaults.dealer:resolveVoice(p.value.voices[subject]||rules.defaults[subject]);}
             cacheId=JSON.stringify(['casino',turn.id,request.index??null,text,locale,voice]);if(replyCache?.id===cacheId){diagnostic.stage='cache';return {ok:true,audio:new Uint8Array(replyCache.audio)};}
             if(actionKey&&spokenActions.has(actionKey))return {ok:false,error:'input'};
         }else if(request.kind==='reply'&&Object.keys(request).sort().join(',')==='kind,turnId'){

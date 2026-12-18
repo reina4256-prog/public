@@ -6048,7 +6048,7 @@
         const pictures = {};
         const layout = Object.freeze({ width: MAP_W, height: MAP_H, player: Object.freeze({ x: 7, y: 7, dir: 'up' }), dealer: Object.freeze({ x: 7, y: 3.8, dir: 'down' }) });
         function load() {
-            const poses = Object.entries(window.DUNGEON_SPRITES).filter(([key]) => /^(?:robot|seed|spirit|ghost|stone|magician|beetle|balloon|bird|machine|dragon|dealer)_(?:up|down|left|right)$/.test(key)).map(([, sprite]) => sprite);
+            const poses = Object.entries(window.DUNGEON_SPRITES).filter(([key]) => /^(?:robot|seed|spirit|ghost|stone|magician|beetle|balloon|bird|machine|dragon|dealer|adventurer|builder)_(?:up|down|left|right)$/.test(key)).map(([, sprite]) => sprite);
             for (const { img } of [...Object.values(window.CASINO_SPRITES), ...poses]) if (!pictures[img]) {
                 const image = new Image(); pictures[img] = image;
                 image.onerror = () => console.error('Casino asset could not load: ' + img); image.src = img;
@@ -6077,6 +6077,7 @@
             const part = (key, x, bottom, tiles = 1) => { const art = window.CASINO_SPRITES[key], w = tile * tiles, h = w * art.sh / art.sw; sprite(context, art, left + x * tile, top + bottom * tile - h, w, h); };
             part('cfur_chair_down', 6.5, 3.8);
             character(context, 'dealer', layout.dealer.dir, left + layout.dealer.x * tile, top + layout.dealer.y * tile, tile * 2);
+            window.NativeCasino.visitors(game).forEach((id, i) => character(context, window.NativeCasino.PEOPLE[id].skin, 'down', left + (3.5 + i * 7) * tile, top + 6.5 * tile, tile * 2));
             part('cfur_tcg_table_left', 6, 5.1); part('cfur_tcg_table_right', 7, 5.1);
             part('cfur_chair_up', 6.5, 6.3);
             character(context, game.origin.appearance, layout.player.dir, left + layout.player.x * tile, top + layout.player.y * tile, tile * 1.7);

@@ -16025,5 +16025,9 @@
   "YOU LOSE...": "YOU LOSE...",
   "DRAW": "DRAW",
   "MATCH ENDED": "MATCH ENDED",
-  "TURN {{0}}": "TURN {{0}}"
+  "TURN {{0}}": "TURN {{0}}",
+  "対戦相手：{{0}}": "Соперник: {{0}}",
+  "滞在中：{{0}}": "Сейчас здесь: {{0}}",
+  "対戦記録": "История матчей",
+  "First person 私 in Japanese; gentle feminine endings such as かしら and わね, used sparingly.": "В японской речи: местоимение «私» и редкие мягкие женские окончания «かしら» и «わね»."
 }

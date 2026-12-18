@@ -1,6 +1,10 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const rows=[
+['First person 私 in Japanese; gentle feminine endings such as かしら and わね, used sparingly.','In Japanese, use 私 for yourself and occasional gentle feminine endings such as かしら and わね.','日语第一人称使用「私」，偶尔使用「かしら」「わね」等柔和女性语尾。','В японской речи: местоимение «私» и редкие мягкие женские окончания «かしら» и «わね».','En japonés, usa 私 en primera persona y ocasionalmente terminaciones femeninas suaves como かしら y わね.','Em japonês, use 私 na primeira pessoa e, ocasionalmente, terminações femininas suaves como かしら e わね.','Auf Japanisch: 私 als Ich-Form und gelegentlich sanfte weibliche Endungen wie かしら und わね.'],
+['対戦相手：{{0}}','Opponent: {{0}}','对手：{{0}}','Соперник: {{0}}','Rival: {{0}}','Oponente: {{0}}','Gegner: {{0}}'],
+['滞在中：{{0}}','Here now: {{0}}','当前在场：{{0}}','Сейчас здесь: {{0}}','Presentes: {{0}}','Presentes: {{0}}','Gerade hier: {{0}}'],
+['対戦記録','Match history','对战记录','История матчей','Historial de partidas','Histórico de partidas','Spielverlauf'],
 ['対戦は終了しました。結果を確認したら「室内に戻る」で戻れます。','The match is over. When you have checked the result, choose “Return to the room”.','对战已结束。查看结果后，请选择“返回室内”。','Матч завершён. Посмотрев результат, нажмите «Вернуться в помещение».','La partida ha terminado. Revisa el resultado y elige «Volver a la sala».','A partida terminou. Confira o resultado e escolha “Voltar para a sala”.','Das Spiel ist beendet. Sieh dir das Ergebnis an und wähle „Zurück in den Raum“.'],
 ...['BATTLE START !!','VS DEALER','YOUR TURN','ENEMY TURN','YOU WIN!!','YOU LOSE...','DRAW','MATCH ENDED','TURN {{0}}'].map(text=>Array(7).fill(text)),
 ['選択中のルール：{{0}}','Current rules: {{0}}','当前规则：{{0}}','Текущие правила: {{0}}','Reglas actuales: {{0}}','Regras atuais: {{0}}','Aktuelle Regeln: {{0}}'],
