@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-18対戦供給の分離：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.battleBoard／battleMatch／battleSupplyが送信専用の現在状態投影、battleReserve／battleFitsが最大盤面の予約と新応答の容量検査を所有。新battle-v1だけ6000／wrapper6200、準備と旧形式3800／4000・rules500／effect160／board1000を保持。runtime.validPacket／beginとvalidCasinoHistoryが形式別の合算枠・旧完全snapshotと新投影の監査を所有する。元commandのfx/talk/say、rendererと話者別音声、個体／全証拠と原子的保存／backupは保持し、本人保存へ移行書込しない。smoke_native_deployment --budgetは18種60枠・状態成長・七言語／再開の専用一時検証。
+
 2026-12-18配置直後の装着：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.tableSequenceがplayの任意第7セルの初期状態文・その時点の有効な装着先と最終note一致を検査し、既存tableStacks／casino_uiへ各動作後の状態を渡す。promptが配置時の装着先をplayと最終fieldの両方へ供給する。旧4〜6セルと本人保存は非移行、最終状態からの時点推測・全文字枠／生成／声回数の拡張はしない。
 
 2026-12-18 BGMと対戦演出／配役：[カード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)と[音楽正本](../specs/internal/runtime_platform_and_audio.md#native島版の共通音楽2026-12-18)。native_musicが画面別選曲、既存island_shared／GameSettingsが単一Audioと音量を所有。casinoのtableSequence／tableSpeechが任意の実話者セルと無音手番境界の検査、casino_uiが保存後だけの旧英字カットイン・音声完了待ち・終了後の帰室案内、native_voiceが保存済み配役と固定Kore／本人選択声を所有する。runtimeは現在の本人一人称と供給styleの指示、storeは実供給styleのログ、native_electronは版archive対象を所有。旧二セル／境界なし列と全予算・原子的保存を保持し、旧記録を移行しない。

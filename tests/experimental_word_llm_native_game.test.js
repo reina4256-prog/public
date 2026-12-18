@@ -57,6 +57,63 @@ function casinoBoard(deck,change=()=>{}){const side=s=>({hp:10,vp:0,res:1,hand:d
 function casinoInsideFixture(){let s=builderMeeting(casinoMaterialFixture());builderLine(s,'offer',{text:'Hello.',choice:null});builderLine(s,'decision',{text:'Thank you.',choice:'decline'});builderLine(s,'feedback',{text:'Until next time.',choice:null});s=casinoOrder(s,'Mark a site for the casino','site');s=casinoOrder(s,'Build the casino','build');const at=s.game.casino.build.readyAt+1;runtime.game.casino.refresh(s.game,at,s.character.name);s=casinoOrder(s,'Enter the casino','enter',{},at);for(let n=0;n<5000&&s.game.casino.travel;n++)runtime.game.tick(s.game,.1);assert.ok(s.game.casino.inside);assert.ok(runtime.validState(s));return s;}
 function casinoMatchFixture(start=true){let s=casinoInsideFixture();s=casinoOrder(s,'Create rules','rules',{text:'Alternate turns; draw one, gain one resource. Win at ten points.'});s=casinoOrder(s,'Create cards','cards',{cards:[['card-1',s.game.casino.album[0].id,'A','1','Gain one point.']]});s=casinoOrder(s,'Build a deck','deck',{ids:Array(20).fill('card-1')});return start?casinoOrder(s,'Start the card match','start',{board:casinoBoard(Array(20).fill('card-1'))}):s;}
 
+function casinoBudgetFixture(){let s=casinoInsideFixture();const memory=s.game.casino.album[0].id;
+    s=casinoOrder(s,'Create rules','rules',{text:'Six attributes. Strong attacks deal twice the damage, weak attacks half, once only. Mana attaches to units. Keep all zones and pending effects. '+ 'r'.repeat(250)});
+    const cards=Array.from({length:18},(_,i)=>['card-'+(i+1),memory,'Card '+(i+1),'0',i%3===0?'[unit:basic] Attribute F; HP3 ATK2; mana F to attack.':i%3===1?'[ongoing] Attribute F mana; HP2; attach to a unit.':'[support] Deal 2 damage to one card.']);
+    s=casinoOrder(s,'Create cards','cards',{cards});return casinoOrder(s,'Build a deck','deck',{ids:Array.from({length:60},(_,i)=>cards[i%18][0])});
+}
+function casinoBudgetBoard(deck,change=()=>{}){const b=JSON.parse(casinoBoard(deck));for(const side of ['c','n'])b[side].deck=[side+'5..'+side+deck.length];change(b);return JSON.stringify(b);}
+
+test('battle transport separates saved presentation, omits only preparation, and retains every current fact and selected definition',()=>{
+    const c=runtime.game.casino,s=casinoBudgetFixture(),deck=c.library(s.game.casino).deck;
+    const started=casinoOrder(s,'Start the card match','start',{board:casinoBudgetBoard(deck)}),raw=JSON.parse(casinoBudgetBoard(deck,b=>{b.c.field=[[b.c.hand.shift(),3,2,'frozen'],[b.c.hand.shift(),2,null,'[attach:c1]']];b.n.field=[[b.n.hand.shift(),3,2]];b.c.extra={moon:7};b.pending=['Resolve a custom trigger.'];b.fx=[['play','c1','c','field',3,2],['play','c2','c','field',2,null,'[attach:c1]'],['play','n1','n','field',3,2]];b.talk=[[0,'My own line.','c'],[2,'Dealer line.','n']];}));
+    const state=casinoOrder(started,'Use a card','play',{board:JSON.stringify(raw),finished:false,winner:null}),original=JSON.stringify(state),p=runtime.begin(state,'Use a card','en').packet;
+    assert.ok(runtime.validPacket(p));assert.equal(p.casino.transport,'battle-v1');assert.equal(p.casino.budget,undefined);assert.equal(p.casino.cards.length,18);assert.equal(p.casino.deck.length,60);
+    assert.deepEqual(p.casino.cards,c.library(state.game.casino).cards);assert.deepEqual(p.casino.deck,deck);assert.equal(p.casino.rules,c.library(state.game.casino).rules);
+    const expected=structuredClone(raw);delete expected.fx;delete expected.talk;assert.deepEqual(JSON.parse(p.casino.match.board),expected);assert.deepEqual(p.casino.album,[]);assert.equal(p.casino.site,null);assert.equal(p.casino.projects,undefined);assert.equal(p.practice,undefined);assert.equal(p.mentorConversation,undefined);
+    assert.ok(c.battleReserve(p.casino)<=c.BATTLE_LIMIT);assert.ok(JSON.stringify(p.casino).length<c.battleReserve(p.casino));assert.equal(JSON.stringify(state),original);
+    assert.deepEqual(JSON.parse(c.library(state.game.casino).match.board).talk,raw.talk);assert.equal(c.tableSequence(c.table(c.library(started.game.casino).match.board,p.casino.cards,deck),JSON.stringify(raw),p.casino.cards,deck).frames.length,3);
+    const noTransport={...p.casino};delete noTransport.transport;noTransport.cards=noTransport.cards.map(a=>[...a.slice(0,4),'x'.repeat(160)]);assert.equal(c.validSupply(noTransport),false,'legacy ceiling remains3800');
+    assert.equal(runtime.validPacket({...p,practice:{}}),false,'battle allowance cannot carry an NPC conversation');
+    for(const change of [v=>v.album.push(['memory-1','material','Injected','seed']),v=>v.site={id:'site:x'},v=>v.projects={},v=>v.match.board=JSON.stringify(raw),v=>v.cards.pop(),v=>v.cards.push(v.cards[0])]){const v=structuredClone(p.casino);change(v);assert.equal(c.validSupply(v),false);}
+    assert.match(runtime.prompt(p),/BATTLE TRANSPORT V1/);
+});
+
+test('battle reserve admits growth to the complete board limit and refuses a deck without future capacity before starting',()=>{
+    const c=runtime.game.casino,prepared=casinoBudgetFixture(),deck=c.library(prepared.game.casino).deck;
+    let s=casinoOrder(prepared,'Start the card match','start',{board:casinoBudgetBoard(deck)});
+    for(let turn=0;turn<4;turn++){
+        const raw=JSON.parse(c.library(s.game.casino).match.board);raw.turn+=2;raw.c.extra={moon:turn};raw.pending=['A\\"'];
+        while(JSON.stringify(raw).length+2<=1000)raw.pending[0]+='"';const board=JSON.stringify(raw);assert.ok(board.length>=997&&board.length<=1000);
+        s=casinoOrder(s,'Use a card','play',{board,finished:false,winner:null});const p=runtime.begin(s,'Use a card','en').packet;
+        assert.equal(p.casino.budget,undefined);assert.ok(runtime.validPacket(p));assert.ok(JSON.stringify(p.casino).length<=c.battleReserve(p.casino));assert.ok(c.battleReserve(p.casino)<=c.BATTLE_LIMIT);assert.equal(p.casino.match.board,board);
+    }
+    const tooLarge=structuredClone(prepared);tooLarge.game.casino.commands.findLast(e=>e.request.kind==='cards').request.cards.forEach(a=>a[4]='x'.repeat(160));
+    const p=runtime.begin(tooLarge,'Start the card match','en').packet;assert.equal(p.casino.transport,'battle-v1');assert.equal(p.casino.budget,'full');assert.equal(c.library(tooLarge.game.casino).match,null);
+    const visible=runtime.begin(prepared,'Start the card match','en').packet.casino,border=structuredClone(visible);for(const card of border.cards)while(card[4].length<160&&c.battleReserve(border)<=c.BATTLE_LIMIT)card[4]+='x';
+    assert.ok(c.validSupply(border));assert.ok(c.battleReserve(border)>c.BATTLE_LIMIT);assert.ok(JSON.stringify(border).length<c.BATTLE_LIMIT);assert.equal(c.validRequest({kind:'start',quote:'Start the card match',board:casinoBoard(deck)},border,'Start the card match'),false,'actual fit alone does not authorize a start');
+    assert.equal(c.validRequest({kind:'rules',quote:'Create rules',text:'Changed'},visible,'Create rules'),false);const packet=runtime.begin(prepared,'Start the card match','en').packet;packet.input='Create rules';assert.equal(runtime.validPacket(packet),false,'battle ceiling cannot be used for preparation');
+});
+
+test('legacy full board snapshots coexist with new battle projections and reject altered current facts on reload',()=>{
+    const c=runtime.game.casino,s=casinoMatchFixture(),prior={...s.game.casino,commands:s.game.casino.commands.slice(0,-1)};
+    for(const t of s.turns.filter(t=>t.casino?.transport)){delete t.casino.transport;t.casino.album=s.game.casino.album.slice(0,3).map(m=>[m.id,m.kind,m.name,m.skin]);t.casino.site=s.game.casino.site;t.casino.marked=true;const commands=s.game.casino.commands.filter(e=>Number(e.turn.slice(5))<Number(t.id.slice(5)));t.casino.match=c.library({...prior,commands}).match;}
+    assert.ok(runtime.validState(s));const old=structuredClone(s.game.casino.commands),board=JSON.parse(c.library(s.game.casino).match.board);board.c.vp++;board.fx=[['stat','c','vp',1]];board.talk=[[0,'One point.','c']];
+    const next=casinoOrder(s,'Use a card','play',{board:JSON.stringify(board),finished:false,winner:null});assert.deepEqual(next.game.casino.commands.slice(0,-1),old);assert.ok(runtime.validState(JSON.parse(JSON.stringify(next))));
+    const changed=structuredClone(next),raw=JSON.parse(changed.turns.at(-1).casino.match.board);raw.c.hp--;changed.turns.at(-1).casino.match.board=JSON.stringify(raw);assert.equal(runtime.validState(changed),false);
+});
+
+test('battle projections save new traces atomically, preserve old commands on failure/cancel and do not replay on session reopen',async()=>{
+    const c=runtime.game.casino,prepared=casinoBudgetFixture(),deck=c.library(prepared.game.casino).deck,initial=casinoOrder(prepared,'Start the card match','start',{board:casinoBudgetBoard(deck)}),board=casinoBudgetBoard(deck,b=>{b.c.field=[[b.c.hand.shift(),3,2],[b.c.hand.shift(),2,null,'[attach:c1]']];b.fx=[['play','c1','c','field',3,2],['play','c2','c','field',2,null,'[attach:c1]']];b.talk=[[0,'Ready.','c']];});
+    const {createSession}=require('../scripts/experimental/native_store');
+    for(const mode of ['success','failure','cancel']){let saved=structuredClone(initial),calls=0;const store={load:()=>({ok:true,value:structuredClone(saved)}),save:s=>{if(mode==='failure'&&s.game.casino.commands.length>initial.game.casino.commands.length)return {ok:false,error:'save'};saved=structuredClone(s);return {ok:true};}},responder={cancel(){},dispose(){},async reply(p){calls++;assert.equal(p.casino.transport,'battle-v1');return mode==='cancel'?{ok:false,error:'cancelled'}:{ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,casino:{kind:'play',quote:p.input,board,finished:false,winner:null}}};}};
+        let session=createSession({store,responder}),result=await session.submit('Use a card','en');assert.equal(result.ok,mode==='success');assert.equal(calls,1);
+        if(mode==='success'){assert.equal(c.library(saved.game.casino).match.board,board);assert.deepEqual(saved.game.casino.commands.slice(0,-1),initial.game.casino.commands);assert.equal(JSON.parse(runtime.begin(saved,'Use a card','en').packet.casino.match.board).fx,undefined);}
+        else assert.deepEqual(saved.game.casino,initial.game.casino);
+        assert.deepEqual(saved.game.storage,initial.game.storage);assert.deepEqual(saved.game.casino.album,initial.game.casino.album);session.dispose();session=createSession({store,responder});assert.ok(session.load().ok);assert.ok(runtime.validState(session.load().state));assert.equal(calls,1);session.dispose();
+    }
+});
+
 function casinoPlacementFixture(){let s=casinoInsideFixture();s=casinoOrder(s,'Create rules','rules',{text:'[placement:basic] Before each turn, place basic units only. One initial mulligan. Other cards are allowed during normal turns.'});
     const effects=['[unit:basic] HP3 attack2.','[unit] 基本ユニット・HP4・攻撃1。','[unit:evolution] Evolve a basic unit.','[ongoing] Mana.','[ongoing] Field.','[support] Damage.','[unit] Unknown subtype.'];
     s=casinoOrder(s,'Create cards','cards',{cards:effects.map((e,i)=>['card-'+(i+1),s.game.casino.album[0].id,'Type '+i,'0',e])});const deck=Array.from({length:20},(_,i)=>'card-'+(i%7+1));s=casinoOrder(s,'Build a deck','deck',{ids:deck});return casinoOrder(s,'Start the card match','start',{board:casinoBoard(deck,b=>{b.phase='placement';})});}
@@ -158,7 +215,7 @@ test('fresh starts omit only finished boards from supply without deleting histor
     s=casinoOrder(s,'Start the card match','start',{board:initialBoard});
     const b=JSON.parse(initialBoard);b.pending=['x'.repeat(700)];const board=JSON.stringify(b);assert.ok(board.length<=1000);
     const beforeLarge=s;s=casinoOrder(s,'Use a card','play',{board,finished:false,winner:null});
-    assert.equal(runtime.begin(s,'Start the card match','en').packet.casino.budget,'full');
+    const ongoing=runtime.begin(s,'Start the card match','en').packet.casino;assert.equal(ongoing.transport,'battle-v1');assert.equal(ongoing.budget,undefined);assert.deepEqual(ongoing.match,c.battleMatch(c.library(s.game.casino).match));
     for(const finished of [casinoOrder(s,'Stop the card match','stop'),casinoOrder(beforeLarge,'Use a card','play',{board,finished:true,winner:'npc'})]){
         const original=JSON.stringify(finished),history=structuredClone(finished.game.casino.commands);
         assert.equal(runtime.begin(finished,'Show the card match','en').packet.casino.budget,'full');
@@ -236,6 +293,8 @@ test('rule-authoring wishes after a finished match preserve old boards, cards an
     }
 });
 function casinoLegacyMatch(){const s=casinoMatchFixture(false),b=runtime.begin(s,'Start the card match','en'),r={...response(b.packet),terms:[],focus:null,confirmation:null,casino:{kind:'start',quote:b.packet.input,board:'Turn 1 companion. Each side hp10, vp0, res1. Companion hand c1..c4; deck c5..c20; NPC hand n1..n4, deck n5..n20. No field, discard or pending effects. IDs refer to the selected deck slots.'}};
+    // This fixture represents a historical pre-battle-v1 prose record, not a new response.
+    delete b.packet.casino.transport;delete b.state.turns.at(-1).casino.transport;
     assert.equal(runtime.validResult(r,b.packet),false);assert.ok(runtime.validResult(r,b.packet,true));const next=structuredClone(b.state),t=next.turns.at(-1);next.revision++;t.status='complete';t.result=r;t.actionCheck={accepted:true};assert.ok(runtime.game.casino.apply(next.game,r.casino,t.id,t.at,t.input,next.character.name,t.casino,runtime.game.walk));assert.ok(runtime.validState(next));return next;}
 
 test('field stacks preserve every instance and group only explicit same-field attachment links',()=>{
@@ -567,7 +626,7 @@ test('casino has three separate one-cell materials, separate site/build, five-mi
     const moved=structuredClone(s);moved.game.casino.site.x+=.02;assert.equal(runtime.validState(moved),false);
     const large=JSON.parse(runtime.game.casino.library(s.game.casino).match.board);while(JSON.stringify(large).length<980)large.pending.push('x'.repeat(Math.min(200,980-JSON.stringify(large).length)));
     s=casinoOrder(s,'Use a card and continue the match','play',{board:JSON.stringify(large),finished:false,winner:null});
-    const full=runtime.begin(s,'Create rules: change the victory condition','en');assert.equal(full.packet.casino.budget,'full');assert.equal(full.packet.casino.active,true);
+    const full=runtime.begin(s,'Create rules: change the victory condition','en');assert.equal(full.packet.casino.budget,undefined);assert.equal(full.packet.casino.transport,'battle-v1');assert.equal(full.packet.casino.active,true);
     assert.equal(runtime.game.casino.validRequest({kind:'rules',quote:full.packet.input,text:'Change everything'},full.packet.casino,full.packet.input),false);
     assert.equal(runtime.game.casino.library(full.state.game.casino).match.board,runtime.game.casino.library(s.game.casino).match.board);
     s=casinoOrder(s,'Stop the card match','stop');assert.equal(runtime.game.casino.library(s.game.casino).match.winner,'stopped');

@@ -1,5 +1,17 @@
 # 次チャットの開始文
 
+## 対戦供給と演出の分離・盤面容量の予約（2026-12-18）
+
+本人の根本対策の依頼をcdb5f5b/mainから実装。native_casino.battleBoard／battleMatch／battleSupplyは、室内readyの進行中／新規開始だけbattle-v1の送信コピーを作り、前のfx/talk/sayと準備のsite／album／projects等を入力から分ける。元命令・保存の演出／台詞と全画像・現物ID／受諾・消費・預かり・水筒、zone順序／数値／装着note／自由カウンター・pendingを保持。新形式だけ6000／wrapper6200、準備と旧形式3800／4000、rules500／effect160／board1000等は維持。battleReserveはcanonical盤面1000の外側escape最大2002字とstep／nextCard最大桁・winnerを予約し、開始時と各供給／応答を検査。小さい開始盤面が入るだけでは開始しない。原データや定義を部分切捨てして通さず、真の超過は全保留する。runtimeは同時NPC供給／準備への流用を拒否し、履歴監査で旧完全matchと新投影を照合する。本人保存への移行書込・リセットや追加生成／TTSはない。
+
+再discovery最新d284f60eは25行のまま。原2..3を全実読し、従前の1と合わせprefix3/hash c3a21fe1a4cd39dad64395006213cbe20c24ca0d2bfb59948e41658c52cca230だけack。4..25は原入力／応答概要と22..25の供給・実応答等の必要抽出を読み、他packet／timing等は未読部分を残して未ack。原SHA256 1eb7753eae8f27f0f1ca08d2cb1507641f55568d74e766ab407750b653bfda3d。停止点は旧3863→新3360字、最大盤面の予約4906字で通る。本人の現在236turn保存もfs読取だけで旧履歴のvalidState、新begin／検証用攻撃提案のvalidResultを確認した。session/storeやfinish/saveは呼ばず、入力オブジェクトとsave／backup／選択pointerの前後hash不変。モデル／TTS未実行。詳細はbattle-budget-personal-readonly-20261218.json。従前未読、e5c9498d失敗本文未復元、%SystemDrive%/非操作と全保留は維持。以下の過去開始文を一括読了にしない。
+
+専用Nodeは送信で除く項目と全事実保持、1000字への成長、予約不足での開始拒否、準備／NPCへの上限流用拒否、旧完全snapshot共存／改変拒否、保存失敗／取消・再開を確認。最終全回帰／依存・rendererと発行結果はCURRENT参照。最終18種60枠の専用renderer mCgDvy（--budget）は3模擬生成／5合成音声・errors0・実exit0、16ソースhash一致。双方の装着・七言語1160／420・状態成長後に旧3800を超えた入力で実際に次の操作を受理し、再開／backup・非再声／再演を確認。一般カジノrJhBTkは26模擬生成／42合成音声、勝敗演出EhrHCXは6／12で互換確認済み。実モデル／実TTSは呼んでいない。初回の旧容量full期待と旧文章fixtureの旧形式未指定、60枠の範囲表記を丸ごとdrawした模擬返答、制限内GPU起動失敗を、後の修正・成功と区別して残す。終了時native-pulse handler解除診断はゲーム中errors0・実exit0と別に原出力へ保持。実モデルの新供給での裁定品質・実TTS聴感と本人受入は未確認。
+
+全回帰sLgAbyは162ファイル4157件・29チェック全pass、失敗等／pending／未実行0。rawは専用検証工具1件が自動分類未登録でincomplete／exit1、手動依存監査と最終rendererで別解消し原記録を保持。全回帰開始後の拒否ガード補強は最終依存rKmd0a（5ファイル396件・8チェック）と最終game210件で補い、全回帰開始版を逆差分hash照合して保存した。最終一版の単一full runとは報告しない。最終構文4JS／七言語15848／文書11・diff成功、catalog再構築は内容差分なし。詳細はCURRENTとbattle-budget-validation-audit-20261218.json。
+
+更新アプリを再起動し、現在の対戦へ同じカード使用／ターン進行を改めて頼める。デッキ・カードを作り直したり対戦を中止する必要はなく、失敗入力の自動再実行はない。次は本人試遊の再discoveryと原資料の必要範囲実読・prefixだけackから、新形式の入力と継続を確認する。正本・OWNERS・manualは更新済み。終了前の再discoveryも25行・prefix3のまま、追加ackなし。
+
 ## マナを出した直後の装着表示（2026-12-18）
 
 main 2793b87から本人の表示遅延を修正。最新4fd48303（27行／同commit・runtime6822976d）の209は、保存fieldのc21に[attach:c1]があるが、旧6セルplayから作る中間frameではnoteが空だった。次の動作では既存盤面のnoteを引き継ぐ。UIは演出完了時にもfinalを描くため、ログから「必ず次ターンまで保存されない」とは断定しない。tableSequenceへplay任意第7セルの初期field状態文を追加し、そのplay後から既存tableStacks／UIへ渡す。同時点の有効な同じ場の装着先、型／文字枠と最終note一致を検査し、未来対象や別の場・自己／曖昧リンク等を拒否。promptはplayと最終field双方への記録を指示する。旧4〜6セルは互換保持し、最終noteを途中へ推測補完しない。追加イベント／生成／TTSはなく、board1000と全予算を保持する。本人保存・画像／ID・全証拠／水筒・原子的保存／backupと全保留は非変更。
