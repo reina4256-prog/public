@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-18配置時の登場状態：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casinoのentryUnit／validPlacementが今回の基本配置と宣言済み登場特性の出所・状態追記だけの例外を検査し、tableSequenceが既存play時点で状態を反映、battleBoardが処理済みentryだけを次供給から外す。状態文／残量／期限とpendingは原子的保存・既存表示／音声経路へそのまま渡す。追加動作／生成／TTSや本人保存の遡及補完はしない。
+
 2026-12-18日次TTS切替：[声の正本](../specs/core/word_llm_native_system.md#声を選んで同じ子と話す2026-11-23)。native_voice_routingが固定Flash／Liteの日次判別・Pacific日付・独立上限証拠／送信間隔、native_voiceが保存済み同じ台詞／声IDで最大一回の切替・同時生成と取消／cache・診断を所有。voice_uiとisland.cssは七言語の静的案内を対戦中も表示する。native_electronは新routing sourceも原archiveへ含める。本人保存／配役・予算設定・他モデル／Liveの保留は維持。
 
 2026-12-18デッキ準備の容量：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.supplyが非活動・明示deckのdeck-v1（候補／既存deck保持、終了match／準備証拠の入力省略）を所有。validSupply／validRequestとdeckFitsが6000／6200・当時候補・完成deckのbattleReserveを検査。runtime.validPacket／validCasinoHistoryは非活動・明示deck・旧完全snapshot互換と省略matchを監査する。元命令・全カード／画像／証拠・生成／音声回数と原子的保存は保持。
