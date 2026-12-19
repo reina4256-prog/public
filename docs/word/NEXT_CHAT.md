@@ -1,5 +1,23 @@
 # 次チャットの開始文
 
+## 次チャットで実装：人物専用デッキ・5試合分の経験による組み替え（2026-12-20）
+
+AGENTS.mdに従いCURRENTと本ブロック、現在のrouting／OWNERSから[正本の将来仕様](../specs/core/word_memory_card_game.md#人物専用デッキと経験による組み替え2026-12-20合意未実装)と必要な依存だけを読む。過去開始文を一括読了扱いにしない。現在mainを継続し、実際のHEAD／worktree／upstreamを再確認。本人は実装を次チャットに指定し、今回は文書のみ。commit／push結果はCURRENT。
+
+合意：人物専用deck／職業らしい戦い方、既存絵柄を使い現在の自由ルールに合う専用カード。旧カード効果の丸ごと移植ではない。本人の例は冒険家beetle／spirit、建築士machine。活動や実対戦の経験を根拠に変化させる。現実1日ごとの案は採用しない。初期は5試合分の経験で一部を見直す。将来は試合数を固定以外／可変へ変更できる構造とし、初期値5と更新方針を分離、過去履歴／保存を作り直さず変更可能にする。間隔の設定UI追加までは依頼されていない。
+
+設計方針：主軸を残す部分変更、次の試合開始で反映、試合中固定、双方の当時deck／カード定義・版／更新根拠を実試合へ保存し、後日その記録で振り返る。実装時の詳細は有効試合（中止・引分・技術失敗）／人物別・rule別の集計／過去試合の扱い・入替量／効果と強さ／実活動イベントの接続。5試合以外まで合意済みとしない。通常の実装判断として調査採用内容を明記し、既存正本と矛盾する場合は黙って選ばない。
+
+現行は双方同一deckで未実装。native_casinoのtable／tableSequence・全枠検査・personPrompt（SAME deck）／matches、runtime.validCasinoHistoryの当時供給と履歴、renderer・実カード絵柄／声供給・容量予約・原子的保存／backupまで依存を確認する。旧TCGのMASTER_DECK_PROFILESは冒険家beetle／建築士stoneと戦術biasが参考。旧stoneを希望machineへ無断流用しない。walk.roam／roamBuilderは現在target／nextAtの更新で、NPC冒険成果の履歴ではない。所在から架空の討伐／採集・カード入手を作らず、実記録がある範囲から段階的に接続する。
+
+人格／口調・人物別の既存声を使用し、dealerの女性人格／Koreを他人物へ適用しない。実際に在室する相手だけと対戦。非公開手札を見た対策・時間だけの無制限強化・保存再開／再描画での重複集計／再生成／再演をしない。生成／音声回数・全文字枠と全保留、元画像／現物ID・受諾／消費／預かり証拠・水筒・本人セーブ／設定・backup／原子的保存を維持。%SystemDrive%/は非操作。
+
+開始時playtest再discoveryと必要な原入力／理解／返答の範囲実読、実読した連続prefixだけhash付きack。前回d7da2124は3行／prefix0、原2入力・原3の理解／返答／casino結果を項目指定で確認し、再送のturn4／active=npc・冒険家勝利が受理済み。原1／原2全packetは未通読でackなし。84c8d3ca他の未読とe5c9498d欠落decision本文は未復元のまま。
+
+既知別件：turn-359の通常turn3からの終了提案がactive="n"（正しくはnpc）となり、table拒否をcasino_placementに誤分類して配置案内を表示。ユーザーは再送で試合終了できたが、誤分類コード自体は未修正。画像四方向修正042cde9と以前の検証を、今回のdeck拡張の確認済みに流用しない。タッグ対戦・未実装人物一括登場等は範囲外の保留。
+
+VALIDATIONに従う依存確認・必要な全回帰／renderer・保存再開／七言語を実施。表示文を変更した場合は七catalog・catalog再構築・i18n:check。実モデル／実TTSと模擬応答／合成音声を分ける。正本・PLAYER_GUIDE・CURRENT・NEXTを更新して関連変更のみcommitし、現在branchのupstreamへ通常pushする。
+
 ## 冒険家の四方向画像の切り出し修正（2026-12-19）
 
 本人依頼で旧版／Native共通`dungeon_render.js`の冒険家四方向だけを現PNGの2×2配置に合わせ、一人全身＋透明余白4pxへ修正。上左正面／上右背面／下右左向き／下左右向き。元PNG・scale・本人保存／設定・訪問条件／生成音声回数は非変更。投影`experimental_word_dungeon_visuals.json`を再構築。正本は[共通画像](../specs/casino/casino_dealer_and_map.md#現在の実装仕様)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#カジノへ誘う)。他人物・旧ゲーム全体や既知のカード裁定不具合を修正済みとしない。
