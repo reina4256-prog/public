@@ -164,7 +164,7 @@
         if(s.game.perception===2)turn.inventory=game.practice.possessions(next.game,true,false,game.practice.furniture.relevant(input));
         if(next.game.casino?.inside)delete turn.inventory.targets;
         if(next.game.absence)turn.inventoryEvidence={count:next.game.absence.acquisitions.length,at:next.game.absence.now,...(next.game.storage?{moves:next.game.storage.history.length}:{})};
-        const practice=game.practice.supply(next.game);if(practice){turn.practice=practice;
+        const practice=game.practice.current(next.game)?.indoor?null:game.practice.supply(next.game);if(practice){turn.practice=practice;
             if(turn.mentorConversation&&JSON.stringify({mentorConversation:turn.mentorConversation,practice}).length>4000)delete turn.mentorConversation;}
         if(next.game.casino||game.casino.relevant(input)){game.casino.install(next.game);game.casino.refresh(next.game,at,s.character.name);game.casino.collect(next.game,s.character.name);}
         if(next.game.casino?.inside||next.game.casino?.travel||game.casino.relevant(input)){
@@ -191,6 +191,7 @@
         if(result?.home){last.actionCheck={accepted:game.practice.home.apply(next.game,result.home,id,packet(s,turn),game.walk,game.practice)};}
         if(result?.furnitureChoice){last.actionCheck={accepted:game.practice.furniture.apply(next.game,result.furnitureChoice,last.input,result.reply,id)};}
         if(result?.casino){last.actionCheck={accepted:game.casino.apply(next.game,result.casino,id,turn.at,last.input,s.character.name,turn.casino,game.walk)};if(!last.actionCheck.accepted)throw Error('casino');}
+        if(result?.casino?.kind==='talk'&&!game.practice.createIndoor(next.game,result.casino,id))throw Error('indoor_talk');
         if((result?.action?.kind==='walk'||result?.gather||result?.search)&&game.practice.absence.pending(game.practice.absence.current(next.game))){const j=game.practice.absence.current(next.game);j.status='cancelled';j.reason='other-action';}
         if(result?.confirmation){game.walk.install(next.game).confirmed={...clone(result.confirmation),turnId:id};}
         if(result?.practiceChoice)game.practice.resolve(next.game,result.practiceChoice,last.input);
@@ -221,6 +222,7 @@
     function socialOfferSnapshot(p,snapshot){const c=snapshot?.context;return p.socialVisit==='meet'&&typeof p.socialCandidate==='string'&&c?.phase==='offer'&&c.choice===null&&snapshot.speech.length===0&&c.goal==='gather-and-return'&&c.collection?.obtained===0&&c.collection.found.length===0;}
     function validCasinoHistory(s){const c=s.game.casino;if(!c)return s.turns.every(t=>!t.casino&&!t.result?.casino);
         const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+        if(c.commands.some(e=>e.request.kind==='talk'&&!(s.game.practices||[]).some(p=>p.id==='indoor-'+e.turn&&p.indoor?.contact===e.request.opponent)))return false;
         if(!c.commands.every(e=>s.turns.some(t=>t.id===e.turn&&t.at===e.at&&t.status==='complete'&&t.actionCheck?.accepted&&same(t.result.casino,e.request)&&game.casino.validRequest(e.request,t.casino,t.input))))return false;
         const source=id=>s.turns.find(t=>t.id===id),marked=c.commands.findLast(e=>e.request.kind==='site');
         if(c.site&&(!marked||!same(c.site,source(marked.turn)?.casino?.site)))return false;
@@ -277,7 +279,7 @@
             &&(s.game.practices||[]).every(p=>!p.remote||s.turns.some(t=>p.id==='compass-'+t.id&&t.status==='complete'&&t.actionCheck?.accepted&&t.result.compass?.kind==='call'&&t.result.compass.contact===p.remote.npc&&t.result.compass.purpose===p.remote.purpose&&t.result.compass.quote===p.remote.quote))
             &&(s.game.practices||[]).every(p=>!p.socialVisit||s.game.receipts.some(r=>r.id===p.id&&r.kind==='walk'&&s.turns.some(t=>t.id===r.cause&&t.status==='complete'&&t.actionCheck?.accepted&&p.socialVisit===game.walk.visitPurpose(t.input))))
             &&(s.game.practices||[]).every(p=>p.linkAccept?.slot!=='chat'||s.turns.some(t=>t.id===p.linkAccept.turn&&t.status==='complete'&&t.actionCheck?.accepted&&t.result.compass?.kind==='receive'&&t.result.compass.quote===p.linkAccept.quote))
-            &&(s.game.practices||[]).every(p=>p.npc!=='building'||s.game.receipts.some(r=>r.id===p.id&&r.kind==='walk'&&s.turns.some(t=>t.id===r.cause&&t.status==='complete'&&t.actionCheck?.accepted
+            &&(s.game.practices||[]).every(p=>p.indoor||p.npc!=='building'||s.game.receipts.some(r=>r.id===p.id&&r.kind==='walk'&&s.turns.some(t=>t.id===r.cause&&t.status==='complete'&&t.actionCheck?.accepted
                 &&(t.result.action?.targetId===p.homeTarget&&game.walk.builderDirective(t.input)||t.result.search&&game.walk.searchFromPacket(packet(s,t),t.result.search.quote)?.npc==='building'))))
             &&(!s.game.walk?.search||s.turns.some(t=>t.id===s.game.walk.search.origin.turn&&t.status==='complete'&&t.actionCheck?.accepted&&t.result.search?.quote===s.game.walk.search.origin.quote&&t.input.includes(s.game.walk.search.origin.quote)
                 &&(s.game.walk.search.npc===undefined||validResult(t.result,packet(s,t))&&JSON.stringify({npc:s.game.walk.search.npc,kinds:s.game.walk.search.kinds})===JSON.stringify(game.walk.searchFromPacket(packet(s,t))))))

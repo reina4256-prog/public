@@ -90,10 +90,11 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         if(!busy&&core.game.walk.arrivals(next.game,now))changed=true;
         if(practice.furniture.refresh(next.game,now))changed=true;
         if(!next.game.home&&practice.home.eligible(next.game,practice)||next.game.home?.phase==='building'&&now>=next.game.home.readyAt){practice.home.refresh(next.game,now,practice);changed=true;}
-        if(!busy&&next.game.walk?.roaming&&now>=next.game.walk.roaming.nextAt&&p&&!p.free&&!p.remote&&p.npc!=='building'&&['offer','decision','consult'].includes(p.phase)&&p.choice!=='accept'){practice.stop(next.game);changed=true;}
-        if(core.game.walk.roam(next.game,now,busy))changed=true;
-        if(!busy&&p?.npc==='building'&&now>=next.game.walk.builder.nextAt&&practice.active(next.game)){practice.stop(next.game);if(next.game.walk.encounter?.npc==='building')next.game.walk.encounter.phase='done';changed=true;}
-        if(core.game.walk.roamBuilder(next.game,now,busy||next.game.walk?.encounter?.npc==='building'&&['video','conversation'].includes(next.game.walk.encounter.phase)))changed=true;
+        const indoor=!!p?.indoor&&practice.active(next.game);
+        if(!busy&&!indoor&&next.game.walk?.roaming&&now>=next.game.walk.roaming.nextAt&&p&&!p.free&&!p.remote&&p.npc!=='building'&&['offer','decision','consult'].includes(p.phase)&&p.choice!=='accept'){practice.stop(next.game);changed=true;}
+        if(core.game.walk.roam(next.game,now,busy||indoor&&p.indoor.contact==='adventurer'))changed=true;
+        if(!busy&&!indoor&&p?.npc==='building'&&now>=next.game.walk.builder.nextAt&&practice.active(next.game)){practice.stop(next.game);if(next.game.walk.encounter?.npc==='building')next.game.walk.encounter.phase='done';changed=true;}
+        if(core.game.walk.roamBuilder(next.game,now,busy||indoor&&p.indoor.contact==='building'||next.game.walk?.encounter?.npc==='building'&&['video','conversation'].includes(next.game.walk.encounter.phase)))changed=true;
         if(changed){next.revision++;if(persist(next,'roaming').ok)state=next;else blocked=true;}}
     function calendarSettings(value,locale){load();if(blocked||busy||!state?.game||!core.game.walk.calendar.validSettings(value)||locale!==undefined&&!core.locales.includes(locale))return {ok:false,error:blocked?'save':'input'};
         const next=copy();next.game.calendarSettings=structuredClone(value);if(locale!==undefined)next.locale=locale;next.revision++;if(!persist(next,'calendar-settings').ok){blocked=true;return {ok:false,error:'save'};}state=next;return {ok:true,state:copy()};}
@@ -219,6 +220,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             if(accepted&&result.proposal.practiceChoice&&practice.active(state.game)&&!practice.current(state.game).suspended)practiceArmed=true;
             if(accepted&&result.proposal.gather&&practice.current(state.game)?.id==='gather-'+next.packet.id&&practice.active(state.game)&&!practice.current(state.game).suspended)practiceArmed=true;
             if(accepted&&result.proposal.compass?.kind==='call'&&practice.current(state.game)?.id==='compass-'+next.packet.id)practiceArmed=true;
+            if(accepted&&result.proposal.casino?.kind==='talk'&&practice.current(state.game)?.id==='indoor-'+next.packet.id)practiceArmed=true;
             const error=accepted?null:(result.ok?'output':result.error || 'failed');
             log('result',{id:next.packet.id,error,result:accepted?result.proposal:null,supplied:next.packet.memories.map(m=>m.sourceId),
                 ...(!accepted?{diagnostic:require('./gemini_reply').safeDiagnostic(result.diagnostic),validation:rejectedResult(result,next.packet)}:{}),
@@ -266,13 +268,13 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         if(introOwner===id&&p.phase==='offer')p.suspended=false;
         const stage=practice.due(p);if(!stage)return {ok:false,error:'input'};
         const ticket=practiceTicket;practicePending=true;practiceArmed=true;busy=true;
-        try{const request=practiceProtocol.packet(state,p,stage,wallClock()),next=copy();practice.current(next.game).attempts[stage]='pending';if(!p.free&&!p.remote&&p.npc!=='building')next.game.walk.met=true;if(!p.remote&&['offer','decision'].includes(stage)&&next.game.walk.encounter)next.game.walk.encounter.phase='conversation';next.revision++;
+        try{const request=practiceProtocol.packet(state,p,stage,wallClock()),next=copy();practice.current(next.game).attempts[stage]='pending';if(!p.free&&!p.remote&&!p.indoor&&p.npc!=='building')next.game.walk.met=true;if(!p.remote&&!p.indoor&&['offer','decision'].includes(stage)&&next.game.walk.encounter)next.game.walk.encounter.phase='conversation';next.revision++;
             if(!persist(next,'practice-input',request.id).ok){blocked=true;return {ok:false,error:'save'};}state=next;log('practice_input',{packet:request});
             const result=await practiceResponder.reply(request);if(ticket!==practiceTicket)return {ok:false,error:'cancelled'};
             const accepted=result.ok&&practiceProtocol.validResult(result.proposal,stage,request.context),updated=copy();
             if(accepted)practice.finish(updated.game,stage,result.proposal,wallClock());else{practice.current(updated.game).attempts[stage]='failed';practice.stop(updated.game,true);}
             core.game.casino.fulfill(updated.game,updated.character.name);
-            if(stage==='decision'&&p.npc!=='building'&&practice.current(updated.game).phase!=='feedback'||stage==='feedback'&&practice.current(updated.game).phase!=='receive'||!accepted){if(!p.free&&updated.game.walk.encounter)updated.game.walk.encounter.phase='done';introOwner=null;}
+            if(stage==='decision'&&p.npc!=='building'&&practice.current(updated.game).phase!=='feedback'||stage==='feedback'&&practice.current(updated.game).phase!=='receive'||!accepted){if(!p.free&&!p.indoor&&updated.game.walk.encounter)updated.game.walk.encounter.phase='done';introOwner=null;}
             updated.revision++;if(!persist(updated,'practice-completion',request.id).ok){blocked=true;practiceArmed=false;return {ok:false,error:'save'};}state=updated;
             log('practice_result',{id:request.id,error:accepted?null:result.error||'output',result:accepted?result.proposal:null,
                 ...(!accepted?{diagnostic:require('./gemini_reply').safeDiagnostic(result.diagnostic),validation:rejectedResult(result,request)}:{})});

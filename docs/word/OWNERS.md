@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-20室内会話：[正本](../specs/core/word_llm_native_system.md#室内の実来客との対面会話2026-12-20)。casino.directive/validRequest/applyと実visitorsがkind:talk・人物一人の在室照合、runtime.finishが原命令→practice.createIndoor、practice.validIndoor/context/finishが三slotと原文／compass根拠を所有。main native_practiceは独立の室内packet/promptと最大枠、native_storeは保存後arming・巡回保留・取消／load停止・原子的保存、mentor_uiは既存窓／人物画像／実室内背景／既存声、island_uiは室内記録を屋外課題へ混ぜない表示を所有。smoke_native_visitors --talkが七言語二幅・話者声配役・原子的backup・実window/session再開を検証。声とコンパス条件は既存ownerを維持、実モデル／実TTSは別。
+
 2026-12-20独自効果V2：[人物独立の完全定義・全枠・戦略](../specs/core/word_memory_card_game.md#人物専用デッキと経験による組み替え2026-12-20)を初回の人物指定startと同じ一生成内で作成し、当時snapshotへ保存する経路を実装。任意の事前準備rivalも同じ検査を使う。native_casinoのblueprint/rivalPlan/startSupply/requestContextと可逆ids-v2、runtimeの当時照合、UIのrivalArt・完全履歴・声・保存が関連依存。旧V1と旧経験は保持し、V2設計source別の5正常終了後に次戦最大4枠を見直す。生成指針の連携／組立て・有限修理等は今回の調査採用。実モデル裁定／実TTS・本人受入は模擬検証と分離しCURRENTへ記録。以下の同日「コピー／独自効果未実装／文書のみ」は切替前の履歴で、現状はこの通知と正本を優先。全保留は維持する。
 
 2026-12-20本人訂正：[人物独自効果](../specs/core/word_memory_card_game.md#人物専用デッキと経験による組み替え2026-12-20)は未実装。下記の効果継承方式は要望を満たさず、本人合意ではない。修正時は同じowner依存に加え、battleContextの元定義コピーと可逆descriptor／完全snapshotの整合、容量予約を再確認する。今回は文書のみ。

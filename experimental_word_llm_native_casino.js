@@ -11,6 +11,7 @@
     const opponentId=id=>Object.hasOwn(PEOPLE,id);
     const personas=Object.freeze({adventurer:Object.freeze({id:'explore',name:'冒険家',profession:'Adventurer mentor',character:'An experienced adult woman, composed, curious and encouraging. Speaks warmly and directly, never condescendingly.',speech:'First person 私 in Japanese; gentle feminine endings such as かしら and わね, used sparingly.',topics:'Greetings, curiosity, approaches to exploration. No quests, rewards, exams, lore inventions or claims of shared experience.'}),building:Object.freeze({id:'building',name:'建築士',profession:'Builder',character:'An experienced adult male craftsman, calm, practical and kind. Visiting forests to survey trees; moves between forests, never mountains.',speech:'Speaks directly and patiently, with a composed adult masculine voice. No condescension.',topics:'This actual meeting and supplied task or construction facts only. No unprovided contracts, costs, lessons, quests or rewards.'})});
     function personPrompt(v,input){const id=v?.active?(v.match?.opponent||'dealer'):challenged(input);if(!personas[id]||!v?.visitors?.some(a=>a[0]===id))return '';
+        if(!v.active&&directive(input,'talk'))return ' INDOOR FACE-TO-FACE: for this explicit request to talk to the actual visible visitor, including a request to exchange contacts, personally choose casino:{kind:"talk",opponent:"'+id+'",quote:exact current request substring <=300}. This opens the existing conversation window and obtains the visitor response. Never claim a conversation or contact exchange happened in the ordinary reply. Contact exchange needs the visitor offer and companion acceptance in that dialogue. No imaginary visitor replies or automatic registration. ';
         return ' ACTUAL VISITING OPPONENT overrides ALL dealer-specific persona/voice wording: '+JSON.stringify(personas[id])+' This person is visiting the completed casino, not surveying there. Use this public persona, speech and their supplied hearts '+v.visitors.find(a=>a[0]===id)[1]+'. Hearts 0 cautious/respectful,1 polite,2 familiar,3 trusting,4 considerate,5 happy to meet; no automatic romance or invented shared past. Play with the supplied rival deck; if rivalMissing is supplied author the independent design with this initial start; only absence of BOTH rival and rivalMissing means a legacy same-deck match. n means THIS person, never the dealer. The referee sees the packet, but this NPC knows only the public rules/deck/board, their own relationship and actual table speech, never private player chat, memories or another person\'s hearts. Preserve the companion self/speechStyle. No new voice calls or affinity changes. At start include opponent:"'+id+'". Never summon an absent visitor. ';}
     function visitors(g){if(!g.casino?.inside||!g.casino.build||g.casino.now<g.casino.build.readyAt)return [];return Object.keys(PEOPLE).filter(id=>id!=='dealer'&&(id==='building'?g.walk?.builder:g.walk?.roaming)?.target===ID&&!(g.practices||[]).some(p=>p.remote?.npc===id&&p.remote.trip&&!p.remote.trip.arrived));}
     function challenged(input){const ids=Object.keys(PEOPLE).filter(id=>PEOPLE[id].names.test(String(input)));return ids.length===1?ids[0]:ids.length?null:'dealer';}
@@ -126,13 +127,13 @@
         return {materials:c.materials,locations:d.storage.locations};}
     function materialReady(g){const c=g.casino;return !!c?.materials&&!c.build&&c.materials.items.every(i=>storage.carried(g,i.id));}
     const PARTS=Object.freeze({turn_draw:'Draw the agreed number of cards at the start of a turn.',resource_cost:'Gain agreed resources; pay the stated cost before resolving a card.',persistent_unit:'A played unit remains on the field until an agreed removal condition.',damage:'Track damage and remove a unit at its agreed limit.',trigger:'When the stated game event happens, queue the defined effect once per occurrence.',response_stack:'Allow agreed response windows; resolve the last queued response first.',overlay:'Attach a card to an existing unit and apply its explicitly defined changes.',victory_points:'Track each side\'s points and finish at the agreed threshold.'});
-    const kinds=['receive','site','build','enter','exit','rules','cards','deck','rival','start','play','layout','page','stop','pause'];
+    const kinds=['receive','site','build','enter','exit','rules','cards','deck','rival','start','play','layout','page','stop','pause','talk'];
     function install(g){if(!g.casino)g.casino={version:1,baseline:{receipts:g.receipts.length,practices:(g.practices||[]).length},album:[],commands:[],page:0,inside:false};return g.casino;}
     function remember(g,kind,id,snapshot,at,name){const c=install(g);if(c.album.some(m=>m.kind===kind&&m.source===id))return;
         c.album.push({id:'memory-'+(c.album.length+1),kind,source:id,at,name,skin:g.origin.appearance,snapshot:copy(snapshot)});}
     function collect(g,name){const c=install(g);
         for(const r of g.receipts.slice(c.baseline.receipts))if(['eat','rest'].includes(r.kind)&&!c.album.some(m=>m.kind===r.kind))remember(g,r.kind,r.id,r,r.at,name);
-        for(const p of (g.practices||[]).slice(c.baseline.practices))if(p.phase==='done'&&!p.free&&!p.remote&&p.lines?.length&&!c.album.some(m=>m.kind==='encounter'&&m.snapshot.npc===(p.npc||'adventurer')))
+        for(const p of (g.practices||[]).slice(c.baseline.practices))if(p.phase==='done'&&!p.free&&!p.remote&&!p.indoor&&p.lines?.length&&!c.album.some(m=>m.kind==='encounter'&&m.snapshot.npc===(p.npc||'adventurer')))
             remember(g,'encounter',p.id,{npc:p.npc||'adventurer',target:p.target,lines:copy(p.lines)},g.elapsed,name);
     }
     function library(c){let rules=null,cards=[],deck=[],match=null;for(const e of c.commands){const r=e.request;
@@ -352,6 +353,7 @@
         if(/[「」『』“”]|[?？]|しない|ないで|なくて|ません|とは|意味|できる|できます|したい|don't|do not|never|\bnot\b|не |不要|别|不用|não|nicht|\b(?:can|could|would|may|what|why|how)\b/u.test(s)||/^(?:はい|うん|yes|sí|sim|ja|да|对|是的)[。.!！\s]*$/u.test(s))return false;
         const personal=/専用|独自|personal|eigen|独立|专属|персональ|собствен|propio|personaliz|próprio|proprio/iu.test(s),prepare=/準備|作って|組んで|prepare|create|build|erstelle|bereite|创建|准备|создай|подготовь|prepara|crie|mont[ae]/iu.test(s);
         if(kind==='rival')return personal&&prepare&&!!PROFILE[challenged(s)];
+        if(kind==='talk')return !!personas[challenged(s)]&&/話しかけて|会話して|お話して|話して|連絡先.*交換して|talk to|speak (?:to|with)|exchange.*contacts?|和.*交谈|跟.*说话|交换.*联系|поговори|обменяй.*контакт|habla con|intercambia.*contact|fale com|converse com|troque.*contat|sprich mit|tausche.*kontakt/iu.test(s);
         if(kind==='deck'&&personal&&prepare&&PROFILE[challenged(s)])return true;
         const topic=/カジノ|カード|デッキ|ルール|対戦|効果|思い出|アルバム|cass?ino|kasino|cards?|deck|rules?|match|effect|album|memory|赌场|卡牌|牌组|规则|对战|相册|казино|карт|колод|правил|матч|альбом|carta|baralho|regra|álbum|mazo|regla|partida|karte|regel|spiel/iu.test(s);
         const verbs={receive:/もらって|貰って|受け取|受取|receive|collect|get|recibe|receb[ae]|erhalte|получи|领取|拿取/u,site:/場所|用地|丸|印|site|spot|mark|lugar|terreno|platz|мест|位置|空地/u,build:/建てて|建てよう|着工|建設して|build|constru|baue|построй|建造/u,
@@ -447,7 +449,7 @@
     function validRequest(r,v,input){const b=v&&requestContext(v,r);if(r===null||r===undefined)return true;if(!validSupply(v)||!keys(r,['opponent','design','kind','quote','text','cards','ids','board','finished','winner','page'])||!kinds.includes(r.kind)||!text(r.quote,300)||!input.includes(r.quote)||!directive(input,r.kind)||!directive(r.quote,r.kind))return false;
         v=unpackSupply(v);
         if(v.transport==='battle-v1'&&!v.active&&!['start','layout'].includes(r.kind)||v.transport==='deck-v1'&&!['deck','rival'].includes(r.kind))return false;
-        const allowed={rival:['opponent','text','cards','ids'],rules:['text'],cards:['cards'],deck:['ids'],start:['board','opponent','design'],play:['board','finished','winner'],layout:['board'],page:['page']}[r.kind]||[];
+        const allowed={talk:['opponent'],rival:['opponent','text','cards','ids'],rules:['text'],cards:['cards'],deck:['ids'],start:['board','opponent','design'],play:['board','finished','winner'],layout:['board'],page:['page']}[r.kind]||[];
         if(Object.keys(r).some(k=>!['kind','quote',...allowed].includes(k)))return false;
         if(r.kind==='page')return integer(r.page)&&r.page>=0&&r.page<v.pages;
         if(r.kind==='pause')return v.moving;
@@ -460,6 +462,7 @@
         if(!v.inside||v.phase!=='ready')return false;
         if(r.kind==='stop')return v.active;
         if(v.active&&!['play','layout'].includes(r.kind))return false;
+        if(r.kind==='talk')return !!personas[r.opponent]&&challenged(input)===r.opponent&&challenged(r.quote)===r.opponent&&!!v.visitors?.some(a=>a[0]===r.opponent);
         if(r.kind==='layout'){const next=table(r.board,b.cards,b.deck),prior=v.match&&table(v.match.board,b.cards,b.deck);return !v.budget&&!!v.match&&!!next&&(!prior||same(prior,next));}
         if(r.kind==='rules')return text(r.text,500);
         if(r.kind==='cards')return Array.isArray(r.cards)&&r.cards.length>0&&r.cards.length<=20&&r.cards.every(validCard)&&r.cards.every((a,i)=>a[0]==='card-'+(v.nextCard+i)&&v.album.some(m=>m[0]===a[1]));
@@ -476,7 +479,7 @@
         return false;
     }
     function apply(g,r,turn,at,input,name,v,walk){if(!validRequest(r,v,input)||!validPlacement(r,v,input))return false;v=unpackSupply(v);const c=install(g),l=library(c);
-        if(r.kind==='start'&&r.opponent&&r.opponent!=='dealer'&&!visitors(g).includes(r.opponent))return false;
+        if(['start','talk'].includes(r.kind)&&r.opponent&&r.opponent!=='dealer'&&!visitors(g).includes(r.opponent))return false;
         if(r.kind==='cards'&&r.cards.some(a=>l.cards.some(b=>b[0]===a[0])))return false;
         if(r.kind==='receive'){if(c.materials||c.build||!g.storage||!present(g,'adventurer'))return false;const legacy=!!c.kit,plan=materialPlan(g,turn,legacy);if(!plan)return false;
             if(!legacy)c.kit={id:'casino-kit:'+turn,source:turn,arrival:v.presence.adventurer.id,target:v.presence.adventurer.target};c.materials=plan.materials;g.storage.locations=plan.locations;for(const key of ['reception','exchange'])if(c[key]?.status==='waiting')c[key].status='paused';if(!legacy)remember(g,'material',turn,copy(c.kit),g.elapsed,name);}
@@ -505,7 +508,7 @@
         let rule=null;for(const e of c.commands){if(e.request.kind==='rules')rule=e.turn;if(e.rule!==undefined&&e.rule!==rule)return false;}
         const l=library(c);if(l.cards.some(a=>!validCard(a)||!c.album.some(m=>m.id===a[1]))||new Set(l.cards.map(a=>a[0])).size!==l.cards.length||l.deck.some(id=>!l.cards.some(a=>a[0]===id)))return false;
         if(!c.album.every((m,i)=>keys(m,['id','kind','source','at','name','skin','snapshot'])&&m.id==='memory-'+(i+1)&&['eat','rest','encounter','material','construction'].includes(m.kind)&&text(m.source,80)&&text(m.name,100)&&m.skin===g.origin.appearance&&Number.isFinite(m.at)&&m.at>=0&&m.at<=g.elapsed&&!!m.snapshot
-            &&(m.kind==='eat'||m.kind==='rest'?g.receipts.slice(c.baseline.receipts).some(r=>r.id===m.source&&r.kind===m.kind&&same(r,m.snapshot)):m.kind==='encounter'?(g.practices||[]).slice(c.baseline.practices).some(p=>p.id===m.source&&p.phase==='done'&&same(m.snapshot,{npc:p.npc||'adventurer',target:p.target,lines:p.lines})):m.kind==='material'?!!c.kit&&m.source===c.kit.source&&same(m.snapshot,c.kit):!!c.build&&c.now>=c.build.readyAt&&m.source===c.build.source&&same(m.snapshot,c.build))))return false;
+            &&(m.kind==='eat'||m.kind==='rest'?g.receipts.slice(c.baseline.receipts).some(r=>r.id===m.source&&r.kind===m.kind&&same(r,m.snapshot)):m.kind==='encounter'?(g.practices||[]).slice(c.baseline.practices).some(p=>!p.indoor&&p.id===m.source&&p.phase==='done'&&same(m.snapshot,{npc:p.npc||'adventurer',target:p.target,lines:p.lines})):m.kind==='material'?!!c.kit&&m.source===c.kit.source&&same(m.snapshot,c.kit):!!c.build&&c.now>=c.build.readyAt&&m.source===c.build.source&&same(m.snapshot,c.build))))return false;
         if(c.kit&&(!keys(c.kit,['id','source','arrival','target'])||c.kit.id!=='casino-kit:'+c.kit.source||!(c.commands.some(e=>e.turn===c.kit.source&&e.request.kind==='receive')||c.reception?.status==='received'&&c.reception.source===c.kit.source&&g.receipts.some(r=>r.id===c.kit.arrival&&r.kind==='walk'&&r.cause===c.kit.source))||!(g.practices||[]).some(p=>p.id===c.kit.arrival&&met(p,'adventurer')&&p.homeTarget===c.kit.target)))return false;
         if(c.build&&(!c.kit||!c.site||!keys(c.build,['source','arrival','target','item','items','startedAt','readyAt'])||c.build.item!==c.kit.id||(c.materials?!same(c.build.items,c.materials.items.map(i=>i.id)):c.build.items!==undefined)||!integer(c.now)||c.now<c.build.startedAt||c.build.readyAt!==c.build.startedAt+DURATION||!c.commands.some(e=>e.turn===c.build.source&&e.at===c.build.startedAt&&e.request.kind==='build')||!(g.practices||[]).some(p=>p.id===c.build.arrival&&met(p,'building')&&p.homeTarget===c.build.target)))return false;
         if(c.inside&&(!c.build||c.now<c.build.readyAt||c.travel)||c.site&&(!keys(c.site,['id','key','x','y','door'])||c.site.id!=='site:'+c.site.key||g.island.assets[c.site.key]?.type!=='ground'||!Number.isFinite(c.site.x)||!Number.isFinite(c.site.y)||!Number.isFinite(c.site.door?.x)||!Number.isFinite(c.site.door?.y)))return false;

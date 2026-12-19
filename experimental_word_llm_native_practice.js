@@ -206,6 +206,11 @@
         if(!builder&&socialVisit){p.socialVisit=socialVisit;if(socialOnly){delete p.gather;delete p.delivery;p.visit=true;}if(socialVisit==='meet')p.socialCandidate=p.gather?p.target:null;}
         (g.practices||(g.practices=[])).push(p);return p;
     }
+    function createIndoor(g,request,turn){
+        if(active(g)||g.mode!=='idle'||!walk.casino.visitors(g).includes(request.opponent)||!g.casino.commands.some(e=>e.turn===turn&&e.request.kind==='talk'&&e.request.opponent===request.opponent))return null;
+        const p={id:'indoor-'+turn,indoor:{turn,contact:request.opponent},...(request.opponent==='building'?{npc:'building'}:{}),phase:'offer',suspended:false,attempts:{},lines:[],events:[],route:[],linkEnabled:true};
+        (g.practices||(g.practices=[])).push(p);return p;
+    }
     function createFree(g,request,turn,input){if(!/^turn-[1-9]\d*$/.test(turn)||!validGather(g,request,input))return null;
         const nodes=walk.graph(g),homeNode=nodes.reduce((a,b)=>distance(g,{x:a.x/800,y:a.y/480})<distance(g,{x:b.x/800,y:b.y/480})?a:b),home={x:homeNode.x/800,y:homeNode.y/480};
         const path=walk.plan(g,request.targetId),end=path?.at(-1),back=end&&route({...g,...end},home),at=nodes.find(n=>end&&distance(end,{x:n.x/800,y:n.y/480})<.01);
@@ -245,6 +250,7 @@
             return t.world.visible.some(o=>o.id===target.id)&&JSON.stringify(target.types)===JSON.stringify(sourceTypes(target.id).filter(type=>remaining(type)&&(type!=='water'||counts.bottle==='empty')));
         });}
     function context(g,p=current(g)){
+        if(p?.indoor)return {id:p.id,goal:'indoor-talk',phase:p.phase,suspended:p.suspended,contact:p.indoor.contact,place:'casino',hearts:p.npc==='building'?building(g,p).hearts:relationship(g,p).hearts};
         if(p?.remote)return compass.context(g,p);
         if(p?.npc==='building')return {id:p.id,goal:'builder-visit',phase:p.phase,suspended:p.suspended,target:{id:p.target,kind:'forest'},home:p.homeTarget,choice:p.choice,results:[],experience:[],
             ...(home.context(g,{building,possessions},p)?{construction:home.context(g,{building,possessions},p)}:{}),
@@ -267,7 +273,8 @@
         if(p.social)c.relationship=relationship(g,p,true);
         if(JSON.stringify(c).length>1200)throw Error('practice_budget');return c;
     }
-    function validContext(c){if(c?.cardMemory!==undefined){const {cardMemory,...rest}=c;return walk.casino.validRecollection(cardMemory)&&cardMemory.opponent===(c.goal==='builder-visit'?'building':'adventurer')&&JSON.stringify(c).length<=1200&&validContext(rest);}if(c?.goal==='compass-call')return compass.validContext(c)&&(c.calendar===undefined||walk.calendar.valid(c.calendar));
+    function validContext(c){if(c?.cardMemory!==undefined){const {cardMemory,...rest}=c;return walk.casino.validRecollection(cardMemory)&&cardMemory.opponent===(c.goal==='builder-visit'||c.goal==='indoor-talk'&&c.contact==='building'?'building':'adventurer')&&JSON.stringify(c).length<=1200&&validContext(rest);}if(c?.goal==='compass-call')return compass.validContext(c)&&(c.calendar===undefined||walk.calendar.valid(c.calendar));
+        if(c?.goal==='indoor-talk')return keys(c,['id','goal','phase','suspended','contact','place','hearts','link','calendar','request'])&&/^indoor-turn-[1-9]\d*$/.test(c.id)&&['adventurer','building'].includes(c.contact)&&c.place==='casino'&&['offer','decision','feedback','done','stopped','failed'].includes(c.phase)&&typeof c.suspended==='boolean'&&Number.isInteger(c.hearts)&&c.hearts>=0&&c.hearts<=5&&(!c.link||validLink(c.link))&&(!c.request||c.phase==='decision'&&short(c.request,300))&&(!c.calendar||walk.calendar.valid(c.calendar))&&JSON.stringify(c).length<=1200;
         if(c?.goal==='builder-visit')return keys(c,['id','goal','phase','suspended','target','home','choice','results','experience','calendar','meeting','link','building','builderOffer','available','heard','delivery','construction','craft'])&&(!c.craft||furniture.validMeeting(c.craft))&&(!c.construction||home.validContext(c.construction))&&(!c.link||validLink(c.link))
         &&(c.building===undefined||validBuilding(c.building))&&(c.builderOffer===undefined||short(c.builderOffer,120))&&(c.available===undefined||Number.isInteger(c.available)&&c.available>=0&&c.available<=2)
         &&(c.heard===undefined||validSpeech(c.heard)&&c.heard.every(l=>l.slot==='decision'))&&(c.delivery===undefined||keys(c.delivery,['type','count'])&&['wood','stone'].includes(c.delivery.type)&&[1,2].includes(c.delivery.count))
@@ -311,6 +318,7 @@
         if(!travel(g,p,'outbound'))return false;event(g,p,'departed');return true;}
     function finish(g,slot,result,now=Date.now()){const p=current(g);if(!p||p.attempts[slot]!=='pending')throw Error('stale');
         p.attempts[slot]='complete';p.lines.push({slot,speaker:['offer','feedback'].includes(slot)?'mentor':'companion',text:result.text});
+        if(p.indoor){compass.applyFace(g,p,slot,result,now);if(slot==='offer'){if(p.npc==='building')g.walk.builder.met=true;else g.walk.met=true;}if(slot==='decision')p.decisionAudience='mentor';p.phase=slot==='offer'?'decision':slot==='decision'?'feedback':'done';return;}
         if(result.craft)furniture.craft(g,p,result.craft,result.text,now);
         if(slot==='decision'&&result.homeDeposit&&!result.homeConsent)home.deposit(g,p,result.homeDeposit,{building,possessions});
         if(p.remote){p.lines.pop();compass.finish(g,p,slot,result,now);return;}
@@ -349,9 +357,9 @@
         storage.sync(g);
         const a=result.affinity;if(!p.affinity&&a&&(p.builderEnabled?validBuilderAffinity({...a,slot},p):validAffinity({...a,slot},p)))p.affinity={...clone(a),slot};}
     function stop(g,failed=false){const p=current(g);if(!p||terminal.includes(p.phase))return;
-        p.phase=failed?'failed':'stopped';p.suspended=false;for(const s of slots)if(p.attempts[s]==='pending')p.attempts[s]='cancelled';if(p.remote)return;p.route=[];event(g,p,failed?'failed':'stopped');}
+        p.phase=failed?'failed':'stopped';p.suspended=false;for(const s of slots)if(p.attempts[s]==='pending')p.attempts[s]='cancelled';if(p.remote||p.indoor)return;p.route=[];event(g,p,failed?'failed':'stopped');}
     function suspend(g){const p=current(g);if(!p||terminal.includes(p.phase))return false;
-        if(p.remote){stop(g);return true;}
+        if(p.remote||p.indoor){stop(g);return true;}
         if(Object.values(p.attempts).includes('pending')){stop(g,true);return true;}if(p.suspended)return false;p.suspended=true;return true;}
     function ackOnly(input){return /^(?:うん|はい|そう|そうそう|いいよ|yes|yeah|ok|okay|si|sí|sim|ja|да|是|好|好的)[\s。.!！]*$/iu.test(input.trim());}
     function resolve(g,decision,input){const p=current(g);if(!p||!decision||typeof decision.quote!=='string'||!input.includes(decision.quote))return false;
@@ -371,10 +379,21 @@
         p.timer+=dt;if(p.timer<6)return;p.timer=0;event(g,p,'observed');collect(g,p,p.surveyIndex+1);p.route=route(g,p.tour[p.surveyIndex++])||[];
         if(!p.route.length)stop(g,true);
     }
+    function validIndoor(g,p,index){
+        const contact=p.indoor?.contact,entry=g.casino?.commands.find(e=>e.turn===p.indoor?.turn&&e.request.kind==='talk');
+        return keys(p,['id','indoor','npc','phase','suspended','attempts','lines','events','route','linkEnabled','linkOffer','linkAccept','decisionAudience'])&&keys(p.indoor,['turn','contact'])&&!!entry&&entry.request.opponent===contact&&p.id==='indoor-'+entry.turn&&['adventurer','building'].includes(contact)&&(p.npc===undefined?contact==='adventurer':p.npc==='building'&&contact==='building')
+            &&p.linkEnabled===true&&compass.validFace(g,p,index)&&['offer','decision','feedback','done','stopped','failed'].includes(p.phase)&&typeof p.suspended==='boolean'&&!p.suspended
+            &&(!p.linkOffer||p.linkOffer.slot==='offer')&&(!p.linkAccept||p.linkAccept.slot==='decision')
+            &&Array.isArray(p.route)&&p.route.length===0&&Array.isArray(p.events)&&p.events.length===0&&keys(p.attempts,['offer','decision','feedback'])&&Object.values(p.attempts).every(v=>['pending','complete','cancelled','failed'].includes(v))
+            &&validSpeech(p.lines)&&p.lines.length<=3&&p.lines.every((l,i)=>l.slot===['offer','decision','feedback'][i]&&p.attempts[l.slot]==='complete')&&['offer','decision','feedback'].every(slot=>(p.attempts[slot]==='complete')===p.lines.some(l=>l.slot===slot))
+            &&Object.keys(p.attempts).every(slot=>['offer','decision','feedback'].indexOf(slot)<=p.lines.length)
+            &&(p.phase==='offer'?p.lines.length===0:p.phase==='decision'?p.lines.length===1:p.phase==='feedback'?p.lines.length===2:p.phase==='done'?p.lines.length===3:true)
+            &&(p.decisionAudience===undefined?p.lines.length<2:p.decisionAudience==='mentor'&&p.lines.length>=2);
+    }
     function valid(g){if(!validDeliveries(g)||!validBuilderRecords(g)||!validInventory(g))return false;if(g.practices===undefined)return !g.walk?.builder;if(!Array.isArray(g.practices)||(g.practices.filter(p=>p.introduction).length>1)||!!g.walk?.builder!==!!introduced(g)
         ||g.walk?.builder&&g.walk.builder.met!==(g.practices||[]).some(p=>p.npc==='building'&&p.lines.some(l=>l.slot==='offer')))return false;const ids=new Set(),nodes=walk.graph(g);
         const onNode=p=>point(p)&&nodes.some(n=>distance(p,{x:n.x/800,y:n.y/480})<.01);
-        return g.practices.every((p,index)=>{if(p.remote)return !ids.has(p.id)&&!!ids.add(p.id)&&compass.validRemote(g,p,index);if(!compass.validFace(g,p,index)||!(p.linkEnabled===undefined||p.linkEnabled===true)||!keys(p,['id','homeTarget','home','target','phase','suspended','route','tour','surveyIndex','timer','events','attempts','lines','choice','gather','social','affinity','decisionAudience','exchange','bottleAward','gift','reception','free','material','origin','visit','npc','introduce','introduction','linkOffer','linkAccept','linkEnabled','builderEnabled','builderOffer','builderAction','homeConsent','delivery','craftOffer','socialVisit','taskOffer','socialCandidate'])||!(p.gather===undefined||p.gather===true)
+        return g.practices.every((p,index)=>{if(p.indoor)return !ids.has(p.id)&&!!ids.add(p.id)&&validIndoor(g,p,index);if(p.remote)return !ids.has(p.id)&&!!ids.add(p.id)&&compass.validRemote(g,p,index);if(!compass.validFace(g,p,index)||!(p.linkEnabled===undefined||p.linkEnabled===true)||!keys(p,['id','homeTarget','home','target','phase','suspended','route','tour','surveyIndex','timer','events','attempts','lines','choice','gather','social','affinity','decisionAudience','exchange','bottleAward','gift','reception','free','material','origin','visit','npc','introduce','introduction','linkOffer','linkAccept','linkEnabled','builderEnabled','builderOffer','builderAction','homeConsent','delivery','craftOffer','socialVisit','taskOffer','socialCandidate'])||!(p.gather===undefined||p.gather===true)
             ||(p.socialVisit==='meet'?(p.socialCandidate!==null&&(!/^chip:(?:mountain_|palms_)/.test(p.socialCandidate)||!perception.asset(g,p.socialCandidate))||p.gather&&p.target!==p.socialCandidate||!p.gather&&p.target!==p.homeTarget):p.socialCandidate!==undefined)
             ||p.socialVisit!==undefined&&(!['thanks','chat','meet','task'].includes(p.socialVisit)||!p.social||!p.exchange||p.npc||p.free||['thanks','chat'].includes(p.socialVisit)&&(!p.visit||p.delivery)||p.socialVisit==='meet'&&p.attempts.offer==='complete'&&!p.taskOffer&&!p.visit)
             ||p.taskOffer!==undefined&&(p.socialVisit!=='meet'||!p.gather||!short(p.taskOffer,120)||p.attempts.offer!=='complete'||!p.lines.some(l=>l.slot==='offer'&&l.text.includes(p.taskOffer)))
@@ -404,7 +423,7 @@
             if(p.route.length){for(let i=1;i<p.route.length;i++){const a=nodes.find(n=>distance(p.route[i-1],{x:n.x/800,y:n.y/480})<.01),j=nodes.findIndex(n=>distance(p.route[i],{x:n.x/800,y:n.y/480})<.01);if(!a.edges.includes(j))return false;}
                 if(p===current(g)&&distance(g,p.route[0])>51)return false;}
             return true;});}
-    return {slots,current,active,create,createFree,context,due,finish,decide,stop,suspend,resolve,tick,valid,route,ackOnly,supply,validSupply,validContext,validSpeech,inventory,possessions,validPossessions,relationship,validRelationship,validAffinity,heard,
+    return {slots,current,active,create,createIndoor,createFree,context,due,finish,decide,stop,suspend,resolve,tick,valid,route,ackOnly,supply,validSupply,validContext,validSpeech,inventory,possessions,validPossessions,relationship,validRelationship,validAffinity,heard,
         types,allItems,bottle,targets,validGather,gatheringDirective,socialContext,validExchange,historicalPossessions,validInventorySnapshot,giftMemory,finding,introduction,validIntroduction,compass,absence,home,
         building,validBuilding,validBuilderChoice,validBuilderAffinity,builderDelivery,storage,ground,furniture,deliveryContext,validDelivery,deliveryCount,carriedItems};
 });

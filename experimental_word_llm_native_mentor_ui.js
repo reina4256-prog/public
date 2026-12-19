@@ -8,7 +8,8 @@
     const status=node('p',w.right,'mentor-status');status.dataset.i18nSkip='';status.setAttribute('role','status');
     const history=node('details',w.right,'mentor-history');node('summary',history,'mentor-history-title','会話をふりかえる');const log=node('div',history,'mentor-log');log.dataset.i18nSkip='';
     w.right.append(w.close);
-    function controls(){end.textContent=t('話を終える');document.getElementById('mentor-history-title').textContent=t('会話をふりかえる');w.skip.textContent=t('スキップ');w.close.textContent=t('つづける');}
+    for(const n of [end,status,document.getElementById('mentor-history-title'),w.skip,w.close])n.dataset.i18nSkip='';
+    function controls(){end.textContent=t('話を終える');document.getElementById('mentor-history-title').textContent=t('会話をふりかえる');w.skip.textContent=t('スキップ');w.close.textContent=t('つづける');w.name.textContent=npcName();if(NativePractice.current(game)?.indoor&&NativePractice.current(game).phase==='done')status.textContent=t('またお話ししよう。');}
     window.addEventListener('game-language-changed',controls);
     function line(element,text){element.hidden=!text;element.replaceChildren();const span=document.createElement('span');span.className='mentor-line';span.textContent=text;element.append(span);}
     line(w.text,'');line(w.thought,'');
@@ -45,7 +46,7 @@
                     if(p.rendered!==value){line(p.element,value);p.rendered=value;}p.element.dataset.page=String(index);
                     p.frame=requestAnimationFrame(frame);return;}
                 elapsed-=duration+pause;
-            }cancelPages();
+            }const last=p.parts.at(-1);if(last){line(p.element,last.join(''));p.element.dataset.page=String(p.parts.length-1);}cancelPages();
         }p.frame=requestAnimationFrame(frame);
     }
     let encounter=null,round=0,sequence=0,waiting=false,context=null,source=null,finishAudio=null,game=null,name='',locale='ja',phase='closed',master=null,background=null;
@@ -53,8 +54,8 @@
     const npcName=()=>{const label=t(npc==='building'?'建築士':'冒険家');return NativePractice.current(game)?.remote?t('コンパス通信：{{0}}').replace('{{0}}',label):label;};
     function stopAudio(){cancelPages();api.voiceCancel();try{source?.stop();}catch(_){}source=null;finishAudio?.();finishAudio=null;}
     function clearVideo(){w.video.pause();w.video.removeAttribute('src');w.video.load();w.video.hidden=w.skip.hidden=true;}
-    function close(){const exit=w.dialog.open&&!NativePractice.current(game)?.remote;sequence++;prefetched=null;practiceArmed=false;practiceId=null;phase='closed';stopAudio();clearVideo();api.mentorStop();api.cancel();encounter=null;waiting=false;if(w.dialog.open)w.dialog.close();window.dispatchEvent(new CustomEvent('native-mentor-close',{detail:{exit}}));}
-    function handoff(){const exit=w.dialog.open&&!NativePractice.current(game)?.remote;phase='closed';clearVideo();encounter=null;waiting=false;if(w.dialog.open)w.dialog.close();window.dispatchEvent(new CustomEvent('native-mentor-close',{detail:{exit}}));}
+    function close(){const p=NativePractice.current(game),exit=w.dialog.open&&!p?.remote&&!p?.indoor;sequence++;prefetched=null;practiceArmed=false;practiceId=null;phase='closed';stopAudio();clearVideo();api.mentorStop();api.cancel();encounter=null;waiting=false;if(w.dialog.open)w.dialog.close();window.dispatchEvent(new CustomEvent('native-mentor-close',{detail:{exit}}));}
+    function handoff(){const p=NativePractice.current(game),exit=w.dialog.open&&!p?.remote&&!p?.indoor;phase='closed';clearVideo();encounter=null;waiting=false;if(w.dialog.open)w.dialog.close();window.dispatchEvent(new CustomEvent('native-mentor-close',{detail:{exit}}));}
     function introReady(){if(!w.dialog.open||phase==='closed'||introStarted)return;introStarted=true;phase='intro';clearVideo();w.dialog.dataset.phase='conversation';w.left.hidden=w.right.hidden=false;
         w.name.textContent=npcName();line(w.text,'');line(w.thought,'');w.close.disabled=false;w.close.hidden=automaticIntro;w.close.textContent=t('つづける');
         if(automaticIntro)void next();else w.close.focus();}
@@ -123,7 +124,7 @@
                 if(['offer','decision','report','feedback','receive'].includes(slot)){
                     if(!w.dialog.open){phase='conversation';w.dialog.dataset.phase='conversation';w.left.hidden=w.right.hidden=false;line(w.text,'');line(w.thought,'');
                         if(!master){master=new Image();master.src='adventurer_battle_enemy.png';}if(!background){background=new Image();background.src=imageSources.field_bg;}
-                        npc=p.npc||p.remote?.npc||'explore';w.name.classList.toggle('visually-hidden',!p.remote);w.name.textContent=npcName();w.dialog.showModal();window.dispatchEvent(new Event('native-practice-modal'));}
+                        npc=p.npc||p.remote?.npc||'explore';w.name.classList.toggle('visually-hidden',!p.remote&&!p.indoor);w.name.textContent=npcName();w.dialog.showModal();window.dispatchEvent(new Event('native-practice-modal'));}
                     status.textContent=t(p.socialVisit&&p.visit?'会話を続けています…':p.npc==='building'&&slot!=='decision'?'建築士の返事を待っています…':'返答を待っています…');
                 }
                 const r=await(prepared||api.practiceNext(id));if(ticket!==sequence||document.hidden)return;if(!r.ok)throw Error(r.error||'reply');
@@ -143,8 +144,12 @@
         finally{if(ticket===sequence){waiting=false;w.close.disabled=true;}practiceWaiting=false;}
     }
     window.NativePracticeUI={sync:syncPractice,afterChat(state){name=state.character.name;locale=state.locale;game=state.game;const choice=state.turns.at(-1)?.result?.practiceChoice;
-        syncPractice(game);if((choice&&['accept','resume'].includes(choice.choice)||state.turns.at(-1)?.result?.gather||state.turns.at(-1)?.result?.compass?.kind==='call')&&NativePractice.active(game)&&!NativePractice.current(game).suspended){practiceId=NativePractice.current(game).id;practiceArmed=true;const p=NativePractice.current(game);if(p.remote){npc=p.remote.npc==='building'?'building':'explore';master=new Image();master.src=npc==='building'?'builder_battle_enemy.png':'adventurer_battle_enemy.png';}}},
-        poll(world,allowed){game=world;syncPractice(world);if(allowed&&practiceArmed&&NativePractice.current(world)?.id===practiceId&&!practiceWaiting&&(!NativePractice.current(world)?.remote||!window.NativeVoiceUI.pending)&&NativePractice.due(NativePractice.current(world)))void drainPractice();},
+        if(state.turns.at(-1)?.result?.casino?.kind==='talk'){
+            log.replaceChildren();line(w.text,'');line(w.thought,'');
+            if(window.NativeCasinoInterior){const canvas=document.createElement('canvas');canvas.width=800;canvas.height=480;window.NativeCasinoInterior.draw(canvas.getContext('2d'),800,480,game);background=new Image();background.src=canvas.toDataURL();}
+        }
+        syncPractice(game);if((choice&&['accept','resume'].includes(choice.choice)||state.turns.at(-1)?.result?.gather||state.turns.at(-1)?.result?.compass?.kind==='call'||state.turns.at(-1)?.result?.casino?.kind==='talk')&&NativePractice.active(game)&&!NativePractice.current(game).suspended){practiceId=NativePractice.current(game).id;practiceArmed=true;const p=NativePractice.current(game);if(p.remote||p.indoor){npc=(p.remote?.npc||p.indoor.contact)==='building'?'building':'explore';master=new Image();master.src=npc==='building'?'builder_battle_enemy.png':'adventurer_battle_enemy.png';}}},
+        poll(world,allowed){game=world;syncPractice(world);if(allowed&&practiceArmed&&NativePractice.current(world)?.id===practiceId&&!practiceWaiting&&(!(NativePractice.current(world)?.remote||NativePractice.current(world)?.indoor)||!window.NativeVoiceUI.pending)&&NativePractice.due(NativePractice.current(world)))void drainPractice();},
         interrupt(){const wasArmed=practiceArmed;sequence++;practiceArmed=false;stopAudio();return wasArmed;},get pending(){return practiceWaiting;}};
     function frame(time){if(w.dialog.open&&game&&['intro','conversation','failed'].includes(phase)){const skin=game.origin.appearance;WordMasterWindow.draw({heroCanvas:w.hero,portraitCanvas:w.portrait,skin,config:aiConfigs[skin],hero:images[skin],background,master,job:npc==='building'?{sx:839,sw:1248}:{sx:794,sw:1344},time,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches});}requestAnimationFrame(frame);}requestAnimationFrame(frame);
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&(phase!=='closed'||practiceArmed))close();});window.addEventListener('pagehide',()=>{if(phase!=='closed'||practiceArmed)close();});
