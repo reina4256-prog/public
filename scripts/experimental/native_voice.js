@@ -148,12 +148,12 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
             const s=session.load(),p=load(),state=s.state,turn=state?.turns.at(-1),casino=require('../../experimental_word_llm_native_casino');
             if(!s.ok||!p.ok)return {ok:false,error:'save'};
             if(!p.value.enabled||!state?.game?.casino?.inside||turn?.status!=='complete'||turn.id!==request.turnId||!turn.actionCheck?.accepted||turn.result?.casino?.kind!=='play')return {ok:false,error:'input'};
-            const supplied=turn.casino,plan=supplied&&casino.tableSequence(casino.table(supplied.match?.board,supplied.cards,supplied.deck),turn.result.casino.board,supplied.cards,supplied.deck);
+            const supplied=turn.casino,battle=supplied&&casino.battleContext(supplied),plan=supplied&&casino.tableSequence(casino.table(supplied.match?.board,battle.cards,battle.deck),turn.result.casino.board,battle.cards,battle.deck);
             if(!plan||!state.game.casino.commands.some(e=>e.turn===turn.id&&e.request.board===turn.result.casino.board))return {ok:false,error:'input'};
             locale=state.locale;
             if(Object.hasOwn(request,'index')){
                 if(!Number.isSafeInteger(request.index)||request.index<0||request.index>=plan.frames.length)return {ok:false,error:'input'};
-                const catalog=require('../../locales/'+locale+'.json'),t=(key,...args)=>(catalog[key]||key).replace(/\{\{(\d+)\}\}/g,(_,n)=>String(args[Number(n)]??'')),line=casino.tableSpeech(plan,supplied.cards,t)[request.index],species=state.game.origin.appearance;
+                const catalog=require('../../locales/'+locale+'.json'),t=(key,...args)=>(catalog[key]||key).replace(/\{\{(\d+)\}\}/g,(_,n)=>String(args[Number(n)]??'')),line=casino.tableSpeech(plan,battle.cards,t)[request.index],species=state.game.origin.appearance;
                 if(!line.text)return {ok:false,error:'input'};
                 const subject=casino.PEOPLE[supplied.match?.opponent||'dealer'].subject;
                 text=line.text;voice=line.side==='n'?(subject==='dealer'?rules.defaults.dealer:resolveVoice(p.value.voices[subject]||rules.defaults[subject])):resolveVoice(p.value.voices[species]||rules.defaults[species]);

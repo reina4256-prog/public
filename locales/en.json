@@ -16031,5 +16031,10 @@
   "対戦相手：{{0}}": "Opponent: {{0}}",
   "滞在中：{{0}}": "Here now: {{0}}",
   "対戦記録": "Match history",
-  "First person 私 in Japanese; gentle feminine endings such as かしら and わね, used sparingly.": "In Japanese, use 私 for yourself and occasional gentle feminine endings such as かしら and わね."
+  "First person 私 in Japanese; gentle feminine endings such as かしら and わね, used sparingly.": "In Japanese, use 私 for yourself and occasional gentle feminine endings such as かしら and わね.",
+  "人物専用デッキ：{{0}} · 第{{1}}版": "Personal deck: {{0}} · revision {{1}}",
+  "経験試合：{{0}} · 活動記録：{{1}}": "Match evidence: {{0}} · Activity records: {{1}}",
+  "人物専用カード：{{0}}": "Personal card: {{0}}",
+  "この子のデッキ": "Companion's deck",
+  "相手のデッキ": "Opponent's deck"
 }

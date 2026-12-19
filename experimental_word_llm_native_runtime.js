@@ -67,7 +67,7 @@
         if(r?.search&&game.casino.receiving(p.input)&&!game.casino.receivable(p.casino))return false;
         if(r&&Object.hasOwn(r,'casino')){const {casino:raw,...rest}=r,casino=historical?raw:game.casino.decodeRequest(raw);
             if(!casino)return validResult(rest,p,historical);
-            if(!historical&&['start','play'].includes(casino.kind)&&!game.casino.table(casino.board,p.casino?.cards,p.casino?.deck))return false;
+            if(!historical&&['start','play'].includes(casino.kind)&&!game.casino.table(casino.board,game.casino.battleContext(p.casino||{}).cards,game.casino.battleContext(p.casino||{}).deck))return false;
             if(!historical&&!game.casino.validPlacement(casino,p.casino,p.input))return false;
             if(r.interpretation?.kind!=='request'||!game.casino.validRequest(casino,p.casino,p.input)||['action','focus','confirmation','search','compass','inventoryView','taskView','affinityView','practiceChoice','handlingChoice','gather','away','home','furnitureChoice'].some(k=>r[k]))return false;
             return validResult(rest,p,historical);}
@@ -238,10 +238,11 @@
             const sent=packet(s,t);if(!game.casino.validSupply(v)||JSON.stringify({casino:v,practice:sent.practice,mentorConversation:sent.mentorConversation}).length>game.casino.combinedLimit(v))return false;
             const prior={...c,commands:c.commands.filter(e=>Number(e.turn.slice(5))<Number(t.id.slice(5)))},l=game.casino.library(prior);
             const scoped=Object.hasOwn(v,'rule'),scope=scoped?game.casino.ruleLibrary(prior):null,active=!!l.match&&!l.match.finished,deck=scoped&&!active?scope.deck:l.deck,available=scoped&&!active?(scope.current?scope.cards:scope.unknown):l.cards,entry=c.commands.find(e=>e.turn===t.id);
+            if(!game.casino.validDuelHistory(c,t,prior))return false;
             if(scoped&&(v.rule!==scope.current||entry&&['rules','cards','deck','start','play','layout','stop'].includes(entry.request.kind)&&entry.rule!==(entry.request.kind==='rules'?t.id:scope.current)))return false;
             if(v.transport&&(!scoped||(v.transport==='deck-v1'?active||!game.casino.directive(t.input,'deck'):!active&&!game.casino.directive(t.input,'start'))))return false;
             const matchSupply=v.transport==='deck-v1'?v.match===null:same(v.match,v.transport==='battle-v1'?game.casino.battleMatch(l.match):l.match)||v.match===null&&!active&&game.casino.directive(t.input,'start');
-            return v.nextCard===l.cards.length+1&&v.active===active&&same(v.rules,l.rules)&&(v.budget==='full'||same(v.deck,deck)&&matchSupply)&&v.cards.every(a=>available.some(b=>same(a,b)))&&v.album.every(a=>c.album.some(m=>same(a,[m.id,m.kind,m.name,m.skin])&&m.at<=t.gameAt))
+            return v.nextCard===l.cards.length+1&&v.active===active&&same(v.rules,l.rules)&&(v.budget==='full'||same(v.deck,v.rival&&v.match?prior.commands.find(e=>e.turn===v.match.source)?.duel?.c.deck:deck)&&matchSupply)&&v.cards.every(a=>available.some(b=>same(a,b)))&&v.album.every(a=>c.album.some(m=>same(a,[m.id,m.kind,m.name,m.skin])&&m.at<=t.gameAt))
                 &&['adventurer','building'].every(npc=>!v.presence[npc]||s.game.practices?.some(p=>p.id===v.presence[npc].id&&(p.npc||'adventurer')===npc&&!p.free&&!p.remote&&p.homeTarget===v.presence[npc].target&&s.game.receipts.some(r=>r.id===p.id&&r.kind==='walk'&&r.at<=t.gameAt)));});
     }
     function validState(s){

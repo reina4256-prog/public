@@ -1,5 +1,21 @@
 # 次チャットの開始文
 
+## 現行：人物専用デッキの試遊へ（2026-12-20）
+
+最終検証：全162ファイル4181pass／31check全passed。rawはUI自動分類外一件のincomplete／実exit1・reading:not_recordedを保持し、実読・別監査で補完。開始後の最終sourceは依存mBu6QPの5ファイル421pass／9check・実exit0、renderer3ACwQVは5check／errors0・実exit0・26hash現物一致で確認。両人物6戦目の第2版／専用画素・七言語二幅・既存声配役・backupと実window/session再開／非再演を検査。模擬24生成／合成36音声、実モデル／実TTSは未実行。catalog各5追加・旧訳保持、再構築／i18n15860と7JS構文成功。原資料25定義60枠は全枠・文字枠を減らさず可逆送信で初期reserve5936／6000。詳細と途中失敗・発行結果はCURRENT。
+
+AGENTS.mdに従いCURRENTとこの先頭block、routing／OWNERSから[人物deckの正本](../specs/core/word_memory_card_game.md#人物専用デッキと経験による組み替え2026-12-20)と必要依存だけを読む。下の開始文は過去状態で、一括読了しない。main／開始HEAD dbf624b／origin/main。実際のHEAD・worktree・upstreamを再確認し、無関係な%SystemDrive%/と本人保存／設定を非操作とする。
+
+合意の初期5試合・次戦反映／進行中固定・主軸保持と将来policy分離を実装。調査採用は人物×ruleの新しい正常終了（勝敗／引分）だけを1件、中止・失敗・旧同一deck戦は0件。訪問冒険家beetle／spiritと建築士machine、現ルールの既存効果・コストを継承した専用rNカード。20〜200枠の初期構成を基に末尾最大4枠だけを見直し、必須効果の最後の1枚と主軸を維持。常駐dealerは旧動作。実完了対面／カジノ完成sourceだけを活動根拠に使い、独立NPC冒険／採集を捏造しない。カード強化・効果の自動追加なし。
+
+rivalPlan／experienceDue、rivalInfo／packRival、battleContext／battleLibrary、entry.duel、runtime.validDuelHistoryが主入口。送信のrivalは数値suffix列と本人deckからの全差分を持つ可逆descriptor。旧展開形式も読める。当時双方の全枠・完全定義／版／policy・basis／cursor／活動をhostが展開して原子的に保存。実25定義60枠の初期reserve5936／6000を確認。履歴に双方deck表示、終了後も当時snapshot描画。table／sequence・配置／pending、rendererと既存声subject・容量予約と全保留を保持。設定UI／固定以外の新policy・他人物一括解放・タッグ戦は未実装。
+
+検証・未完／発行の最終結果はCURRENT。実モデル／実TTSと、模擬返答／合成音声を混同しない。本人試遊は再起動後、実在室の二人物へ通常の対戦依頼から。操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#人物専用デッキと経験)。既知のactive="n"の配置案内誤分類、マナ単語回答／マリガン参照・罠等は別件のまま。
+
+開始時再discovery済み。d7da2124原1..3を範囲実読、prefix3/hash 3a6f90a24a1bbee51436f5d236ef4a81e686006aa15421d3cb6db893518cc05dまでack。旧同一deckの冒険家勝利で新経験へ算入しない。他session未読・e5c9498dの欠落decision本文は保持。次回も再discoveryと必要な原入力／理解／実返答だけを実読し、実読連続prefixだけhash付きackする。
+
+以下は実装前の開始文などの保存履歴。
+
 ## 次チャットで実装：人物専用デッキ・5試合分の経験による組み替え（2026-12-20）
 
 AGENTS.mdに従いCURRENTと本ブロック、現在のrouting／OWNERSから[正本の将来仕様](../specs/core/word_memory_card_game.md#人物専用デッキと経験による組み替え2026-12-20合意未実装)と必要な依存だけを読む。過去開始文を一括読了扱いにしない。現在mainを継続し、実際のHEAD／worktree／upstreamを再確認。本人は実装を次チャットに指定し、今回は文書のみ。commit／push結果はCURRENT。

@@ -57,6 +57,55 @@ function casinoBoard(deck,change=()=>{}){const side=s=>({hp:10,vp:0,res:1,hand:d
 function casinoInsideFixture(initial=null){let s=builderMeeting(casinoMaterialFixture(true,initial));builderLine(s,'offer',{text:'Hello.',choice:null});builderLine(s,'decision',{text:'Thank you.',choice:'decline'});builderLine(s,'feedback',{text:'Until next time.',choice:null});s=casinoOrder(s,'Mark a site for the casino','site');s=casinoOrder(s,'Build the casino','build');const at=s.game.casino.build.readyAt+1;runtime.game.casino.refresh(s.game,at,s.character.name);s=casinoOrder(s,'Enter the casino','enter',{},at);for(let n=0;n<5000&&s.game.casino.travel;n++)runtime.game.tick(s.game,.1);assert.ok(s.game.casino.inside);assert.ok(runtime.validState(s));return s;}
 function casinoMatchFixture(start=true){let s=casinoInsideFixture();s=casinoOrder(s,'Create rules','rules',{text:'Alternate turns; draw one, gain one resource. Win at ten points.'});s=casinoOrder(s,'Create cards','cards',{cards:[['card-1',s.game.casino.album[0].id,'A','1','Gain one point.']]});s=casinoOrder(s,'Build a deck','deck',{ids:Array(20).fill('card-1')});return start?casinoOrder(s,'Start the card match','start',{board:casinoBoard(Array(20).fill('card-1'))}):s;}
 
+test('personal decks freeze real variants and revise once after five completed person/rule matches, excluding stop and old matches',()=>{
+    const c=runtime.game.casino;let s=casinoMatchFixture(false);s.game.walk.roaming.target=c.ID;s.game.walk.builder.target=c.ID;
+    const start=(state,npc='adventurer')=>casinoOrder(state,'Start a card match with the '+(npc==='building'?'builder':'adventurer'),'start',{opponent:npc,board:casinoBoard(c.library(state.game.casino).deck)});
+    const end=(state,winner='companion')=>casinoOrder(state,'Continue the card match','play',{board:c.library(state.game.casino).match.board,finished:true,winner});
+    s=start(s);const initial=structuredClone(c.matches(s.game.casino)[0].duel),first=s.game.casino.commands.at(-1).turn;
+    assert.notDeepEqual(initial.c.deck,initial.n.deck);assert.deepEqual(new Set(initial.rival.cards.map(a=>a[2])),new Set(['beetle','spirit']));
+    for(const a of initial.n.cards){const source=initial.rival.cards.find(r=>r[0]===a[0])[1];assert.deepEqual(a.slice(1),initial.c.cards.find(c=>c[0]===source).slice(1));}
+    for(let i=0;i<4;i++){s=end(s,i===1?'draw':'companion');s=start(s);assert.equal(c.matches(s.game.casino).at(-1).duel.rival.revision,1);}
+    s=casinoOrder(s,'Stop the card match','stop');s=start(s,'building');assert.equal(c.matches(s.game.casino).at(-1).duel.rival.revision,1);s=end(s);s=start(s);
+    assert.equal(c.matches(s.game.casino).at(-1).duel.rival.revision,1);s=end(s);
+    const before=JSON.stringify(s),p=runtime.begin(s,'Start a card match with the adventurer','en').packet,plan=c.rivalInfo(p.casino);
+    assert.equal(JSON.stringify(s),before);assert.equal(plan.revision,2);assert.equal(plan.basis.length,5);assert.equal(plan.basis[0],first);assert.equal(plan.cursor,plan.basis.at(-1));
+    const variable=c.rivalPlan(s.game.casino,'adventurer',p.casino.rule,p.casino.cards,p.casino.deck,c.activityEvidence(s.game.casino,'adventurer'),{id:'matches-v1',threshold:2});
+    assert.equal(variable.revision,2);assert.deepEqual(variable.basis,plan.basis.slice(0,2));assert.equal(variable.cursor,plan.basis[1]);assert.equal(JSON.stringify(s),before,'changing policy consumes original sources without save migration');
+    assert.deepEqual(plan.deck.slice(0,-4),initial.rival.deck.slice(0,-4));assert.ok(plan.deck.filter((id,i)=>id!==initial.rival.deck[i]).length<=4);
+    s=start(s);assert.equal(c.matches(s.game.casino).at(-1).duel.rival.revision,2);const saved=JSON.stringify(s),resume=JSON.parse(saved);
+    assert.ok(runtime.validState(resume));assert.equal(JSON.stringify(resume),saved);assert.deepEqual(c.matches(resume.game.casino)[0].duel,initial);
+    for(let i=0;i<3;i++)assert.deepEqual(c.rivalInfo(runtime.begin(resume,'Continue the card match','en').packet.casino),plan);
+    for(const edit of [x=>x.game.casino.commands.find(e=>e.duel).duel.n.cards[0][4]='Forged power',x=>x.turns.find(t=>t.casino?.rival).casino.rival.s[0]=999,x=>x.game.casino.commands.find(e=>e.duel).duel.rival.basis.push('turn-999')]){const bad=JSON.parse(saved);edit(bad);assert.equal(runtime.validState(bad),false);}
+    assert.equal(c.recollection(resume.game.casino,'adventurer').winner,'companion');
+    let archived=end(resume);const frozen=structuredClone(c.battleLibrary(archived.game.casino));archived=casinoOrder(archived,'Build a deck','deck',{ids:Array(25).fill('card-1')});
+    assert.deepEqual(c.battleLibrary(archived.game.casino),frozen);archived=casinoOrder(archived,'Show the card board','layout',{board:frozen.match.board});assert.ok(runtime.validState(archived));assert.deepEqual(c.battleLibrary(archived.game.casino).deck,frozen.deck);
+    const historical=casinoMatchFixture();assert.equal(c.matches(historical.game.casino)[0].duel,undefined);
+    s=casinoOrder(s,'Stop the card match','stop');s=casinoOrder(s,'Create rules','rules',{text:'A different rule source.'});s=casinoOrder(s,'Create cards','cards',{cards:[['card-2',s.game.casino.album[0].id,'B','1','Gain one point.']]});s=casinoOrder(s,'Build a deck','deck',{ids:Array(20).fill('card-2')});s=start(s);assert.equal(c.matches(s.game.casino).at(-1).duel.rival.revision,1);
+});
+
+test('personal table checks unequal side sizes, original owner slots under control changes, and policy changes without migrating history',()=>{
+    const c=runtime.game.casino,s=casinoMatchFixture(false);s.game.walk.builder.target=c.ID;
+    let p=runtime.begin(s,'Start a card match with the builder','en').packet,v=p.casino,b=c.battleContext(v),board=JSON.parse(casinoBoard(v.deck));
+    b.deck.c=[...b.deck.c,...Array(5).fill('card-1')];board.c.deck.push('c21..c25');board.c.hand.shift();board.n.hand.push('c1');
+    assert.ok(c.table(JSON.stringify(board),b.cards,b.deck));board.n.deck.push('n21');assert.equal(c.table(JSON.stringify(board),b.cards,b.deck),null);board.n.deck.pop();board.n.hand.push('c1');assert.equal(c.table(JSON.stringify(board),b.cards,b.deck),null);
+    assert.equal(c.experienceDue(Array(4),c.EXPERIENCE_POLICY),false);assert.equal(c.experienceDue(Array(5),c.EXPERIENCE_POLICY),true);assert.equal(c.experienceDue(Array(2),{id:'matches-v1',threshold:2}),true);
+    const started=casinoOrder(s,p.input,'start',{opponent:'building',board:casinoBoard(v.deck)}),r=c.matches(started.game.casino)[0].duel.rival;
+    assert.deepEqual(r.activities,[s.game.casino.build.source]);assert.ok(r.cards.every(a=>a[2]==='machine'));
+    for(const malformed of [null,{}, {...r,person:'dealer'}, {...r,basis:null}, {...r,cards:[null]}]){assert.doesNotThrow(()=>c.validRival(malformed,v.cards));assert.equal(c.validRival(malformed,v.cards),false);}
+    const full={...v,match:{source:'turn-999',step:0,board:'x',finished:false,winner:null},cards:[...v.cards.map(a=>[a[0],a[1],a[2],a[3],'x'.repeat(160)]),...Array.from({length:100},(_,i)=>['card-'+(i+100),'memory-1','Long','1','x'.repeat(160)])]};assert.ok(c.battleReserve(full)>c.BATTLE_LIMIT);assert.equal(c.validSupply(full),false);
+});
+
+test('personal wire descriptor preserves every alias, effect, slot and evidence across different player decks without increasing budgets',()=>{
+    const c=runtime.game.casino,cards=Array.from({length:25},(_,i)=>['card-'+(i+1),'memory-1','C'+i,'1','[unit:basic] HP2, attack1.']),original=Array.from({length:60},(_,i)=>cards[i%cards.length][0]);
+    for(const npc of ['adventurer','building'])for(const size of [20,60,200]){const plan=c.rivalPlan({commands:[],album:[]},npc,'turn-1',cards,original,['event-3']);plan.revision=2;plan.basis=['turn-9','turn-12','turn-15','turn-18','turn-21'];plan.cursor='turn-21';
+        const deck=Array.from({length:size},(_,i)=>cards[(i+3)%cards.length][0]),rival=c.packRival(plan,deck),v={cards,deck,rival};assert.deepEqual(c.rivalInfo(v),plan);assert.ok(c.validRival(rival,cards,deck));
+        const b=c.battleContext(v),zone=(side,n)=>({hand:[side+'1'],deck:[side+'2..'+side+n],field:[],discard:[]}),board=JSON.stringify({turn:1,active:'companion',c:zone('c',size),n:zone('n',60),pending:[]});
+        const view=c.table(board,b.cards,b.deck);assert.ok(view);assert.equal(view.c.deck.length,size-1);assert.equal(view.n.deck.length,59);assert.equal(view.n.hand[0].definition,plan.deck[0]);
+        for(const bad of [{...rival,s:[999]}, {...rival,d:[[0,1],[0,2]]}, {...rival,d:[[60,1]]}, {...rival,d:[[0,999]]}]){assert.doesNotThrow(()=>c.validRival(bad,cards,deck));assert.equal(c.validRival(bad,cards,deck),false);}
+        assert.equal(c.rivalInfo({...v,deck:[3]}),null);
+    }
+});
+
 test('facility visitors use real thirty-minute roaming, complete reachable casino and active opponent hold',()=>{
     const s=casinoMatchFixture(false),g=s.game,w=runtime.game.walk,c=runtime.game.casino;
     for(const [npc,roamer]of [['adventurer',g.walk.roaming],['building',g.walk.builder]]){let now=roamer.nextAt;for(let i=0;i<100&&roamer.target!==c.ID;i++){(npc==='building'?w.roamBuilder:w.roam)(g,now);now+=w.stayMs;}
