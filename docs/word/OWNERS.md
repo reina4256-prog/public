@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-20独自効果V2：[人物独立の完全定義・全枠・戦略](../specs/core/word_memory_card_game.md#人物専用デッキと経験による組み替え2026-12-20)を初回の人物指定startと同じ一生成内で作成し、当時snapshotへ保存する経路を実装。任意の事前準備rivalも同じ検査を使う。native_casinoのblueprint/rivalPlan/startSupply/requestContextと可逆ids-v2、runtimeの当時照合、UIのrivalArt・完全履歴・声・保存が関連依存。旧V1と旧経験は保持し、V2設計source別の5正常終了後に次戦最大4枠を見直す。生成指針の連携／組立て・有限修理等は今回の調査採用。実モデル裁定／実TTS・本人受入は模擬検証と分離しCURRENTへ記録。以下の同日「コピー／独自効果未実装／文書のみ」は切替前の履歴で、現状はこの通知と正本を優先。全保留は維持する。
+
 2026-12-20本人訂正：[人物独自効果](../specs/core/word_memory_card_game.md#人物専用デッキと経験による組み替え2026-12-20)は未実装。下記の効果継承方式は要望を満たさず、本人合意ではない。修正時は同じowner依存に加え、battleContextの元定義コピーと可逆descriptor／完全snapshotの整合、容量予約を再確認する。今回は文書のみ。
 
 2026-12-20人物専用deck：[正本](../specs/core/word_memory_card_game.md#人物専用デッキと経験による組み替え2026-12-20合意未実装)。訪問二人物へ接続、dealer／旧試合互換を保持。native_casinoのtable／tableSequence・全枠検査／personPrompt／matches、runtimeのvalidCasinoHistory・当時供給照合、casino_uiの絵柄／双方定義、storeの原子的保存／backup、native_voiceの実相手／カード供給、walkの実活動証拠を関連ownerとして確認する。rivalPlan／experienceDueが初期5・将来policyと根拠cursor、rivalInfo／packRivalが可逆な送信descriptor、battleContext／battleLibraryが別deckと当時描画、entry.duelがhost保存snapshotを所有。validDuelHistoryが当時供給・根拠と照合する。最大4枠・有効試合／活動接続等の調査採用は正本。smoke_native_visitors --decksが5試合→次版・専用画像／人物声／七言語／実保存再開を検証する。

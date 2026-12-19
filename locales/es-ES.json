@@ -1,4 +1,8 @@
 {
+  "定義版：{{0}} · 更新方針：{{1}} · 間隔：{{2}} · 消費済み：{{3}}": "Versión de definiciones: {{0}} · Política: {{1}} · Intervalo: {{2}} · Contado hasta: {{3}}",
+  "人物専用デッキの準備：{{0}}": "Preparación de mazo personal: {{0}}",
+  "専用デッキを準備する": "Preparar un mazo propio",
+  "{{0}}の人物専用デッキを準備して": "Prepara un mazo propio para {{0}}",
   "{{0}}はカジノへ移動中です。": "{{0}} está de camino al casino.",
   "{{0}}がカジノに到着しました。": "{{0}} ha llegado al casino.",
   "音声の利用上限に達したため、予備の音声生成に切り替えました。": "Se ha alcanzado el límite de voz y se ha activado el generador de voz de reserva.",

@@ -1,4 +1,8 @@
 {
+  "定義版：{{0}} · 更新方針：{{1}} · 間隔：{{2}} · 消費済み：{{3}}": "Definition version: {{0}} · Update policy: {{1}} · Interval: {{2}} · Consumed through: {{3}}",
+  "人物専用デッキの準備：{{0}}": "Personal deck preparation: {{0}}",
+  "専用デッキを準備する": "Prepare a personal deck",
+  "{{0}}の人物専用デッキを準備して": "Prepare a personal deck for the {{0}}",
   "{{0}}はカジノへ移動中です。": "{{0}} is travelling to the casino.",
   "{{0}}がカジノに到着しました。": "{{0}} has arrived at the casino.",
   "音声の利用上限に達したため、予備の音声生成に切り替えました。": "The voice usage limit was reached, so speech has switched to the backup generator.",
