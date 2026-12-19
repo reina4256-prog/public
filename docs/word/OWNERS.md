@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-20本人訂正：[人物独自効果](../specs/core/word_memory_card_game.md#人物専用デッキと経験による組み替え2026-12-20)は未実装。下記の効果継承方式は要望を満たさず、本人合意ではない。修正時は同じowner依存に加え、battleContextの元定義コピーと可逆descriptor／完全snapshotの整合、容量予約を再確認する。今回は文書のみ。
+
 2026-12-20人物専用deck：[正本](../specs/core/word_memory_card_game.md#人物専用デッキと経験による組み替え2026-12-20合意未実装)。訪問二人物へ接続、dealer／旧試合互換を保持。native_casinoのtable／tableSequence・全枠検査／personPrompt／matches、runtimeのvalidCasinoHistory・当時供給照合、casino_uiの絵柄／双方定義、storeの原子的保存／backup、native_voiceの実相手／カード供給、walkの実活動証拠を関連ownerとして確認する。rivalPlan／experienceDueが初期5・将来policyと根拠cursor、rivalInfo／packRivalが可逆な送信descriptor、battleContext／battleLibraryが別deckと当時描画、entry.duelがhost保存snapshotを所有。validDuelHistoryが当時供給・根拠と照合する。最大4枠・有効試合／活動接続等の調査採用は正本。smoke_native_visitors --decksが5試合→次版・専用画像／人物声／七言語／実保存再開を検証する。
 
 2026-12-19コンパス招待：[正本](../specs/core/word_llm_native_system.md#コンパスでカジノへ誘う2026-12-19)。walk.invitation／dispatch／arrivalsが実経路・人物別移動中所在と到着・30分滞在、compassがinvite入力／原通信と旅程検査、main practiceが既存二返答の目的別方針／限定供給、runtimeが当時invitation snapshot照合、store.syncRoamingが保存後の到着公開を所有。island UI／CSSは対戦中も見える静的七言語通知、smoke_native_invitationsは専用profile／原子的backupと実window-session再開／両人物／七言語二幅／声配役の模擬検証を所有。人物探索・遭遇はwalk.locationを使い、道中で会ったことにしない。旧所在地／10分待合せ・回数／枠・好感度／現物と全保留を保持。
