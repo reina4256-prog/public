@@ -6,13 +6,66 @@ else{
     const directory=fs.mkdtempSync(path.resolve(__dirname,'../../docs/.local-history/verification-runs/native-visitors-'));app.disableHardwareAcceleration();app.setPath('userData',path.join(directory,'profile'));app.on('window-all-closed',()=>{});
     const errors=[],checks=[],packets=[],voices=[],events=[],sleep=ms=>new Promise(r=>setTimeout(r,ms));let window,session,voice,now=Date.now();
     const files=['scripts/experimental/smoke_native_visitors.js','tests/experimental_word_llm_native_game.test.js','casino_map_core.js','experimental_word_llm_native_casino.js','experimental_word_llm_native_casino_ui.js','experimental_word_llm_native_game.js','experimental_word_llm_native_walk.js','experimental_word_llm_native_practice.js','experimental_word_llm_native_compass.js','experimental_word_llm_native_runtime.js','scripts/experimental/native_practice.js','scripts/experimental/native_mentor.js','scripts/experimental/native_voice.js','scripts/experimental/native_store.js','scripts/experimental/native_window.js','localization_catalog.js',...core.locales.map(l=>'locales/'+l+'.json')];
+    files.push('dungeon_render.js','adventurer_dungeon_walk.png','experimental_word_dungeon_visuals.json');
     const hashes=Object.fromEntries(files.map(f=>[f,require('node:crypto').createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../..',f))).digest('hex')]));
     const evaluate=s=>window.webContents.executeJavaScript(s,true),until=async fn=>{for(let i=0;i<1800;i++){if(await fn())return;await sleep(30);}throw Error('Timeout');};
     const timer=setTimeout(()=>{fs.writeFileSync(path.join(directory,'timeout.json'),JSON.stringify({checks,errors}));app.exit(1);},600000);
     const capture=async file=>{await evaluate('document.activeElement?.blur();new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');window.webContents.invalidate();await sleep(200);fs.writeFileSync(path.join(directory,file),(await window.webContents.capturePage()).toPNG());};
     function wav(){const b=Buffer.alloc(4844);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(24000,24);b.writeUInt32LE(48000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(4800,40);return b;}
     async function open(){window=require('./native_window').openWindow(session,{show:false,voice});window.webContents.setBackgroundThrottling(false);window.webContents.on('console-message',(_e,level,message)=>{if(level===3)errors.push(message);});await until(()=>evaluate('!document.getElementById("entry").hidden'));await evaluate('document.getElementById("logo").click()');await until(()=>evaluate('!document.getElementById("continue-game").hidden'));await evaluate('document.getElementById("continue-game").click()');await until(()=>evaluate('!document.getElementById("play").hidden'));}
+    async function close(){await evaluate('window.requestAnimationFrame=()=>0;window.NativeVoiceUI.stop();true');await sleep(300);window.destroy();session.dispose();}
+    async function visibleRoom(name){
+        const result=await evaluate('('+((g)=>{
+            const render=game=>{const canvas=document.createElement('canvas');canvas.width=800;canvas.height=480;window.NativeCasinoInterior.draw(canvas.getContext('2d'),800,480,game);return canvas;};
+            const actual=render(g),absent=structuredClone(g);absent.walk.roaming.target=null;
+            const other=render(absent),a=actual.getContext('2d').getImageData(0,0,800,480).data,b=other.getContext('2d').getImageData(0,0,800,480).data;
+            let changed=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2])changed++;
+            return {changed,png:actual.toDataURL('image/png')};
+        }).toString()+')('+JSON.stringify(session.load().state.game)+')');
+        assert.ok(result.changed>1000,'Actual room must contain visible adventurer pixels: '+result.changed);
+        fs.writeFileSync(path.join(directory,name+'.png'),Buffer.from(result.png.split(',')[1],'base64'));
+        return result.changed;
+    }
     async function submit(input){await until(()=>evaluate('!document.getElementById("send").disabled'));const count=session.load().state.turns.length;await evaluate('document.getElementById("input").value='+JSON.stringify(input)+';document.getElementById("send").click();true');await until(()=>session.load().state.turns.length>count&&session.load().state.turns.at(-1).status!=='pending');assert.equal(session.load().state.turns.at(-1).status,'complete');await until(()=>evaluate('!window.NativeCasinoUI.pending&&!window.NativeVoiceUI.pending&&!document.getElementById("send").disabled'));}
+    async function adventurerArt(){
+        const source=fs.readFileSync(path.resolve(__dirname,'../../dungeon_render.js'),'utf8');
+        const start=source.indexOf('window.createDungeonSprite = function');
+        const end=source.indexOf('window.applyDungeonWalkCosmetics = function',start);
+        assert.ok(start>=0&&end>start);const legacy=source.slice(start,end);
+        const projected=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../experimental_word_dungeon_visuals.json'),'utf8'));
+        const result=await evaluate('('+asyncArt.toString()+')((()=>{const window={DUNGEON_SPRITES:globalThis.DUNGEON_SPRITES};'+legacy+'return window.createDungeonSprite;})())');
+        const expected=[171358,171014,143360,143034];
+        assert.equal(result.total,expected.reduce((a,b)=>a+b,0));
+        for(const [i,pose] of result.poses.entries()){
+            assert.equal(pose.alpha,expected[i]);assert.deepEqual(pose.inset,[4,4,4,4]);assert.ok(pose.rendered>2000);
+            assert.deepEqual(pose.art,projected['adventurer_'+pose.direction]);
+            assert.equal(pose.css.position,`-${pose.art.sx}px -${pose.art.sy}px`);
+            assert.equal(pose.css.width,pose.art.sw+'px');assert.equal(pose.css.height,pose.art.sh+'px');
+        }
+        fs.writeFileSync(path.join(directory,'adventurer-four-directions.png'),Buffer.from(result.png.split(',')[1],'base64'));
+        fs.writeFileSync(path.join(directory,'adventurer-pixels.json'),JSON.stringify(result.poses,null,2));
+        checks.push('adventurer: all four full figures, transparent 4px border, no duplicated/clipped source pixels, visible native pixels and shared legacy CSS/projected atlas');
+    }
+    async function asyncArt(legacySprite){
+        const image=new Image();image.src='adventurer_dungeon_walk.png';await image.decode();
+        const atlas=document.createElement('canvas');atlas.width=image.naturalWidth;atlas.height=image.naturalHeight;
+        const ac=atlas.getContext('2d',{willReadFrequently:true});ac.drawImage(image,0,0);
+        const alpha=(data)=>{let n=0;for(let i=3;i<data.length;i+=4)if(data[i])n++;return n;};
+        const total=alpha(ac.getImageData(0,0,atlas.width,atlas.height).data);
+        const sheet=document.createElement('canvas');sheet.width=800;sheet.height=250;const sc=sheet.getContext('2d');sc.fillStyle='#22383b';sc.fillRect(0,0,800,250);
+        const poses=[];
+        for(const [i,direction] of ['down','up','left','right'].entries()){
+            const art=window.DUNGEON_SPRITES['adventurer_'+direction];
+            if(art.sx<0||art.sy<0||art.sx+art.sw>atlas.width||art.sy+art.sh>atlas.height)throw Error('Out of atlas');
+            const data=ac.getImageData(art.sx,art.sy,art.sw,art.sh).data;let x0=art.sw,y0=art.sh,x1=-1,y1=-1;
+            for(let y=0;y<art.sh;y++)for(let x=0;x<art.sw;x++)if(data[(y*art.sw+x)*4+3]){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}
+            const sprite=document.createElement('canvas');sprite.width=200;sprite.height=220;const ctx=sprite.getContext('2d');window.NativeCasinoInterior.character(ctx,'adventurer',direction,100,210,180);
+            const rendered=alpha(ctx.getImageData(0,0,200,220).data);sc.drawImage(sprite,i*200,0);sc.fillStyle='#fff';sc.font='18px sans-serif';sc.fillText(direction,i*200+65,240);
+            const inner=legacySprite('adventurer_'+direction,1).firstChild;
+            poses.push({direction,art,alpha:alpha(data),inset:[x0,y0,art.sw-x1-1,art.sh-y1-1],rendered,css:{position:inner.style.backgroundPosition,width:inner.style.width,height:inner.style.height}});
+        }
+        return {total,poses,png:sheet.toDataURL('image/png')};
+    }
     app.whenReady().then(async()=>{
         const fixture=path.resolve(__dirname,'../../tests/experimental_word_llm_native_game.test.js'),req=require('node:module').createRequire(fixture),mod={exports:{}};
         new Function('require','module',fs.readFileSync(fixture,'utf8')+'\nmodule.exports={casinoMatchFixture,casinoBoard};')(name=>name==='node:test'?{test(){}}:req(name),mod);
@@ -28,14 +81,16 @@ else{
             const makeVoice=()=>require('./native_voice').createVoice({directory:path.join(directory,npc,'voice'),session,key:()=> 'fixture',fetcher:async(_u,o)=>{voices.push(JSON.parse(o.body));return new Response(JSON.stringify({steps:[{type:'model_output',content:[{type:'audio',data:wav().toString('base64')}]}]}));}});
             session=createSession(options);voice=makeVoice();assert.ok(voice.save({version:1,enabled:true,voices:{'mentor-builder':'Orus'}}).ok);await open();
             await until(()=>evaluate('!!window.NativeCasinoInterior'));await sleep(500);
+            if(npc==='adventurer'){await adventurerArt();await visibleRoom('adventurer-room-pixels');}
             const room=await evaluate('(()=>{const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d"),draw=ctx.drawImage,files=[];ctx.drawImage=function(img,...args){files.push(img.src.split("/").at(-1));return draw.call(this,img,...args);};window.NativeCasinoInterior.draw(ctx,800,480,'+JSON.stringify(session.load().state.game)+');return files;})()');assert.ok(room.includes(c.PEOPLE[npc].skin+'_dungeon_walk.png'));await capture(npc+'-room.png');
             await submit('Start a card match with the '+(npc==='building'?'builder':'adventurer'));assert.equal(c.library(session.load().state.game.casino).match.opponent,npc);
             await submit('Continue the card match');const actualVoice=voices.at(-1).generation_config.speech_config[0].voice;assert.equal(actualVoice,npc==='building'?'Orus':'Leda');
             const saved=session.load().state,records=c.matches(saved.game.casino),before=[packets.length,voices.length];assert.ok(c.recollection(saved.game.casino,npc));
             for(const locale of core.locales)for(const width of [1160,420]){window.setSize(width,850);await evaluate('window.GameI18n.setLanguage('+JSON.stringify(locale)+');window.NativeCasinoUI.render('+JSON.stringify(saved.game)+');true');const catalog=require('../../locales/'+locale+'.json');assert.equal(await evaluate('document.querySelector(".native-opponent-hud .native-dealer").getAttribute("aria-label")'),catalog[c.PEOPLE[npc].name]);assert.ok(await evaluate('document.querySelector(".native-opponent-hud .native-dealer").style.backgroundImage.includes('+JSON.stringify(c.PEOPLE[npc].skin+'_battle_enemy.png')+')'));assert.ok(await evaluate('document.querySelector(".native-match-history").textContent.includes('+JSON.stringify(catalog['対戦記録'])+')'));assert.equal(await evaluate('document.querySelectorAll(".native-text-cutin,.native-cutin").length'),0);await capture(npc+'-'+locale+'-'+width+'.png');}
-            window.destroy();session.dispose();session=createSession(options);voice=makeVoice();await open();assert.ok(core.validState(session.load().state));assert.deepEqual(c.matches(session.load().state.game.casino),records);assert.deepEqual([packets.length,voices.length],before);
+            await close();session=createSession(options);voice=makeVoice();await open();assert.ok(core.validState(session.load().state));assert.deepEqual(c.matches(session.load().state.game.casino),records);assert.deepEqual([packets.length,voices.length],before);
+            if(npc==='adventurer'){await sleep(500);await visibleRoom('adventurer-resumed-room-pixels');}
             const backup=JSON.parse(fs.readFileSync(path.join(directory,npc,'save','native-memory.json.backup'),'utf8'));assert.ok(core.validState(backup));assert.deepEqual(saved.game.casino.commands.slice(0,backup.game.casino.commands.length),backup.game.casino.commands);
-            assert.equal(await evaluate('document.querySelectorAll(".native-text-cutin,.native-cutin,.native-action-line").length'),0);await capture(npc+'-resumed.png');window.destroy();session.dispose();checks.push(npc+': real roaming occupancy, rendered visitor and opponent, persona, existing voice subject, seven locales/two widths, immutable records and atomic backup/fresh window/session resume without generation/audio/replay');
+            assert.equal(await evaluate('document.querySelectorAll(".native-text-cutin,.native-cutin,.native-action-line").length'),0);await capture(npc+'-resumed.png');await close();checks.push(npc+': real roaming occupancy, rendered visitor and opponent, persona, existing voice subject, seven locales/two widths, immutable records and atomic backup/fresh window/session resume without generation/audio/replay');
         }
         assert.deepEqual(errors,[]);fs.writeFileSync(path.join(directory,'summary.json'),JSON.stringify({ok:true,directory,checks,errors,hashes,packets,voices,events},null,2));console.log(JSON.stringify({ok:true,directory,checks,errors,calls:packets.length,voices:voices.length}));clearTimeout(timer);app.exit(0);
     }).catch(async e=>{errors.push(e.stack||String(e));try{if(window)await capture('failure.png');fs.writeFileSync(path.join(directory,'failure-state.json'),JSON.stringify(session?.load()));}catch(_){}fs.writeFileSync(path.join(directory,'summary.json'),JSON.stringify({ok:false,directory,checks,errors,hashes,packets,voices,events},null,2));console.error(e.stack);clearTimeout(timer);app.exit(1);});

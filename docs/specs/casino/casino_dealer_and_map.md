@@ -6,6 +6,7 @@ LLMNativeの室内は[Nativeカード仕様](../core/word_memory_card_game.md#ll
 
 ## 現在の実装仕様
 
+- 2026-12-19冒険家の共通四方向画像：`dungeon_render.js`の`adventurer_down/up/left/right`を正本とし、2760×1504の`adventurer_dungeon_walk.png`の2×2配置から各方向の一人全身を切り出す。上段左が正面、上段右が背面、下段右が左向き、下段左が右向き。各輪郭に4pxの透明余白を取り、元画像・既存scaleは変更しない。旧版の画像参照とNative室内はこの同じ定義を使用し、新方式ダンジョン用`experimental_word_dungeon_visuals.json`は`build_dungeon_visuals.js`で再構築する。切り出し検証は非透明画素・全身の欠落／重複・向き別の目視を含め、`drawImage`が呼ばれたことだけで表示成功としない。他人物の画像座標や訪問・保存・生成／音声の規則を変更した意味ではない。
 - 屋内チャットの新語学習と主人公の反応は [`../core/ai_words_and_tasks.md`](../core/ai_words_and_tasks.md) の共通規則に従う。設備配置の回答と実在来客名は先に解釈し、任意の未知語を一律に操作案内へ置き換えない。
 
 ## 建設までの解放ルート

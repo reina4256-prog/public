@@ -1,5 +1,15 @@
 # 次チャットの開始文
 
+## 冒険家の四方向画像の切り出し修正（2026-12-19）
+
+本人依頼で旧版／Native共通`dungeon_render.js`の冒険家四方向だけを現PNGの2×2配置に合わせ、一人全身＋透明余白4pxへ修正。上左正面／上右背面／下右左向き／下左右向き。元PNG・scale・本人保存／設定・訪問条件／生成音声回数は非変更。投影`experimental_word_dungeon_visuals.json`を再構築。正本は[共通画像](../specs/casino/casino_dealer_and_map.md#現在の実装仕様)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#カジノへ誘う)。他人物・旧ゲーム全体や既知のカード裁定不具合を修正済みとしない。
+
+検証工具smoke_native_visitorsを強化し、四方向の非透明画素数・全身欠落／重複・4px余白、Native描画の非透明画素、旧版createDungeonSpriteの実関数／CSS座標、投影一致を検査する。旧renderer成功は今回の画素確認へ代用しない。実行結果／未確認・commit／pushはCURRENT参照。本人profileは非操作、既存%SystemDrive%/も非操作。
+
+全回帰X1DKyeは162ファイル4179pass／27check全passed、失敗取消skip等／pending／未実行0。分類外3件のためrawはincomplete・実exit1を保持し、依存実読と別監査で補った。ゲーム二ファイルのplan hash一致、途中修正した工具は最終renderer GMZEu8（実exit0／3check／errors0・26hash一致）で確認。四方向と実カジノ左側を目視し、保存再開前後の室内PNG一致、七言語二幅／backup／追加生成音声再演なしを確認。模擬4生成／合成4音声、実モデル／実TTS0。catalog再構築差分なし、i18n15855／7言語・2JS構文・文書リンク／差分検査成功。旧版ゲーム全体・他人物の切り出し・配布版は未検証。旧失敗runはCURRENTへ分離。監査はdocs/.local-history/adventurer-atlas-audit-20261219.json。
+
+再discoveryでb7c29a1fは11行／prefix0のまま。今回関連の10の入力／供給inside・visitorsと11の実理解／返答は前の原因調査で実読、10全packetと1..9は未通読なのでackなし。旧session未読範囲・e5c9498dの欠落decision本文を保持し、過去開始文を一括読了にしない。
+
 ## コンパスでカジノへ複数人を招待（2026-12-19）
 
 今回本人は「通常時即出発／退出後も移動継続／到着後約30分／好感度非変更」を採用し、「連絡一人ずつ、先の到着を待たず別人物を呼べる・複数人在室」を追加指定。初期案の招待一人上限は撤回。開始main／HEAD d64824cee9d29c24b5941db851174fd13ed08999／origin/main、既存の%SystemDrive%/は保持し非操作。

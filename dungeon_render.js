@@ -280,37 +280,37 @@ window.DUNGEON_SPRITES = {
         "scale": 0.25000000000000006
     },
 
-    // 冒険家
+    // 冒険家（2×2 atlas。各人物の輪郭に4pxの透明余白を残す）
     "adventurer_down": {
         "img": "adventurer_dungeon_walk.png",
-        "sx": 170,
-        "sy": 30,
-        "sw": 512,
-        "sh": 1503,
+        "sx": 873,
+        "sy": 73,
+        "sw": 386,
+        "sh": 662,
         "scale": 0.25000000000000006
     },
     "adventurer_up": {
         "img": "adventurer_dungeon_walk.png",
-        "sx": 850,
-        "sy": 30,
-        "sw": 512,
-        "sh": 1503,
+        "sx": 1554,
+        "sy": 73,
+        "sw": 391,
+        "sh": 662,
         "scale": 0.25000000000000006
     },
     "adventurer_left": {
         "img": "adventurer_dungeon_walk.png",
-        "sx": 1563,
-        "sy": 30,
-        "sw": 512,
-        "sh": 1503,
+        "sx": 1611,
+        "sy": 775,
+        "sw": 365,
+        "sh": 707,
         "scale": 0.25000000000000006
     },
     "adventurer_right": {
         "img": "adventurer_dungeon_walk.png",
-        "sx": 2195,
-        "sy": 30,
-        "sw": 512,
-        "sh": 1503,
+        "sx": 837,
+        "sy": 775,
+        "sw": 365,
+        "sh": 707,
         "scale": 0.25000000000000006
     },
 
