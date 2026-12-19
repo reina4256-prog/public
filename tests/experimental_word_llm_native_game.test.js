@@ -54,7 +54,7 @@ function casinoOrder(s,input,kind,extra={},at=Date.now()){
     const next=runtime.finish(b.state,b.packet.id,b.state.revision,r);assert.ok(runtime.validState(next),'casino state '+kind+' '+JSON.stringify({history:runtime.validCasinoHistory(next),game:runtime.game.valid(next.game),casino:runtime.game.casino.valid(next.game),storage:runtime.game.practice.storage.valid(next.game),ground:runtime.game.practice.ground.valid(next.game),practice:runtime.game.practice.valid(next.game),results:next.turns.filter(t=>t.result&&!runtime.validResult(t.result,runtime.packet(next,t),true)).map(t=>t.id),snapshots:next.turns.filter(t=>t.inventory&&!runtime.game.practice.validInventorySnapshot(next.game,t)).map(t=>t.id)}));return next;
 }
 function casinoBoard(deck,change=()=>{}){const side=s=>({hp:10,vp:0,res:1,hand:deck.slice(0,4).map((_,i)=>s+(i+1)),deck:deck.slice(4).map((_,i)=>s+(i+5)),field:[],discard:[]}),b={turn:1,active:'companion',c:side('c'),n:side('n'),pending:[]};change(b);return JSON.stringify(b);}
-function casinoInsideFixture(){let s=builderMeeting(casinoMaterialFixture());builderLine(s,'offer',{text:'Hello.',choice:null});builderLine(s,'decision',{text:'Thank you.',choice:'decline'});builderLine(s,'feedback',{text:'Until next time.',choice:null});s=casinoOrder(s,'Mark a site for the casino','site');s=casinoOrder(s,'Build the casino','build');const at=s.game.casino.build.readyAt+1;runtime.game.casino.refresh(s.game,at,s.character.name);s=casinoOrder(s,'Enter the casino','enter',{},at);for(let n=0;n<5000&&s.game.casino.travel;n++)runtime.game.tick(s.game,.1);assert.ok(s.game.casino.inside);assert.ok(runtime.validState(s));return s;}
+function casinoInsideFixture(initial=null){let s=builderMeeting(casinoMaterialFixture(true,initial));builderLine(s,'offer',{text:'Hello.',choice:null});builderLine(s,'decision',{text:'Thank you.',choice:'decline'});builderLine(s,'feedback',{text:'Until next time.',choice:null});s=casinoOrder(s,'Mark a site for the casino','site');s=casinoOrder(s,'Build the casino','build');const at=s.game.casino.build.readyAt+1;runtime.game.casino.refresh(s.game,at,s.character.name);s=casinoOrder(s,'Enter the casino','enter',{},at);for(let n=0;n<5000&&s.game.casino.travel;n++)runtime.game.tick(s.game,.1);assert.ok(s.game.casino.inside);assert.ok(runtime.validState(s));return s;}
 function casinoMatchFixture(start=true){let s=casinoInsideFixture();s=casinoOrder(s,'Create rules','rules',{text:'Alternate turns; draw one, gain one resource. Win at ten points.'});s=casinoOrder(s,'Create cards','cards',{cards:[['card-1',s.game.casino.album[0].id,'A','1','Gain one point.']]});s=casinoOrder(s,'Build a deck','deck',{ids:Array(20).fill('card-1')});return start?casinoOrder(s,'Start the card match','start',{board:casinoBoard(Array(20).fill('card-1'))}):s;}
 
 test('facility visitors use real thirty-minute roaming, complete reachable casino and active opponent hold',()=>{
@@ -1358,6 +1358,65 @@ function compassFixture(){let s=gatheringState();const w=runtime.game.walk,pr=ru
     for(let i=0;i<3000&&p.phase!=='done';i++){const slot=pr.due(p);if(slot)finishLine(s.game,slot,{choice:slot==='decision'?'accept':null,...(slot==='feedback'?{text:'Take my spare compass and exchange contacts.',linkOffer:{quote:'Take my spare compass and exchange contacts.'}}:{})});runtime.game.tick(s.game,.1);}
     assert.ok(p.linkOffer);assert.equal(pr.compass.received(s.game),false);assert.ok(runtime.validState(s));
     s=directed(s,'Receive the compass',{compass:{kind:'receive',contact:'adventurer',quote:'Receive the compass'}});assert.ok(runtime.validState(s));return s;}
+
+function casinoInvitationFixture(){let s=compassFixture();const pr=runtime.game.practice,first=s.game.practices[0];
+    s.game.island.assets.palms_survey={...s.game.island.assets.palms_gift,dx:270};runtime.game.perception.observe(s.game);
+    for(let i=0;i<2;i++){s=arrived(s,first.homeTarget);pr.create(s.game,s.game.walk.encounter);finishLine(s.game,'offer');finishLine(s.game,'decision',{text:'Thank you.',choice:'decline',affinity:{delta:1,kind:'conversation',quote:'Thank you.',reason:'Kind direct reply.'}});}
+    s=arrived(s,first.homeTarget);pr.create(s.game,s.game.walk.encounter);finishLine(s.game,'offer',{text:'The builder visits that forest.',introduction:{quote:'The builder visits that forest.'}});finishLine(s.game,'decision',{choice:'decline'});
+    s=builderMeeting(s);finishLine(s.game,'offer',{text:'Let us exchange compass contacts.',linkOffer:{quote:'Let us exchange compass contacts.'}});finishLine(s.game,'decision',{text:'Let us exchange contacts.',choice:'decline',linkAccept:{quote:'Let us exchange contacts.'}});finishLine(s.game,'feedback');
+    for(const a of Object.values(s.game.island.assets).filter(a=>a.type==='ground')){a.dx-=15;a.dy-=15;a.sw=50;a.sh=50;}
+    s=casinoInsideFixture(s);s.game.walk.encounter.phase='done';assert.deepEqual(pr.compass.contacts(s.game),['adventurer','building']);assert.ok(runtime.validState(s));return s;
+}
+function inviteCasino(s,npc,at,agree=true){const pr=runtime.game.practice,input='Contact the '+(npc==='building'?'builder':'adventurer')+' with the compass and invite them to the casino';
+    const b=runtime.begin(s,input,'en',at),r={...response(b.packet),terms:[],focus:null,confirmation:null,compass:{kind:'call',contact:npc,purpose:'invite',quote:input}};
+    assert.ok(runtime.validResult(r,b.packet));s=runtime.finish(b.state,b.packet.id,b.state.revision,r);const p=pr.current(s.game);assert.equal(p.remote.purpose,'invite');
+    const protocol=require('../scripts/experimental/native_practice'),packet=protocol.packet(s,p,'offer',at);assert.ok(protocol.protocol.valid(packet));assert.ok(JSON.stringify(packet.context).length<=1200);assert.match(protocol.protocol.prompt(packet),/CASINO INVITATION/);
+    p.attempts.offer='pending';pr.finish(s.game,'offer',{text:agree?'I will head to the casino.':'I cannot come now.',choice:null,agree},at);
+    assert.equal(p.remote.trip,undefined);p.attempts.decision='pending';pr.finish(s.game,'decision',{text:'Thank you for your answer.',choice:null,agree},at+1);assert.ok(runtime.validState(s));return s;}
+
+test('casino invitations move multiple exchanged people independently and preserve actual presence and history',()=>{
+    let s=casinoInvitationFixture();const w=runtime.game.walk,pr=runtime.game.practice,c=w.casino,at=s.game.casino.now+1;
+    const hearts=['adventurer','building'].map(npc=>pr.relationship(s.game,npc==='building'?{npc}:undefined).hearts);
+    s=inviteCasino(s,'adventurer',at);const first=pr.current(s.game),trip=structuredClone(first.remote.trip);assert.ok(trip.arriveAt>trip.departAt);assert.equal(w.location(s.game,'adventurer'),null);assert.deepEqual(c.visitors(s.game),[]);
+    assert.equal(w.roam(s.game,trip.arriveAt+10),false);const duplicate=structuredClone(s.game);assert.equal(pr.compass.create(duplicate,{kind:'call',contact:'adventurer',purpose:'invite',quote:'Contact the adventurer and invite her to the casino'},'turn-999',at+2),false);assert.deepEqual(first.remote.trip,trip);
+    s=inviteCasino(s,'building',at+3);const second=pr.current(s.game);assert.ok(second.remote.trip);assert.equal(w.location(s.game,'building'),null);assert.deepEqual(w.invitationVisits(s.game).map(v=>v.status),['moving','moving']);
+    const serialized=JSON.parse(JSON.stringify(s));assert.ok(runtime.validState(serialized));assert.deepEqual(serialized.game.practices,s.game.practices);
+    assert.equal(w.arrivals(s.game,Math.min(trip.arriveAt,second.remote.trip.arriveAt)-1),false);
+    const arrival=Math.max(trip.arriveAt,second.remote.trip.arriveAt);assert.equal(w.arrivals(s.game,arrival),true);assert.deepEqual(c.visitors(s.game),['adventurer','building']);assert.equal(w.arrivals(s.game,arrival),false);assert.ok(runtime.validState(s));
+    const next=runtime.begin(s,'How are things?','en',arrival+1);assert.ok(runtime.validState(next.state),'history and compass snapshot remain valid after both arrivals');
+    for(const mutate of [q=>q.remote.trip.arriveAt++,q=>q.remote.invitation.duration++,q=>q.remote.invitation.route[0].x+=.01,q=>q.remote.invitation.route[0]=null]){const bad=structuredClone(s);mutate(bad.game.practices.find(p=>p.id===first.id));assert.equal(runtime.validState(bad),false);}
+    assert.deepEqual(['adventurer','building'].map(npc=>pr.relationship(s.game,npc==='building'?{npc}:undefined).hearts),hearts);
+});
+
+test('casino invitation requires one explicit current recipient, mutual agreement, real path and available contact',()=>{
+    const s=casinoInvitationFixture(),c=runtime.game.practice.compass,w=runtime.game.walk,at=s.game.casino.now+1;
+    for(const input of ['Can you contact the adventurer and invite her to the casino?','Do not contact the adventurer and invite her to the casino','Contact the adventurer and builder and invite them to the casino','Say "contact the adventurer and invite her to the casino"','Yes']){const b=runtime.begin(s,input,'en',at);assert.equal(c.validRequest({kind:'call',contact:'adventurer',purpose:'invite',quote:input},b.packet),false);}
+    let declined=inviteCasino(s,'adventurer',at,false);assert.equal(runtime.game.practice.current(declined.game).remote.trip,undefined);assert.equal(w.travelling(declined.game,'adventurer'),false);
+    const outside=structuredClone(s);outside.game.casino.inside=false;const input='Contact the adventurer and invite her to the casino',b=runtime.begin(outside,input,'en',at);assert.equal(c.validRequest({kind:'call',contact:'adventurer',purpose:'invite',quote:input},b.packet),false);
+    const noPath=structuredClone(s.game);noPath.island.assets=Object.fromEntries(Object.entries(noPath.island.assets).filter(([,a])=>a.type!=='ground'));assert.equal(w.invitation(noPath,'adventurer',at).status,'unreachable');
+    assert.equal(c.inviteDirective('Use a bússola e convide o aventureiro ao cassino','adventurer'),true);
+    for(const [locale,input] of [['ja','コンパスで冒険家に連絡してカジノへ誘って'],['en','Contact the adventurer and invite her to the casino'],['zh-CN','用指南针联系冒险家，邀请她来赌场'],['ru','Свяжись через компас с путешественником и пригласи в казино'],['es-ES','Contacta con el aventurero e invita al casino'],['pt-BR','Use a bússola e convide o aventureiro ao casino'],['de','Kontaktiere den Abenteurer mit dem Kompass und lade ihn ins Casino ein']])assert.equal(c.inviteDirective(input,'adventurer'),true,locale);
+});
+
+test('casino invitations preserve travel on exit, stop incomplete calls, hold only the playing visitor, and expire without extending',()=>{
+    let s=casinoInvitationFixture(),w=runtime.game.walk,pr=runtime.game.practice,c=w.casino,at=s.game.casino.now+1;
+    s=inviteCasino(s,'adventurer',at);const p=pr.current(s.game),arrival=p.remote.trip.arriveAt;
+    s=casinoOrder(s,'Leave the casino','exit',{},at+2);for(let n=0;n<5000&&s.game.casino.travel;n++)runtime.game.tick(s.game,.1);assert.equal(s.game.casino.inside,false);
+    assert.equal(w.arrivals(s.game,arrival),true);assert.equal(w.location(s.game,'adventurer'),c.ID);assert.ok(runtime.validState(s));
+    s=casinoOrder(s,'Enter the casino','enter',{},arrival+1);for(let n=0;n<5000&&s.game.casino.travel;n++)runtime.game.tick(s.game,.1);
+    s=casinoOrder(s,'Create rules','rules',{text:'Alternate turns; win at ten points.'});s=casinoOrder(s,'Create cards','cards',{cards:[['card-1',s.game.casino.album[0].id,'A','1','Gain one point.']]});s=casinoOrder(s,'Build a deck','deck',{ids:Array(20).fill('card-1')});
+    s=casinoOrder(s,'Start a card match with the adventurer','start',{opponent:'adventurer',board:casinoBoard(Array(20).fill('card-1'))});
+    const deadline=s.game.walk.roaming.nextAt;assert.equal(deadline,arrival+w.stayMs);assert.equal(w.roam(s.game,deadline+1),false);assert.equal(s.game.walk.roaming.nextAt,deadline);
+    s=casinoOrder(s,'Stop the card match','stop');assert.equal(w.roam(s.game,deadline+1),true);assert.notEqual(w.location(s.game,'adventurer'),c.ID);assert.deepEqual(w.invitationVisits(s.game),[]);assert.ok(runtime.validState(s));
+    const input='Contact the builder and invite him to the casino';s=directed(s,input,{compass:{kind:'call',contact:'building',purpose:'invite',quote:input}});const pending=pr.current(s.game);pr.stop(s.game);assert.equal(pending.remote.trip,undefined);assert.ok(runtime.validState(s));
+});
+
+test('casino arrival save failure keeps the original journey and a fresh session publishes arrival once without generation',()=>{
+    const {createSession}=require('../scripts/experimental/native_store');let saved=casinoInvitationFixture(),now=saved.game.casino.now+1,fail=false;
+    saved=inviteCasino(saved,'adventurer',now);const options={wallClock:()=>now,store:{load:()=>({ok:true,value:structuredClone(saved)}),save:s=>{if(fail)return {ok:false};saved=structuredClone(s);return {ok:true};}},responder:{cancel(){},dispose(){},reply(){throw Error('No generation on arrival');}}};
+    const session=createSession(options);assert.ok(session.load().ok);const before=structuredClone(saved),r=runtime.game.practice.current(saved.game).remote;now=r.trip.arriveAt;fail=true;assert.equal(session.pulse(false).error,'save');assert.deepEqual(saved,before);session.dispose();
+    fail=false;const resumed=createSession(options);assert.ok(resumed.load().ok);assert.deepEqual(runtime.game.casino.visitors(saved.game),['adventurer']);assert.ok(runtime.validState(saved));const trip=structuredClone(runtime.game.practice.current(saved.game).remote.trip);resumed.pulse(false);assert.deepEqual(runtime.game.practice.current(saved.game).remote.trip,trip);resumed.dispose();
+});
 
 test('compass requires completed collection, proposed spare, personal acceptance and separate contacts',()=>{
     const pr=runtime.game.practice,c=pr.compass,s=compassFixture();assert.equal(c.received(s.game),true);assert.deepEqual(c.contacts(s.game),['adventurer']);

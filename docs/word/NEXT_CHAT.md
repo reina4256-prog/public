@@ -1,5 +1,17 @@
 # 次チャットの開始文
 
+## コンパスでカジノへ複数人を招待（2026-12-19）
+
+今回本人は「通常時即出発／退出後も移動継続／到着後約30分／好感度非変更」を採用し、「連絡一人ずつ、先の到着を待たず別人物を呼べる・複数人在室」を追加指定。初期案の招待一人上限は撤回。開始main／HEAD d64824cee9d29c24b5941db851174fd13ed08999／origin/main、既存の%SystemDrive%/は保持し非操作。
+
+walk.invitation→compass.remote.invitation→既存offer／decision双方同意→remote.trip→store.syncRoamingの原子的到着→実casino.visitorsへ接続。調査採用の実装値は実入口間の最短ground／road経路と通常52px秒、到着予定から1800000msの滞在。移動中は所在なしとして元地点／カジノで会えず、独立した複数旅程を保存する。旧location／meetの10分待合せと人格／人物別声・好感度、送信枠／最大3生成3音声を保持。状態通知は静的七言語で到着／再開の生成音声なし。タッグ対戦そのもの・他施設／未実装人物・予約／独自速度・滞在時間／関係採点は保留。正本は[招待](../specs/core/word_llm_native_system.md#コンパスでカジノへ誘う2026-12-19)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#カジノへ誘う)。
+
+全回帰w8y0GZは162ファイル4178pass／35check全passed・失敗取消skip等／pending／未実行0。rawは分類外UI／CSS／新renderer3件のincomplete・実exit1を保持し、全対象を減らさず個別実読／renderer・構文／catalogで別監査。開始後のcompass／walk／testは既知依存全5ファイルOdVYsv（418pass／12check全passed・実exit0・reviewRequired／pending0・現物hash一致）、新rendererはGIEXi7（工具／fixture込み24hash一致・実exit0・3確認／捕捉errors0）で再確認。ディーラー戦不変の両人物招待／移動・実window-session再開とbackup・七言語二幅／声配役／追加生成音声再演なし。最終模擬6生成／合成6音声、実モデル／実TTS呼出0。旧失敗run・終了時不備はCURRENTへ分離。七catalog各2追加／既存キー旧訳の変更削除0、i18n15855と10JS構文成功。対応監査はdocs/.local-history/compass-invitations-audit-20261219.json。
+
+最終commit／pushはCURRENT。実モデルの自然な引受／台詞・実TTS聴感と本人受入は未確認で、アプリ再起動後の本人試遊へ残す。本人保存／設定を検証に使用しない。マナ単語回答・マリガン・終了盤面の最新deck参照・汎用容量error・罠等の別件は今回修正済みでない。
+
+再discovery最新f3e7646aは29行。原6を文字0..7199／7200..末尾、7を実読し、新規60枚deck戦の実受理と当時コンパス連絡先一人を確認。以前のprefix5に続くprefix7/hash 581c5bb135beeca5343d0423014d43fd4bba815d103bd0f8b104126682140781までack。8..29と他sessionの未読を保持、e5c9498dの欠落decision本文は未復元。以下の過去開始文は一括読了にしない。
+
 ## 人物の施設訪問・カード対戦と再会（2026-12-19）
 
 本人の今回依頼と追加回答で、既存30分巡回へ完成済みカジノを追加し、実来客の冒険家／紹介済み建築士との同一deck対戦、進行中の相手保持、対戦のみでは好感度非変更を採用。walkの実所在→casino.visitors→start.opponent→受理済みcommandsから当時のmatches復元→後の実屋外再会context.cardMemoryを接続した。人格は既存mentor／builderと共有、声は既存人物別subject（設定優先、標準Leda／Charon）、ディーラーだけKore。新職業の一括登場・他施設・人物固有deck／非対称deck・独自訪問確率／滞在時間と関係採点は未実装／未決定。正本は[人物訪問](../specs/core/word_memory_card_game.md#人物の施設訪問カード対戦と再会2026-12-19)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#思い出からカードを作りカジノで遊ぶ)。

@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-19コンパス招待：[正本](../specs/core/word_llm_native_system.md#コンパスでカジノへ誘う2026-12-19)。walk.invitation／dispatch／arrivalsが実経路・人物別移動中所在と到着・30分滞在、compassがinvite入力／原通信と旅程検査、main practiceが既存二返答の目的別方針／限定供給、runtimeが当時invitation snapshot照合、store.syncRoamingが保存後の到着公開を所有。island UI／CSSは対戦中も見える静的七言語通知、smoke_native_invitationsは専用profile／原子的backupと実window-session再開／両人物／七言語二幅／声配役の模擬検証を所有。人物探索・遭遇はwalk.locationを使い、道中で会ったことにしない。旧所在地／10分待合せ・回数／枠・好感度／現物と全保留を保持。
+
 2026-12-19人物の施設訪問：[カード正本](../specs/core/word_memory_card_game.md#人物の施設訪問カード対戦と再会2026-12-19)。walkの既存人物所在／30分巡回が完成済みカジノ候補と進行中相手保持、casinoのPEOPLE／personasが共通人物ID・表示／声subject・既存人格、visitorsが実室内所在、start.opponentが相手選択／照合、matchesが原commandsから当時rule／deck／定義／原動作と結果の読取復元を所有。main practiceが直近の相手別実対戦を既存context枠へ投影し、root practiceが検査する。game.supply／casino_map_core／casino_uiが同じ実来客と対戦相手を表示、native_voiceが保存matchの相手から既存人物別声設定を選ぶ。compassは実施設所在をcasinoとして扱う。新人物を登録する際はwalk探索／解放と共通PEOPLE／persona・既存声subject・素材を接続し、未実装職業を自動解放しない。smoke_native_visitorsは専用保存の両人物・七言語二幅／音声配役・window/session再開を所有する。
 
 2026-12-18デッキ除外ID：[Nativeカード正本](../specs/core/word_memory_card_game.md#llmnative版の暫定カジノと自由カード遊び2026-12-16)。native_casino.supplyは非活動の明示deckを個別ID／対戦語彙より優先し、現在ルールの全候補を渡す。validRequestの供給済みID／deckFits、runtimeの履歴検査・保存と全保留は維持。smoke_native_deployment --deck-editは実画面からの除外依頼・七言語二幅・専用保存／backupと実window-session再開を検査する。

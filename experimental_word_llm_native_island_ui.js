@@ -184,7 +184,9 @@
     const materialNames=el('div',$('inventory'));materialNames.className='casino-material-names';materialNames.hidden=true;
     const searchNotice=el('p',$('world-stage'));searchNotice.id='search-notice';searchNotice.setAttribute('role','status');searchNotice.hidden=true;
     const searchLabels={active:'{{0}}を探しています。',found:'{{0}}に会えました。',exhausted:'今回見て回れた範囲では、{{0}}に会えませんでした。',stopped:'{{0}}を探すのを中断しました。'};
+    const invitationNotice=el('div',$('chat-view'));invitationNotice.id='invitation-notice';invitationNotice.setAttribute('role','status');invitationNotice.hidden=true;$('conversation').before(invitationNotice);
     function meters(){if(!state?.game)return;const g=state.game,p=NativePractice.current(g);renderTask(g);renderAffinity(g);window.NativeCasinoUI?.render(g);let label=activity[g.mode];
+        const visits=NativeWalk.invitationVisits(g),notice=visits.map(v=>t(v.status==='moving'?'{{0}}はカジノへ移動中です。':'{{0}}がカジノに到着しました。',t(NativeCasino.PEOPLE[v.npc].name))).join(' · ');invitationNotice.hidden=!visits.length;if(invitationNotice.textContent!==notice)invitationNotice.textContent=notice;
         searchNotice.hidden=!g.walk?.search;searchNotice.textContent=g.walk?.search?t(searchLabels[g.walk.search.phase],t(NativeWalk.searchLabel(g))):'';
         const bag=NativePractice.possessions(g,false),key=JSON.stringify([bag,g.storage])+'|'+$('locale').value;
         if(key!==inventoryKey){inventoryKey=key;$('inventory').hidden=!bag.open;$('inventory-items').replaceChildren();

@@ -87,6 +87,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
     const log=(kind,data)=>{ try { record({kind,at:Date.now(),...data}); } catch (_) { /* Save remains the primary evidence. */ } };
     const persist=(value,stage,id=null,result=null)=>{if(value?.game&&(handCapacity||value.game.storage)){const s=practice.storage;if(!value.game.storage){const plan=s.migrationPlan(value.game);if(!plan.ok||Object.values(plan.storage.locations).some(l=>l.where!=='hand'))return {ok:false,error:'save',reason:'capacity'};value.game.storage=plan.storage;}s.sync(value.game);}const saved=store.save(value);if(!saved.ok)log('save_error',{id,stage,reason:saved.reason||'unknown',code:saved.code||null,result});return saved;};
     function syncRoaming(){if(!state?.game||blocked)return;const next=copy(),now=wallClock(),p=practice.current(next.game);let changed=false;
+        if(!busy&&core.game.walk.arrivals(next.game,now))changed=true;
         if(practice.furniture.refresh(next.game,now))changed=true;
         if(!next.game.home&&practice.home.eligible(next.game,practice)||next.game.home?.phase==='building'&&now>=next.game.home.readyAt){practice.home.refresh(next.game,now,practice);changed=true;}
         if(!busy&&next.game.walk?.roaming&&now>=next.game.walk.roaming.nextAt&&p&&!p.free&&!p.remote&&p.npc!=='building'&&['offer','decision','consult'].includes(p.phase)&&p.choice!=='accept'){practice.stop(next.game);changed=true;}
@@ -233,7 +234,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
     function warmup(){if(!loaded)load();if(blocked||busy||!state?.game)return {ok:false};return responder.prepare?.()||{ok:true};}
     function mentorIntro(id){load();const e=state?.game?.walk?.encounter;
         const npc=e?.npc==='building',roaming=npc?state?.game?.walk?.builder:state?.game?.walk?.roaming;
-        if(blocked||busy||!e||e.id!==id||e.phase!=='pending'||state.game.mode!=='idle'||roaming&&roaming.target!==e.target)return {ok:false,error:'input'};
+        if(blocked||busy||!e||e.id!==id||e.phase!=='pending'||state.game.mode!=='idle'||core.game.walk.travelling(state.game,e.npc||'adventurer')||roaming&&roaming.target!==e.target)return {ok:false,error:'input'};
         const next=copy();next.game.walk.encounter.phase='video';
         if(roaming&&e.at===undefined){const at=wallClock(),r=npc?next.game.walk.builder:next.game.walk.roaming;next.game.walk.encounter.at=at;next.game.walk.encounter.previous=structuredClone(r.lastMeeting);r.lastMeeting={at,target:e.target};}
         const origin=next.game.receipts.find(r=>r.id===id)?.cause,source=next.turns.find(t=>t.id===origin);

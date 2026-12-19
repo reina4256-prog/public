@@ -7,14 +7,38 @@
     const facility=(g,id)=>id===casino.ID&&!!g.casino?.build&&g.casino.now>=g.casino.build.readyAt;
     const atFacility=g=>facility(g,casino.ID)&&!!plan(g,casino.ID);
     const playing=(g,npc)=>{const m=g.casino&&casino.library(g.casino).match;return !!m&&!m.finished&&m.opponent===npc;};
+    const resident=(g,npc)=>npc==='building'?g.walk?.builder:g.walk?.roaming;
+    const travelling=(g,npc)=>(g.practices||[]).some(p=>p.remote?.npc===npc&&p.remote.trip&&!p.remote.trip.arrived);
+    const location=(g,npc)=>travelling(g,npc)?null:resident(g,npc)?.target;
+    function invitation(g,npc,at=Date.now()){
+        if(!facility(g,casino.ID)||!resident(g,npc))return null;
+        if(travelling(g,npc))return null;
+        const from=location(g,npc);if(from===casino.ID)return null;
+        const p=g.practices?.at(-1),busy=playing(g,npc)||waiting(g,npc,at)||p&&!p.remote&&!p.free&&(p.npc||'adventurer')===npc&&!['done','declined','stopped','failed'].includes(p.phase);
+        if(busy)return {status:'busy',from};
+        const start=plan(g,from,true)?.at(-1),route=start&&plan({...g,...start},casino.ID,true);if(!route)return {status:'unreachable',from};
+        let distance=0;for(let i=1;i<route.length;i++)distance+=Math.hypot((route[i].x-route[i-1].x)*800,(route[i].y-route[i-1].y)*480);
+        return {status:'ready',from,route,duration:Math.max(1,Math.ceil(distance/52*1000))};
+    }
+    function dispatch(g,p,at){const r=p.remote,i=r.invitation,latest=invitation(g,r.npc,at);
+        if(!i||i.status!=='ready'||latest?.status!=='ready'||latest.from!==i.from)return false;
+        r.trip={departAt:at,arriveAt:at+i.duration,arrived:false};
+        const e=g.walk.encounter;if(e&&(e.npc||'adventurer')===r.npc&&e.phase==='pending')e.phase='done';return true;
+    }
+    function arrivals(g,now){if(!Number.isSafeInteger(now)||now<0)return false;let changed=false;for(const p of g.practices||[]){const r=p.remote,t=r?.trip;if(!t||t.arrived||now<t.arriveAt)continue;
+        const person=resident(g,r.npc);if(!person||!facility(g,casino.ID))continue;
+        person.target=casino.ID;person.nextAt=t.arriveAt+stayMs;t.arrived=true;changed=true;}return changed;
+    }
+    function invitationVisits(g){return Object.keys(casino.PEOPLE).filter(id=>id!=='dealer').flatMap(npc=>{const p=(g.practices||[]).findLast(p=>p.remote?.npc===npc&&p.remote.trip),t=p?.remote.trip;
+        return !t?[]:!t.arrived?[{npc,status:'moving'}]:location(g,npc)===casino.ID&&resident(g,npc).nextAt===t.arriveAt+stayMs?[{npc,status:'arrived'}]:[];});}
     const roamCandidates=(g,npc)=>[...candidates(g).filter(npc==='building'?forest:()=>true),...(atFacility(g)?[casino.ID]:[])];
     const nature=id=>/^chip:(?:mountain_|palms_)/.test(id);
     const forest=id=>typeof id==='string'&&id.startsWith('chip:palms_');
     // New outdoor people use this same search pipeline; register their public aliases,
     // habitat, availability gate and private arrival-time location here.
     const searchPeople={
-        adventurer:{name:'冒険家',names:/冒険家|冒险家|adventurer|aventurero|aventureiro|abenteurer|искател|путешественник/iu,kinds:['forest','mountain'],available:()=>true,supplied:()=>true,location:g=>g.walk?.roaming?.target},
-        building:{name:'建築士',names:/建築士|建築家|建筑师|строител|архитектор|\b(?:builder|architect|constructor|construtor|arquitecto|arquiteto)\b|baumeister|architekt/iu,kinds:['forest'],available:g=>!!g.walk?.builder,supplied:p=>!!p.practice?.introduction,location:g=>g.walk?.builder?.target,npc:'building'}
+        adventurer:{name:'冒険家',names:/冒険家|冒险家|adventurer|aventurero|aventureiro|abenteurer|искател|путешественник/iu,kinds:['forest','mountain'],available:()=>true,supplied:()=>true,location:g=>location(g,'adventurer')},
+        building:{name:'建築士',names:/建築士|建築家|建筑师|строител|архитектор|\b(?:builder|architect|constructor|construtor|arquitecto|arquiteto)\b|baumeister|architekt/iu,kinds:['forest'],available:g=>!!g.walk?.builder,supplied:p=>!!p.practice?.introduction,location:g=>location(g,'building'),npc:'building'}
     };
     const searchTerrain={forest:/森|林|forest|bosque|floresta|wald|wäld|лес/iu,mountain:/山|mountain|montaña|montanha|berg|гор/iu};
     const searchMentions=input=>typeof input==='string'?Object.keys(searchPeople).filter(id=>searchPeople[id].names.test(input.normalize('NFKC'))):[];
@@ -55,14 +79,14 @@
     function builderDirective(input){return typeof input==='string'&&directive(input,'walk')
         &&/建築士|建筑师|строител|архитектор|\b(?:builder|architect|constructor|construtor|arquitecto|arquiteto)\b|baumeister|architekt/iu.test(input);}
     const waiting=(g,npc,now)=>(g.practices||[]).some(p=>p.remote?.npc===npc&&p.remote.until>now);
-    function roamBuilder(g,now,held=false){const b=g.walk?.builder;if(!b||held||playing(g,'building')||waiting(g,'building',now)||!Number.isSafeInteger(now)||now<b.nextAt)return false;
+    function roamBuilder(g,now,held=false){const b=g.walk?.builder;if(!b||held||travelling(g,'building')||playing(g,'building')||waiting(g,'building',now)||!Number.isSafeInteger(now)||now<b.nextAt)return false;
         const list=roamCandidates(g,'building');if(list.length<2)return false;
         b.target=list[(list.indexOf(b.target)+1)%list.length];b.nextAt=now+stayMs;
         if(g.walk.encounter?.npc==='building'&&g.walk.encounter.phase==='pending')g.walk.encounter.phase='done';return true;}
     function candidates(g){const visible=perception.chips(g).map(p=>p.id);return [...new Set([...visible,...Object.keys(g.island.assets).map(id=>'chip:'+id)])].filter(id=>nature(id)&&plan(g,id));}
     function roam(g,now,held=false){if(g.perception!==2||!Number.isSafeInteger(now)||now<0)return false;
         const w=install(g);if(!w.roaming){const list=candidates(g),old=w.encounter?.target;w.roaming={target:old&&list.includes(old)?old:list[0]||null,nextAt:now+stayMs,lastMeeting:null};return true;}
-        const r=w.roaming;if(now<r.nextAt||held||playing(g,'adventurer')||waiting(g,'adventurer',now))return false;
+        const r=w.roaming;if(now<r.nextAt||held||travelling(g,'adventurer')||playing(g,'adventurer')||waiting(g,'adventurer',now))return false;
         const p=g.practices?.at(-1);if(p&&!p.free&&!p.remote&&p.npc!=='building'&&!['done','declined','stopped','failed'].includes(p.phase))return false;
         const list=roamCandidates(g,'adventurer');if(list.length<2)return false;const index=list.indexOf(r.target);
         r.target=list[(index+1)%list.length];r.nextAt=now+stayMs;if(w.encounter?.phase==='pending'&&w.encounter.npc!=='building')w.encounter.phase='done';return true;}
@@ -192,8 +216,8 @@
         if(searchActive(g)&&r.cause===g.walk.search.origin.turn){const s=g.walk.search,person=searchPeople[searchDetails(s).npc];s.visited.push({target,arrival:r.id});
             if(person.location(g)===target||searchDetails(s).npc==='adventurer'&&!g.walk.roaming){install(g).encounter={id:r.id,target,phase:'pending',...(person.npc?{npc:person.npc}:{})};s.phase='found';return;}
             searchNext(g);return;}
-        if(g.walk.visit?.turn===r.cause){if(g.walk.builder?.target===target)install(g).encounter={id:r.id,target,phase:'pending',npc:'building'};}
-        else if(nature(target)&&(!g.walk.roaming||g.walk.roaming.target===target))install(g).encounter={id:r.id,target,phase:'pending'};
+        if(g.walk.visit?.turn===r.cause){if(location(g,'building')===target)install(g).encounter={id:r.id,target,phase:'pending',npc:'building'};}
+        else if(nature(target)&&(!g.walk.roaming||location(g,'adventurer')===target))install(g).encounter={id:r.id,target,phase:'pending'};
     }
     function valid(g){if(!Array.isArray(g.route)||!Array.isArray(g.receipts))return false;const w=g.walk;if(!w)return g.mode==='idle'&&g.destination===null&&g.intent===null&&g.route.length===0&&g.remaining===0;
         if(w.version!==1||typeof w.met!=='boolean'||!Object.keys(w).every(k=>['version','met','confirmed','encounter','roaming','builder','visit','search'].includes(k))||!validSearch(g))return false;
@@ -210,5 +234,5 @@
         const a=perception.asset(g,g.destination),end=g.route.at(-1);
         return Math.hypot(g.route[0].x*800-g.x*800,g.route[0].y*480-g.y*480)<=51&&Math.hypot(end.x*800-(a.dx+a.sw*a.scale/2),end.y*480-(a.dy+a.sh*a.scale))<=85;
     }
-    return {casino,install,plan,directive,apply,tick,valid,movementKinds,graph,roam,stayMs,calendar,forest,builderDirective,roamBuilder,searchDirective,searchRequest,searchFromPacket,searchPerson,searchOptions,searchAllowed,searchLabel,searchActive,searchStart,searchStop,searchSupply,validSearchSupply,visitPurpose,personVisit};
+    return {casino,install,plan,directive,apply,tick,valid,movementKinds,graph,roam,stayMs,calendar,forest,builderDirective,roamBuilder,searchDirective,searchRequest,searchFromPacket,searchPerson,searchOptions,searchAllowed,searchLabel,searchActive,searchStart,searchStop,searchSupply,validSearchSupply,visitPurpose,personVisit,location,travelling,invitation,dispatch,arrivals,invitationVisits};
 });
