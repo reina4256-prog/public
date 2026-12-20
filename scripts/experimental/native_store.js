@@ -240,7 +240,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         const next=copy();next.game.walk.encounter.phase='video';
         if(roaming&&e.at===undefined){const at=wallClock(),r=npc?next.game.walk.builder:next.game.walk.roaming;next.game.walk.encounter.at=at;next.game.walk.encounter.previous=structuredClone(r.lastMeeting);r.lastMeeting={at,target:e.target};}
         const origin=next.game.receipts.find(r=>r.id===id)?.cause,source=next.turns.find(t=>t.id===origin);
-        const purpose=!npc&&source&&next.game.storage?core.game.walk.visitPurpose(source.input):null;
+        const purpose=source&&next.game.storage?core.game.walk.visitPurpose(source.input):null;
         const p=practiceResponder?(practice.current(next.game)?.id===id?practice.current(next.game):practice.create(next.game,e,freshArrival===id,purpose)):null;
         if(npc&&!p)return {ok:false,error:'input'};
         if(!persist(next,'encounter-intro').ok){blocked=true;return {ok:false,error:'save'};}

@@ -42,7 +42,7 @@
     const bottle=g=>awards(g).length?((g.inventory?.items||[]).some(i=>i.type==='water')?'full':'empty'):'none';
     const sourceTypes=id=>typeof id!=='string'?[]:id.startsWith('chip:mountain_')?['stone','water']:id.startsWith('chip:palms_')?['wood','flower','water']:[];
     const success=p=>p?.gather&&!p.free&&p.events?.some(e=>e.kind==='returned')&&p.events.filter(e=>e.kind==='observed').length===2;
-    const canAward=(g,p,slot)=>storage.canAcquire(g,'bottle')&&p.exchange&&!awards(g).length&&(slot==='offer'?(g.practices||[]).some(q=>q!==p&&success(q)&&allItems(g).filter(i=>i.practice===q.id).length===2):slot==='feedback'&&success(p)&&allItems(g).filter(i=>i.practice===p.id).length===2);
+    const canAward=(g,p,slot)=>!p.contactVisit&&storage.canAcquire(g,'bottle')&&p.exchange&&!awards(g).length&&(slot==='offer'?(g.practices||[]).some(q=>q!==p&&success(q)&&allItems(g).filter(i=>i.practice===q.id).length===2):slot==='feedback'&&success(p)&&allItems(g).filter(i=>i.practice===p.id).length===2);
     function giftMemory(g){return (g.practices||[]).filter(p=>p.gift?.response).slice(-3).map(p=>{const reception=(g.practices||[]).findLast(q=>q.reception?.source===p.id)?.reception;
         return {id:p.id,type:p.gift.type,accepted:p.gift.response.accepted,text:p.gift.response.quote,...(reception?{thought:reception.text}:{})};});}
     function giftOptions(g,p,declining=false){const counts=Object.fromEntries(types.map(type=>[type,carriedItems(g).filter(i=>i.type===type).length]));
@@ -186,8 +186,8 @@
     function event(g,p,kind){p.events.push({kind,at:g.elapsed,x:g.x,y:g.y});}
     function create(g,arrival,allowIntroduction=true,socialVisit=null){
         if(g.mode!=='idle'||active(g)||(g.practices||[]).some(p=>p.id===arrival.id)||!g.receipts.some(r=>r.id===arrival.id&&r.target===arrival.target&&r.kind==='walk'))return null;
-        const builder=arrival.npc==='building',socialOnly=!builder&&['thanks','chat'].includes(socialVisit);
-        const introduce=allowIntroduction&&!builder&&!introduced(g)&&relationship(g).hearts>=3
+        const contactVisit=socialVisit==='contact',builder=arrival.npc==='building',socialOnly=!builder&&(contactVisit||['thanks','chat'].includes(socialVisit));
+        const introduce=allowIntroduction&&!contactVisit&&!builder&&!introduced(g)&&relationship(g).hearts>=3
             ?perception.chips(g).find(c=>walk.forest(c.id)&&c.id!==arrival.target&&walk.plan(g,c.id))?.id:null;
         const home={x:g.x,y:g.y},candidates=perception.chips(g).filter(c=>/^chip:(mountain_|palms_)/.test(c.id)&&c.id!==arrival.target
             &&amount(g,c.id,material(c.id))<2)
@@ -200,10 +200,11 @@
             route:[],tour:[{x:neighbor.x/800,y:neighbor.y/480},end],surveyIndex:0,timer:0,events:[],attempts:{},lines:[],choice:null,gather:true,social:true,exchange:true};
         if(amount(g,chosen.id,material(chosen.id))>=2){delete p.gather;p.visit=true;}
         if(introduce){delete p.gather;p.visit=true;p.introduce=introduce;}
-        if(builder){delete p.gather;delete p.social;delete p.exchange;p.visit=true;p.npc='building';p.builderEnabled=true;}
+        if(builder){delete p.gather;delete p.social;delete p.exchange;p.visit=true;p.npc='building';if(!contactVisit)p.builderEnabled=true;}
         if(g.storage&&!builder&&!introduce&&!socialOnly){const latest=(g.practices||[]).findLast(q=>q.delivery),prior=latest&&deliveryCount(g,latest)<2?latest:null;p.delivery={task:prior?.delivery.task||p.id,type:prior?.delivery.type||material(p.target),receipts:[]};if(p.visit&&(!prior&&carriedItems(g).filter(i=>i.type===p.delivery.type).length<1)){delete p.delivery;}else{p.gather=true;delete p.visit;}if(prior){p.target=prior.target;const end=walk.plan(g,p.target)?.at(-1),node=end&&walk.graph(g).find(n=>distance(end,{x:n.x/800,y:n.y/480})<.01);if(!node?.edges.length)return null;const neighbor=walk.graph(g)[node.edges[0]];p.tour=[{x:neighbor.x/800,y:neighbor.y/480},end];}}
         if(allowIntroduction)p.linkEnabled=true;
-        if(!builder&&socialVisit){p.socialVisit=socialVisit;if(socialOnly){delete p.gather;delete p.delivery;p.visit=true;}if(socialVisit==='meet')p.socialCandidate=p.gather?p.target:null;}
+        if(!builder&&socialVisit){p.socialVisit=contactVisit?'chat':socialVisit;if(socialOnly){delete p.gather;delete p.delivery;p.visit=true;}if(socialVisit==='meet')p.socialCandidate=p.gather?p.target:null;}
+        if(contactVisit)p.contactVisit=true;
         (g.practices||(g.practices=[])).push(p);return p;
     }
     function createIndoor(g,request,turn){
@@ -253,8 +254,8 @@
         if(p?.indoor)return {id:p.id,goal:'indoor-talk',phase:p.phase,suspended:p.suspended,contact:p.indoor.contact,place:'casino',hearts:p.npc==='building'?building(g,p).hearts:relationship(g,p).hearts};
         if(p?.remote)return compass.context(g,p);
         if(p?.npc==='building')return {id:p.id,goal:'builder-visit',phase:p.phase,suspended:p.suspended,target:{id:p.target,kind:'forest'},home:p.homeTarget,choice:p.choice,results:[],experience:[],
-            ...(home.context(g,{building,possessions},p)?{construction:home.context(g,{building,possessions},p)}:{}),
-            ...(furniture.meeting(g,p)?{craft:furniture.meeting(g,p)}:{}),
+            ...(p.contactVisit?{contactVisit:true,hearts:building(g,p).hearts}:home.context(g,{building,possessions},p)?{construction:home.context(g,{building,possessions},p)}:{}),
+            ...(!p.contactVisit&&furniture.meeting(g,p)?{craft:furniture.meeting(g,p)}:{}),
             ...(p.builderEnabled?{building:building(g,p,true),...(p.builderOffer&&p.phase==='decision'?{builderOffer:p.builderOffer.quote}:{})}:{})};
         if(!p)return null;const asset=perception.asset(g,p.target),c={id:p.id,goal:'survey-and-return',phase:p.phase,suspended:p.suspended,
             target:{id:p.target,kind:p.target.startsWith('chip:mountain_')?'mountain':'forest'},home:p.homeTarget,
@@ -264,24 +265,25 @@
         const prior=g.practices?.slice(0,-1).findLast(record=>record.events?.some(e=>e.kind==='returned'));
         if(prior)c.experience.push({kind:'survey-return',targetKind:prior.target.startsWith('chip:mountain_')?'mountain':'forest'});
         if(p.delivery)c.delivery=deliveryContext(g,p);
-        if(g.storage&&['decision','survey','report'].includes(p.phase))c.handling=ground.supply(g);
+        if(!p.contactVisit&&g.storage&&['decision','survey','report'].includes(p.phase))c.handling=ground.supply(g);
         if(p.gather){c.goal=p.free?'free-gather-and-return':'gather-and-return';c.collection={...(g.storage?{handFull:!storage.canAcquire(g,itemType(p))}:{}),type:itemType(p),goal:p.free&&itemType(p)==='water'?1:2,found:[1,2].filter(step=>p.events.filter(e=>e.kind==='observed').length>=step)
             .map(step=>({step,count:finding(g,p,step)?1:0})),obtained:allItems(g).filter(i=>i.practice===p.id).length};}
         if(p.visit)c.goal='visit';
         if(p.socialVisit)c.socialVisit=p.socialVisit;
+        if(p.contactVisit)c.contactVisit=true;
         if(p.introduce)c.introduce={target:p.introduce,role:'building'};
         if(p.social)c.relationship=relationship(g,p,true);
         if(JSON.stringify(c).length>1200)throw Error('practice_budget');return c;
     }
     function validContext(c){if(c?.cardMemory!==undefined){const {cardMemory,...rest}=c;return walk.casino.validRecollection(cardMemory)&&cardMemory.opponent===(c.goal==='builder-visit'||c.goal==='indoor-talk'&&c.contact==='building'?'building':'adventurer')&&JSON.stringify(c).length<=1200&&validContext(rest);}if(c?.goal==='compass-call')return compass.validContext(c)&&(c.calendar===undefined||walk.calendar.valid(c.calendar));
         if(c?.goal==='indoor-talk')return keys(c,['id','goal','phase','suspended','contact','place','hearts','link','calendar','request'])&&/^indoor-turn-[1-9]\d*$/.test(c.id)&&['adventurer','building'].includes(c.contact)&&c.place==='casino'&&['offer','decision','feedback','done','stopped','failed'].includes(c.phase)&&typeof c.suspended==='boolean'&&Number.isInteger(c.hearts)&&c.hearts>=0&&c.hearts<=5&&(!c.link||validLink(c.link))&&(!c.request||c.phase==='decision'&&short(c.request,300))&&(!c.calendar||walk.calendar.valid(c.calendar))&&JSON.stringify(c).length<=1200;
-        if(c?.goal==='builder-visit')return keys(c,['id','goal','phase','suspended','target','home','choice','results','experience','calendar','meeting','link','building','builderOffer','available','heard','delivery','construction','craft'])&&(!c.craft||furniture.validMeeting(c.craft))&&(!c.construction||home.validContext(c.construction))&&(!c.link||validLink(c.link))
+        if(c?.goal==='builder-visit')return keys(c,['id','goal','phase','suspended','target','home','choice','results','experience','calendar','meeting','link','building','builderOffer','available','heard','delivery','construction','craft','contactVisit','hearts'])&&(c.contactVisit===undefined?c.hearts===undefined:c.contactVisit===true&&Number.isInteger(c.hearts)&&c.hearts>=0&&c.hearts<=5&&!c.building&&!c.construction&&!c.craft)&&(!c.craft||furniture.validMeeting(c.craft))&&(!c.construction||home.validContext(c.construction))&&(!c.link||validLink(c.link))
         &&(c.building===undefined||validBuilding(c.building))&&(c.builderOffer===undefined||short(c.builderOffer,120))&&(c.available===undefined||Number.isInteger(c.available)&&c.available>=0&&c.available<=2)
         &&(c.heard===undefined||validSpeech(c.heard)&&c.heard.every(l=>l.slot==='decision'))&&(c.delivery===undefined||keys(c.delivery,['type','count'])&&['wood','stone'].includes(c.delivery.type)&&[1,2].includes(c.delivery.count))
         &&/^event-[1-9]\d*$/.test(c.id)&&phases.includes(c.phase)&&typeof c.suspended==='boolean'&&keys(c.target,['id','kind'])&&walk.forest(c.target.id)&&c.target.id.length<=80&&c.target.kind==='forest'&&c.home===c.target.id
         &&[null,'decline'].includes(c.choice)&&Array.isArray(c.results)&&!c.results.length&&Array.isArray(c.experience)&&!c.experience.length
         &&(c.calendar===undefined||walk.calendar.valid(c.calendar))&&(c.meeting===undefined||c.phase==='offer'&&['first','again'].includes(c.meeting))&&JSON.stringify(c).length<=1200;
-        return keys(c,['id','goal','phase','suspended','target','home','hunger','fatigue','reachable','returnable','choice','results','experience','meeting','collection','relationship','exchange','calendar','reunion','introduce','link','delivery','handling','socialVisit'])&&(c.socialVisit===undefined||['thanks','chat','meet','task'].includes(c.socialVisit))&&(c.handling===undefined||ground.validSupply(c.handling))&&(c.delivery===undefined||keys(c.delivery,['type','required','delivered','available'])&&['wood','stone'].includes(c.delivery.type)&&c.delivery.required===2&&[0,1,2].includes(c.delivery.delivered)&&Number.isInteger(c.delivery.available)&&c.delivery.available>=0&&c.delivery.available<=2-c.delivery.delivered)&&(!c.link||validLink(c.link))
+        return keys(c,['id','goal','phase','suspended','target','home','hunger','fatigue','reachable','returnable','choice','results','experience','meeting','collection','relationship','exchange','calendar','reunion','introduce','link','delivery','handling','socialVisit','contactVisit'])&&(c.contactVisit===undefined||c.contactVisit===true&&c.socialVisit==='chat'&&c.goal==='visit'&&!c.collection&&!c.delivery&&!c.introduce)&&(c.socialVisit===undefined||['thanks','chat','meet','task'].includes(c.socialVisit))&&(c.handling===undefined||ground.validSupply(c.handling))&&(c.delivery===undefined||keys(c.delivery,['type','required','delivered','available'])&&['wood','stone'].includes(c.delivery.type)&&c.delivery.required===2&&[0,1,2].includes(c.delivery.delivered)&&Number.isInteger(c.delivery.available)&&c.delivery.available>=0&&c.delivery.available<=2-c.delivery.delivered)&&(!c.link||validLink(c.link))
         &&(c.introduce===undefined||c.goal==='visit'&&keys(c.introduce,['target','role'])&&walk.forest(c.introduce.target)&&c.introduce.target.length<=80&&c.introduce.role==='building')
         &&(c.calendar===undefined||walk.calendar.valid(c.calendar))
         &&(c.reunion===undefined||keys(c.reunion,['minutes','place'])&&Number.isSafeInteger(c.reunion.minutes)&&c.reunion.minutes>=0&&['same','different'].includes(c.reunion.place))
@@ -393,9 +395,10 @@
     function valid(g){if(!validDeliveries(g)||!validBuilderRecords(g)||!validInventory(g))return false;if(g.practices===undefined)return !g.walk?.builder;if(!Array.isArray(g.practices)||(g.practices.filter(p=>p.introduction).length>1)||!!g.walk?.builder!==!!introduced(g)
         ||g.walk?.builder&&g.walk.builder.met!==(g.practices||[]).some(p=>p.npc==='building'&&p.lines.some(l=>l.slot==='offer')))return false;const ids=new Set(),nodes=walk.graph(g);
         const onNode=p=>point(p)&&nodes.some(n=>distance(p,{x:n.x/800,y:n.y/480})<.01);
-        return g.practices.every((p,index)=>{if(p.indoor)return !ids.has(p.id)&&!!ids.add(p.id)&&validIndoor(g,p,index);if(p.remote)return !ids.has(p.id)&&!!ids.add(p.id)&&compass.validRemote(g,p,index);if(!compass.validFace(g,p,index)||!(p.linkEnabled===undefined||p.linkEnabled===true)||!keys(p,['id','homeTarget','home','target','phase','suspended','route','tour','surveyIndex','timer','events','attempts','lines','choice','gather','social','affinity','decisionAudience','exchange','bottleAward','gift','reception','free','material','origin','visit','npc','introduce','introduction','linkOffer','linkAccept','linkEnabled','builderEnabled','builderOffer','builderAction','homeConsent','delivery','craftOffer','socialVisit','taskOffer','socialCandidate'])||!(p.gather===undefined||p.gather===true)
+        return g.practices.every((p,index)=>{if(p.indoor)return !ids.has(p.id)&&!!ids.add(p.id)&&validIndoor(g,p,index);if(p.remote)return !ids.has(p.id)&&!!ids.add(p.id)&&compass.validRemote(g,p,index);if(!compass.validFace(g,p,index)||!(p.linkEnabled===undefined||p.linkEnabled===true)||!keys(p,['id','homeTarget','home','target','phase','suspended','route','tour','surveyIndex','timer','events','attempts','lines','choice','gather','social','affinity','decisionAudience','exchange','bottleAward','gift','reception','free','material','origin','visit','npc','introduce','introduction','linkOffer','linkAccept','linkEnabled','builderEnabled','builderOffer','builderAction','homeConsent','delivery','craftOffer','socialVisit','taskOffer','socialCandidate','contactVisit'])||!(p.gather===undefined||p.gather===true)
             ||(p.socialVisit==='meet'?(p.socialCandidate!==null&&(!/^chip:(?:mountain_|palms_)/.test(p.socialCandidate)||!perception.asset(g,p.socialCandidate))||p.gather&&p.target!==p.socialCandidate||!p.gather&&p.target!==p.homeTarget):p.socialCandidate!==undefined)
             ||p.socialVisit!==undefined&&(!['thanks','chat','meet','task'].includes(p.socialVisit)||!p.social||!p.exchange||p.npc||p.free||['thanks','chat'].includes(p.socialVisit)&&(!p.visit||p.delivery)||p.socialVisit==='meet'&&p.attempts.offer==='complete'&&!p.taskOffer&&!p.visit)
+            ||(p.contactVisit!==undefined&&(p.contactVisit!==true||!p.visit||p.target!==p.homeTarget||p.linkOffer&&p.linkOffer.slot!=='offer'||p.linkAccept&&p.linkAccept.slot!=='decision'||p.gather||p.delivery||p.introduce||p.builderEnabled||p.craftOffer||p.homeConsent||p.gift||p.affinity||p.npc!=='building'&&p.socialVisit!=='chat'))
             ||p.taskOffer!==undefined&&(p.socialVisit!=='meet'||!p.gather||!short(p.taskOffer,120)||p.attempts.offer!=='complete'||!p.lines.some(l=>l.slot==='offer'&&l.text.includes(p.taskOffer)))
             ||p.craftOffer&&(p.npc!=='building'||!short(p.craftOffer,120)||!p.lines.some(l=>l.slot==='offer'&&l.text.includes(p.craftOffer)))
             ||p.homeConsent&&(p.npc!=='building'||!g.home||index<g.practices.findIndex(q=>q.id===g.home.qualified)||!keys(p.homeConsent,['offer','decision'])||!Object.entries(p.homeConsent).every(([slot,c])=>keys(c,['source','quote'])&&(c.source===p.id||/^turn-[1-9]\d*$/.test(c.source))&&short(c.quote,120)&&!ackOnly(c.quote)&&p.attempts[slot]==='complete'&&p.lines.find(l=>l.slot===slot)?.text.includes(c.quote))||p.homeConsent.decision&&(!p.homeConsent.offer||p.homeConsent.decision.source!==p.homeConsent.offer.source))

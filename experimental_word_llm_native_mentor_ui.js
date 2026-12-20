@@ -9,7 +9,7 @@
     const history=node('details',w.right,'mentor-history');node('summary',history,'mentor-history-title','会話をふりかえる');const log=node('div',history,'mentor-log');log.dataset.i18nSkip='';
     w.right.append(w.close);
     for(const n of [end,status,document.getElementById('mentor-history-title'),w.skip,w.close])n.dataset.i18nSkip='';
-    function controls(){end.textContent=t('話を終える');document.getElementById('mentor-history-title').textContent=t('会話をふりかえる');w.skip.textContent=t('スキップ');w.close.textContent=t('つづける');w.name.textContent=npcName();if(NativePractice.current(game)?.indoor&&NativePractice.current(game).phase==='done')status.textContent=t('またお話ししよう。');}
+    function controls(){end.textContent=t('話を終える');document.getElementById('mentor-history-title').textContent=t('会話をふりかえる');w.skip.textContent=t('スキップ');w.close.textContent=t('つづける');w.name.textContent=npcName();if(NativePractice.current(game)?.phase==='done')status.textContent=t('またお話ししよう。');}
     window.addEventListener('game-language-changed',controls);
     function line(element,text){element.hidden=!text;element.replaceChildren();const span=document.createElement('span');span.className='mentor-line';span.textContent=text;element.append(span);}
     line(w.text,'');line(w.thought,'');

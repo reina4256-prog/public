@@ -1,6 +1,18 @@
 # 次チャットの開始文
 
-## 現行：カジノ内の実来客との対面会話（2026-12-20）
+## 現行：交換目的の屋外訪問（2026-12-21）
+
+コンパス連絡先交換の目的を原探索／訪問turn→実到着→新規contactVisitへ引き継ぐ。建築士と冒険家に対応し、当該訪問では建築相談／課題／家具／贈物／評価を始めない。原linkOffer／linkAcceptと既存コンパス条件・三発話／枠・persona／声・原子的保存とload停止を保持。調査採用と維持条件は[正本](../specs/core/word_llm_native_system.md#連絡先交換を目的とする屋外訪問2026-12-21)、進捗・最終検証・発行はCURRENT。実モデル／実TTSは模擬と区別する。
+
+検証：全162ファイル4190pass／32check全passed（YXaoEP）、rawはsmoke自動分類外1件によるincomplete／実exit1・reading:not_recordedを保持。開始後6source変更とUI1追加を最終関連5件／8構文・renderer npvlE6の10hash現物一致で補完し、単一最終source全回帰とは呼ばない。rendererは2check/errors0・child／parent実exit0、8模擬生成／8合成音声。両人物・実探索と原提案承諾・既登録の非重複・七言語二幅と終了案内・原子的backup・実window/session再開の非生成／非音声を確認。元の課題・家資格／預かり・旧分類での保存互換を保持。実モデル／実TTS・本人受入は未確認。途中runと未読はCURRENT／原ログへ保持。
+
+### 貼り付ける指示文
+
+```text
+AGENTS.md、CURRENT、NEXT先頭現行block、routing／OWNERSの必要所有節だけを読んでください。実HEAD／worktree／upstreamと新試遊を確認し、連続実読prefixだけhash付きackしてください。67fdca9fは原6の入力／直近会話／world、7..15の理解／探索／全対面packet・返答を実読。1..5と6の他field未読でackなし、e5c9498d欠落本文と以前の未読も維持。交換目的はwalk.visitPurpose→store.mentorIntro→practice.contactVisit→限定三発話、runtimeが原turn根拠を照合します。通常建築課題・室内会話・カードV2全当時保存・全枠／回数／全保留を保持し、実モデル／実TTSと模擬検証を分けてください。本人保存・設定・元画像・現物／水筒・証拠と %SystemDrive%/非操作を維持し、変更時はVALIDATIONと正本／PLAYER_GUIDE／CURRENT／NEXT更新、関連だけcommit／現在branchへ通常pushまで進めてください。
+```
+
+## 前回：カジノ内の実来客との対面会話（2026-12-20）
 
 室内で見える冒険家・建築士への明示声かけから既存対話窓へ接続する実装。状態・最新検証・発行結果はCURRENTを優先する。原casino.kind:talkからindoor-turn-*を保存し、相手→本人→相手の三発話、既存persona／声と対面linkOffer/linkAcceptを使う。入場／対戦終了／描画／ロードでは開始しない。屋外到着を捏造せず、室内会話を屋外課題へ混ぜない。課題／贈物／報酬・好感度加算・他施設訪問／dealer通常会話は追加しない。通常3生成／3音声・context1200／全4000、カードV2・当時保存と全保留は維持。
 

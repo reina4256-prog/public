@@ -1649,8 +1649,48 @@ function builderMeeting(s){const pr=runtime.game.practice,target=s.game.walk.bui
     s=directed(s,'Walk to the forest to meet the builder',{action:{kind:'walk',targetId:target,quote:'Walk to the forest to meet the builder'}});
     for(let i=0;i<2000&&s.game.mode==='move';i++)runtime.game.tick(s.game,.1);
     const p=pr.create(s.game,s.game.walk.encounter);assert.equal(p.npc,'building');return s;}
+
+function contactVisitFixture(){let s=casinoInvitationFixture(false);return directed(s,'Exit the casino',{casino:{kind:'exit',quote:'Exit the casino'}});}
+test('contact-purpose visits preserve the actual request, avoid builder work, and exchange only with original consent',()=>{
+    const pr=runtime.game.practice,w=runtime.game.walk,protocol=require('../scripts/experimental/native_practice');
+    const inputs=['コンパスの連絡先を建築士さんと交換したいから、建築士さんを探して','建築士さんとコンパスの連絡先を交換しに会いに行って','Find the builder to exchange compass contacts','找建筑师交换指南针联系方式','Найди строителя для обмена контактами компаса','Busca al arquitecto para intercambiar contactos de brújula','Procure o construtor para trocar contatos da bússola','Suche den Baumeister zum Austausch der Kompasskontakte'];
+    for(const input of inputs){assert.equal(w.visitPurpose(input),'contact',input);assert.ok(w.searchDirective(input),input);}
+    for(const input of ['建築士さんを探して、コンパスの連絡先を交換して','建築士さんと連絡先を交換しに会いに行って']){assert.equal(w.visitPurpose(input),'contact');assert.ok(w.searchDirective(input));}
+    for(const input of ['建築士さんとコンパスの連絡先を交換できる？','「建築士さんを探してコンパスの連絡先を交換して」と言った','建築士さんを探さないで、コンパスの連絡先を交換して'])assert.equal(w.searchDirective(input),false,input);
+    for(const input of ['コンパスの連絡先を交換しないで建築士さんを探して','Find the builder but do not exchange compass contacts'])assert.notEqual(w.visitPurpose(input),'contact');
+    const initial=contactVisitFixture();
+    const legacy=socialVisitFixture('Find the adventurer to exchange compass contacts','meet');assert.ok(runtime.validState(legacy),'old meeting purpose is validated with the original classifier');assert.equal(pr.current(legacy.game).contactVisit,undefined);
+    for(const input of inputs.slice(0,2)){
+        let s=structuredClone(initial);
+        if(pr.active(s.game))pr.stop(s.game);s.game.walk.encounter.phase='done';
+        s=directed(s,input,{search:{quote:input}});for(let i=0;i<2000&&s.game.mode==='move';i++)runtime.game.tick(s.game,.1);
+        const p=pr.create(s.game,s.game.walk.encounter,true,w.visitPurpose(input));assert.ok(p.contactVisit);assert.equal(p.builderEnabled,undefined);
+        const before=JSON.stringify(pr.building(s.game)),home=JSON.stringify(s.game.home),items=JSON.stringify(s.game.inventory);
+        for(const locale of runtime.locales){s.locale=locale;const packet=protocol.packet(s,p,'offer',epoch);assert.ok(protocol.protocol.valid(packet));assert.equal(packet.context.contactVisit,true);assert.equal(packet.context.construction,undefined);assert.equal(packet.context.building,undefined);assert.equal(packet.context.craft,undefined);assert.ok(!protocol.protocol.prompt(packet).includes('proactively propose building'));assert.ok(JSON.stringify(packet.context).length<=1200);}
+        const offer='Would you like to exchange my compass contact?';builderLine(s,'offer',{text:offer,choice:null,linkOffer:{quote:offer}});
+        const accept='Yes, I would like to exchange contacts with you.';builderLine(s,'decision',{text:accept,choice:'decline',linkAccept:{quote:accept}});
+        builderLine(s,'feedback',{text:'Now we can contact each other.',choice:null});assert.ok(pr.compass.contacts(s.game).includes('building'));
+        assert.equal(JSON.stringify(pr.building(s.game)),before);assert.equal(JSON.stringify(s.game.home),home);assert.equal(JSON.stringify(s.game.inventory),items);
+        assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+        const bad=structuredClone(s);bad.turns.find(t=>t.input===input).input='建築士さんを探して';assert.equal(runtime.validState(bad),false);
+    }
+    const a=socialVisitFixture('Find the adventurer to exchange compass contacts');const p=pr.current(a.game);assert.ok(p.contactVisit);assert.equal(p.gather,undefined);assert.equal(p.delivery,undefined);assert.equal(p.introduce,undefined);assert.ok(runtime.validState(a));
+    const packet=protocol.packet(a,p,'offer');assert.equal(protocol.validResult({text:'Bring wood.',choice:null,builderOffer:{quote:'Bring wood.'}},'offer',packet.context),false);
+    finishLine(a.game,'offer',{text:'Hello, I prefer not to exchange contacts.',choice:null});finishLine(a.game,'decision',{text:'I understand.',choice:'decline'});finishLine(a.game,'feedback',{text:'See you.',choice:null});assert.equal(p.linkAccept,undefined);assert.ok(runtime.validState(a));
+});
 function builderLine(s,slot,result){const pr=runtime.game.practice,protocol=require('../scripts/experimental/native_practice'),p=pr.current(s.game),packet=protocol.packet(s,p,slot);
     assert.ok(protocol.protocol.valid(packet));assert.ok(protocol.validResult(result,slot,packet.context),JSON.stringify(result));finishLine(s.game,slot,result);assert.ok(runtime.validState(s),'builder '+slot);return packet;}
+
+test('contact visit leaves a qualified house consultation intact and loading an unfinished visit does not generate or speak',()=>{
+    const pr=runtime.game.practice,w=runtime.game.walk,protocol=require('../scripts/experimental/native_practice');let s=homeFixture(false);
+    pr.stop(s.game);s.game.walk.encounter.phase='done';const input='建築士さんと連絡先を交換しに会いに行って';
+    s=directed(s,input,{search:{quote:input}});for(let i=0;i<2000&&s.game.mode==='move';i++)runtime.game.tick(s.game,.1);
+    const p=pr.create(s.game,s.game.walk.encounter,true,w.visitPurpose(input)),before=structuredClone(s.game.home),held=pr.building(s.game).held;
+    assert.equal(pr.building(s.game).task.phase,'done');const c=protocol.packet(s,p,'offer').context;assert.equal(c.construction,undefined);assert.equal(c.building,undefined);assert.equal(c.link,undefined,'builder cannot award the initial compass');
+    builderLine(s,'offer',{text:'Hello again.',choice:null});assert.equal(protocol.packet(s,p,'decision').context.handling,undefined);
+    let saved=structuredClone(s),calls=0;const session=require('../scripts/experimental/native_store').createSession({store:{load:()=>({ok:true,value:structuredClone(saved)}),save:v=>{saved=structuredClone(v);return {ok:true};}},responder:{cancel(){},dispose(){},async reply(){calls++;throw Error('No automatic generation');}},practiceResponder:{cancel(){},dispose(){},async reply(){calls++;throw Error('No automatic conversation');}}});
+    const loaded=session.load();assert.ok(loaded.ok);session.pulse(false);assert.equal(calls,0);assert.equal(pr.current(loaded.state.game).phase,'decision');assert.equal(pr.current(loaded.state.game).suspended,true);assert.deepEqual(loaded.state.game.home,before);assert.deepEqual(pr.building(loaded.state.game).held,held);assert.ok(runtime.validState(loaded.state));session.dispose();
+});
 function builderTaskVisit(s,kind,count=0,delta=0){s=builderMeeting(s);const pr=runtime.game.practice,type=pr.building(s.game).task.type;
     const offer='Please bring the remaining '+type+' for this task.';builderLine(s,'offer',{text:offer,choice:null,builderOffer:{quote:offer}});
     const text=kind==='accept'?'I accept this materials task.':kind==='accept-deliver'?'I accept the task and hand over '+count+' '+type+' now.':kind==='deliver'?'I hand over '+count+' '+type+' for the task.':'I prefer to leave it for now.';

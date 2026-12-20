@@ -57,7 +57,9 @@
     const searchDetails=s=>s.npc===undefined?{npc:'adventurer',kinds:['forest','mountain']}:{npc:s.npc,kinds:s.kinds};
     // The purpose stays attached to the actual arrival's originating turn, not a
     // generated recollection. This classifier never authorizes movement by itself.
-    function visitPurpose(input){const s=String(input||'').normalize('NFKC');
+    function visitPurpose(input,contactPurpose=true){const s=String(input||'').normalize('NFKC');
+        if(contactPurpose&&(/コンパス|通信羅針盤|compass|brújula|bússola|компас|指南针|kompass/iu.test(s)||/連絡先|contacts?|联系方式|контакт|contat|kontakt/iu.test(s)&&/交换|交換|exchange|intercambi|trocar|обмен|tausch/iu.test(s))&&/連絡先|交换|交換|exchange|contacts?|intercambi|trocar|contat|обмен|контакт|tausch|kontakt/iu.test(s)
+            &&!/交換しない|交換したくない|不要交换|不交换|don't exchange|do not exchange|not exchange|no intercambi|não trocar|не обмен|nicht tauschen/iu.test(s))return 'contact';
         if(casino?.receiving(s))return 'chat';
         if(/お礼|感謝|プレゼント|贈り物|thank|gift|present|感谢|礼物|подар|благодар|regalo|agradec|presente|Geschenk|bedank/iu.test(s))return 'thanks';
         if(/世間話|雑談|おしゃべり|話しに|small talk|chat|聊|闲谈|поболта|поговор|charlar|conversar|plaudern|unterhalten/iu.test(s))return 'chat';
@@ -73,6 +75,7 @@
         if(/ないで|しない|行かない(?![?？。!！\s]*$)|いかない(?![?？。!！\s]*$)|(?:行か|いか|渡さ|話さ|探さ|見つけ)へん|ほしくない|ません|とは|意味|と言|って言|と思|don't|do not|won't|will not|can't|cannot|mustn't|never|\bnot\b|не |no (?:vayas|visites|busques)|não|nicht|不要|别|不用/iu.test(s))return false;
         if(invitation)return visitPurpose(s)!=='meet';
         if(/[?？]/u.test(s)||/できる|行ける|探せる|見つけられる|かな|かしら|ですか|ますか|\b(?:can|could|would|why|how|whether|meaning|explain)\b/iu.test(s))return false;
+        if(visitPurpose(s)==='contact'&&/(?:探して|見つけて|会いに(?:行って|いって)|訪ねて).*(?:交換して|交換したい)[。.!！\s]*$/u.test(s))return true;
         return /(?:会いに|話しに|渡しに|世間話をしに|雑談しに)(?:行って|いって|行こう|いこう|いこっか)(?:みて|ください|ね|よ|な|や)?[。.!！\s]*$|(?:手伝えること|課題).*(?:聞いて|きいて)[。.!！\s]*$|(?:世間話|雑談).*(?:して|しよう)[。.!！\s]*$|(?:探して|見つけて)(?:みて|ください|ね|よ|な|や)?[。.!！\s]*$/u.test(s)
             ||/^(?:(?:please|por favor|bitte)[ ,]+|let's\s+)?(?:visit|meet|go|chat|bring|take|ask|find|search|look\s+for|visita|ve|lleva|habla|busca|busque|procure|vá|visite|converse|geh|besuche|plaudere|suche|such)(?=\s|$)|^(?:请)?(?:(?:去|找).*(?:聊|见|见面|送)|寻找|找)|^(?:пожалуйста[ ,]+)?(?:сходи|иди|навести|поговори|поболтай|отнеси|найди|ищи)(?=\s|$)/iu.test(s);}
     const searchLabel=g=>searchPeople[searchDetails(g.walk.search).npc].name;
