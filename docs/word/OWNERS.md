@@ -1,6 +1,6 @@
 # 日記部品の担当・参照索引
 
-2026-12-21ブラウザー電話マイク：[専用正本](../specs/core/word_phone_microphone.md)。phone_mic_uiが受信／録音／再生と停止、phone_mic_peerが署名SDPとICE、native_phone_mic／preload／windowがmain専用認証と限定IPC、scripts/phone-micの承認済み試験公開Worker／siteが接続制御とSafari側の明示マイク入力を所有。voice_ui／islandの録音中停止・BGM復帰と七言語を関連依存とする。公開合成SDP検査と本人の実iPhone録音／小音量再生を分けて記録し、品質評価・Google送信・通常ゲーム設定・exe完成へ昇格しない。
+2026-12-21ブラウザー電話マイク：[専用正本](../specs/core/word_phone_microphone.md)。phone_mic_uiが受信／録音・再生／見本・同意への割当て・破棄、peerが署名SDP／ICE、native_phone_mic_config／native_electronが提供者PCの固定origin・暗号化設定／env早期除去、native_phone_mic／preload／windowがmain専用認証とIPCを所有。own_voice_uiの共通PCM検査／同意と既存replication／voiceへの引渡しは[本人声owner](../specs/core/word_llm_native_system.md#own-voice-microphone)。録音中pulse・BGM／七言語を依存とする。通常起動QR・実機割当て／模擬生成と、実有料生成／声質／exeを区別する。
 
 2026-12-21本人声：[マイク収録の正本](../specs/core/word_llm_native_system.md#own-voice-microphone)。own_voice_uiがWindows入力選択／収録／試聴、native_voice_replicationが同意・WAV検査／一回作成／私用hash台帳、native_voice_designs／voiceが候補と既存採用／保存済み台詞TTS、native_windowが音声権限を所有。実iPhone／有料API／方言／配布は自動的に検証済みへしない。
 

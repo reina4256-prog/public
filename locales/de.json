@@ -16092,5 +16092,13 @@
   "PCのQRコードを読み取りました。マイクを接続してください。": "PC-QR-Code gelesen. Verbinde das Mikrofon.",
   "録音は残っていません。新しいQRコードで接続し直し、もう一度録音してください。": "Die Aufnahme ist nicht mehr verfügbar. Verbinde dich über einen neuen QR-Code und nimm erneut auf.",
   "録音を再生できませんでした。PCの音声出力を確認して、もう一度お試しください。": "Die Aufnahme konnte nicht abgespielt werden. Prüfe die Audioausgabe des PCs und versuche es erneut.",
-  "録音を取り消しました。もう一度録音してください。": "Aufnahme verworfen. Bitte erneut aufnehmen."
+  "録音を取り消しました。もう一度録音してください。": "Aufnahme verworfen. Bitte erneut aufnehmen.",
+  "Windowsのマイクを選ぶか、iPhoneの録音を割り当ててください。送信ボタンを押すまでGoogleへ送りません。": "Wähle ein Windows-Mikrofon oder weise eine iPhone-Aufnahme zu. Erst beim Senden geht sie an Google.",
+  "音声は同じネットワークのPCへ直接送ります。録音・割り当てだけではGoogleへ送りません。画面を開いたまま使ってください。": "Audio geht direkt zum PC im selben Netzwerk. Aufnahme und Zuweisung senden nichts an Google. Lass die Seite geöffnet.",
+  "声をつくる場合は、見本を10〜30秒、次の同意文を1〜30秒で別々に録音し、それぞれに割り当ててください。": "Nimm für eine Stimme getrennt eine Probe von 10–30 Sekunden und die folgende Einwilligung von 1–30 Sekunden auf und weise beide zu.",
+  "声の見本に使う": "Als Stimmprobe verwenden",
+  "同意文に使う": "Als Einwilligung verwenden",
+  "声の見本に設定しました。続けて同意文を録音してください。": "Stimmprobe zugewiesen. Nimm jetzt die Einwilligung auf.",
+  "同意文に設定しました。2つの録音を聞き返し、同意を確認して送信してください。": "Einwilligung zugewiesen. Höre beide Aufnahmen an, bestätige deine Zustimmung und sende sie.",
+  "声の作成欄に録音を渡しました。まだGoogleへ送っていません。": "Aufnahme dem Formular zugewiesen. Sie wurde noch nicht an Google gesendet."
 }

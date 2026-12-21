@@ -1,28 +1,22 @@
 # 次チャットの開始文
 
-## 現行：iPhoneブラウザーマイク・試験公開／実機の録音と聞き返し成立（2026-12-21）
+## 現行：通常起動のiPhone接続と本人声作成への割当て（2026-12-21）
 
-最新：本人は電子音を確認し、続けて実録音も「かすかに聞こえた。PCの音量設定がかなり低いことが原因かもしれない」と回答。公開中継→PCへの受信・録音・明示再生の最小経路は本人のiPhoneで成立。PC音量だけを原因と断定せず、十分な音量での品質・遅延評価を残す。system音量／gainは変更しない。私用診断窓PIdvzw（sessionはCURRENT）はraw音声を保存／送信せず、13.32秒／peak約0.071／rms約0.0086と再生進行・muteなし等の数値だけを保存。「声をきく」はこの窓のみ440Hz／0.5秒のローカル電子音で実TTSなし。
+本人の「はじめからで未設定」指摘は、専用fixtureしか設定されていなかったことが原因。native_phone_mic_configの固定origin＋safeStorage暗号文とmain起動冒頭のenv消費を追加し、本人PCに既存キーを安全に保存・読戻し済み。本人は通常起動を再起動し「QRコードが表示された」と確認。セーブやキャラクターの作り直しは不要。キーはmainのみで、暗号化ファイルも配布しない。実entrypointの別process保存→再起動、新規開始／再開の両画面もfixtureで検証。
 
-本人の「再生ボタンがない」を受け、stopでclipを破棄して成功案内だけ残す不具合を確認し、明示replayボタン／破棄・取消・再生失敗案内を修正。七catalog／runtime・最小catalog同期、i18n15906成功。renderer TH5jKHは5群／errors[]、新ボタン実click／非無音再生・save不変・破棄案内・7言語二幅を確認。旧窓を閉じた後の診断窓で本人の実録音も再生できた。最終全回帰IMFLDCは162files／4199pass・29check全passed、失敗／未完／未実行0。未知4件は実renderer／生成source同期／公開assetで手動補完し、原incomplete／実exit1・reading:not_recordedは保持。source hash一致／通常pushの詳細はCURRENTへ。
+追加依頼「iPhoneで録音したものを送って声を作れるようにしたい」を実装。電話録音を見本／同意文へ明示割当てし、共通PCM検査と既存の成人本人・有料利用／Google送信・保持同意、一回Voices作成／私用hash台帳、候補→明示試聴→採用を使う。二本は別録音、同一clipの二役を防止。新しい録音だけなら先の割当てを保持し、切断／電話側取消／非表示／対象変更では電話由来の割当ても破棄・PCMをzero、遅延変換を拒否する。本人は実iPhoneで「2つとも割り当てられた」と確認。実有料送信・実TTS／声の再現品質は未検証、課金設定や契約変更は行わない。
 
-PC側の接続成立・受信meter・録音／clip準備・再生時間進行と、本人の聞き返し回答を確認。Safariの版別互換性、十分な音量での音質評価、通常ゲーム設定・exe完了へ昇格しない。
+最終rendererは電話通常eh5lqXの5群、電話enroll zHyhJEの7群、従来Windows own voice asyjLWの5群、通常起動config 0O8VWlの4群が成功。合成マイク／メモリWorker／模擬Voices・TTSであり、実有料生成とは別。七catalog／runtime再構築、i18n15912。全回帰JbK1jzは162files／4202pass・36check全passed、失敗／未完／未実行0。自動分類外9件を実renderer等で手動補完し、原incomplete／実exit1・reading:not_recordedを保持。追加前のweBmuS中断原logsも保持。開始後の変更はconfig検証工具の記録先分離だけで、本体hash差0。変更後の構文／実起動は0O8VWlで補完し、全19source単一snapshotとは呼ばない。初期工具が作成した可能性のあるFixture試遊sessionは本人入力扱いにせず原本を保持。source hash／非混入・commit／通常pushはCURRENTで確認する。
 
-本人画面のlocalhost ERR_CONNECTION_REFUSEDはCLI待機timeoutと照合し、公式`login --device`・限定scopes／Windows keyringで認証成功。通常callback方式を再試行しない。短期認証コード・秘密をGitへ入れず、ESET／FW／TLSを回避しない。
-
-本人承認の専用ページ／SDP中継を https://aipet-phone-mic-prototype.reina4256.workers.dev へ公開済み。管理画面のFree日10万と公式枠を照合、専用名は不存在確認後に初回作成。課金権限なし／設定変更なし。PROVIDER_TOKENはCloudflare secretとWindows Credential Manager（service aipet-phone-mic-prototype／account provider）だけに登録しmainで読む。Worker／assetsに鍵を埋め込まない。独立fixtureの起動工具・process／receiptはCURRENT。通常起動へ安全に設定する導線は未実装。
-
-最新依頼は、外部マイクドライバーを使わずiPhoneからゲームへ音声を直接送りPCで録音・再生すること。[専用正本](../specs/core/word_phone_microphone.md)が所有。PCのQRボタン→電話Safariの接続／マイク許可→PC音量→録音／停止／明示再生を本人へ案内済み。2分待機・接続後10分、同一LANだけ。独立fixtureで本人save／Google認証を使わず実モデル／TTSを無効化。通常ゲーム起動のmain設定導線、録音→声作成、配布exeは未完成。
-
-今回の実Cloudflare固定SDPは4群成功：HTTPS／4assets・七catalog・CSP等・秘密非混入、未認証403／2room分離・役割／8並行GET・冪等／上限、DELETEと2分期限。Node4件も通過。これらの合成検査と本人の実録音は別に記録。前回のrenderer n3VjN8／R3QYxX・全4199passとreviewRequired16手動補完／原incompleteは保持し、最終sourceの全回帰・rendererはCURRENTを参照。複数実機音声、CPU／quota／eviction、exeは未確認。
+公開先は https://aipet-phone-mic-prototype.reina4256.workers.dev 。SDPだけをメモリ中継し、音声は同一LAN WebRTC直接。今回は再deployなし、電話側clientが使う既存catalogは互換。2分QR／10分接続／29秒録音、部屋作成5hourはinstance内。会社のESET／FW／TLSを回避しない。通常起動の設定は提供者PCのみ、試遊者認可／配布exe・clean Windowsは未完。本人の前回実録音の小音量再生と今回割当て、模擬生成を区別する。課金・公開同意を無断拡張しない。
 
 ### 貼り付ける指示文
 
 ```text
-AGENTS.mdに従いCURRENT、NEXT先頭現行block、routing／OWNERSから今回の正本・依存だけを読む。過去開始文を一括読了扱いにしない。HEAD／worktree／既存upstream・試遊を再discoveryし、原入力／理解／返答を範囲指定で実読した連続prefixだけhash付きack。以前の部分読取・未読とe5c9498d欠落本文はCURRENTから保持。
-主作業はiPhoneブラウザー→同一LAN WebRTC→ゲーム内ローカル録音／再生。正本word_phone_microphone、phone_mic_ui／phone_mic_peer／native_phone_mic／限定IPC／scripts/phone-micを所有とする。最終合成renderer成功を実iPhone・実Cloudflare・複数実機／実声・clean Windows／exeの成功へ昇格しない。新規有料処理／課金変更は未承認。
-接続先と専用中継は本人承認のうえ公開・秘密登録済み、実機用fixture窓はCURRENTを参照。本人は電子音と実録音の小さな声を確認済み。最小経路成立を保持し、音質・遅延／通常起動／exeまで成功と扱わない。接続権限・提供者tokenをログへ出さず、鍵はWindows Credential Manager／mainだけ。CloudflareはIP等metadataと2分のSDPだけで録音・Google鍵・ゲーム本文を送らない。TLS／ESET等を回避せず、課金変更なし。
-電話録音をGoogle声作成へ送る経路は今回未実装。既存Windowsマイク収録・有料複製の同意／私用hash台帳と人物声設定は保持。本人save／設定・元画像／現物ID・証拠／水筒、人格・口調・声、全カード当時履歴／全枠／回数・容量予約・全保留・原子的save／backupと%SystemDrive%/非操作を維持。変更時はVALIDATION・renderer／七言語・正本／PLAYER_GUIDE／CURRENT／NEXT更新、関連だけcommit／既存upstream通常pushまで行う。
+AGENTS.mdに従いCURRENT、NEXT先頭現行block、routing／OWNERSから今回の正本と依存だけを読む。過去開始文を一括読了扱いにしない。実HEAD／worktree／既存upstream、試遊ログ再discoveryと必要な原入力／理解／返答の範囲実読を行い、連続実読prefixだけhash付きack。未読とe5c9498d欠落本文を保持する。
+主作業はiPhone録音→見本／同意文への割当て→既存本人声作成。word_phone_microphoneが接続・main暗号化設定／原録音と破棄、word_llm_native_systemのown-voice-microphoneがPCM・同意・一回送信・候補／採用を所有。本人PCの通常QRと実iPhone二本割当ては確認済み。実有料Voices／TTS・声質・方言、複数実機音声・CPU／quota／eviction、試遊者認可／exeへ成功を拡張しない。実送信は既存の明示同意と送信操作による。エージェントの有料実行や課金／契約変更は未実施・勝手に行わない。
+提供者キーはWindows資格情報ストア・Cloudflare secretとこのPC用safeStorage暗号文だけ、main以外／renderer／ログ／exe／配布へ出さない。envはCLI子process前に消費し別hostへ保存キーを送らない。電話録音はファイル／save／試遊ログへ残さず、切断等で割当てPCMも破棄。候補は自動採用しない。未知結果／失敗を再送せず私用hash台帳を保持する。
+本人save／設定・元画像／現物ID・証拠／水筒、全人格／口調／声、全カード当時履歴・全文字枠／回数・容量予約・全保留・原子的save／backupと%SystemDrive%/非操作を維持。VALIDATIONの依存・最終全回帰／関連renderer・七言語、正本／PLAYER_GUIDE／CURRENT／NEXT更新、関連だけcommit／既存upstream通常pushまで行う。最終検証・発行はCURRENT参照。
 ```
 
 ## 先行状態：本人声とWindows配布接続（履歴）

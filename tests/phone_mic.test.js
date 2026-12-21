@@ -2,6 +2,36 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),{webcrypto}=require('node:crypto');
 const {createPhoneMic}=require('../scripts/experimental/native_phone_mic');
 const root='https://phone.example';
+const config=require('../scripts/experimental/native_phone_mic_config'),path=require('node:path');
+const fakeSafeStorage={isEncryptionAvailable:()=>true,encryptString:key=>Buffer.from('fixture:'+Buffer.from(key).toString('base64')),decryptString:bytes=>{
+    if(!bytes.toString().startsWith('fixture:'))throw Error('corrupt fixture');return Buffer.from(bytes.toString().slice(8),'base64').toString();
+}};
+test('provider configuration survives a new main process without placing credentials in game saves',()=>{
+    const directory=fs.mkdtempSync(path.resolve(__dirname,'../docs/.local-history/verification-runs/phone-config-')),key='ab'.repeat(32);
+    assert.equal(config.load(directory,fakeSafeStorage).providerToken,'');
+    assert.deepEqual(config.save(directory,fakeSafeStorage,key),{ok:true});
+    assert.deepEqual(fs.readdirSync(directory),[config.FILE]);
+    assert.equal(fs.readFileSync(path.join(directory,config.FILE)).includes(Buffer.from(key)),false);
+    assert.deepEqual(config.load(directory,fakeSafeStorage),{origin:config.ORIGIN,providerToken:key});
+    assert.deepEqual(config.save(directory,fakeSafeStorage,'invalid'),{ok:false,error:'format'});
+    assert.equal(config.save(directory,{isEncryptionAvailable:()=>false},key).error,'encryption');
+    assert.equal(config.load(directory,fakeSafeStorage).providerToken,key);
+});
+test('phone credentials are consumed before child processes and never combined with a different relay',()=>{
+    const key='cd'.repeat(32),env={WORD_PHONE_MIC_ORIGIN:config.ORIGIN,WORD_PHONE_MIC_PROVIDER_TOKEN:key,OTHER:'preserve'};
+    const supplied=config.takeEnvironment(env);assert.deepEqual(env,{OTHER:'preserve'});
+    assert.deepEqual(config.load('',null,supplied),{origin:config.ORIGIN,providerToken:key});
+    assert.deepEqual(config.load('',null,{...supplied,origin:'https://other.example'}),{origin:'',providerToken:''});
+    assert.deepEqual(config.load('',null,config.takeEnvironment({WORD_PHONE_MIC_ORIGIN:config.ORIGIN})),{origin:'',providerToken:''});
+    assert.equal(config.takeEnvironment({}),null);
+});
+test('unreadable, oversized and corrupt provider configuration fails closed',()=>{
+    const directory=fs.mkdtempSync(path.resolve(__dirname,'../docs/.local-history/verification-runs/phone-config-')),file=path.join(directory,config.FILE);
+    for(const data of [Buffer.from('not-encrypted'),fakeSafeStorage.encryptString('invalid'),Buffer.alloc(4097)]){
+        fs.writeFileSync(file,data);assert.deepEqual(config.load(directory,fakeSafeStorage),{origin:'',providerToken:''});
+    }
+    assert.deepEqual(config.load(directory,{isEncryptionAvailable:()=>false}),{origin:'',providerToken:''});
+});
 async function service(){const module=await import('../scripts/phone-mic/worker.mjs');const broker=new module.PhoneRooms();
     const env={PROVIDER_TOKEN:'test-provider-secret',PHONE_ROOMS:{idFromName:v=>v,get:()=>broker},ASSETS:{fetch:()=>new Response('asset')}};
     const calls=[];return {broker,calls,fetcher:async(url,options={})=>{calls.push({path:new URL(url).pathname,method:options.method||'GET'});return module.default.fetch(new Request(url,options),env);}};}

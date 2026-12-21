@@ -16092,5 +16092,13 @@
   "PCのQRコードを読み取りました。マイクを接続してください。": "PC QR code scanned. Connect the microphone.",
   "録音は残っていません。新しいQRコードで接続し直し、もう一度録音してください。": "The recording is no longer available. Connect using a new QR code and record again.",
   "録音を再生できませんでした。PCの音声出力を確認して、もう一度お試しください。": "Could not play the recording. Check the PC audio output and try again.",
-  "録音を取り消しました。もう一度録音してください。": "Recording discarded. Please record again."
+  "録音を取り消しました。もう一度録音してください。": "Recording discarded. Please record again.",
+  "Windowsのマイクを選ぶか、iPhoneの録音を割り当ててください。送信ボタンを押すまでGoogleへ送りません。": "Select a Windows microphone or assign an iPhone recording. Nothing is sent to Google until you press upload.",
+  "音声は同じネットワークのPCへ直接送ります。録音・割り当てだけではGoogleへ送りません。画面を開いたまま使ってください。": "Audio goes directly to the PC on the same network. Recording or assignment alone sends nothing to Google. Keep this screen open.",
+  "声をつくる場合は、見本を10〜30秒、次の同意文を1〜30秒で別々に録音し、それぞれに割り当ててください。": "To create a voice, record a 10–30 second sample and the following consent statement for 1–30 seconds separately, then assign each recording.",
+  "声の見本に使う": "Use as voice sample",
+  "同意文に使う": "Use as consent recording",
+  "声の見本に設定しました。続けて同意文を録音してください。": "Voice sample assigned. Record the consent statement next.",
+  "同意文に設定しました。2つの録音を聞き返し、同意を確認して送信してください。": "Consent recording assigned. Listen to both recordings, confirm your agreement, then upload.",
+  "声の作成欄に録音を渡しました。まだGoogleへ送っていません。": "Recording assigned to the voice creation form. It has not been sent to Google."
 }

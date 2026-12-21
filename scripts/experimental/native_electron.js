@@ -1,6 +1,9 @@
 'use strict';
-const {app}=require('electron');
+const {app,safeStorage}=require('electron');
 const fs=require('node:fs'),path=require('node:path');
+const phoneConfig=require('./native_phone_mic_config');
+// Consume before any CLI or credential-reader child can inherit these values.
+const suppliedPhoneConfig=phoneConfig.takeEnvironment(process.env);
 const core=require('../../experimental_word_llm_native_runtime');
 const {randomUUID}=require('node:crypto');
 const {createCurrentProfiles,createSession}=require('./native_store');
@@ -32,7 +35,7 @@ else {
             'experimental_word_llm_native_book.css','experimental_word_llm_native_island.css','experimental_word_start_questions.js',
             'experimental_word_island_boot.js','experimental_word_island_navigation.js','data.js','island_shared.js','game_settings_core.js','experimental_word_llm_native_music.js',
             'view_renderer.js','localization_core.js','localization_catalog.js','experimental_word_llm_native_voice.js',
-            'experimental_word_llm_native_voice_ui.js','experimental_word_llm_native_own_voice_ui.js','experimental_word_llm_native_phone_mic_ui.js','experimental_word_phone_mic_peer.js','scripts/experimental/native_phone_mic.js','experimental_word_llm_native_voice_design.js','scripts/experimental/native_voice_designs.js','scripts/experimental/native_voice.js','scripts/experimental/native_voice_replication.js','scripts/experimental/native_voice_routing.js','scripts/experimental/native_voice_credentials.js','scripts/experimental/native_voice_key.js',
+            'experimental_word_llm_native_voice_ui.js','experimental_word_llm_native_own_voice_ui.js','experimental_word_llm_native_phone_mic_ui.js','experimental_word_phone_mic_peer.js','scripts/experimental/native_phone_mic.js','scripts/experimental/native_phone_mic_config.js','experimental_word_llm_native_voice_design.js','scripts/experimental/native_voice_designs.js','scripts/experimental/native_voice.js','scripts/experimental/native_voice_replication.js','scripts/experimental/native_voice_routing.js','scripts/experimental/native_voice_credentials.js','scripts/experimental/native_voice_key.js',
             'scripts/experimental/native_mentor.js','experimental_word_llm_native_mentor_ui.js','experimental_word_llm_native_mentor.css','experimental_word_master_window.js','experimental_word_master_window.css','experimental_word_llm_native_walk.js',
             'experimental_word_llm_native_calendar.js','experimental_word_llm_native_compass.js','experimental_word_llm_native_practice.js','scripts/experimental/native_practice.js']});
         const sessionId=randomUUID();let sequence=0;
@@ -44,8 +47,7 @@ else {
         }});
         // The cloud voice key belongs to this main process, never the CLI or renderer.
         voice=require('./native_voice').createVoice({directory,session,key:()=>voiceKey});
-        const phoneMic=require('./native_phone_mic').createPhoneMic({origin:process.env.WORD_PHONE_MIC_ORIGIN,providerToken:process.env.WORD_PHONE_MIC_PROVIDER_TOKEN});
-        delete process.env.WORD_PHONE_MIC_ORIGIN;delete process.env.WORD_PHONE_MIC_PROVIDER_TOKEN;
+        const phoneMic=require('./native_phone_mic').createPhoneMic(phoneConfig.load(directory,safeStorage,suppliedPhoneConfig));
         window=require('./native_window').openWindow(session,{voice,phoneMic});
         window.on('show',()=>console.log('[word-native] Window visibility: '+String(window.isVisible())));
         window.webContents.on('did-fail-load',(_event,code)=>console.error('[word-native] Page load failed: '+code));

@@ -69,7 +69,7 @@
     $('voice-listen').onclick=()=>{if(!waiting&&!broken&&!locked)void play({kind:'preview',voice:$('voice-choice').value,locale});};
     $('voice-stop').onclick=stop;$('voice-apply').onclick=()=>void save();
     ownVoice=window.NativeOwnVoice.create({panel:$('voice-panel'),t,getTarget:()=>({species,locale}),submit:request=>play(request),beforeRecord:stop});
-    phoneMic=window.NativePhoneMic.create({panel:$('voice-panel'),t,api,beforeRecord:()=>stop(true),getLocale:()=>locale});
+    phoneMic=window.NativePhoneMic.create({panel:$('voice-panel'),t,api,beforeRecord:()=>stop(true),getLocale:()=>locale,useRecording:(id,blob)=>ownVoice.acceptPhone(id,blob),onStop:()=>ownVoice.clearPhone()});
     const ready=load();
     window.NativeVoiceUI={ready,stop,prime,save,get recording(){return !!ownVoice?.pending||!!phoneMic?.pending;},get pending(){return waiting||!!source||!!ownVoice?.pending||!!phoneMic?.pending;},lock(value){locked=value;buttons();},
         mount(container,appearance,language){if(appearance==='dealer')return;stop();ownVoice.reset();species=appearance;locale=language;container.append($('voice-panel'));

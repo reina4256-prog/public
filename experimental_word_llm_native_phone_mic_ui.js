@@ -1,26 +1,29 @@
 'use strict';
-// The phone is an input for this game only. Recordings never reach voiceGenerate.
-window.NativePhoneMic={create({panel,t,api,beforeRecord,getLocale}){
+// Recording stays local; only explicit assignment can reach the separate consent/upload form.
+window.NativePhoneMic={create({panel,t,api,beforeRecord,getLocale,useRecording,onStop}){
     const box=document.createElement('details');box.id='phone-mic';
     const translated=[],element=(tag,key)=>{const el=document.createElement(tag);el.dataset.i18nSkip='';translated.push(()=>el.textContent=t(key));box.append(el);return el;};
-    element('summary','iPhoneをマイクにする');element('p','同じネットワークのPCへ音声を直接送ります。接続の合図だけを中継し、Googleへは送りません。画面を開いたまま使ってください。');
+    element('summary','iPhoneをマイクにする');element('p','音声は同じネットワークのPCへ直接送ります。録音・割り当てだけではGoogleへ送りません。画面を開いたまま使ってください。');
+    element('p','声をつくる場合は、見本を10〜30秒、次の同意文を1〜30秒で別々に録音し、それぞれに割り当ててください。');
+    element('blockquote','私はこの音声の所有者であり、Googleがこの音声を使用して音声合成モデルを作成することを承認します。');
     const button=(id,key)=>{const el=element('button',key);el.id='phone-mic-'+id;el.type='button';return el;};
     const connect=button('connect','接続用QRコードを表示する'),canvas=document.createElement('canvas');canvas.id='phone-mic-qr';canvas.hidden=true;canvas.setAttribute('role','img');box.append(canvas);
     translated.push(()=>canvas.setAttribute('aria-label',t('iPhone接続用QRコード')));
     const record=button('record','iPhoneの声を録音する'),finish=button('finish','録音を終える'),replay=button('replay','iPhoneの録音を聞く'),clear=button('clear','録音を取り消す'),end=button('end','接続を終了する');
+    const useSource=button('use-source','声の見本に使う'),useConsent=button('use-consent','同意文に使う');
     const player=document.createElement('audio');player.id='phone-mic-playback';player.controls=true;box.append(player);
     const receiver=document.createElement('audio');receiver.muted=true;receiver.autoplay=true;receiver.hidden=true;box.append(receiver);
     translated.push(()=>player.setAttribute('aria-label',t('iPhoneの録音を聞く')));
     const status=document.createElement('p');status.id='phone-mic-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.dataset.i18nSkip='';box.append(status);
-    let epoch=0,peer=null,stream=null,connected=false,connecting=false,locked=false,active=null,clip=null,mutedAudio=null,context=null,source=null,analyser=null,meterTimer=null,timeout=null,noteKey='';
+    let epoch=0,peer=null,stream=null,connected=false,connecting=false,locked=false,active=null,clip=null,clipBlob=null,clipRole=null,transferring=false,mutedAudio=null,context=null,source=null,analyser=null,meterTimer=null,timeout=null,noteKey='';
     const meter=document.createElement('meter');meter.min=0;meter.max=1;meter.value=0;meter.id='phone-mic-level';box.append(meter);translated.push(()=>meter.setAttribute('aria-label',t('マイクの音量')));
     const note=key=>{noteKey=key;status.textContent=t(key);};
-    const update=()=>{connect.disabled=locked||connecting||connected;record.disabled=locked||!connected||!!active;finish.disabled=!active;replay.disabled=locked||!!active||!clip;clear.disabled=!!active||!clip;end.disabled=!peer&&!connecting;player.hidden=!clip;};
+    const update=()=>{connect.disabled=locked||connecting||connected;record.disabled=locked||transferring||!connected||!!active;finish.disabled=!active;replay.disabled=locked||transferring||!!active||!clip;clear.disabled=transferring||!!active||!clip;const unavailable=locked||transferring||!!active||!clipBlob||!useRecording;useSource.disabled=unavailable||clipRole==='consent';useConsent.disabled=unavailable||clipRole==='source';end.disabled=!peer&&!connecting;player.hidden=!clip;};
     const restore=()=>{if(mutedAudio){mutedAudio.audio.muted=mutedAudio.prior;mutedAudio=null;}};
-    function discard(){player.pause();player.removeAttribute('src');player.load();if(clip)URL.revokeObjectURL(clip);clip=null;update();}
+    function discard(){player.pause();player.removeAttribute('src');player.load();if(clip)URL.revokeObjectURL(clip);clip=null;clipBlob=null;clipRole=null;update();}
     function stop(){const hadRecording=!!clip||!!active;epoch++;clearTimeout(timeout);clearInterval(meterTimer);meter.value=0;const prior=active;active=null;if(prior){clearTimeout(prior.timer);prior.cancelled=true;if(prior.recorder.state!=='inactive')prior.recorder.stop();}
         restore();peer?.close();peer=null;receiver.pause();receiver.srcObject=null;stream?.getTracks().forEach(track=>track.stop());stream=null;source?.disconnect();source=null;analyser=null;void context?.close().catch(()=>{});context=null;
-        connected=connecting=false;canvas.hidden=true;canvas.width=canvas.height=0;discard();note(hadRecording?'録音は残っていません。新しいQRコードで接続し直し、もう一度録音してください。':'');void api.phoneMic('stop');update();}
+        connected=connecting=transferring=false;canvas.hidden=true;canvas.width=canvas.height=0;discard();onStop?.();note(hadRecording?'録音は残っていません。新しいQRコードで接続し直し、もう一度録音してください。':'');void api.phoneMic('stop');update();}
     const fail=()=>{stop();note('接続が終了しました。PCで新しいQRコードを表示して、つなぎ直してください。');};
     connect.onclick=async()=>{
         if(connect.disabled)return;stop();const ticket=epoch;connecting=true;context=new AudioContext();void context.resume().catch(()=>{});update();note('接続を待っています…');
@@ -46,7 +49,7 @@ window.NativePhoneMic={create({panel,t,api,beforeRecord,getLocale}){
         try{void context?.resume();const recorder=new MediaRecorder(stream,{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:256000}),chunks=[],current={recorder,cancelled:false,timer:null};let bytes=0;active=current;
             recorder.ondataavailable=e=>{bytes+=e.data.size;if(bytes>20*1024*1024)fail();else chunks.push(e.data);};recorder.onerror=fail;
             recorder.onstop=async()=>{clearTimeout(current.timer);if(current.cancelled||ticket!==epoch)return;restore();
-                try{const blob=new Blob(chunks,{type:recorder.mimeType});if(!blob.size)throw Error('empty');clip=URL.createObjectURL(blob);player.src=clip;player.load();note('録音できました。このPCで聞き返せます。Googleへは送っていません。');}
+                try{const blob=new Blob(chunks,{type:recorder.mimeType});if(!blob.size)throw Error('empty');clip=URL.createObjectURL(blob);clipBlob=blob;player.src=clip;player.load();note('録音できました。このPCで聞き返せます。Googleへは送っていません。');}
                 catch(_){note('録音できませんでした。接続・長さ・音量を確認して、録り直してください。');}finally{active=null;update();}};
             const bgm=window.audioManager?.currentAudio;if(bgm){mutedAudio={audio:bgm,prior:bgm.muted};bgm.muted=true;}
             recorder.start(250);current.timer=setTimeout(()=>{if(recorder.state==='recording')recorder.stop();},29000);note('録音中です。話し終えたら「録音を終える」を押してください。約29秒で自動停止します。');update();
@@ -54,9 +57,15 @@ window.NativePhoneMic={create({panel,t,api,beforeRecord,getLocale}){
     };
     finish.onclick=()=>{if(active?.recorder.state==='recording')active.recorder.stop();};
     replay.onclick=()=>{if(replay.disabled)return;player.currentTime=0;void player.play().catch(()=>note('録音を再生できませんでした。PCの音声出力を確認して、もう一度お試しください。'));};
-    clear.onclick=()=>{discard();note('録音を取り消しました。もう一度録音してください。');};end.onclick=fail;
+    for(const [button,id]of [[useSource,'source'],[useConsent,'consent']])button.onclick=async()=>{
+        if(button.disabled)return;player.pause();const ticket=epoch;transferring=true;update();
+        try{const accepted=await useRecording(id,clipBlob);if(ticket===epoch){if(accepted)clipRole=id;note(accepted?'声の作成欄に録音を渡しました。まだGoogleへ送っていません。':'録音できませんでした。接続・長さ・音量を確認して、録り直してください。');}}
+        catch(_){if(ticket===epoch)note('録音できませんでした。接続・長さ・音量を確認して、録り直してください。');}
+        finally{if(ticket===epoch){transferring=false;update();}}
+    };
+    clear.onclick=()=>{discard();onStop?.();note('録音を取り消しました。もう一度録音してください。');};end.onclick=fail;
     player.onplay=()=>{if(active||locked||!clip)player.pause();};
     box.addEventListener('toggle',()=>{if(!box.open)stop();});document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});window.addEventListener('pagehide',stop);
     panel.querySelector('#voice-enabled').closest('label').before(box);translated.forEach(f=>f());update();
-    return {stop,get pending(){return !!active;},setDisabled(value){locked=value;if(value)stop();update();},translate(){translated.forEach(f=>f());if(noteKey)note(noteKey);}};
+    return {stop,get pending(){return !!active||transferring;},setDisabled(value){locked=value;if(value)stop();update();},translate(){translated.forEach(f=>f());if(noteKey)note(noteKey);}};
 }};

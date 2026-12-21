@@ -1,11 +1,11 @@
 'use strict';
-// Record locally through a Windows microphone. No transcription, network or recording files.
+// Local microphone capture and explicit phone-clip assignment; no network or recording files.
 window.NativeOwnVoice={create({panel,t,getTarget,submit,beforeRecord}){
     const box=document.createElement('details'),translated=[],heading=document.createElement('summary');box.id='own-voice';
     const caption=(el,key)=>{const render=()=>el.textContent=t(key);translated.push(render);render();el.dataset.i18nSkip='';return el;};
     const text=(tag,key)=>{const el=caption(document.createElement(tag),key);box.append(el);return el;};
     caption(heading,'マイクで自分の声をつくる');box.append(heading);
-    text('p','iPhoneをWindows用マイクとして接続してから選んでください。録音と聞き返しはこのPC内だけで行い、送信ボタンを押すまでGoogleへ送りません。');
+    text('p','Windowsのマイクを選ぶか、iPhoneの録音を割り当ててください。送信ボタンを押すまでGoogleへ送りません。');
     text('p','声の作成と読み上げは有料です。作成時に2つの録音をGoogleへ送ります。声の特徴はGoogleに保存され、1年間使わないと期限切れになり、使うと期限が延びます。');
     text('p','同意用の録音では、次の文をそのまま読み上げてください。');
     text('blockquote','私はこの音声の所有者であり、Googleがこの音声を使用して音声合成モデルを作成することを承認します。');
@@ -16,7 +16,7 @@ window.NativeOwnVoice={create({panel,t,getTarget,submit,beforeRecord}){
     const connect=button('マイクを確認する'),finish=button('録音を終える');connect.id='own-voice-connect';finish.id='own-voice-finish';box.append(connect,finish);
     const status=document.createElement('p');status.id='own-voice-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const note=key=>status.textContent=key?t(key):'';
-    let epoch=0,busy=false,disabled=false,active=null,mutedAudio=null;
+    let epoch=0,phoneEpoch=0,importing=false,busy=false,disabled=false,active=null,mutedAudio=null;
     const restoreMusic=()=>{if(mutedAudio){mutedAudio.audio.muted=mutedAudio.prior;mutedAudio=null;}};
     const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.id='own-voice-approval';
     const consentLabel=document.createElement('label'),consentText=document.createTextNode('');consentLabel.htmlFor=checkbox.id;consentLabel.append(checkbox,consentText);consentLabel.dataset.i18nSkip='';
@@ -40,6 +40,26 @@ window.NativeOwnVoice={create({panel,t,getTarget,submit,beforeRecord}){
         const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));let peak=0;
         for(let i=0;i<length;i++){let s=0;for(const c of channels)s+=c[i];s=Math.max(-1,Math.min(1,s/channels.length));peak=Math.max(peak,Math.abs(s));v.setInt16(44+i*2,Math.round(s*(s<0?32768:32767)),true);}
         if(peak<0.001)throw Error('silent');return wav;}
+    async function decode(blob,min){
+        if(!(blob instanceof Blob)||!blob.size||blob.size>20*1024*1024)throw Error('size');
+        const buffer=await new OfflineAudioContext(1,1,24000).decodeAudioData(await blob.arrayBuffer());
+        if(buffer.duration<min||buffer.duration>30||buffer.numberOfChannels>2)throw Error('duration');
+        return pcm(buffer);
+    }
+    function clearPhone(){phoneEpoch++;if(importing){stop();importing=false;}
+        let removed=false;for(const id of Object.keys(clips))if(clips[id].input==='phone'){release(id);removed=true;}
+        if(removed){checkbox.checked=false;note('録音を取り消しました。もう一度録音してください。');}update();
+    }
+    async function acceptPhone(id,blob){
+        if(disabled||busy||!['source','consent'].includes(id))return false;
+        stop();const ticket=epoch,phoneTicket=phoneEpoch;busy=importing=true;release(id);checkbox.checked=false;box.open=true;update();note('録音を確認しています…');let wav,url;
+        try{wav=await decode(blob,id==='source'?10:1);
+            if(ticket!==epoch||phoneTicket!==phoneEpoch){wav.fill(0);return false;}
+            url=URL.createObjectURL(new Blob([wav],{type:'audio/wav'}));clips[id]={wav,url,input:'phone'};players[id].src=url;players[id].load();
+            note(id==='source'?'声の見本に設定しました。続けて同意文を録音してください。':'同意文に設定しました。2つの録音を聞き返し、同意を確認して送信してください。');return true;
+        }catch(_){wav?.fill(0);if(url)URL.revokeObjectURL(url);if(ticket===epoch)note('録音できませんでした。接続・長さ・音量を確認して、録り直してください。');return false;}
+        finally{if(ticket===epoch){busy=importing=false;update();}}
+    }
     connect.onclick=async()=>{if(disabled||busy)return;stop();const ticket=epoch;busy=true;update();let stream;
         try{stream=await navigator.mediaDevices.getUserMedia(constraints());if(ticket!==epoch)return;await refresh(stream);if(ticket===epoch)note('マイクを確認しました。声の見本と同意文を別々に録音してください。');}
         catch(_){if(ticket===epoch)note('マイクを使えません。Windowsの入力機器・接続・マイク許可を確認してください。');}
@@ -54,8 +74,7 @@ window.NativeOwnVoice={create({panel,t,getTarget,submit,beforeRecord}){
                 stream.getTracks().forEach(track=>track.onended=fail);recorder.onerror=fail;
                 recorder.ondataavailable=e=>{size+=e.data.size;if(size>20*1024*1024)fail();else chunks.push(e.data);};
                 recorder.onstop=async()=>{clearTimeout(current.timer);stream.getTracks().forEach(track=>{track.onended=null;track.stop();});if(current.cancelled||ticket!==epoch)return;restoreMusic();active=null;update();note('録音を確認しています…');let wav,url;
-                    try{const decoder=new OfflineAudioContext(1,1,24000),b=await decoder.decodeAudioData(await new Blob(chunks,{type:recorder.mimeType}).arrayBuffer());
-                        if(b.duration<min||b.duration>30||b.numberOfChannels>2)throw Error('duration');wav=pcm(b);if(ticket!==epoch){wav.fill(0);return;}
+                    try{wav=await decode(new Blob(chunks,{type:recorder.mimeType}),min);if(ticket!==epoch){wav.fill(0);return;}
                         url=URL.createObjectURL(new Blob([wav],{type:'audio/wav'}));clips[id]={wav,url};audio.src=url;audio.load();note('録音できました。聞き返してから送信してください。');
                     }catch(_){wav?.fill(0);if(url)URL.revokeObjectURL(url);if(ticket===epoch)note('録音できませんでした。接続・長さ・音量を確認して、録り直してください。');}
                     finally{if(ticket===epoch){busy=false;update();}}};
@@ -69,5 +88,5 @@ window.NativeOwnVoice={create({panel,t,getTarget,submit,beforeRecord}){
     create.onclick=()=>{if(create.disabled)return;const request={kind:'replicate',...getTarget(),approval:'own-adult-paid-google-profile-v1',source:new Uint8Array(clips.source.wav),consent:new Uint8Array(clips.consent.wav)};
         reset();void Promise.resolve(submit(request)).finally(()=>{request.source.fill(0);request.consent.fill(0);});};
     box.addEventListener('toggle',()=>{if(!box.open)stop();});document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});reset();
-    return {stop,reset,get pending(){return busy;},setDisabled(value){disabled=value;if(value&&busy)stop();update();}};
+    return {stop,reset,acceptPhone,clearPhone,get pending(){return busy;},setDisabled(value){disabled=value;if(value&&busy)stop();update();}};
 }};
