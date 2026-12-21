@@ -2,12 +2,12 @@
 
 ## 現行：Windows試遊版の接続・配布調査（2026-12-21）
 
-試遊者設定不要／追加課金なし・全員18歳以上日本国内を維持。[配布正本](../specs/core/word_windows_playtest_distribution.md)が所有。背景会話の固定文はcreate1／GET4で別起動回収・completed／期待返答13文字一致済み、再実行不要。今回は人物別TTS／ゲーム接続／exeへ進む依頼を受け、実会話のGoogle1日保持・D1結果／音声をACKまで（未ACK最大24時間）保持する非公開実装・検証も本人承認。公開／料金変更は未承認。cast-ttsは実行済み。標準Leda／Charon／Koreの実TTS3件はcompleted・WAV形式／hash一致、既存選択作成声2件はGET404／NOT_FOUNDで全体partial。聴感／ゲーム内再生・作成声持込みは未確認。キー再入力・再実行不要。ゲームadapter／期限削除・Native exeは未実装。
+試遊者設定不要／全員18歳以上日本国内を維持。[配布正本](../specs/core/word_windows_playtest_distribution.md)が所有。最新依頼は有料化した場合の料金・必要プランの調査であり、追加課金禁止の解除・有料API利用や購入／設定変更は未承認。既存ai-pet-gameは読み取り再確認でもTier 1、音声各10RPM／10kTPM／100RPD。Tier 2比較では各1000RPM／100kTPM／10000RPDだがPrepay累計$100条件。既存AI Proの開発者特典$10/月の適用可否は未確認。Cloudflare Free維持候補、Paidは最低$5/月。無料実証と新保存同意・未実装範囲は下記／CURRENTを保持。
 
 ### 貼り付ける指示文
 
 ```text
-AGENTS.md、CURRENT、NEXT先頭blockとrouting／OWNERSから配布正本・声の正本と必要依存だけを読み、過去開始文を一括既読にしないでください。HEAD／worktree／upstream・試遊再discovery。無料検証／キー1個新設に加え、無料API条件を満たす実会話入力・人物設定・ゲーム状況・返答のGoogle1日保持、D1結果／音声をACKまで（未ACK最大24時間）保持する非公開実装・検証は本人承認済みで同意取り直し不要。公開／デプロイ／料金変更は別レビュー。背景固定文はcreate1／GET4でcompleted・13文字一致、完了hash5882e551e6b7d4f01b7d9ef4633e7604fbfc0186cf3ef88a04ef448bd2b59fb1、再実行不要。cast-ttsは03:14:25.253Z〜03:15:52.052Zに実行済み。TTS POST3／custom GET2、標準3声はHTTP200／completed・WAV形式／hash一致、選択中beetle／balloon作成声はGET404／NOT_FOUNDで全体partial。report hash05b27c768902040bb913ddce3a40fbdc00f59332c265da71d24c736091dbdd3b。キー入力・実験再実行不要。聴感・ゲーム内再生は未確認。404の原因や別projectへの同じ声の移行不能は断定しないが、公式に共有／移行手順は未確認。既存声／設定を保持して調査を継続し、別声新作成・Tier1キー使用／課金を勝手な解決にしない。標準3声の成功と既存作成声持込み問題を分ける。ゲーム接続／全員quota／音声消費印／原子的適用receipt・ACK／期限削除、七言語状態UIとNative exeは未実装。声継続やquota不足を隠して配布完成扱いにしないでください。
+AGENTS.md、CURRENT、NEXT先頭blockとrouting／OWNERSから配布・声の正本と必要依存だけを読み、過去開始文を一括既読にしない。HEAD／worktree／upstream・試遊再discovery。本人は有料構成の料金・プラン変更の調査を依頼したが、支出／Tier1キー取得や有料API実行・追加入金・特典適用・公開は未承認。正本「有料構成・プラン変更の調査」を参照。既存projectTier1・TTS10RPM／10kTPM／100RPD、Tier2比較1000RPM／100kTPM／10kRPD、Prepay累計$100条件。前払い残高・月上限等の私用値はCURRENT／paid-account-readonly-20261221.jsonだけを読みGitへ転記しない。API従量＋Cloudflare FreeまたはWorkers Paid最低$5/月を比較。既存Proの月$10開発者Cloudクレジットの受領／適用可否未確認。年末3.8系割引は2027-01-01に終了する公表価格で、年明けも見積りに含む。モデル低価格化で人格／裁定／声・全枠を無断変更しない。Paid背景会話は既定55日保持／設定最低7日で、同意済みGoogle1日と異なる。DELETE／24h削除を実装検証するか保存差分の本人承認が先。非公開実装・検証への保存同意そのものは既に取得済み。背景固定文create1／GET4成功、cast実TTS標準3成功・作成声GET404×2は完了済み、再実行不要。既存声／設定保持、声変更・Tier1利用を404の当然の解決にしない。本番認可／quota・保存receipt／ACK／期限削除・七言語UI・Native exeは未実装。
 本人セーブ／設定・元画像／現物ID／水筒・証拠、人格・口調・声、当時全カード／全枠／回数／容量予約・全保留とbackupを保持し、%SystemDrive%/は非操作。67fdca9fは今回原4入力・5理解／返答／casino exitだけ追加実読、1..3と4..5他field未読でackなし。前回の6部分／7..15実読、8f604fba prefix4のhash、その他未読とe5c9498d欠落本文はCURRENTを保持してください。変更に応じVALIDATION、renderer・七言語・クリーンWindows・同時利用・障害／非混入検証を実施し、実モデル／実TTSとmock／合成WAVを分けてください。正本・PLAYER_GUIDE・CURRENT・NEXT更新、関連だけcommit／既存upstreamへ通常pushまで進めてください。
 ```
 

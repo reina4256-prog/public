@@ -205,6 +205,49 @@ Windows依存の今回の限定調査：native_electron.jsから静的require到
 
 ## 構想段階の案
 
+### 有料構成・プラン変更の調査（2026-12-21、採用／支出は未承認）
+
+本人は「追加課金ありなら可能か、必要額とプラン変更も調査」を依頼。これは費用候補の調査許可であり、従来の課金変更・購入禁止を解除したものではない。有料API要求、既存Tier1キーの取得／利用、追加入金、特典の受領／適用、Workers Paid加入、公開／デプロイは未実施。試遊者の設定不要・提供者側接続という構成は有料APIでも実現候補だが、課金だけで認可／分離・保存再開・exeが完成するわけではない。
+
+| 対象 | 調査結果／候補 | 採用前に残ること |
+| --- | --- | --- |
+| Gemini API Tier 1 | 月額定額の使い放題ではなく従量課金。既存ai-pet-gameは今回の画面でもTier 1。少人数試遊の第一候補 | 元projectで既存作成声を参照できるか・会話モデルと無料とは別の実接続を、支出承認後に検証 |
+| 無料Default Gemini Projectの有料化 | 同じbilling accountに接続すればそのtierを継承する候補 | 課金有効化だけで別projectの声IDが移る保証はない。project境界の404を料金不足と断定しない |
+| Gemini API Tier 2 | Prepayは累計100米ドルの購入が公式条件（確定後、待機期間なし）。月額100ドルの意味ではなく前払い残高 | 必要な追加入金差額は購入履歴次第。少人数でTier 1の実上限に収まるなら先に選ばない |
+| Cloudflare Workers Free＋D1 | 中継は無料枠のまま継続候補 | Freeは10ms CPU／要求。実音声chunk・JSON処理／D1と同時利用でCPUを実測する必要 |
+| Cloudflare Workers Paid＋D1 | 最低5米ドル／月。月1000万要求・3000万CPU ms、D1の含有枠も利用 | 無制限固定料金ではなく超過従量あり。API利用料とは別。新契約は未承認 |
+
+料金・tier条件は[Google請求資料](https://aistudio.google.com/docs/billing)、中継は[Workers料金](https://developers.cloudflare.com/workers/platform/pricing/)と[D1料金](https://developers.cloudflare.com/d1/platform/pricing/)を2026-12-21に確認。個人Antigravityサブスクを多人数API中継へ転用する案は引き続き不採用。
+
+**実アカウントの利用枠を読み取り確認**：ai-pet-gameのTier 1ではFlash TTS／Lite TTSは各10RPM・10000TPM・100RPD、会話3.8Flashは1000RPM・200万TPM・10000RPD。Tier 2の比較表示はTTS各1000RPM・10万TPM・10000RPD。比較を選んだだけで実tierは1のまま。表示は28日間のピークと上限の比較であり、106／100等を今日の残量としない。全員＋本人開発分で同じprojectの枠を共有。単に残高を追加してもTier 1のRPDが無制限になるわけではない。Flash／Lite合算は既存fallback条件と配役継続が実成立した範囲だけで、勝手な音質／声変更や全ゲーム枠の削減はしない。現在残高・支払情報は私用paid-account-readonly-20261221.json／CURRENTにだけ記録し、Gitへ転記しない。
+
+**モデル別の公表単価**（Standard、100万token当たりUSD。入出力はキャッシュ割引を見込まない）：
+
+| モデル／用途 | 2026-12-31まで | 2027-01-01からの公表価格 |
+| --- | --- | --- |
+| 3.8 Flash 会話 | 入力0.75／出力3.75 | 入力1.50／出力7.50 |
+| 4 Hydrogen 会話候補 | 入力1.50／出力7.50 | 現行公表値で試算、将来不変の保証ではない |
+| 3.8 Flash TTS | 入力text0.50／出力audio9、音声10秒0.00225 | 入力1／出力18、音声10秒0.0045 |
+| 3.8 Flash-Lite TTS（既存fallback） | 入力text0.50／出力audio6、音声10秒0.0015 | 入力1／出力12、音声10秒0.003 |
+
+[Google公式単価](https://aistudio.google.com/docs/pricing)には出力の思考tokenも含まれる。3.8Flashは固定接続試験済みだがゲーム裁定の品質保証ではない。fast-trialの既存CLI指定はgemini-4-hydrogen-lowなので、[APIのgemini-4-hydrogen＋low](https://aistudio.google.com/docs/models/gemini-4-hydrogen)も比較候補とする。CLI名との同値・人格／カード裁定・遅延は未検証。安価な別モデルへ無断置換しない。Batch／Flexの割引を対話の通常見積りへ流用しない。
+
+**計算例であり実測予算ではない**：1生成を入力6000token＋出力1500token（思考込み）、TTS入力100token＋10秒音声1件と仮定。1回のプレイヤー入力ではなくAPI生成回数で数え、対面三発話なら最大3単位、再開挨拶・試聴・声作成は別に見積る。為替は便宜上1USD＝160円、税・為替手数料・中継費は除外。
+
+| 生成＋音声の合計件数（全員分） | 年末3.8Flash＋Flash TTS | 年末4Hydrogen候補＋Flash TTS | 年明け3.8Flash／現行4Hydrogen候補＋Flash TTS |
+| --- | --- | --- | --- |
+| 100 | $1.2425（約199円） | $2.255（約361円） | $2.485（約398円） |
+| 500 | $6.2125（約994円） | $11.275（約1804円） | $12.425（約1988円） |
+| 1000 | $12.425（約1988円） | $22.55（約3608円） | $24.85（約3976円） |
+
+Workers Paidならこれに月$5（仮換算約800円）以上、Freeで収まれば固定中継費0。D1有料枠は読み月250億行・書き5000万行・保存5GBを含み、超過は別料金。prompt／思考tokenや音声秒数の増加、既存の本人使用も含めて余裕を持たせる。計算式／各USD原値は私用paid-feasibility-estimate-20261221.jsonに保存。実API usage token／実際のゲーム音声秒数はまだ計測していない。
+
+**既存Google AIプランの特典**：[開発者特典FAQ](https://developers.google.com/profile/help/benefits)ではAI Proは月$10、Ultra 5xは$40、Ultra 20xは$100の開発者向けCloudクレジット。Gemini APIも適用対象で、会員／開発者profile連携・特典受領・billing accountへの適用条件がある。現在の本人の特典受領状況は未確認で、利用可能GCPクレジット表示は0。勝手に相殺済みとせず、まず既存加入特典の可否を確認する候補。Prepayでは有効な購入済み残高が必要で、[購入済み残高が正の間に対象Cloudクレジットを先に消費する](https://aistudio.google.com/docs/billing#cloud-credits-prepay)。API費を下げる目的だけで新しいPro／Ultra契約・アップグレードを勧める段階ではない。
+
+**保存条件の差分**：[Interactionsの保持仕様](https://aistudio.google.com/docs/interactions-overview#data-storage-retention)はFree1日／Paid既定55日。Paidの設定候補は7／14／28／55日で、合意済みGoogle1日保持をそのまま満たさない。受領後DELETEと最大24時間での削除を実装検証するか、保持期間を本人に再確認する必要がある。今回は保持設定やDELETEを実行しない。診断ログ／Googleの不正利用対策保持は別であり、アプリから削除すればGoogle側の全データが即時消えると保証しない。[Paid利用条件](https://aistudio.google.com/docs/terms#data-use-paid)では入出力を製品改善に使わないが、安全確認等の保持はある。成人／地域・試遊者説明等の条件も継続する。
+
+**費用を制限する方針案**：Tier 1＋小さな検証予算、auto-reload無効、project cap、サーバーの全体／招待別予約を重ねる。Google capは試験運用で約10分の遅延／超過があり、前払いも停止遅延で負残高になり得る。円単位の絶対上限を保証しない。[Workers spending limit](https://developers.cloudflare.com/workers/platform/spend-management/)も反映遅延があり、月額基本料やD1等の別製品は対象外。残高追加・月額契約・無制限公開に先に進まず、①既存特典の可否、②元projectの声を限定実証する有料テストの予算、③保存期間／削除方式、④試遊人数と一日の想定量、⑤Workers FreeのCPU実測で決める。現在の追加課金禁止は具体的な本人承認まで維持する。
+
 ### レビュー用構成候補（サービス採用・公開は未合意）
 
 `Windows Native専用exe/main → HTTPS中継（試遊者別認可・永続要求台帳・全体上限） → Gemini API（会話／TTS／声作成）`
