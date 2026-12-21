@@ -168,9 +168,18 @@ async function checkKey({key,directory=ROOT,fetcher=fetch,timeout=15000}){
     finally{report.finishedAt=new Date().toISOString();writeReport(file,report);}
     return report;
 }
+async function readKeyPipe(input=process.stdin){
+    if(input.isTTY)throw new Error('private_pipe_required');
+    const chunks=[];let size=0;
+    for await(const chunk of input){const bytes=Buffer.from(chunk);size+=bytes.length;
+        if(size>512){input.destroy();throw new Error('invalid_key_input');}chunks.push(bytes);}
+    const key=Buffer.concat(chunks).toString('utf8');
+    if(!/^[A-Za-z0-9_-]{20,512}$/.test(key))throw new Error('invalid_key_input');
+    return key;
+}
 async function main(args){
-    if(args.length===2&&args[0]==='--check-key'&&args[1]==='--free-project-confirmed'){
-        let key=await readSecret();
+    if(args.length===2&&['--check-key','--check-key-stdin'].includes(args[0])&&args[1]==='--free-project-confirmed'){
+        let key=args[0]==='--check-key-stdin'?await readKeyPipe():await readSecret();
         try{const result=await checkKey({key});process.stdout.write(JSON.stringify(result,null,2)+'\n');if(result.state!=='authenticated')process.exitCode=1;}
         finally{key='';}return;
     }
@@ -192,4 +201,4 @@ if(require.main===module)main(process.argv.slice(2)).catch(error=>{
         ?'Input rejected locally. No API request sent. Copy the full API key without quotes.\n'
         :'Probe stopped. No automatic retry. Review the local report or terminal requirements.\n');process.exitCode=1;
 });
-module.exports={requestBody,inspect,probe,readSecret,checkKey,errorSummary,OPTIONS,ENDPOINT,LIMIT};
+module.exports={requestBody,inspect,probe,readSecret,readKeyPipe,checkKey,errorSummary,OPTIONS,ENDPOINT,LIMIT};

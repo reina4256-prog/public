@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
-const {probe,requestBody,inspect,readSecret,checkKey,errorSummary,ENDPOINT,LIMIT}=require('./free_api_probe');
+const {probe,requestBody,inspect,readSecret,readKeyPipe,checkKey,errorSummary,ENDPOINT,LIMIT}=require('./free_api_probe');
 const ROOT=path.resolve(__dirname,'../../docs/.local-history/verification-runs');
 fs.mkdirSync(ROOT,{recursive:true});
 const base=fs.mkdtempSync(path.join(ROOT,'free-api-probe-tests-'));
@@ -159,4 +159,20 @@ test('repeatable key check performs GET only, never changes generation reports o
     await assert.rejects(checkKey({...options,key:'"'+key+'"'}));assert.equal(calls,2);
     const ok=await checkKey({...options,fetcher:async(_url,{method})=>{assert.equal(method,'GET');return Response.json({private:key});}});
     assert.equal(ok.state,'authenticated');assert.equal(ok.generationAttempts,0);assert.equal(JSON.stringify(ok).includes(key),false);
+});
+test('private stdin pipe preserves exact split input and refuses terminal, excess size or altered formats',async()=>{
+    const {Readable}=require('node:stream');
+    assert.equal(await readKeyPipe(Readable.from([key.slice(0,7),key.slice(7)])),key);
+    for(const text of ['"'+key+'"',key+'\r\n',' '+key,'x'.repeat(513)])await assert.rejects(readKeyPipe(Readable.from([text])),/invalid_key_input/);
+    await assert.rejects(readKeyPipe({isTTY:true}),/private_pipe_required/);
+});
+test('Windows secure-input wrapper passes synthetic input through stdin without echo or network',
+    {skip:process.platform!=='win32'},()=>{
+        const {spawnSync}=require('node:child_process'),secret='SYNTHETIC-short';
+        const script=path.join(__dirname,'check_free_api_key.ps1').replaceAll("'","''");
+        const command="function global:Read-Host { param([string]$Prompt,[switch]$AsSecureString) ConvertTo-SecureString '"+secret+"' -AsPlainText -Force }; & '"+script+"' -FreeProjectConfirmed";
+        const result=spawnSync('powershell.exe',['-NoProfile','-Command',command],{encoding:'utf8',timeout:25000});
+        assert.equal(result.error,undefined);assert.equal(result.status,1);
+        const output=result.stdout+result.stderr;
+        assert.equal(output.includes(secret),false);assert.equal(output.includes('Input rejected locally. No API request sent.'),true);
 });
