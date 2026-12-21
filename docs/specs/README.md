@@ -1,6 +1,6 @@
 # ゲーム仕様書インデックス
 
-2026-12-21：[iPhoneブラウザーマイク](core/word_phone_microphone.md)がゲーム専用の直接受信・ローカル録音／再生と、HTTPS接続制御の未公開構成を所有。外部マイクドライバー不要の試作で、Google送信／有料生成・実iPhone／公開deploy・配布exeの完了とは区別する。
+2026-12-21：[iPhoneブラウザーマイク](core/word_phone_microphone.md)がゲーム専用の直接受信・ローカル録音／再生と専用HTTPS中継を所有。本人承認で試験公開・固定合成SDPの実Cloudflare検査を完了し、独立fixtureゲーム窓で本人のiPhoneから録音・小音量の聞き返しまで確認。十分な音量での品質評価・Google送信／有料生成・通常ゲーム設定／配布exeの完了とは区別する。
 
 2026-12-21 Windows試遊配布：[接続・exe配布の正本](core/word_windows_playtest_distribution.md)が無料構成の同意・公式調査・実Cloudflare／API試験・未実装と判断条件を所有。提供者用検証工具をゲームの本番認証・HTTP同時利用／公開CPU・Native exeの完成へ昇格しない。個人CLI枠共有は不採用、既存ゲーム・保存を保持する。最新試行・原因欠落・次の単独診断と発行結果は正本／CURRENTを参照する。
 

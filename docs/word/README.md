@@ -1,6 +1,6 @@
 # 新方式：普段読む入口
 
-2026-12-21：[iPhoneブラウザーマイク](../specs/core/word_phone_microphone.md)がゲーム専用の直接受信・録音／再生と公開前レビューを所有。Windows仮想マイクは不要の試作、HTTPS接続先は未公開・未設定。Google送信／実iPhone／実Cloudflare・exeは完成扱いにしない。最終検証と発行はCURRENT。
+2026-12-21：[iPhoneブラウザーマイク](../specs/core/word_phone_microphone.md)がゲーム専用の直接受信・録音／再生と公開構成を所有。専用HTTPSページ／SDP中継を承認後に試験公開し、実Cloudflareの固定合成検査と、独立fixtureゲーム窓で本人のiPhoneによる録音・小音量の聞き返しを確認。十分な音量での品質評価・Google送信・通常ゲーム設定・exeは未完。最終検証と発行はCURRENT。
 
 2026-12-21 Windows試遊版：[無料API＋Cloudflare成立検証の正本](../specs/core/word_windows_playtest_distribution.md)が承認範囲・実Free／D1・APIの試行結果と未解決条件を所有。提供者用の診断工具と配布済み機能を区別し、無料quota／声継続・公開検証が成立前の中継／Native exeを完成扱いにしない。個人CLI枠共有は不採用。最新の限定reportと次の入口は正本／CURRENT、遊べる内容は[操作ガイド](PLAYER_GUIDE.md)を参照する。
 

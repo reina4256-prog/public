@@ -38,6 +38,7 @@ else{
             const catalog=require('../../locales/'+locale+'.json');
             await evaluate(`GameI18n.setLanguage(${JSON.stringify(locale)});document.body.classList.remove('entry-active');document.getElementById('entry').hidden=true;document.getElementById('setup').hidden=false;NativeVoiceUI.mount(document.getElementById('setup-voice'),'robot',${JSON.stringify(locale)});document.getElementById('phone-mic').open=true;true`);
             assert.equal(await evaluate('document.querySelector("#phone-mic summary").textContent'),catalog['iPhoneをマイクにする']);
+            assert.equal(await evaluate('document.getElementById("phone-mic-replay").textContent'),catalog['iPhoneの録音を聞く']);assert.ok(await evaluate('document.getElementById("phone-mic-replay").disabled'));
             for(const width of [1160,380]){window.setContentSize(width,1100);await sleep(60);await evaluate('document.getElementById("phone-mic").scrollIntoView()');assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+2'));fs.writeFileSync(path.join(directory,'pc-'+locale+'-'+width+'.png'),(await window.webContents.capturePage()).toPNG());}
             await phone.loadURL('about:blank');await phone.loadURL(base+'/#locale='+locale);await until('document.getElementById("title").textContent.length>0',mobile);
             assert.equal(await mobile('document.getElementById("title").textContent'),catalog['iPhoneをマイクにする']);assert.ok(await mobile('document.documentElement.scrollWidth<=innerWidth+2'));
@@ -54,9 +55,18 @@ else{
         await until('document.getElementById("status").textContent.includes("PC")',mobile);await until('document.getElementById("phone-mic-level").value>0');
         checks.push('real RTCPeerConnection with empty ICE servers carries a generated microphone to the actual game; invitation fragment cleared and local audio meter moves');
         await evaluate('document.getElementById("phone-mic-record").click();true');await until('NativeVoiceUI.recording');await sleep(2200);await evaluate('document.getElementById("phone-mic-finish").click();true');await until('!NativeVoiceUI.recording&&!document.getElementById("phone-mic-playback").hidden');
-        await evaluate('document.getElementById("phone-mic-playback").play();true');await until('document.getElementById("phone-mic-playback").currentTime>0.1');
+        assert.ok(await evaluate('!document.getElementById("phone-mic-replay").disabled&&document.getElementById("phone-mic-replay").getBoundingClientRect().height>20'));
+        await evaluate('document.getElementById("phone-mic-replay").click();true');await until('document.getElementById("phone-mic-playback").currentTime>0.1');
         const recordedPeak=await evaluate("(async()=>{const context=new OfflineAudioContext(1,1,24000),b=await context.decodeAudioData(await new Blob(__clips[0]).arrayBuffer());return b.getChannelData(0).reduce((peak,v)=>Math.max(peak,Math.abs(v)),0);})()");assert.ok(recordedPeak>0.001);
         assert.equal(JSON.stringify(store.load()),original);assert.equal(modelCalls,0);checks.push('game MediaRecorder captures remote audio, explicit local playback advances, game save unchanged and zero model/TTS calls');
+        for(const language of (process.argv.includes('--quick')?['ja']:core.locales)){
+            await evaluate(`GameI18n.setLanguage(${JSON.stringify(language)});document.getElementById('phone-mic-replay').textContent=GameI18n.translate('iPhoneの録音を聞く');true`);
+            for(const width of [1160,380]){window.setContentSize(width,1100);await evaluate('document.getElementById("phone-mic-replay").scrollIntoView({block:"center"});true');await sleep(40);assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+2'));fs.writeFileSync(path.join(directory,'recorded-'+language+'-'+width+'.png'),(await window.webContents.capturePage()).toPNG());}
+        }
+        await evaluate("GameI18n.setLanguage('ja');NativeVoiceUI.stop();true");
+        assert.ok(await evaluate('document.getElementById("phone-mic-playback").hidden&&document.getElementById("phone-mic-replay").disabled'));
+        assert.match(await evaluate('document.getElementById("phone-mic-status").textContent'),/録音は残っていません/);
+        checks.push('visible replay button in seven catalogs and two widths; explicit click plays; clearing a recording on stop removes stale success and disables replay');
         await evaluate('document.getElementById("logo").click();true');await until('!document.getElementById("continue-game").hidden');
         await evaluate('document.getElementById("continue-game").click();true');await until('!document.getElementById("play").hidden');
         await evaluate('document.getElementById("voice-menu").open=true;document.getElementById("phone-mic").open=true;document.getElementById("phone-mic-connect").click();true');await until('!document.getElementById("phone-mic-qr").hidden');

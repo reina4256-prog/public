@@ -16089,5 +16089,8 @@
   "録音できました。このPCで聞き返せます。Googleへは送っていません。": "Grabado. Puedes escucharlo en este PC. No se envió nada a Google.",
   "マイクを接続する": "Conectar micrófono",
   "PCで接続用のQRコードを表示し、iPhoneのカメラで読み取ってください。": "Muestra el QR de conexión en el PC y escanéalo con la cámara del iPhone.",
-  "PCのQRコードを読み取りました。マイクを接続してください。": "QR del PC leído. Conecta el micrófono."
+  "PCのQRコードを読み取りました。マイクを接続してください。": "QR del PC leído. Conecta el micrófono.",
+  "録音は残っていません。新しいQRコードで接続し直し、もう一度録音してください。": "La grabación ya no está disponible. Conéctate con un nuevo QR y vuelve a grabar.",
+  "録音を再生できませんでした。PCの音声出力を確認して、もう一度お試しください。": "No se pudo reproducir. Revisa la salida de audio del PC e inténtalo de nuevo.",
+  "録音を取り消しました。もう一度録音してください。": "Grabación descartada. Vuelve a grabar."
 }

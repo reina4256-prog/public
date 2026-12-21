@@ -1,6 +1,6 @@
 # 維持条件と保留の入口
 
-2026-12-21電話マイク：[専用正本](../specs/core/word_phone_microphone.md)。PCゲームと別Chromiumの合成音声でQR情報／実WebRTC・録音／再生・七言語・切断破棄を検証。接続先は未公開・未設定、公開構成／metadata取扱いの本人承認とFree確認が先。実Safari／iPhone・会社LAN／ESET・実Cloudflare CPU／quota／eviction・QRカメラ／聴感、Google声作成への割当て・遠隔TURN・Windows仮想入力・配布exeは未確認／未実装。既存声・人格／口調、全枠・全保留と本人保存を維持する。
+2026-12-21電話マイク：[専用正本](../specs/core/word_phone_microphone.md)。合成WebRTC／録音／再生・七言語に加え、本人承認の専用HTTPS中継を試験公開、実Cloudflareの固定SDP／認証・2room分離・重複／削除・期限を確認。独立fixtureゲーム窓で本人のiPhoneから録音し、小音量の聞き返しまで成立。十分な音量での品質・版別互換性・会社LAN／ESET一般・CPU／quota／eviction・QRカメラの独立観測、通常ゲームへの安全な設定導線・Google声作成への割当て・遠隔TURN・Windows仮想入力・配布exeは未確認／未実装。既存声・人格／口調、全枠・全保留と本人保存を維持する。
 
 2026-12-21 Windows配布：[正本](../specs/core/word_windows_playtest_distribution.md)。無料構成検証と検証キー1個新設は本人承認済み。API成功・人物別声継続／無料quota、公開CPU／本番認証と実HTTP同時利用、Native exe・クリーンWindows／障害表示／秘密非混入が未解決。最新の拒否結果・理由欠落・工具修正と次の明示modeは正本／CURRENTを優先。原reportを消した再試行、未知完了の再送、追加キー／課金、個人CLI共有で進めない。ローカル合成並行／実D1逐次保存や旧build:demoを配布可能の根拠にしない。
 

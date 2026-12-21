@@ -1,19 +1,27 @@
 # 次チャットの開始文
 
-## 現行：iPhoneブラウザーマイク・公開準備／CLI認証待ち（2026-12-21）
+## 現行：iPhoneブラウザーマイク・試験公開／実機の録音と聞き返し成立（2026-12-21）
 
-本人は専用ページ／接続中継のCloudflare無料枠への試験公開とiPhone実機確認を明示承認済み。以下の旧「承認が先」は解決済み、同じ同意を再要求しない。Wrangler4.176.0のdry-run成功（静的4ファイル＋Worker／PHONE_ROOMS／ASSETSのみ）。CLI未認証のため限定OAuth画面を開き、本人のAllow操作待ち。account:read／user:read／workers_scripts:write＋offline_access、課金権限なし、Windows keyring指定。現在のCLI session等はCURRENT。実アカウントFree／名前非衝突確認、deploy、提供者token秘密登録／PC main設定、実iPhoneは未完。期限切れなら同じ権限でログインを開き直す。公開用の提供者token・ペア情報をチャット／Gitへ出さない。
+最新：本人は電子音を確認し、続けて実録音も「かすかに聞こえた。PCの音量設定がかなり低いことが原因かもしれない」と回答。公開中継→PCへの受信・録音・明示再生の最小経路は本人のiPhoneで成立。PC音量だけを原因と断定せず、十分な音量での品質・遅延評価を残す。system音量／gainは変更しない。私用診断窓PIdvzw（sessionはCURRENT）はraw音声を保存／送信せず、13.32秒／peak約0.071／rms約0.0086と再生進行・muteなし等の数値だけを保存。「声をきく」はこの窓のみ440Hz／0.5秒のローカル電子音で実TTSなし。
 
-最新依頼は、外部マイクドライバーを使わずiPhoneのブラウザーからゲームへ音声を直接送り、PCで録音・再生する機能。[専用正本](../specs/core/word_phone_microphone.md)が所有。QRペアリング／署名SDP・同一LANのWebRTC、main専用作成認証、音量・録音／取消／ローカル再生、切断・画面非表示時の停止を実装。Cloudflare Worker／siteは未deploy、HTTPS接続先は未設定。公開の構成／情報／費用は正本のレビュー表を使う。Googleへの本人音声送信・有料API・実iPhone／会社Wi-Fi・exeは未確認。最終検証／commitはCURRENT。
+本人の「再生ボタンがない」を受け、stopでclipを破棄して成功案内だけ残す不具合を確認し、明示replayボタン／破棄・取消・再生失敗案内を修正。七catalog／runtime・最小catalog同期、i18n15906成功。renderer TH5jKHは5群／errors[]、新ボタン実click／非無音再生・save不変・破棄案内・7言語二幅を確認。旧窓を閉じた後の診断窓で本人の実録音も再生できた。最終全回帰IMFLDCは162files／4199pass・29check全passed、失敗／未完／未実行0。未知4件は実renderer／生成source同期／公開assetで手動補完し、原incomplete／実exit1・reading:not_recordedは保持。source hash一致／通常pushの詳細はCURRENTへ。
 
-最終phone renderer n3VjN8は七言語・二幅＋phone幅、実WebRTC／合成micの非無音録音・明示再生、save不変、実title再開・録音中pulse停止・切断破棄を確認。既存本人声renderer R3QYxXも再回帰成功。全回帰NOCQmRは4199pass／fail・未完・未実行0、登録162files／39check全passed、最終source hash一致。静的分類16件を手動補完し、原status=incomplete／exit1・reading:not_recordedは保持。対応表・commit／pushはCURRENTを参照。実iPhone／Safari・実Cloudflare／会社LAN・聴感・複数実機の同時音声、声作成への割当て、exeは未確認／未実装。
+PC側の接続成立・受信meter・録音／clip準備・再生時間進行と、本人の聞き返し回答を確認。Safariの版別互換性、十分な音量での音質評価、通常ゲーム設定・exe完了へ昇格しない。
+
+本人画面のlocalhost ERR_CONNECTION_REFUSEDはCLI待機timeoutと照合し、公式`login --device`・限定scopes／Windows keyringで認証成功。通常callback方式を再試行しない。短期認証コード・秘密をGitへ入れず、ESET／FW／TLSを回避しない。
+
+本人承認の専用ページ／SDP中継を https://aipet-phone-mic-prototype.reina4256.workers.dev へ公開済み。管理画面のFree日10万と公式枠を照合、専用名は不存在確認後に初回作成。課金権限なし／設定変更なし。PROVIDER_TOKENはCloudflare secretとWindows Credential Manager（service aipet-phone-mic-prototype／account provider）だけに登録しmainで読む。Worker／assetsに鍵を埋め込まない。独立fixtureの起動工具・process／receiptはCURRENT。通常起動へ安全に設定する導線は未実装。
+
+最新依頼は、外部マイクドライバーを使わずiPhoneからゲームへ音声を直接送りPCで録音・再生すること。[専用正本](../specs/core/word_phone_microphone.md)が所有。PCのQRボタン→電話Safariの接続／マイク許可→PC音量→録音／停止／明示再生を本人へ案内済み。2分待機・接続後10分、同一LANだけ。独立fixtureで本人save／Google認証を使わず実モデル／TTSを無効化。通常ゲーム起動のmain設定導線、録音→声作成、配布exeは未完成。
+
+今回の実Cloudflare固定SDPは4群成功：HTTPS／4assets・七catalog・CSP等・秘密非混入、未認証403／2room分離・役割／8並行GET・冪等／上限、DELETEと2分期限。Node4件も通過。これらの合成検査と本人の実録音は別に記録。前回のrenderer n3VjN8／R3QYxX・全4199passとreviewRequired16手動補完／原incompleteは保持し、最終sourceの全回帰・rendererはCURRENTを参照。複数実機音声、CPU／quota／eviction、exeは未確認。
 
 ### 貼り付ける指示文
 
 ```text
 AGENTS.mdに従いCURRENT、NEXT先頭現行block、routing／OWNERSから今回の正本・依存だけを読む。過去開始文を一括読了扱いにしない。HEAD／worktree／既存upstream・試遊を再discoveryし、原入力／理解／返答を範囲指定で実読した連続prefixだけhash付きack。以前の部分読取・未読とe5c9498d欠落本文はCURRENTから保持。
 主作業はiPhoneブラウザー→同一LAN WebRTC→ゲーム内ローカル録音／再生。正本word_phone_microphone、phone_mic_ui／phone_mic_peer／native_phone_mic／限定IPC／scripts/phone-micを所有とする。最終合成renderer成功を実iPhone・実Cloudflare・複数実機／実声・clean Windows／exeの成功へ昇格しない。新規有料処理／課金変更は未承認。
-接続先は未公開・未設定。正本の公開前レビューに対する本人の明示承認を確認後だけ、Free・既存Workerとの非衝突を確認し、提供者tokenの秘密設定と専用HTTPSページ／SDP中継の限定試験へ進む。CloudflareはIP等metadataと2分の接続情報だけ、Google鍵・録音・ゲーム本文を送らない。TLS警告／ESET等を回避しない。会社の規則を守る。公開前同意がなければdeployしない。
+接続先と専用中継は本人承認のうえ公開・秘密登録済み、実機用fixture窓はCURRENTを参照。本人は電子音と実録音の小さな声を確認済み。最小経路成立を保持し、音質・遅延／通常起動／exeまで成功と扱わない。接続権限・提供者tokenをログへ出さず、鍵はWindows Credential Manager／mainだけ。CloudflareはIP等metadataと2分のSDPだけで録音・Google鍵・ゲーム本文を送らない。TLS／ESET等を回避せず、課金変更なし。
 電話録音をGoogle声作成へ送る経路は今回未実装。既存Windowsマイク収録・有料複製の同意／私用hash台帳と人物声設定は保持。本人save／設定・元画像／現物ID・証拠／水筒、人格・口調・声、全カード当時履歴／全枠／回数・容量予約・全保留・原子的save／backupと%SystemDrive%/非操作を維持。変更時はVALIDATION・renderer／七言語・正本／PLAYER_GUIDE／CURRENT／NEXT更新、関連だけcommit／既存upstream通常pushまで行う。
 ```
 
