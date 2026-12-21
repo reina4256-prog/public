@@ -53,11 +53,19 @@ if(!process.versions.electron){
         await evaluate('document.getElementById("own-voice-source").click();true');await until('!document.getElementById("own-voice-finish").disabled');
         await evaluate('NativeVoiceUI.stop();true');assert.ok(await evaluate('document.getElementById("own-voice-finish").disabled&&!NativeVoiceUI.pending'));
         checks.push('camera permission and missing microphone rejected; cancel closes active microphone without uploading');
+        await evaluate('globalThis.__bgm=new Audio();__bgm.volume=0.37;audioManager.currentAudio=__bgm;true');
         for(const [id,ms]of [['source',11200],['consent',2200]]){
-            await evaluate(`document.getElementById('own-voice-${id}').click();true`);await until('!document.getElementById("own-voice-finish").disabled');await sleep(ms);
+            await evaluate(`document.getElementById('own-voice-${id}').click();true`);await until('!document.getElementById("own-voice-finish").disabled');assert.equal(await evaluate('__bgm.muted'),true);await sleep(ms);
             await evaluate('document.getElementById("own-voice-finish").click();true');await until('!document.getElementById("own-voice-source").disabled');
+            assert.equal(await evaluate('__bgm.muted'),false);
             assert.ok(await evaluate(`!!document.getElementById('own-voice-${id}').nextElementSibling.getAttribute('src')`));
         }
+        await evaluate('globalThis.__sample=document.getElementById("own-voice-source").nextElementSibling;globalThis.__consent=document.getElementById("own-voice-consent").nextElementSibling;void __sample.play();true');await until('__sample.currentTime>0.1&&__bgm.muted');
+        await evaluate('void __consent.play();true');await until('__sample.paused&&!__consent.paused&&__bgm.muted');
+        await evaluate('__consent.pause();true');await until('!__bgm.muted');
+        await evaluate('__bgm.muted=true;void __consent.play();true');await until('!__consent.paused');await evaluate('__consent.pause();true');await sleep(60);assert.equal(await evaluate('__bgm.muted'),true);
+        await evaluate('__bgm.muted=false;void __consent.play();true');await until('__bgm.muted');await evaluate('__consent.currentTime=__consent.duration-0.05;true');await until('__consent.ended&&!__bgm.muted');
+        assert.equal(await evaluate('__bgm.volume'),0.37);checks.push('recording and both real local players mute BGM; switching, pause and natural end restore prior mute without changing volume');
         assert.equal(calls.length,0);assert.ok(await evaluate('document.getElementById("own-voice-create").disabled'));checks.push('real Chromium MediaRecorder captures generated fake microphone audio into two local PCM clips without network');
         await evaluate('document.getElementById("own-voice-approval").click();document.getElementById("own-voice-create").click();true');await until('!NativeVoiceUI.pending');
         assert.equal(calls.length,1);assert.equal(calls[0].kind,'replicated');assert.deepEqual(voice.load().value.voices,{});

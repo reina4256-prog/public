@@ -1,6 +1,14 @@
 # 次チャットの開始文
 
-## 現行：通常起動のiPhone接続と本人声作成への割当て（2026-12-21）
+## 現行：録音の聞き返し中もBGMをミュートする（2026-12-22）
+
+本人の「録音を聞く時もBGMを小さくしてほしい」を実装。phone_mic_uiの原録音とown_voice_uiの見本／同意文・Windows録音の再生中も、既存録音時と同じ完全muteを適用。voice_uiのquietMusicが共有利用権を管理し、重複再生は最後の停止で復帰。pause／ended／error／emptied、取消／切断／非表示／欄を閉じる時に解放し、元のmuteと保存音量を保持。新しい表示文・catalog変更なし。正本は[電話](../specs/core/word_phone_microphone.md)と[本人声](../specs/core/word_llm_native_system.md#own-voice-microphone)、PLAYER_GUIDE更新済み。
+
+Windows合成mic 7OPk4Iは6群／exit0、電話enroll OwYxwRは9群／exit0、七言語二幅・実audio再生／pause／自然終了・元mute保持・重複再生と欄を閉じる復帰を確認。phone errorは注入状態で検査。模擬Voices／TTSとfixture save不変も維持。実有料送信／実TTS／今回の実iPhoneでの聴取は未確認。失敗Ixjdibは再接続後の合成入力energy0・二本割当て失敗を保持し、信号到着待機を加えた別runで通過。全回帰GOJo8Mは162files／4202pass・30check全passed、失敗／未完／未実行0。分類外5件を手動補完し、原incomplete／実exit1・reading:not_recordedを保持。本体hash差0、開始後の電話工具1件の差だけ最終renderer／構文で補完。hash／commit／通常pushはCURRENTを参照。
+
+AGENTS.mdに従いCURRENT・この先頭現行block・routing／OWNERSの関連ownerと依存だけ読む。過去開始文を一括読了扱いにしない。試遊再discovery・範囲実読とprefixだけのhash ack、未読・e5c9498d欠落本文を保持。本人save／設定・元画像／現物／水筒／証拠、人物声／人格・全カード当時履歴・全枠／回数／容量予約・全保留、原子的保存／backupと%SystemDrive%/非操作を維持。接続認証／有料送信・課金・公開の同意範囲を拡張しない。関連だけcommit・現在branchの既存upstreamへ通常push。
+
+## 先行状態：通常起動のiPhone接続と本人声作成への割当て（2026-12-21・履歴）
 
 本人の「はじめからで未設定」指摘は、専用fixtureしか設定されていなかったことが原因。native_phone_mic_configの固定origin＋safeStorage暗号文とmain起動冒頭のenv消費を追加し、本人PCに既存キーを安全に保存・読戻し済み。本人は通常起動を再起動し「QRコードが表示された」と確認。セーブやキャラクターの作り直しは不要。キーはmainのみで、暗号化ファイルも配布しない。実entrypointの別process保存→再起動、新規開始／再開の両画面もfixtureで検証。
 

@@ -63,9 +63,18 @@ else{
         assert.equal(await mobile('location.hash'),'');await mobile(instrumentation);await mobile('document.getElementById("connect").click();true');await until('!document.getElementById("phone-mic-record").disabled');
         await until('document.getElementById("status").textContent.includes("PC")',mobile);await until('document.getElementById("phone-mic-level").value>0');
         checks.push('real RTCPeerConnection with empty ICE servers carries a generated microphone to the actual game; invitation fragment cleared and local audio meter moves');
+        await evaluate('globalThis.__bgm=new Audio();__bgm.volume=0.37;audioManager.currentAudio=__bgm;true');
         await evaluate('document.getElementById("phone-mic-record").click();true');await until('NativeVoiceUI.recording');await sleep(2200);await evaluate('document.getElementById("phone-mic-finish").click();true');await until('!NativeVoiceUI.recording&&!document.getElementById("phone-mic-playback").hidden');
         assert.ok(await evaluate('!document.getElementById("phone-mic-replay").disabled&&document.getElementById("phone-mic-replay").getBoundingClientRect().height>20'));
         await evaluate('document.getElementById("phone-mic-replay").click();true');await until('document.getElementById("phone-mic-playback").currentTime>0.1');
+        assert.equal(await evaluate('__bgm.muted'),true);
+        await evaluate('globalThis.__replay=document.getElementById("phone-mic-playback");__replay.pause();true');await until('!__bgm.muted');
+        await evaluate('__bgm.muted=true;void __replay.play();true');await until('!__replay.paused');await evaluate('__replay.pause();true');await sleep(60);assert.equal(await evaluate('__bgm.muted'),true);
+        await evaluate('__bgm.muted=false;__replay.currentTime=0;void __replay.play();true');await until('__bgm.muted');await until('__replay.ended&&!__bgm.muted');
+        await evaluate('void __replay.play();true');await until('__bgm.muted');
+        await evaluate('Object.defineProperty(__replay,"error",{configurable:true,get:()=>({code:3})});__replay.dispatchEvent(new Event("error"));true');await until('!__bgm.muted');
+        await evaluate('delete __replay.error;__replay.pause();true');assert.equal(await evaluate('__bgm.volume'),0.37);
+        checks.push('explicit phone replay and native audio controls mute BGM; pause, natural end and injected playback-error state restore prior mute and preserve volume');
         const recordedPeak=await evaluate("(async()=>{const context=new OfflineAudioContext(1,1,24000),b=await context.decodeAudioData(await new Blob(__clips[0]).arrayBuffer());return b.getChannelData(0).reduce((peak,v)=>Math.max(peak,Math.abs(v)),0);})()");assert.ok(recordedPeak>0.001);
         assert.equal(JSON.stringify(store.load()),original);assert.equal(modelCalls,0);checks.push('game MediaRecorder captures remote audio, explicit local playback advances, game save unchanged and zero model/TTS calls');
         if(enroll){
@@ -79,6 +88,7 @@ else{
             await evaluate('document.getElementById("phone-mic-connect").click();true');await until('!document.getElementById("phone-mic-qr").hidden');
             await phone.loadURL('about:blank');await phone.loadURL(base+'/'+new URL(invite).hash);await until('!document.getElementById("connect").disabled',mobile);
             await mobile('document.getElementById("connect").click();true');await until('!document.getElementById("phone-mic-record").disabled');
+            await until('document.getElementById("phone-mic-level").value>0');
             await evaluate('document.getElementById("phone-mic-record").click();true');await until('NativeVoiceUI.recording');await sleep(2200);
             await evaluate('document.getElementById("phone-mic-finish").click();true');await until('!NativeVoiceUI.recording');
             await evaluate('document.getElementById("phone-mic-use-consent").click();true');await until('!NativeVoiceUI.recording');
@@ -89,6 +99,12 @@ else{
             assert.ok(await evaluate('document.getElementById("phone-mic-use-consent").disabled'));
             assert.ok(await evaluate('document.getElementById("own-voice-create").disabled'));assert.equal(voiceCalls.length,0);
             checks.push('short phone sample rejected; consent retained across next recording; phone assignment converts bounded PCM and sends nothing before consent');
+            await evaluate('globalThis.__assigned=document.getElementById("own-voice-consent").nextElementSibling;void __assigned.play();void __replay.play();true');await until('!__assigned.paused&&!__replay.paused&&__bgm.muted');
+            await evaluate('__replay.pause();true');await sleep(60);assert.equal(await evaluate('__bgm.muted'),true);
+            await evaluate('__assigned.pause();true');await until('!__bgm.muted');
+            await evaluate('void __assigned.play();true');await until('__bgm.muted');await evaluate('document.getElementById("own-voice").open=false;true');await until('!__bgm.muted');
+            await evaluate('document.getElementById("own-voice").open=true;true');
+            checks.push('overlapping phone and assigned playback keep BGM muted until the last pause; closing the own-voice panel restores BGM');
         }
         for(const language of (process.argv.includes('--quick')?['ja']:core.locales)){
             await evaluate(`GameI18n.setLanguage(${JSON.stringify(language)});document.getElementById('phone-mic-replay').textContent=GameI18n.translate('iPhoneの録音を聞く');true`);

@@ -5,6 +5,13 @@
     let prefs=rules.fresh(),designs=[],drafts={},species='robot',locale='ja',loaded=false,broken=false,locked=false,context=null,source=null,sequence=0,waiting=false,audioDone=null;
     let routeNotice='';
     let ownVoice=null,phoneMic=null;
+    const musicUsers=new Set();let quietBgm=null;
+    function quietMusic(){
+        const owner={};musicUsers.add(owner);
+        const bgm=window.audioManager?.currentAudio;
+        if(!quietBgm&&bgm){quietBgm={audio:bgm,prior:bgm.muted};bgm.muted=true;}
+        return ()=>{musicUsers.delete(owner);if(!musicUsers.size&&quietBgm){quietBgm.audio.muted=quietBgm.prior;quietBgm=null;}};
+    }
     const routeKeys={fallback:'音声の利用上限に達したため、予備の音声生成に切り替えました。',daily:'今日は声をおやすみするね。文字でお話ししよう。',rate:'今は声が出せないみたい。文字でお話ししよう。'};
     const message=s=>{
         const key=routeKeys[routeNotice];$('voice-status').textContent=s?t(s):'';
@@ -68,8 +75,8 @@
     $('voice-make').onclick=()=>{if(!waiting&&!broken&&!locked){const settings=readDraft();drafts[species]=settings;void play({kind:'design',species,locale,settings});}};
     $('voice-listen').onclick=()=>{if(!waiting&&!broken&&!locked)void play({kind:'preview',voice:$('voice-choice').value,locale});};
     $('voice-stop').onclick=stop;$('voice-apply').onclick=()=>void save();
-    ownVoice=window.NativeOwnVoice.create({panel:$('voice-panel'),t,getTarget:()=>({species,locale}),submit:request=>play(request),beforeRecord:stop});
-    phoneMic=window.NativePhoneMic.create({panel:$('voice-panel'),t,api,beforeRecord:()=>stop(true),getLocale:()=>locale,useRecording:(id,blob)=>ownVoice.acceptPhone(id,blob),onStop:()=>ownVoice.clearPhone()});
+    ownVoice=window.NativeOwnVoice.create({panel:$('voice-panel'),t,getTarget:()=>({species,locale}),submit:request=>play(request),beforeRecord:stop,quietMusic});
+    phoneMic=window.NativePhoneMic.create({panel:$('voice-panel'),t,api,beforeRecord:()=>stop(true),getLocale:()=>locale,useRecording:(id,blob)=>ownVoice.acceptPhone(id,blob),onStop:()=>ownVoice.clearPhone(),quietMusic});
     const ready=load();
     window.NativeVoiceUI={ready,stop,prime,save,get recording(){return !!ownVoice?.pending||!!phoneMic?.pending;},get pending(){return waiting||!!source||!!ownVoice?.pending||!!phoneMic?.pending;},lock(value){locked=value;buttons();},
         mount(container,appearance,language){if(appearance==='dealer')return;stop();ownVoice.reset();species=appearance;locale=language;container.append($('voice-panel'));

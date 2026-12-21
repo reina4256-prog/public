@@ -1,6 +1,6 @@
 'use strict';
 // Local microphone capture and explicit phone-clip assignment; no network or recording files.
-window.NativeOwnVoice={create({panel,t,getTarget,submit,beforeRecord}){
+window.NativeOwnVoice={create({panel,t,getTarget,submit,beforeRecord,quietMusic}){
     const box=document.createElement('details'),translated=[],heading=document.createElement('summary');box.id='own-voice';
     const caption=(el,key)=>{const render=()=>el.textContent=t(key);translated.push(render);render();el.dataset.i18nSkip='';return el;};
     const text=(tag,key)=>{const el=caption(document.createElement(tag),key);box.append(el);return el;};
@@ -16,8 +16,10 @@ window.NativeOwnVoice={create({panel,t,getTarget,submit,beforeRecord}){
     const connect=button('マイクを確認する'),finish=button('録音を終える');connect.id='own-voice-connect';finish.id='own-voice-finish';box.append(connect,finish);
     const status=document.createElement('p');status.id='own-voice-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     const note=key=>status.textContent=key?t(key):'';
-    let epoch=0,phoneEpoch=0,importing=false,busy=false,disabled=false,active=null,mutedAudio=null;
-    const restoreMusic=()=>{if(mutedAudio){mutedAudio.audio.muted=mutedAudio.prior;mutedAudio=null;}};
+    let epoch=0,phoneEpoch=0,importing=false,busy=false,disabled=false,active=null,releaseMusic=null;
+    const silenceMusic=()=>{if(!releaseMusic)releaseMusic=quietMusic();};
+    const restoreMusic=()=>{releaseMusic?.();releaseMusic=null;};
+    const syncMusic=()=>{if(active||Object.values(players).some(p=>!p.paused&&!p.ended&&!p.error))silenceMusic();else restoreMusic();};
     const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.id='own-voice-approval';
     const consentLabel=document.createElement('label'),consentText=document.createTextNode('');consentLabel.htmlFor=checkbox.id;consentLabel.append(checkbox,consentText);consentLabel.dataset.i18nSkip='';
     translated.push(()=>consentText.nodeValue=t('私は18歳以上の録音本人で、2つとも自分の生声です。有料利用・Googleへの送信と声の特徴の保存に同意します。'));
@@ -66,7 +68,8 @@ window.NativeOwnVoice={create({panel,t,getTarget,submit,beforeRecord}){
         finally{stream?.getTracks().forEach(track=>track.stop());if(ticket===epoch){busy=false;update();}}};
     for(const [id,key,min]of [['source','声の見本を録音（10〜30秒）',10],['consent','同意文を録音（1〜30秒）',1]]){
         const record=button(key),audio=document.createElement('audio');record.id='own-voice-'+id;audio.controls=true;audio.preload='metadata';translated.push(()=>audio.setAttribute('aria-label',t(key)));
-        audio.onplay=()=>{if(busy||disabled){audio.pause();return;}for(const p of Object.values(players))if(p!==audio)p.pause();};players[id]=audio;records[id]=record;box.append(record,audio);
+        audio.onplay=()=>{if(busy||disabled){audio.pause();return;}for(const p of Object.values(players))if(p!==audio)p.pause();syncMusic();};
+        audio.onpause=audio.onended=audio.onerror=audio.onemptied=syncMusic;players[id]=audio;records[id]=record;box.append(record,audio);
         record.onclick=async()=>{if(disabled||busy)return;beforeRecord?.();stop();const ticket=epoch;busy=true;release(id);checkbox.checked=false;update();note('マイクを準備しています…');let stream;
             try{stream=await navigator.mediaDevices.getUserMedia(constraints());if(ticket!==epoch){stream.getTracks().forEach(track=>track.stop());return;}
                 const recorder=new MediaRecorder(stream,{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:256000}),chunks=[],current={stream,recorder,cancelled:false,timer:null};active=current;let size=0;
@@ -78,7 +81,7 @@ window.NativeOwnVoice={create({panel,t,getTarget,submit,beforeRecord}){
                         url=URL.createObjectURL(new Blob([wav],{type:'audio/wav'}));clips[id]={wav,url};audio.src=url;audio.load();note('録音できました。聞き返してから送信してください。');
                     }catch(_){wav?.fill(0);if(url)URL.revokeObjectURL(url);if(ticket===epoch)note('録音できませんでした。接続・長さ・音量を確認して、録り直してください。');}
                     finally{if(ticket===epoch){busy=false;update();}}};
-                const bgm=window.audioManager?.currentAudio;if(bgm){mutedAudio={audio:bgm,prior:bgm.muted};bgm.muted=true;}
+                silenceMusic();
                 recorder.start(250);current.timer=setTimeout(()=>{if(recorder.state==='recording')recorder.stop();},29000);note('録音中です。話し終えたら「録音を終える」を押してください。約29秒で自動停止します。');update();
             }catch(_){stream?.getTracks().forEach(track=>track.stop());if(ticket===epoch){restoreMusic();active=null;busy=false;note('マイクを使えません。Windowsの入力機器・接続・マイク許可を確認してください。');update();}}};
     }
