@@ -1,17 +1,32 @@
 # 次チャットの開始文
 
-## 現行：Windows試遊版・本人声のマイク収録（2026-12-21）
+## 現行：iPhoneブラウザーマイク・公開前レビュー（2026-12-21）
 
-最新の追加依頼は[本人声のマイク収録](../specs/core/word_llm_native_system.md#own-voice-microphone)。ボイスメモ添付でなく、iPhoneをWindowsマイク化してゲーム内で見本／同意文を収録する。人物声候補への登録・明示試聴／採用と再送防止を実装済み。合成マイク／模擬APIのElectron画面で七言語二幅・録音・候補登録・試聴・保存再読込まで確認。実有料／本人音声送信・iPhone実機は未実施。関西弁／博多弁は可能性を調査しただけで、メニュー／人物口調変更なし。今回の最終検証・未検証・commitはCURRENTを優先する。
+最新依頼は、外部マイクドライバーを使わずiPhoneのブラウザーからゲームへ音声を直接送り、PCで録音・再生する機能。[専用正本](../specs/core/word_phone_microphone.md)が所有。QRペアリング／署名SDP・同一LANのWebRTC、main専用作成認証、音量・録音／取消／ローカル再生、切断・画面非表示時の停止を実装。Cloudflare Worker／siteは未deploy、HTTPS接続先は未設定。公開の構成／情報／費用は正本のレビュー表を使う。Googleへの本人音声送信・有料API・実iPhone／会社Wi-Fi・exeは未確認。最終検証／commitはCURRENT。
 
-検証：全Node4195pass、fail／未実行0、監査・工具・七言語チェック成功。自動分類reviewRequired9件のため工具statusはincompleteのまま保持し、実renderer／権限・IPC／source読取で手動補完。CURRENTと私用own-voice-validation-20261221.jsonに対応表を記録。iPhone／実声／実有料／方言・配布exeはこの結果から検証済みへ昇格しない。
+最終phone renderer n3VjN8は七言語・二幅＋phone幅、実WebRTC／合成micの非無音録音・明示再生、save不変、実title再開・録音中pulse停止・切断破棄を確認。既存本人声renderer R3QYxXも再回帰成功。全回帰NOCQmRは4199pass／fail・未完・未実行0、登録162files／39check全passed、最終source hash一致。静的分類16件を手動補完し、原status=incomplete／exit1・reading:not_recordedは保持。対応表・commit／pushはCURRENTを参照。実iPhone／Safari・実Cloudflare／会社LAN・聴感・複数実機の同時音声、声作成への割当て、exeは未確認／未実装。
+
+### 貼り付ける指示文
+
+```text
+AGENTS.mdに従いCURRENT、NEXT先頭現行block、routing／OWNERSから今回の正本・依存だけを読む。過去開始文を一括読了扱いにしない。HEAD／worktree／既存upstream・試遊を再discoveryし、原入力／理解／返答を範囲指定で実読した連続prefixだけhash付きack。以前の部分読取・未読とe5c9498d欠落本文はCURRENTから保持。
+主作業はiPhoneブラウザー→同一LAN WebRTC→ゲーム内ローカル録音／再生。正本word_phone_microphone、phone_mic_ui／phone_mic_peer／native_phone_mic／限定IPC／scripts/phone-micを所有とする。最終合成renderer成功を実iPhone・実Cloudflare・複数実機／実声・clean Windows／exeの成功へ昇格しない。新規有料処理／課金変更は未承認。
+接続先は未公開・未設定。正本の公開前レビューに対する本人の明示承認を確認後だけ、Free・既存Workerとの非衝突を確認し、提供者tokenの秘密設定と専用HTTPSページ／SDP中継の限定試験へ進む。CloudflareはIP等metadataと2分の接続情報だけ、Google鍵・録音・ゲーム本文を送らない。TLS警告／ESET等を回避しない。会社の規則を守る。公開前同意がなければdeployしない。
+電話録音をGoogle声作成へ送る経路は今回未実装。既存Windowsマイク収録・有料複製の同意／私用hash台帳と人物声設定は保持。本人save／設定・元画像／現物ID・証拠／水筒、人格・口調・声、全カード当時履歴／全枠／回数・容量予約・全保留・原子的save／backupと%SystemDrive%/非操作を維持。変更時はVALIDATION・renderer／七言語・正本／PLAYER_GUIDE／CURRENT／NEXT更新、関連だけcommit／既存upstream通常pushまで行う。
+```
+
+## 先行状態：本人声とWindows配布接続（履歴）
+
+維持する既存機能は[本人声のマイク収録](../specs/core/word_llm_native_system.md#own-voice-microphone)。Windowsの入力マイクでゲーム内の見本／同意文を収録し、人物声候補への登録・明示試聴／採用と再送防止を行う。合成マイク／模擬APIのElectron画面で七言語二幅・録音・候補登録・試聴・保存再読込まで確認。電話ブラウザー録音からこの有料作成経路への割当ては未実装。実有料／本人音声送信・iPhone実機は未実施。関西弁／博多弁は可能性を調査しただけで、メニュー／人物口調変更なし。今回の最終検証・未検証・commitはCURRENTを優先する。
+
+前回の本人声検証は全Node4195pass、fail／未実行0、reviewRequired9件を手動補完したもの。今回の電話マイクの最終rendererはnative-phone-mic-n3VjN8、4check群／errors[]、七言語二幅＋phone幅・実WebRTC／合成micの非無音録音／再生・save不変・実title再開／pulse停止と切断破棄を確認。既存本人声の再回帰R3QYxXも5check群成功。全回帰NOCQmRの進行／最終件数と手動依存対応表はCURRENTを参照。実iPhone／実Cloudflare・実声／実有料／方言・配布exeはこの結果から検証済みへ昇格しない。
 
 試遊者設定不要／全員18歳以上日本国内を維持。[配布正本](../specs/core/word_windows_playtest_distribution.md)が所有。最新依頼は有料化した場合の料金・必要プランの調査であり、追加課金禁止の解除・有料API利用や購入／設定変更は未承認。既存ai-pet-gameは読み取り再確認でもTier 1、音声各10RPM／10kTPM／100RPD。Tier 2比較では各1000RPM／100kTPM／10000RPDだがPrepay累計$100条件。既存AI Proの開発者特典$10/月の適用可否は未確認。Cloudflare Free維持候補、Paidは最低$5/月。無料実証と新保存同意・未実装範囲は下記／CURRENTを保持。
 
 ### 貼り付ける指示文
 
 ```text
-最新主作業は本人声のゲーム内マイク収録。ボイスメモ転送ではなくiPhone→Windowsマイク→ゲーム内で見本／同意文を個別録音し、明示送信後に候補を作る。own_voice_ui／native_voice_replicationと音声正本own-voice-microphoneを参照。七言語の模擬マイク／模擬API画面検証と実有料／iPhone／本人声未検証を混同しない。次はWO Mic等の実機接続とローカル録音の確認、本人音声送信／実有料試験の具体的条件と同意を整える。方言は可否調査のみでメニュー／人物口調変更なし。以下の料金調査・配布要件・原証拠／未読範囲は引き続き維持する。
+最新主作業はiPhoneブラウザーマイク。Windows仮想マイクやボイスメモ転送ではなく、ゲーム専用WebRTC直接音声とローカル録音／再生。phone_mic_ui／phone_mic_peer／native_phone_mic／scripts/phone-micと専用正本を読む。実WebRTC＋合成マイクの代替検証を実iPhone／会社Wi-Fi／Cloudflare本番／実声の成功へ昇格しない。接続先は未公開・未設定。公開は正本の構成レビューと本人の明示承認後だけ。Free確認、metadata取扱いの同意、提供者tokenをmainだけへ安全に設定してから実機へ進む。Google送信／声複製への接続は今回未実装、既存Windows本人声収録は維持する。方言・料金／配布と原証拠／未読も引き続き保持。
 AGENTS.md、CURRENT、NEXT先頭blockとrouting／OWNERSから配布・声の正本と必要依存だけを読み、過去開始文を一括既読にしない。HEAD／worktree／upstream・試遊再discovery。本人は有料構成の料金・プラン変更の調査を依頼したが、支出／Tier1キー取得や有料API実行・追加入金・特典適用・公開は未承認。正本「有料構成・プラン変更の調査」を参照。既存projectTier1・TTS10RPM／10kTPM／100RPD、Tier2比較1000RPM／100kTPM／10kRPD、Prepay累計$100条件。前払い残高・月上限等の私用値はCURRENT／paid-account-readonly-20261221.jsonだけを読みGitへ転記しない。API従量＋Cloudflare FreeまたはWorkers Paid最低$5/月を比較。既存Proの月$10開発者Cloudクレジットの受領／適用可否未確認。年末3.8系割引は2027-01-01に終了する公表価格で、年明けも見積りに含む。モデル低価格化で人格／裁定／声・全枠を無断変更しない。Paid背景会話は既定55日保持／設定最低7日で、同意済みGoogle1日と異なる。DELETE／24h削除を実装検証するか保存差分の本人承認が先。非公開実装・検証への保存同意そのものは既に取得済み。背景固定文create1／GET4成功、cast実TTS標準3成功・作成声GET404×2は完了済み、再実行不要。既存声／設定保持、声変更・Tier1利用を404の当然の解決にしない。本番認可／quota・保存receipt／ACK／期限削除・七言語UI・Native exeは未実装。
 本人セーブ／設定・元画像／現物ID／水筒・証拠、人格・口調・声、当時全カード／全枠／回数／容量予約・全保留とbackupを保持し、%SystemDrive%/は非操作。67fdca9fは今回原4入力・5理解／返答／casino exitだけ追加実読、1..3と4..5他field未読でackなし。前回の6部分／7..15実読、8f604fba prefix4のhash、その他未読とe5c9498d欠落本文はCURRENTを保持してください。変更に応じVALIDATION、renderer・七言語・クリーンWindows・同時利用・障害／非混入検証を実施し、実モデル／実TTSとmock／合成WAVを分けてください。正本・PLAYER_GUIDE・CURRENT・NEXT更新、関連だけcommit／既存upstreamへ通常pushまで進めてください。
 ```

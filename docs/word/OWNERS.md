@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-21ブラウザー電話マイク：[専用正本](../specs/core/word_phone_microphone.md)。phone_mic_uiが受信／録音／再生と停止、phone_mic_peerが署名SDPとICE、native_phone_mic／preload／windowがmain専用認証と限定IPC、scripts/phone-micの未deploy Worker／siteが接続制御とSafari側の明示マイク入力を所有。voice_ui／islandの録音中停止・BGM復帰と七言語を関連依存とする。生音声の中継・Google送信・実iPhone検証／公開承認・exeを完成扱いにしない。
+
 2026-12-21本人声：[マイク収録の正本](../specs/core/word_llm_native_system.md#own-voice-microphone)。own_voice_uiがWindows入力選択／収録／試聴、native_voice_replicationが同意・WAV検査／一回作成／私用hash台帳、native_voice_designs／voiceが候補と既存採用／保存済み台詞TTS、native_windowが音声権限を所有。実iPhone／有料API／方言／配布は自動的に検証済みへしない。
 
 2026-12-21配布接続：[Windows試遊版](../specs/core/word_windows_playtest_distribution.md)が要件・公式調査・同意／実quota・実Cloudflare／API結果と未決定を所有。scripts/verification/distribution_feasibility.jsはローカル合成並行／容量工具、free_api_probe.jsと同_testは提供者用非表示キー入力・固定API／認証GET・固定phase／deadline・列挙network codeだけの診断と模擬／loopback検証。check_free_api_key.ps1はWindows標準の非表示入力から専用子Nodeのstdinへ渡す入口で、既定GET／明示した認証後一回会話だけを選べる。free_api_background_probe.jsと同_testは同意済みの固定合成文を一回だけ保存付きcreateし、私用ID保存後はGETだけで回収する提供者用工具。background-create／background-statusをPS入口で選び、provider IDはconsole非出力。ゲームから呼ばず本番認証も持たない。原report保持と明示的な単独操作、鍵非保存／未知完了の非再送を維持。最新試行と[回収方式レビュー](../specs/core/word_windows_playtest_distribution.md#結果回収方式のレビュー2026-12-21)・保存変更の判断は正本／CURRENT。既存人格・行動・声・保存の所有は移さず、個人CLI枠共有は不採用。 free_api_voice_probe.js／同_testとPSのcast-ttsは、選択中作成声最大2件へのGETと標準NPC3声の固定合成文一回生成・私用WAV保存、21秒間隔／未知再送拒否を所有。本人の実ゲーム文脈Google1日保持・D1結果／音声ACKまで（未ACK24時間）の非公開実装・検証同意は配布正本へ記録済み。公開は別レビュー。

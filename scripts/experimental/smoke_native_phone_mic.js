@@ -1,0 +1,72 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+if(!process.versions.electron){const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;const child=require('node:child_process').spawn(require('electron'),[__filename,...process.argv.slice(2)],{env,stdio:'inherit',windowsHide:true});child.on('exit',code=>process.exitCode=code??1);}
+else{
+    const {app,BrowserWindow}=require('electron'),assert=require('node:assert/strict');
+    const directory=fs.mkdtempSync(path.resolve(__dirname,'../../docs/.local-history/verification-runs/native-phone-mic-'));
+    app.disableHardwareAcceleration();app.setPath('userData',path.join(directory,'profile'));app.commandLine.appendSwitch('use-fake-device-for-media-stream');
+    let window,phone,server,invite,phoneMic;const checks=[],errors=[],requests=[];let modelCalls=0;
+    const sleep=ms=>new Promise(r=>setTimeout(r,ms));const evaluate=code=>window.webContents.executeJavaScript(code,true),mobile=code=>phone.webContents.executeJavaScript(code,true);
+    const until=async(code,run=evaluate)=>{for(let i=0;i<600;i++){if(await run(code))return;await sleep(50);}throw Error('Timed out: '+code);};
+    const files=['experimental_word_llm_native_phone_mic_ui.js','experimental_word_phone_mic_peer.js','experimental_word_llm_native_voice_ui.js','experimental_word_llm_native_island.html','experimental_word_llm_native.css','scripts/experimental/native_phone_mic.js','scripts/experimental/native_preload.js','scripts/experimental/native_window.js','scripts/phone-mic/worker.mjs','scripts/phone-mic/site/client.js','scripts/phone-mic/site/peer.js','scripts/phone-mic/site/index.html','scripts/phone-mic/site/catalog.json','localization_catalog.js'];
+    const hashes=Object.fromEntries(files.map(f=>[f,require('node:crypto').createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../..',f))).digest('hex')]));
+    function save(ok,error){fs.writeFileSync(path.join(directory,'summary.json'),JSON.stringify({ok,error,checks,errors,requests,hashes,modelCalls,physicalMicrophone:false,environment:'Windows Electron + second Chromium window; generated fake microphone; loopback HTTP secure-context; in-process Worker adapter, no Cloudflare deployment or Safari'},null,2));}
+    const watchdog=setTimeout(()=>{save(false,'timeout');app.exit(1);},240000);
+    app.whenReady().then(async()=>{
+        const {default:worker,PhoneRooms}=await import('../phone-mic/worker.mjs');const broker=new PhoneRooms();
+        const env={PROVIDER_TOKEN:'synthetic-provider-token',PHONE_ROOMS:{idFromName:v=>v,get:()=>broker},ASSETS:{fetch:async request=>{const file=new URL(request.url).pathname;const mime=file.endsWith('.js')?'text/javascript':file.endsWith('.json')?'application/json':'text/html';return new Response(fs.readFileSync(path.join(__dirname,'../phone-mic/site',file==='/'?'index.html':file.slice(1))),{headers:{'Content-Type':mime}});}}};
+        const relay=async(url,options={})=>{requests.push({path:new URL(url).pathname,method:options.method||'GET'});return worker.fetch(new Request(url,options),env);};
+        server=require('node:http').createServer(async(req,res)=>{try{const parts=[];for await(const p of req)parts.push(p);const body=Buffer.concat(parts);const response=await relay('https://phone.example'+req.url,{method:req.method,headers:req.headers,...(body.length?{body}:{})});
+            res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));}catch(_){res.writeHead(500);res.end();}});
+        await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://localhost:'+server.address().port;
+        const service=require('./native_phone_mic').createPhoneMic({origin:'https://phone.example',providerToken:'synthetic-provider-token',fetcher:relay});
+        phoneMic={dispose:()=>service.dispose(),async invoke(...args){const result=await service.invoke(...args);if(args[0]==='start'&&result.ok)invite=result.url;return result;}};
+        const core=require('../../experimental_word_llm_native_runtime'),{createCurrentProfiles,createSession}=require('./native_store'),store=createCurrentProfiles(path.join(directory,'game'));
+        assert.ok(store.save(core.create({name:'Fixture',self:'I',player:'you'},'ja',[0,0,0,0,0,0,0],require('./native_island').createIsland())).ok);
+        const session=createSession({store,responder:{cancel(){},dispose(){},async reply(){modelCalls++;throw Error('No model calls');}}});
+        const voice={load:()=>({ok:true,value:require('../../experimental_word_llm_native_voice').fresh(),designs:[]}),cancel(){},dispose(){},async generate(){modelCalls++;throw Error('No TTS');}};
+        window=require('./native_window').openWindow(session,{show:false,voice,phoneMic});window.webContents.setBackgroundThrottling(false);window.webContents.setAudioMuted(true);
+        window.webContents.on('console-message',(_e,level,message)=>{if(level===3)errors.push(message);});
+        await new Promise(r=>window.webContents.once('did-finish-load',r));await evaluate('NativeVoiceUI.ready');
+        phone=new BrowserWindow({show:false,width:390,height:844,webPreferences:{partition:'phone-mic-smoke',contextIsolation:true,nodeIntegration:false,sandbox:true}});
+        phone.webContents.setBackgroundThrottling(false);phone.webContents.setAudioMuted(true);
+        const media=phone.webContents.session;
+        media.setPermissionCheckHandler((wc,permission,_origin,details)=>wc===phone.webContents&&permission==='media'&&details.mediaType==='audio'&&details.isMainFrame&&new URL(details.requestingUrl).origin===base);
+        media.setPermissionRequestHandler((wc,permission,callback,details)=>callback(wc===phone.webContents&&permission==='media'&&details.isMainFrame&&details.mediaTypes?.length===1&&details.mediaTypes[0]==='audio'&&new URL(details.requestingUrl).origin===base));
+        phone.webContents.on('console-message',(_e,level,message)=>{if(level===3)errors.push(message);});
+        for(const locale of (process.argv.includes('--quick')?['ja']:core.locales)){
+            const catalog=require('../../locales/'+locale+'.json');
+            await evaluate(`GameI18n.setLanguage(${JSON.stringify(locale)});document.body.classList.remove('entry-active');document.getElementById('entry').hidden=true;document.getElementById('setup').hidden=false;NativeVoiceUI.mount(document.getElementById('setup-voice'),'robot',${JSON.stringify(locale)});document.getElementById('phone-mic').open=true;true`);
+            assert.equal(await evaluate('document.querySelector("#phone-mic summary").textContent'),catalog['iPhoneをマイクにする']);
+            for(const width of [1160,380]){window.setContentSize(width,1100);await sleep(60);await evaluate('document.getElementById("phone-mic").scrollIntoView()');assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+2'));fs.writeFileSync(path.join(directory,'pc-'+locale+'-'+width+'.png'),(await window.webContents.capturePage()).toPNG());}
+            await phone.loadURL('about:blank');await phone.loadURL(base+'/#locale='+locale);await until('document.getElementById("title").textContent.length>0',mobile);
+            assert.equal(await mobile('document.getElementById("title").textContent'),catalog['iPhoneをマイクにする']);assert.ok(await mobile('document.documentElement.scrollWidth<=innerWidth+2'));
+            fs.writeFileSync(path.join(directory,'phone-'+locale+'.png'),(await phone.webContents.capturePage()).toPNG());
+        }
+        checks.push((process.argv.includes('--quick')?'Japanese':'seven languages')+': real game at two widths and phone Chromium at 390px; localized labels and no horizontal overflow');
+        await evaluate("GameI18n.setLanguage('ja');NativeVoiceUI.mount(document.getElementById('setup-voice'),'robot','ja');document.getElementById('phone-mic').open=true;true");
+        const instrumentation="globalThis.__pcs=[];globalThis.__contexts=[];globalThis.__clips=[];globalThis.MediaRecorder=class extends MediaRecorder{constructor(...a){super(...a);const parts=[];__clips.push(parts);this.addEventListener('dataavailable',e=>parts.push(e.data));}};globalThis.RTCPeerConnection=class extends RTCPeerConnection{constructor(...a){super(...a);__pcs.push(this);}};globalThis.AudioContext=class extends AudioContext{constructor(...a){super(...a);__contexts.push(this);}};true";
+        await evaluate(instrumentation);
+        const original=JSON.stringify(store.load());await evaluate('document.getElementById("phone-mic-connect").click();true');await until('!document.getElementById("phone-mic-qr").hidden');assert.ok(invite);
+        assert.equal(await evaluate('document.getElementById("phone-mic-record").disabled'),true);
+        await phone.loadURL('about:blank');await phone.loadURL(base+'/'+new URL(invite).hash);await until('!document.getElementById("connect").disabled',mobile);
+        assert.equal(await mobile('location.hash'),'');await mobile(instrumentation);await mobile('document.getElementById("connect").click();true');await until('!document.getElementById("phone-mic-record").disabled');
+        await until('document.getElementById("status").textContent.includes("PC")',mobile);await until('document.getElementById("phone-mic-level").value>0');
+        checks.push('real RTCPeerConnection with empty ICE servers carries a generated microphone to the actual game; invitation fragment cleared and local audio meter moves');
+        await evaluate('document.getElementById("phone-mic-record").click();true');await until('NativeVoiceUI.recording');await sleep(2200);await evaluate('document.getElementById("phone-mic-finish").click();true');await until('!NativeVoiceUI.recording&&!document.getElementById("phone-mic-playback").hidden');
+        await evaluate('document.getElementById("phone-mic-playback").play();true');await until('document.getElementById("phone-mic-playback").currentTime>0.1');
+        const recordedPeak=await evaluate("(async()=>{const context=new OfflineAudioContext(1,1,24000),b=await context.decodeAudioData(await new Blob(__clips[0]).arrayBuffer());return b.getChannelData(0).reduce((peak,v)=>Math.max(peak,Math.abs(v)),0);})()");assert.ok(recordedPeak>0.001);
+        assert.equal(JSON.stringify(store.load()),original);assert.equal(modelCalls,0);checks.push('game MediaRecorder captures remote audio, explicit local playback advances, game save unchanged and zero model/TTS calls');
+        await evaluate('document.getElementById("logo").click();true');await until('!document.getElementById("continue-game").hidden');
+        await evaluate('document.getElementById("continue-game").click();true');await until('!document.getElementById("play").hidden');
+        await evaluate('document.getElementById("voice-menu").open=true;document.getElementById("phone-mic").open=true;document.getElementById("phone-mic-connect").click();true');await until('!document.getElementById("phone-mic-qr").hidden');
+        await phone.loadURL('about:blank');await phone.loadURL(base+'/'+new URL(invite).hash);await until('!document.getElementById("connect").disabled',mobile);await mobile('document.getElementById("connect").click();true');await until('!document.getElementById("phone-mic-record").disabled');
+        const pulses=[],pulse=session.pulse;session.pulse=paused=>{pulses.push(paused);return pulse(paused);};
+        await evaluate('document.getElementById("phone-mic-record").click();true');await until('NativeVoiceUI.recording');await sleep(400);pulses.length=0;for(let i=0;i<50&&pulses.length<2;i++)await sleep(100);
+        assert.ok(pulses.length>0&&pulses.every(Boolean),'paused pulse flags: '+JSON.stringify(pulses));
+        await mobile('document.getElementById("stop").click();true');await until('!NativeVoiceUI.recording&&document.getElementById("phone-mic-playback").hidden&&document.getElementById("phone-mic-record").disabled');
+        checks.push('real title resume, world pulse paused while recording; phone disconnect cancels recording, clears playback and requires explicit new pairing');
+        assert.equal(modelCalls,0);assert.deepEqual(errors,[]);save(true,null);console.log(JSON.stringify({ok:true,directory,checks}));clearTimeout(watchdog);phone.close();window.close();server.close();app.quit();
+    }).catch(async error=>{try{const debug="(async()=>({contexts:globalThis.__contexts?.map(c=>c.state),peers:await Promise.all((globalThis.__pcs||[]).map(async p=>({state:p.connectionState,tracks:p.getSenders().map(s=>s.track&&({enabled:s.track.enabled,muted:s.track.muted,state:s.track.readyState})),stats:[...(await p.getStats()).values()].filter(s=>['inbound-rtp','outbound-rtp','media-source'].includes(s.type)).map(s=>Object.fromEntries(['type','kind','bytesSent','bytesReceived','packetsReceived','audioLevel','totalAudioEnergy','totalSamplesReceived'].filter(k=>s[k]!==undefined).map(k=>[k,s[k]])))})))}))()";
+            fs.writeFileSync(path.join(directory,'failure-diagnostics.json'),JSON.stringify({pc:await evaluate(debug),phone:await mobile(debug)},null,2));if(window)fs.writeFileSync(path.join(directory,'failure.png'),(await window.webContents.capturePage()).toPNG());}catch(_){}save(false,error.stack);console.error(error.stack,directory);clearTimeout(watchdog);phone?.close();window?.close();server?.close();app.exit(1);});
+}

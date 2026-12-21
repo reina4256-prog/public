@@ -4,7 +4,7 @@
     const t=s=>window.GameI18n.translate(s);
     let prefs=rules.fresh(),designs=[],drafts={},species='robot',locale='ja',loaded=false,broken=false,locked=false,context=null,source=null,sequence=0,waiting=false,audioDone=null;
     let routeNotice='';
-    let ownVoice=null;
+    let ownVoice=null,phoneMic=null;
     const routeKeys={fallback:'音声の利用上限に達したため、予備の音声生成に切り替えました。',daily:'今日は声をおやすみするね。文字でお話ししよう。',rate:'今は声が出せないみたい。文字でお話ししよう。'};
     const message=s=>{
         const key=routeKeys[routeNotice];$('voice-status').textContent=s?t(s):'';
@@ -13,9 +13,9 @@
             if($('chat-view')?.hidden||!$('play')||$('play').hidden)$('voice-status').textContent=[t(key),s?t(s):''].filter(Boolean).join('\n');
         }else notice?.remove();
     };
-    function stop(){sequence++;waiting=false;api.voiceCancel();ownVoice?.stop();try{source?.stop();}catch(_){}source=null;audioDone?.();audioDone=null;message('');buttons();}
+    function stop(keepPhone=false){sequence++;waiting=false;api.voiceCancel();ownVoice?.stop();if(keepPhone!==true)phoneMic?.stop();try{source?.stop();}catch(_){}source=null;audioDone?.();audioDone=null;message('');buttons();}
     function buttons(){for(const el of $('voice-panel').querySelectorAll('select,textarea,button,input'))el.disabled=broken||locked;
-        $('voice-listen').disabled=broken||locked||waiting;$('voice-make').disabled=broken||locked||waiting;$('voice-apply').disabled=broken||locked||waiting;ownVoice?.setDisabled(broken||locked||waiting);}
+        $('voice-listen').disabled=broken||locked||waiting;$('voice-make').disabled=broken||locked||waiting;$('voice-apply').disabled=broken||locked||waiting;ownVoice?.setDisabled(broken||locked||waiting);phoneMic?.setDisabled(broken||locked||waiting);}
     function readDraft(){return {version:1,traits:Object.fromEntries(rules.design.fields.map(f=>[f.id,$('voice-trait-'+f.id).value])),extra:$('voice-extra').value};}
     function rememberDraft(){drafts[species]=readDraft();stop();}
     function drawDesign(){
@@ -69,14 +69,15 @@
     $('voice-listen').onclick=()=>{if(!waiting&&!broken&&!locked)void play({kind:'preview',voice:$('voice-choice').value,locale});};
     $('voice-stop').onclick=stop;$('voice-apply').onclick=()=>void save();
     ownVoice=window.NativeOwnVoice.create({panel:$('voice-panel'),t,getTarget:()=>({species,locale}),submit:request=>play(request),beforeRecord:stop});
+    phoneMic=window.NativePhoneMic.create({panel:$('voice-panel'),t,api,beforeRecord:()=>stop(true),getLocale:()=>locale});
     const ready=load();
-    window.NativeVoiceUI={ready,stop,prime,save,get recording(){return !!ownVoice?.pending;},get pending(){return waiting||!!source||!!ownVoice?.pending;},lock(value){locked=value;buttons();},
+    window.NativeVoiceUI={ready,stop,prime,save,get recording(){return !!ownVoice?.pending||!!phoneMic?.pending;},get pending(){return waiting||!!source||!!ownVoice?.pending||!!phoneMic?.pending;},lock(value){locked=value;buttons();},
         mount(container,appearance,language){if(appearance==='dealer')return;stop();ownVoice.reset();species=appearance;locale=language;container.append($('voice-panel'));
             $('voice-panel').setAttribute('aria-label',t('この子の声'));
             $('voice-description').textContent=t(species==='mentor-adventurer'?'冒険家の声の特徴をえらぼう。':'小さく丸い、不思議な生き物の声をもとに、好きな特徴をえらぼう。');
             // A failed reply voice must remain visible even with the voice menu closed.
             if(container.id==='play-voice')container.parentElement.after($('voice-status'));else $('voice-panel').append($('voice-status'));
-            draw();if(broken)message('声の約束を読み出せませんでした。');},
+            draw();phoneMic.translate();if(broken)message('声の約束を読み出せませんでした。');},
         reply(turnId,untilEnd=false){if(loaded&&!broken&&prefs.enabled&&!document.hidden)return play({kind:'reply',turnId},untilEnd);return Promise.resolve(false);},
         casino(turnId,index){if(loaded&&!broken&&prefs.enabled&&!document.hidden)return play({kind:'casino',turnId,...(index===undefined?{}:{index})},true);return Promise.resolve(false);},
         resume(id){if(loaded&&!broken&&prefs.enabled&&!document.hidden)void play({kind:'resume',id});}

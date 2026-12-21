@@ -6,3 +6,6 @@
 #own-voice input[type=checkbox]{display:inline-block;width:auto;margin:0 0.5rem 0 0}
 #own-voice button{margin:0.5rem 0.5rem 0.5rem 0}
 #own-voice button,#own-voice select{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#phone-mic button{max-width:100%;white-space:normal;overflow-wrap:anywhere;margin:.5rem .5rem .5rem 0}
+#phone-mic canvas{display:block;max-width:100%;height:auto;image-rendering:pixelated;margin:.75rem auto}
+#phone-mic audio,#phone-mic meter{display:block;width:100%;max-width:100%;margin:.5rem 0}

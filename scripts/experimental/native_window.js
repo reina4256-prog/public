@@ -1,6 +1,6 @@
 'use strict';
 const path=require('node:path'),{pathToFileURL}=require('node:url');
-function openWindow(session,{show=true,legacy=false,voice=null}={}) {
+function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null}={}) {
     const {BrowserWindow,ipcMain}=require('electron');
     const window=new BrowserWindow({width:1160,height:850,minWidth:380,minHeight:560,show:false,autoHideMenuBar:true,
         webPreferences:{preload:path.join(__dirname,'native_preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
@@ -33,6 +33,7 @@ function openWindow(session,{show=true,legacy=false,voice=null}={}) {
     ipcMain.handle('native-voice-load',event=>allowed(event)&&voice?voice.load():{ok:false,error:'missing'});
     ipcMain.handle('native-voice-save',(event,value)=>allowed(event)&&voice?voice.save(value):{ok:false,error:'missing'});
     ipcMain.handle('native-voice-generate',(event,request)=>allowed(event)&&voice?voice.generate(request):{ok:false,error:'missing'});
+    ipcMain.handle('native-phone-mic',(event,operation,value)=>allowed(event)&&phoneMic?phoneMic.invoke(operation,value):{ok:false,error:'unconfigured'});
     const voiceCancel=event=>{if(allowed(event))voice?.cancel();};
     ipcMain.on('native-voice-cancel',voiceCancel);
     const cancel=event=>{if(allowed(event))session.cancel();};
@@ -40,10 +41,10 @@ function openWindow(session,{show=true,legacy=false,voice=null}={}) {
     window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
     window.webContents.on('will-navigate',event=>event.preventDefault());
     if(show)window.once('ready-to-show',()=>window.show());
-    window.on('hide',()=>{session.cancel();voice?.cancel();});
+    window.on('hide',()=>{session.cancel();voice?.cancel();phoneMic?.dispose();});
     window.on('closed',()=>{
         mediaSession.setPermissionCheckHandler(null);mediaSession.setPermissionRequestHandler(null);
-        session.dispose();voice?.dispose();
+        session.dispose();voice?.dispose();phoneMic?.dispose();ipcMain.removeHandler('native-phone-mic');
         for(const name of ['native-load','native-create','native-prepare','native-characters','native-select-character','native-create-character','native-warmup','native-pulse','native-submit','native-voice-load','native-voice-save','native-voice-generate'])ipcMain.removeHandler(name);
         ipcMain.removeListener('native-cancel',cancel);
         ipcMain.removeListener('native-voice-cancel',voiceCancel);

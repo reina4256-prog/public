@@ -1,5 +1,7 @@
 # 維持条件と保留の入口
 
+2026-12-21電話マイク：[専用正本](../specs/core/word_phone_microphone.md)。PCゲームと別Chromiumの合成音声でQR情報／実WebRTC・録音／再生・七言語・切断破棄を検証。接続先は未公開・未設定、公開構成／metadata取扱いの本人承認とFree確認が先。実Safari／iPhone・会社LAN／ESET・実Cloudflare CPU／quota／eviction・QRカメラ／聴感、Google声作成への割当て・遠隔TURN・Windows仮想入力・配布exeは未確認／未実装。既存声・人格／口調、全枠・全保留と本人保存を維持する。
+
 2026-12-21 Windows配布：[正本](../specs/core/word_windows_playtest_distribution.md)。無料構成検証と検証キー1個新設は本人承認済み。API成功・人物別声継続／無料quota、公開CPU／本番認証と実HTTP同時利用、Native exe・クリーンWindows／障害表示／秘密非混入が未解決。最新の拒否結果・理由欠落・工具修正と次の明示modeは正本／CURRENTを優先。原reportを消した再試行、未知完了の再送、追加キー／課金、個人CLI共有で進めない。ローカル合成並行／実D1逐次保存や旧build:demoを配布可能の根拠にしない。
 
 2026-12-21：[交換目的の屋外訪問](../specs/core/word_llm_native_system.md#連絡先交換を目的とする屋外訪問2026-12-21)。原依頼と実到着に限定して目的を保持。この訪問だけ課題／家相談を始めず、元進行と現物・当時全カード／版／経験、全枠／回数／全保留を維持。交換を強制せず実提案・承諾が必要。実モデル／実TTS未確認。検証／発行はCURRENT。

@@ -1,4 +1,5 @@
 'use strict';
+require('./phone_mic.test');
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const core=require('../experimental_word_llm_native'),{createStore,createSession}=require('../scripts/experimental/native_store');
 const character={name:'A',self:'I',player:'you'};
@@ -489,8 +490,12 @@ test('native voice IPC rejects other senders, subframes and URLs and releases al
     const fixture={exports:{}};
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../scripts/experimental/native_window.js'),'utf8'),{module:fixture,__dirname:path.resolve(__dirname,'../scripts/experimental'),console,require:name=>name==='electron'?{BrowserWindow:Window,ipcMain}:require(name)});
     const voice={load(){calls.push('load');return {ok:true};},save(){calls.push('save');return {ok:true};},generate(){calls.push('generate');return {ok:true};},cancel(){calls.push('cancel');},dispose(){calls.push('dispose');}};
-    const window=fixture.exports.openWindow({cancel(){},dispose(){},characters(){calls.push('characters');return {ok:true};},selectCharacter(){calls.push('select-character');return {ok:true};},createCharacter(){calls.push('create-character');return {ok:true};},mentorStart(){calls.push('mentor-start');return {ok:true};},mentorNext(){calls.push('mentor-next');return {ok:true};},mentorIntro(){calls.push('mentor-intro');return {ok:true};},practiceNext(){calls.push('practice-next');return {ok:true};},mentorStop(){calls.push('mentor-stop');}},{show:false,voice}),event={sender:window.webContents,senderFrame:window.webContents.mainFrame};
+    const phoneCalls=[],phoneMic={invoke(operation){phoneCalls.push(operation);return {ok:true};},dispose(){phoneCalls.push('dispose');}};
+    const window=fixture.exports.openWindow({cancel(){},dispose(){},characters(){calls.push('characters');return {ok:true};},selectCharacter(){calls.push('select-character');return {ok:true};},createCharacter(){calls.push('create-character');return {ok:true};},mentorStart(){calls.push('mentor-start');return {ok:true};},mentorNext(){calls.push('mentor-next');return {ok:true};},mentorIntro(){calls.push('mentor-intro');return {ok:true};},practiceNext(){calls.push('practice-next');return {ok:true};},mentorStop(){calls.push('mentor-stop');}},{show:false,voice,phoneMic}),event={sender:window.webContents,senderFrame:window.webContents.mainFrame};
     const media={isMainFrame:true,requestingUrl:event.senderFrame.url,mediaType:'audio',mediaTypes:['audio']};
+    assert.equal(handlers.get('native-phone-mic')({...event,sender:{}},'start').ok,false);assert.equal(phoneCalls.length,0);
+    assert.equal(handlers.get('native-phone-mic')({...event,senderFrame:{url:event.senderFrame.url}},'start').ok,false);assert.equal(phoneCalls.length,0);
+    assert.equal(handlers.get('native-phone-mic')(event,'start').ok,true);assert.deepEqual(phoneCalls,['start']);
     assert.equal(permissions.check(window.webContents,'media','file://',media),true);
     for(const patch of [{isMainFrame:false},{requestingUrl:'https://example.com/'},{mediaType:'video'}])assert.equal(permissions.check(window.webContents,'media','file://',{...media,...patch}),false);
     assert.equal(permissions.check(null,'media','file://',media),false);
@@ -503,6 +508,7 @@ test('native voice IPC rejects other senders, subframes and URLs and releases al
     ipcMain.emit('native-mentor-stop',{...event,sender:{}});assert.equal(calls.length,10);ipcMain.emit('native-mentor-stop',event);assert.deepEqual(calls.slice(-2),['mentor-stop','cancel']);
     ipcMain.emit('native-voice-cancel',event);assert.equal(calls.at(-1),'cancel');window.emit('hide');window.emit('closed');assert.equal(calls.at(-1),'dispose');assert.equal(handlers.size,0);assert.equal(ipcMain.listenerCount('native-voice-cancel'),0);
     assert.equal(permissions.check,null);assert.equal(permissions.request,null);
+    assert.deepEqual(phoneCalls,['start','dispose','dispose']);
 });
 test('interactive launcher uses a visible Windows startup and reports spawn and abnormal exit failures',()=>{
     const {EventEmitter}=require('node:events'),{launch}=require('../scripts/experimental/native');

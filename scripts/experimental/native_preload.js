@@ -24,5 +24,6 @@ contextBridge.exposeInMainWorld('nativeMemory',Object.freeze({
     voiceLoad:()=>ipcRenderer.invoke('native-voice-load'),
     voiceSave:value=>ipcRenderer.invoke('native-voice-save',value),
     voiceGenerate:request=>ipcRenderer.invoke('native-voice-generate',request),
-    voiceCancel:()=>ipcRenderer.send('native-voice-cancel')
+    voiceCancel:()=>ipcRenderer.send('native-voice-cancel'),
+    phoneMic:(operation,value)=>ipcRenderer.invoke('native-phone-mic',operation,value)
 }));
