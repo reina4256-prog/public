@@ -98,6 +98,27 @@ AI Studioの「すべてのプロジェクト」キー一覧では当初Tier 1�
 
 **無料構成の成立検証中。設定不要の中継、Native配布exe、公開先は未実装・未発行。** 旧版のbuild:demoを今回の配布物と呼ばない。
 
+### 固定合成文の保存付き背景API検証（2026-12-21）
+
+本人は「固定テスト文だけで、この保存を伴う方式の無料枠検証へ進めてよい」と明示同意した。今回の固定文は接続・回収確認専用で、将来の友人向け試遊ではプレイヤー入力・当時のゲーム状況に応じた動的会話を目指すという確認もあった。実ゲーム文脈の保存・送信、D1への実結果保存、公開／デプロイや費用条件の変更まで同意が広がったとはしない。同じ同意を求め直さない。
+
+提供者専用free_api_background_probe.jsとWindows入口を実装。元のunknownを再送する工具ではなく、新しい固定合成文による独立実験。Gemini3.8Flashへbackground:true／store:true／stream:false、固定英語文・max_output_tokens256だけを送る。モデル／本文／URL／人物／前履歴／toolsを外から変更できず、本人save・設定・環境鍵を読まない。旧free_api_probe.jsの全OPTIONS／要求本文は維持し、背景工具が共通の診断・入力・返答形式検査だけを利用する。実無料APIへのこの新要求は、本人が非表示入力を行う次の工程で未実行。
+
+```powershell
+powershell -NoProfile -File scripts/verification/check_free_api_key.ps1 -FreeProjectConfirmed -Probe background-create -StoredSyntheticConsent
+```
+
+- 入力するのは既存の無料Default Gemini Project／word-playtest-feasibilityのキー。同意済みの保存付き固定文だけを選ぶ明示switchであり、追加のキー新設／課金は不要。既定の認証GET入口は変えない。試遊者へ求める操作ではない。
+- 成功した旧認証GET記録を前提に、新しいdocs/.local-history/free-api-background/background-synthetic.jsonを排他作成してflushし、create試行印を永続化してからPOSTを一度だけ行う。原5reportは触らない。二度目のbackground-createは拒否し、応答喪失／ID不正／IDなしはunknownで止める。
+- IDを受け取れたら、GETを始める前に私用台帳へIDをflushする。IDは回収用データで、端末console・診断ログ・renderer・配布物へ出さない。鍵・鍵hash・入力全文・返答本文・音声は私用台帳にも保存しない。consoleは状態・HTTP・試行回数・固定診断・文字数だけ。鍵をIDとして反射した応答は保存前拒否する。
+- ID取得後は同じIDへのGETだけ。1起動最大3回／60秒、各GET最大15秒、20秒間隔、台帳全体で最大120回。間隔と回数は起動を跨いで維持する。GETの枠が生成RPMへ算入されるかは実未確認なので、観測済み5RPMより低い頻度に抑える通常設計。429等はその起動で停止し60秒以上待機、404／410と1日超は期限切れとして再生成しない。HTTP200でもresource.status／errorsを検査し、completed＋固定返答形式に合う場合だけ成功。
+- ID後のGET障害・プロセス停止ではIDと試行数を残し、次はbackground-statusでGETだけを行える。createは20秒、wrapper全体の子は90秒を上限とする。まだ進行中なら生成をやり直さず、本人の実reportを確認して次の照会を案内する。生成／voice fallback・取消／DELETEを自動実行しない。
+- 私用台帳の同時操作は作業先から決まる127.0.0.1の一時TCP listenerで排他化。秘密を受送信するprotocolはなく、接続は即終了。OSがプロセス終了時に解放するためstale lock削除は不要。port競合時は停止し、別portへ逃げて排他を破らない。本番serverの認証やCloudflareの永続claimを実装したものではない。
+
+IDを得た進行中要求だけに使う別入口は`-Probe background-status -StoredSyntheticConsent`。台帳がない／壊れている場合も新規createへ進まない。元のunknownにはIDがないため、この入口でも元要求の回収はできない。
+
+検証はfree-api-background-unit-4ea60d302ca344978b46725ed9fde183で既存28＋新12＝40pass／exit0、PowerShell構文error0。固定本文・同意guard・一回POST／ID flush前の喪失・ID後GET障害・OS排他・GET途中の実子process強制終了→次の起動で同ID GETのみ・200／failed／quota・回数／間隔／期限・ID／鍵非出力を確認。Windows標準入力は模擬Read-Host→実PS wrapper／子Nodeの非表示pipe検証で、本人実キーの新API成功ではない。word-verification-Bfvj5iは3JS構文・日記監査・監査99＋工具16＝115pass／7check passed、reviewRequiredなし。初回72ef8eece5ac4ca582dcbea9913c65adは39／40で、PS -Commandが内部scriptのexit2をhost exit1へ変換するharnessの期待不一致。harnessがLASTEXITCODEを明示返却するよう修正し原runを保持。API試行の失敗ではない。途中7001831356b8457d82215aa3863fb525／qvQQr3も保存し、最終sourceでの証拠は上記4ea60d／Bfvj5i。実モデル／実TTS・実ゲーム／七言語renderer／clean Windows配布は未確認。
+
 ### タイムアウト調査と診断の改善（2026-12-21）
 
 今回の依頼は、追加生成なしの原因調査と再接続方式の設計。原unknownの再送・新modeへの付替え・キー入力・GoogleへのAPI要求は行っていない。
@@ -142,6 +163,7 @@ AI Studioの「すべてのプロジェクト」キー一覧では当初Tier 1�
 - Windowsで起動すれば遊べる配布物。試遊者にGoogleログイン、APIキー、CLI、開発環境を要求しない。インターネットは利用する。追加課金・契約・課金有効化・クレジット購入は行わない。
 - 提供者のAPI鍵／OAuth tokenは提供者側だけ。exe／配布フォルダー／renderer／ログへ入れない。本人save／設定、元画像／現物ID／証拠／水筒の中身、全当時カード定義・枠・回数／容量予約・全保留・原子的保存とbackupを保持する。
 - 試遊者別に会話・記憶・saveを分離し、同時利用・保存再開・古い結果で取り違えない。接続断、上限、timeout、再試行、二重送信を扱い、追加生成／追加音声／行動再演を防ぐ。通信状態を七言語でゲーム内表示する。
+- 今回の固定文は接続実験だけ。試遊版の会話はプレイヤー入力・当時状況に応じた生成とし、人物別人格／口調・声と全既存制約を維持する。固定返答しかできない配布版へ置き換えない。配布向けの動的API接続は未実装。
 - 不特定多数に無制限利用させない。新サービス・費用・公開構成はレビュー後に本人判断。%SystemDrive%/は非操作。開発ログと認証を配布に混入させない。
 
 ## 構想段階の案
@@ -171,7 +193,7 @@ AI Studioの「すべてのプロジェクト」キー一覧では当初Tier 1�
 
 ### 結果回収方式のレビュー（2026-12-21）
 
-以下は調査に基づく設計提案。本番adapter／server／Google側保存変更は未実装・未実行。今回の旧unknownは対象外で、その結果を復元・取消できるとはしない。
+以下は本番向けの設計提案。上記の同意済み固定文検証工具と分け、本番adapter／server／実ゲーム文脈のGoogle側保存は未実装・未実行。今回の旧unknownは対象外で、その結果を復元・取消できるとはしない。
 
 | 方式 | 切断後に回収できる範囲 | 判断 |
 | --- | --- | --- |
@@ -219,7 +241,7 @@ sequenceDiagram
 | 中継D1 | tenant、ID対応、状態、利用枠、内容照合値、確定結果／音声chunk、receipt | 入力全文は常設保存しない案。結果はACK後削除、未ACKは24時間の論理期限を候補とする。期限後は取得拒否／再生成なし。D1には今回TTLを実装しておらず、物理削除の実行・失敗時再開は本番前検証が必要。本文削除後も重複防止の最小tombstoneは招待／save世代の寿命に対応させる |
 | 運用ログ | 固定phase・経過時間・状態・列挙エラーのみ | prompt／返答／音声／鍵／招待・生のprovider IDは出さない。D1の結果保存は診断ログとは別の認可対象データ |
 
-今回必要な判断は、**まず固定の合成テスト文だけをGoogle側に保存するbackground方式で無料枠検証へ進めるか**。実ゲーム入力の送信・保存、D1への実結果保存、公開・デプロイはこの判断に含めず、別途具体的な範囲をレビューする。費用条件は維持し、課金設定を変えない。本人判断前の工具はstore:falseのままで、背景実行の新modeも追加していない。
+本人は**固定の合成テスト文だけをGoogle側に保存するbackground方式の無料枠検証**に同意済み。上記の専用工具を使用する。実ゲーム入力の送信・保存、D1への実結果保存、公開・デプロイはこの同意に含めず、別途具体的な範囲をレビューする。費用条件は維持し、課金設定を変えない。既存工具はstore:falseのまま、store:trueは新しい固定文専用入口だけ。
 
 #### 障害ごとの回収可否と実装前の検証
 
@@ -249,6 +271,6 @@ sequenceDiagram
 2. Cloudflare無料枠での成立検証に同意。提供者サインイン／実Freeプラン・D1作成と逐次SQL保存は確認済み。限定公開する構成・Workers CPU等の実測結果のレビューが残る。本番公開は未承認。
 3. 課金未有効のAPI projectで必要モデル／TTS／声作成と既存声の継続が成立するか。既存有料枠・残高の再利用は無料扱いにしない。提供者の費用負担は追加の了承なしに増やさない。
 4. 人数・一日の遊ぶ時間に対して共有無料枠が足りるか。全枠／回数を削って収めず、足りなければ回復待ちと配布時期調整、または別方式を相談する。
-5. 結果回収の推奨候補はbackground:true／store:true。まず固定の合成文だけのGoogle側保存（無料Interaction保持1日）を伴う無料project実検証へ進めるかは本人判断待ち。会話モデルでの無料実行、TTS／既存声への適用は未確認。実ゲーム入力の保存・本番D1結果保持・公開とは別の判断とする。
+5. 結果回収の推奨候補はbackground:true／store:true。固定合成文だけのGoogle側保存（無料Interaction保持1日）を伴う無料project実検証は本人同意済み。会話モデルでの実無料成功、TTS／既存声への適用は未確認。実ゲーム入力の保存・本番D1結果保持・公開とは別の判断とする。
 
 現時点では「追加課金なし＋試遊者設定不要」は**検証への同意あり・成立未確認**。個人CLI中継は成立しない。実無料枠は特にTTSが小さく、試遊人数・会話量との調整が必要。無音化・人物声の置換・モデル品質低下・固定台詞版を勝手な代替解としない。

@@ -1,12 +1,17 @@
 param(
     [switch]$FreeProjectConfirmed,
-    [ValidateSet('check-key', 'conversation-authenticated')][string]$Probe = 'check-key'
+    [switch]$StoredSyntheticConsent,
+    [ValidateSet('check-key', 'conversation-authenticated', 'background-create', 'background-status')][string]$Probe = 'check-key'
 )
 # Provider-only. Windows owns hidden input; the key goes only through a private child stdin pipe.
 # No arguments, environment variables, clipboard access, files, or game renderer carry the key.
 $ErrorActionPreference = 'Stop'
 if (-not $FreeProjectConfirmed) {
     [Console]::Error.WriteLine('Confirm the FREE Default Gemini Project before running this check.')
+    exit 2
+}
+if ($Probe.StartsWith('background-') -and -not $StoredSyntheticConsent) {
+    [Console]::Error.WriteLine('The stored-background experiment requires explicit consent for synthetic text only.')
     exit 2
 }
 $secureKey = $null
@@ -26,9 +31,14 @@ try {
     if ($Probe -eq 'check-key') {
         $startInfo.Arguments = '"' + $probeScript + '" --check-key-stdin --free-project-confirmed'
         $processTimeout = 20000
-    } else {
+    } elseif ($Probe -eq 'conversation-authenticated') {
         $startInfo.Arguments = '"' + $probeScript + '" --live-stdin conversation-authenticated --free-project-confirmed'
         $processTimeout = 65000
+    } else {
+        $probeScript = Join-Path $PSScriptRoot 'free_api_background_probe.js'
+        $backgroundAction = if ($Probe -eq 'background-create') { '--create-stdin' } else { '--status-stdin' }
+        $startInfo.Arguments = '"' + $probeScript + '" ' + $backgroundAction + ' --free-project-confirmed --stored-synthetic-consent'
+        $processTimeout = 90000
     }
     $startInfo.UseShellExecute = $false
     $startInfo.CreateNoWindow = $true

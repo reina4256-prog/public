@@ -244,4 +244,5 @@ if(require.main===module)main(process.argv.slice(2)).catch(error=>{
         ?'Input rejected locally. No API request sent. Copy the full API key without quotes.\n'
         :'Probe stopped. No automatic retry. Review the local report or terminal requirements.\n');process.exitCode=1;
 });
-module.exports={requestBody,inspect,probe,readSecret,readKeyPipe,checkKey,errorSummary,OPTIONS,ENDPOINT,LIMIT,KEY_INPUT_LIMIT};
+module.exports={requestBody,inspect,probe,readSecret,readKeyPipe,checkKey,errorSummary,OPTIONS,ENDPOINT,LIMIT,KEY_INPUT_LIMIT,
+    validKeyInput,boundedJson,writeReport,diagnosticTrace,diagnosticPredecessor};
