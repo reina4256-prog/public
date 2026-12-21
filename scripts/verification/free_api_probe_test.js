@@ -1,0 +1,66 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const {probe,requestBody,inspect,readSecret,ENDPOINT,LIMIT}=require('./free_api_probe');
+const ROOT=path.resolve(__dirname,'../../docs/.local-history/verification-runs');
+fs.mkdirSync(ROOT,{recursive:true});
+const base=fs.mkdtempSync(path.join(ROOT,'free-api-probe-tests-'));
+const key='SYNTHETIC_SECRET_DO_NOT_LOG_123456789';
+function folder(name){return path.join(base,name);}
+function response(text='CONNECTION_OK'){return Response.json({steps:[{type:'model_output',content:[{type:'text',text}]}]});}
+test('fixed endpoint, store false, no previous interaction, tools or player files',()=>{
+    assert.equal(ENDPOINT,'https://generativelanguage.googleapis.com/v1beta/interactions');
+    for(const kind of ['conversation','adventurer','builder','dealer']){
+        const body=requestBody(kind);assert.equal(body.store,false);assert.equal(body.tools,undefined);assert.equal(body.previous_interaction_id,undefined);
+    }
+    assert.throws(()=>requestBody('__proto__'));
+    assert.equal(requestBody('builder').generation_config.speech_config[0].voice,'Charon');
+});
+test('one dispatch, safe headers, completed report; key and returned text never stored',async()=>{
+    const directory=folder('complete');let calls=0;
+    const result=await probe({kind:'conversation',key,directory,fetcher:async(url,options)=>{
+        calls++;assert.equal(url,ENDPOINT);assert.equal(options.redirect,'error');assert.equal(options.headers['x-goog-api-key'],key);
+        return response();}});
+    assert.equal(calls,1);assert.equal(result.state,'completed');
+    const raw=fs.readFileSync(path.join(directory,'conversation.json'),'utf8');
+    assert.equal(raw.includes(key),false);assert.equal(raw.includes('CONNECTION_OK'),false);
+    assert.equal(result.billingStateVerifiedByApi,false);
+    await assert.rejects(probe({kind:'conversation',key,directory,fetcher:async()=>{calls++;return response();}}));assert.equal(calls,1);
+});
+test('two concurrent invocations only dispatch once',async()=>{
+    let calls=0;const options={kind:'conversation',key,directory:folder('concurrent'),fetcher:async()=>{calls++;return response();}};
+    const results=await Promise.allSettled([probe(options),probe(options)]);
+    assert.equal(calls,1);assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+});
+test('provider HTTP error does not read or persist an echoed credential',async()=>{
+    let reads=0;const result=await probe({kind:'adventurer',key,directory:folder('rejected'),fetcher:async()=>({status:429,ok:false,
+        body:{cancel:async()=>{}},text:async()=>{reads++;return key;}})});
+    assert.equal(reads,0);assert.equal(result.state,'http_rejected');assert.equal(result.httpStatus,429);assert.equal(JSON.stringify(result).includes(key),false);
+});
+test('transport failure is unknown, not retried, no exception text stored',async()=>{
+    let calls=0;const directory=folder('unknown');
+    const result=await probe({kind:'conversation',key,directory,fetcher:async()=>{calls++;throw new Error(key);}});
+    assert.equal(result.state,'unknown');assert.equal(calls,1);assert.equal(JSON.stringify(result).includes(key),false);
+    await assert.rejects(probe({kind:'conversation',key,directory,fetcher:async()=>{calls++;return response();}}));assert.equal(calls,1);
+});
+test('timeout aborts exactly one dispatched request and remains unknown',async()=>{
+    let calls=0;const result=await probe({kind:'conversation',key,directory:folder('timeout'),timeout:10,
+        fetcher:async(_url,{signal})=>{calls++;return new Promise((_resolve,reject)=>signal.addEventListener('abort',()=>reject(new Error(key)),{once:true}));}});
+    assert.equal(calls,1);assert.equal(result.state,'unknown');
+});
+test('oversized or invalid output never becomes success or raw diagnostics',async()=>{
+    const large=await probe({kind:'conversation',key,directory:folder('large'),fetcher:async()=>new Response(key,{headers:{'content-length':String(LIMIT+1)}})});
+    assert.equal(large.state,'unknown');assert.equal(JSON.stringify(large).includes(key),false);
+    const echo=await probe({kind:'conversation',key,directory:folder('echo'),fetcher:async()=>response(key)});
+    assert.equal(echo.state,'output_rejected');assert.equal(JSON.stringify(echo).includes(key),false);
+});
+test('existing WAV format validated without saving or playing audio',()=>{
+    const b=Buffer.alloc(46);b.write('RIFF');b.writeUInt32LE(38,4);b.write('WAVE',8);b.write('fmt ',12);b.writeUInt32LE(16,16);
+    b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(24000,24);b.writeUInt32LE(48000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);
+    b.write('data',36);b.writeUInt32LE(2,40);
+    assert.equal(inspect('adventurer',{steps:[{type:'model_output',content:[{type:'audio',data:b.toString('base64')}]}]}).formatValid,true);
+    assert.equal(inspect('adventurer',{steps:[{type:'model_output',content:[{type:'audio',data:'AAAA'}]}]}).formatValid,false);
+});
+test('secret prompt refuses noninteractive input instead of echoing or consuming stdin',async()=>{
+    await assert.rejects(readSecret({isTTY:false},{isTTY:true}),/interactive_terminal_required/);
+});

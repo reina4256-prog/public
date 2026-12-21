@@ -1,0 +1,103 @@
+'use strict';
+// Provider-only, one-shot connectivity probe. Never shipped or imported by the game.
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const ENDPOINT='https://generativelanguage.googleapis.com/v1beta/interactions';
+const ROOT=path.resolve(__dirname,'../../docs/.local-history/free-api-probe');
+const LIMIT=8*1024*1024;
+const OPTIONS=Object.freeze({conversation:{model:'gemini-3.8-flash'},
+    adventurer:{model:'gemini-3.8-flash-tts',voice:'Leda'},
+    builder:{model:'gemini-3.8-flash-tts',voice:'Charon'},
+    dealer:{model:'gemini-3.8-flash-tts',voice:'Kore'}});
+function requestBody(kind){
+    const option=Object.hasOwn(OPTIONS,kind)&&OPTIONS[kind];
+    if(!option)throw new Error('invalid_probe');
+    return option.voice?{model:option.model,store:false,input:[{type:'user_input',content:[{type:'text',text:'接続を確認しました。'}]}],
+        response_format:{type:'audio'},generation_config:{speech_config:[{voice:option.voice}]}}
+        :{model:option.model,store:false,input:'This is a synthetic connectivity test. Reply with exactly CONNECTION_OK.',
+            generation_config:{max_output_tokens:256}};
+}
+async function boundedJson(response){
+    if(Number(response.headers.get('content-length'))>LIMIT)throw new Error('response_size');
+    const reader=response.body.getReader(),chunks=[];let length=0;
+    try{while(true){const {done,value}=await reader.read();if(done)break;length+=value.length;
+        if(length>LIMIT){await reader.cancel();throw new Error('response_size');}chunks.push(Buffer.from(value));}
+    }finally{reader.releaseLock();}
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+function inspect(kind,value){
+    const parts=(Array.isArray(value?.steps)?value.steps:[]).filter(s=>s.type==='model_output').flatMap(s=>Array.isArray(s.content)?s.content:[]);
+    if(kind==='conversation'){
+        const text=parts.filter(p=>p.type==='text'&&typeof p.text==='string').map(p=>p.text).join('');
+        return {formatValid:text.trim()==='CONNECTION_OK',textCharacters:text.length};
+    }
+    const part=parts.filter(p=>p.type==='audio').at(-1);
+    if(!part||typeof part.data!=='string'||!/^[A-Za-z0-9+/]+={0,2}$/.test(part.data))return {formatValid:false};
+    const audio=Buffer.from(part.data,'base64');
+    // Use the existing native WAV validator without creating a voice service or reading preferences.
+    const valid=require('../experimental/native_voice').validWav(audio);
+    return {formatValid:valid,audioBytes:audio.length,audioSha256:crypto.createHash('sha256').update(audio).digest('hex')};
+}
+function writeReport(file,report){
+    fs.writeFileSync(file+'.tmp',JSON.stringify(report,null,2)+'\n',{encoding:'utf8',flush:true,mode:0o600});
+    fs.renameSync(file+'.tmp',file);
+}
+async function probe({kind,key,directory=ROOT,fetcher=fetch,timeout=60000}){
+    const body=requestBody(kind);
+    if(typeof key!=='string'||!/^[A-Za-z0-9_-]{20,512}$/.test(key))throw new Error('invalid_key');
+    fs.mkdirSync(directory,{recursive:true});
+    const file=path.join(directory,kind+'.json');
+    const report={version:1,kind,model:OPTIONS[kind].model,voice:OPTIONS[kind].voice||null,
+        sourceSha256:crypto.createHash('sha256').update(fs.readFileSync(__filename)).digest('hex'),
+        startedAt:new Date().toISOString(),freeProjectConfirmedByOperator:true,
+        billingStateVerifiedByApi:false,state:'reserved',attempts:0,syntheticInput:true,
+        providerResponseStored:false,audioStored:false};
+    // Exclusive creation refuses a second process and later reruns, including uncertain dispatches.
+    const fd=fs.openSync(file,'wx',0o600);
+    try{fs.writeFileSync(fd,JSON.stringify(report,null,2)+'\n');fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
+    let dispatched=false;
+    try{
+        report.state='dispatched';report.attempts=1;writeReport(file,report);dispatched=true;
+        const response=await fetcher(ENDPOINT,{method:'POST',redirect:'error',signal:controller.signal,
+            headers:{'Content-Type':'application/json','Api-Revision':'2026-05-20','x-goog-api-key':key},body:JSON.stringify(body)});
+        report.httpStatus=response.status;
+        if(!response.ok){
+            // Do not read or log errors: they can echo keys, prompts or account metadata.
+            await response.body?.cancel();report.state='http_rejected';
+        }else{
+            Object.assign(report,inspect(kind,await boundedJson(response)));
+            report.state=report.formatValid?'completed':'output_rejected';
+        }
+    }catch(_){report.state=dispatched?'unknown':'not_dispatched';}
+    finally{clearTimeout(timer);report.finishedAt=new Date().toISOString();writeReport(file,report);}
+    return report;
+}
+function readSecret(input=process.stdin,output=process.stdout){
+    if(!input.isTTY||!output.isTTY||typeof input.setRawMode!=='function')return Promise.reject(new Error('interactive_terminal_required'));
+    return new Promise((resolve,reject)=>{
+        let key='';const previousRaw=!!input.isRaw;
+        output.write('Paste the EXISTING FREE-project API key (hidden), then Enter. Ctrl+C cancels: ');
+        input.setRawMode(true);input.setEncoding('utf8');input.resume();
+        function finish(error){input.removeListener('data',onData);input.setRawMode(previousRaw);input.pause();output.write('\n');
+            const result=key;key='';if(error)reject(new Error('cancelled'));else resolve(result);}
+        function onData(text){for(const char of text){if(char==='\u0003'){finish(true);return;}
+            if(char==='\r'||char==='\n'){finish(false);return;}
+            if(char==='\u007f'||char==='\b'){key=key.slice(0,-1);continue;}
+            if(/^[A-Za-z0-9_-]$/.test(char)&&key.length<513)key+=char;}}
+        input.on('data',onData);
+    });
+}
+async function main(args){
+    if(args.length!==3||args[0]!=='--live'||!Object.hasOwn(OPTIONS,args[1])||args[2]!=='--free-project-confirmed'){
+        process.stdout.write('Provider only: node scripts/verification/free_api_probe.js --live conversation --free-project-confirmed\n');
+        process.stdout.write('Other single probes: adventurer, builder, dealer. No retries, fallback, key storage or billing changes.\n');return;
+    }
+    // Refuse before asking for a key if an operation has already been reserved or attempted.
+    if(fs.existsSync(path.join(ROOT,args[1]+'.json')))throw new Error('probe_already_recorded');
+    let key=await readSecret();
+    try{const result=await probe({kind:args[1],key});process.stdout.write(JSON.stringify(result,null,2)+'\n');
+        if(result.state!=='completed')process.exitCode=1;
+    }finally{key='';}
+}
+if(require.main===module)main(process.argv.slice(2)).catch(()=>{process.stderr.write('Probe stopped. No automatic retry. Review the local report or terminal requirements.\n');process.exitCode=1;});
+module.exports={requestBody,inspect,probe,readSecret,OPTIONS,ENDPOINT,LIMIT};

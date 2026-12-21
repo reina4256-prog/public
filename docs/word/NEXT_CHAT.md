@@ -2,12 +2,12 @@
 
 ## 現行：Windows試遊版の接続・配布調査（2026-12-21）
 
-今回の合意は試遊者設定不要／追加課金なし・全員18歳以上日本国内。本人が無料APIのデータ条件を満たす運用＋Cloudflare無料枠の成立検証を承認。[配布正本](../specs/core/word_windows_playtest_distribution.md)に実画面の無料project上限（会話5RPM/20RPD、現行TTS各3RPM/10RPD）、検証工具／Windows依存と未確認を記録。scripts/verification/distribution_feasibility.jsはローカルMiniflare／D1だけの合成実験で、本番認証／実API接続は未実装。中継／Native配布exe／公開先は未発行、ゲーム・本人保存／声設定／認証は変更していない。最終run・発行はCURRENT。
+今回の合意は試遊者設定不要／追加課金なし・全員18歳以上日本国内。本人が無料APIのデータ条件を満たす運用＋Cloudflare無料枠の成立検証を承認。[配布正本](../specs/core/word_windows_playtest_distribution.md)に実画面quota・実Cloudflare Free／D1逐次保存・提供者用の非表示キー入力工具を記録。無料Default Gemini Projectへの検証専用キー1個新設も今回明示承認後に実施、鍵本文はログ／ファイルへ出さず未コピー。実モデル／実TTSは0。提供者の端末を操作環境から開けず、free_api_probe.jsへの本人による非表示入力が次入口。中継／Native配布exe／公開先は未発行、ゲーム・本人保存／声設定は変更していない。最終run・発行はCURRENT。
 
 ### 貼り付ける指示文
 
 ```text
-AGENTS.md、CURRENT、NEXT先頭block、routing／OWNERSからWindows試遊配布正本と必要依存だけを読んでください。過去開始文を一括既読にしないでください。実HEAD／worktree／upstreamと試遊ログを再discoveryしてください。個人CLI枠共有は採用不可。無料API条件を満たす運用＋Cloudflare無料枠の成立検証は本人同意済みなので同じ同意を求め直さないでください。Cloudflareは提供者サインイン待ちで、実Freeプラン／D1・CPUは未確認。AI Studio既存別projectは無料枠表示、音声用既存projectはTier 1です。無料上限と6100ms間隔の不適合を確認しました。実API／Voices・既存声継続は未検証、鍵をチャット／配布物へ出さず、課金や新キー／権限付与は必要な手順を守ってください。ローカル工具の合成tenant headerは本番認証ではなく、工具を公開しないでください。既存枠／声を削らず、実無料枠で成立後に本番の永続台帳・認可／分離、原子的適用とTTS消費保存・七言語表示・専用Native許可一覧buildを実装し、公開前にレビューしてください。
+AGENTS.md、CURRENT、NEXT先頭block、routing／OWNERSからWindows試遊配布正本と必要依存だけを読んでください。過去開始文を一括既読にしないでください。実HEAD／worktree／upstreamと試遊ログを再discoveryしてください。個人CLI枠共有は採用不可。無料API条件を満たす運用＋Cloudflare無料枠の成立検証は本人同意済みなので同じ同意を求め直さないでください。Cloudflareはサインイン済み、実FreeとD1 word-playtest-feasibility作成／合成2tenantの逐次SQL保存・再読込を確認、公開Worker／CPU・実同時利用は未確認。無料Default Gemini Projectにword-playtest-feasibilityキー1個を今回の明示承認後に作成済み、鍵本文は未コピー・未保存です。新設承認を求め直したり2個目を作らないでください。free_api_probe.jsの非表示入力を提供者端末で実行するのが次入口で、実API／TTS・Voices／既存声継続は未検証。既存音声projectはTier 1、使わない。無料上限と6100ms間隔の不適合を保持し、鍵をチャット／配布物／renderer／ログへ出さず、課金しないでください。ローカル工具の合成tenant headerは本番認証ではなく、工具を公開しないでください。既存枠／声を削らず、実無料枠で成立後に本番の永続台帳・認可／分離、原子的適用とTTS消費保存・七言語表示・専用Native許可一覧buildを実装し、公開前にレビューしてください。
 本人セーブ／設定・元画像／現物ID／水筒・証拠、人格・口調・声、当時全カード／全枠／回数／容量予約・全保留とbackupを保持し、%SystemDrive%/は非操作。67fdca9fは今回原4入力・5理解／返答／casino exitだけ追加実読、1..3と4..5他field未読でackなし。前回の6部分／7..15実読、8f604fba prefix4のhash、その他未読とe5c9498d欠落本文はCURRENTを保持してください。変更に応じVALIDATION、renderer・七言語・クリーンWindows・同時利用・障害／非混入検証を実施し、実モデル／実TTSとmock／合成WAVを分けてください。正本・PLAYER_GUIDE・CURRENT・NEXT更新、関連だけcommit／既存upstreamへ通常pushまで進めてください。
 ```
 

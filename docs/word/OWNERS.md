@@ -1,6 +1,6 @@
 # 日記部品の担当・参照索引
 
-2026-12-21配布接続：[Windows試遊版](../specs/core/word_windows_playtest_distribution.md)が要件・公式調査・検証同意／実画面quotaと未決定を所有。scripts/verification/distribution_feasibility.jsは合成データだけのMiniflare／D1並行・分離／再起動・容量検証工具で、ゲームから呼ばず本番認証も持たない。無料API＋Cloudflareの成立検証は本人同意済み。中継・専用exeは未実装で、既存人格・行動・声・保存の所有は移さない。個人CLI枠共有は不採用。
+2026-12-21配布接続：[Windows試遊版](../specs/core/word_windows_playtest_distribution.md)が要件・公式調査・検証同意／実quota・実Cloudflare Free／D1逐次保存と未決定を所有。scripts/verification/distribution_feasibility.jsはローカル合成並行／容量工具、free_api_probe.jsと同_testは提供者用の非表示キー入力・固定実API確認入口／模擬安全性検証。ゲームから呼ばず本番認証も持たない。無料API＋Cloudflare検証と無料project検証キー1個新設は本人承認済み、実APIは未試行。中継・専用exeは未実装で、既存人格・行動・声・保存の所有は移さない。個人CLI枠共有は不採用。
 
 2026-12-21：[交換目的の屋外訪問](../specs/core/word_llm_native_system.md#連絡先交換を目的とする屋外訪問2026-12-21)。walk.visitPurpose→store.mentorIntro→root practice.contactVisit/context、runtime原turn／当時context照合、main practice限定三発話が所有。compass条件と既存保存／声を維持。smoke_native_social_visits --contactが七言語二幅と保存再開を検証。実モデル／実TTSは別。最終検証はCURRENT。
 

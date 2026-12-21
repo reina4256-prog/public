@@ -20,7 +20,41 @@
 
 現行native_voice_routingの6100ms間隔はTier 1の10RPM向けで、無料3RPMへそのまま接続できない。無料向け中継には全試遊者をまとめた送信間隔（単一モデルなら少なくとも約20秒、TPMによってさらに制限）と回数予約が必要。1回の通常会話＋その声で各1要求、対面三発話は会話3・TTS3。例えば一人5会話＋対面1回は各8要求、二人なら各16要求で主TTS10RPDを超える。二人各10会話＋対面1回は各26要求で会話20RPDと、二TTS合計の理論上限20を超える。Flash/Liteの合算はfallbackと実アクセスが成立した場合だけの上限で、20回利用を保証しない。声作成・試聴・再開等はさらに消費する。ゲームの枠・人物別声を削って解決しない。
 
-Cloudflare Dashboardは未ログインでSign in画面まで確認。Cloudflareを操作できる既存connectorは見つからず、未導入の無関係なサーバー管理pluginは追加していない。アカウント／Freeプラン／D1作成可否／CPU実測は未確認。本人の提供者側サインインが必要で、試遊者側の作業ではない。
+Cloudflareへ本人がサインイン後、実DashboardのWorkers plansでFree／$0／Current planを確認。10万要求/日・CPU 10ms/要求、D1計5GB／10DB・読500万行/日／書10万行/日の表示を確認した。D1 Usageは作成前0DB／0行／0B、各上限がHard limitと表示。新たな課金設定／有料プラン変更は行っていない。[D1料金の公式説明](https://developers.cloudflare.com/d1/platform/pricing/)でもFree超過時はエラーで停止すると確認。既存connectorはなく、無関係なpluginも追加していない。
+
+### 実Cloudflare D1の限定検証（2026-12-21）
+
+無料枠に検証専用の`word-playtest-feasibility`を1DB作成。配置は日本からの自動近接配置で、日本国内保存を保証する指定ではない。公開Worker・route・API token・外部向け接続先は作成していない。AI recommendationsはOFFのまま。個人資料・save・鍵を入れず、Dashboard Consoleから次の小さな合成台帳だけを操作した。
+
+```sql
+CREATE TABLE feasibility_requests (
+  tenant TEXT NOT NULL, request_id TEXT NOT NULL,
+  state TEXT NOT NULL, result TEXT,
+  PRIMARY KEY (tenant, request_id)
+);
+INSERT INTO feasibility_requests VALUES
+  ('synthetic-a','same-id','reserved','result-a'),
+  ('synthetic-b','same-id','reserved','result-b');
+INSERT INTO feasibility_requests VALUES
+  ('synthetic-a','same-id','reserved','wrong')
+  ON CONFLICT(tenant,request_id) DO NOTHING;
+UPDATE feasibility_requests SET state='dispatched'
+  WHERE tenant='synthetic-a' AND request_id='same-id' AND state='reserved'
+  RETURNING tenant,state;
+```
+
+作成と2行INSERTは成功。重複INSERT＋SELECTを1送信にした際は結果行が表示されなかったため、SELECTを単独で実行し、a=result-a／b=result-bの2行を確認した。条件付きUPDATE初回はa／dispatchedの1行を返し、同一UPDATEを再送すると成功表示だけで結果表なし。ページを再読込した後の単独SELECTでも次の状態を実読した。遅延表示を成功と先取りせず、完了後の応答を確認した。
+
+| tenant | request_id | state | result |
+| --- | --- | --- | --- |
+| synthetic-a | same-id | dispatched | result-a |
+| synthetic-b | same-id | reserved | result-b |
+
+これは実D1の逐次SQL・分離キー・永続保存の確認。DashboardのSQL時間は0.08〜0.33ms、往復は395〜572msだったが、Workers CPU実測ではない。HTTP同時利用・本番認証・batch rollback・最大音声chunk・実API／TTS・ゲーム保存を実Cloudflareで検証したものではない。検証DBはこの2行を保持し、本番DBとして流用しない。
+
+AI Studioの「すべてのプロジェクト」キー一覧では当初Tier 1のai-pet-gameキー1件だけを確認。無料project用の既存キーは一覧に見つからず、未インポートprojectのキーまで不存在と断定しない。「APIキーを作成」入口は永続資格新設への明示承認が必要として自動承認レビューが一度拒否。その後、本人が今回のaction-time依頼へ「検証専用キーの作成を許可する」と回答したため、無料Default Gemini Projectを明示選択し、`word-playtest-feasibility`キー1個を作成。完了後の一覧で同project・無料枠表示を確認した。鍵本文をtool出力・ログへ出さず、コピー操作も未実施。既存Tier 1キー・課金設定は変更していない。
+
+実API試行はまだ0。提供者用の非表示入力端末は通常権限／権限付きStart-Processでも操作可能なwindowを公開せず、Computer UseのGit CMD起動もtargetable windowなし。作成した未入力のPowerShell子3個は終了し、残数0を確認（初回Stop-ProcessはNullReference、Force後に指定IDの件数で確認）。キーを渡しておらず、Googleへの生成呼出もない。提供者が自分の端末で下記工具へ鍵を非表示入力する手動入口が残る。これは配布相手へ求める設定ではない。ブラウザーの認証をshellから抽出したり、鍵をチャット・一時ファイルへ転記して迂回しない。
 
 ### 検証工具の範囲
 
@@ -31,6 +65,10 @@ Cloudflare Dashboardは未ログインでSign in画面まで確認。Cloudflare�
 最終ローカルrun distribution-feasibility-mWDcUiは11check成功・実exit0、合成provider3要求／実モデル0／実TTS0。16同時重複→一dispatch、合成tenant分離と他人結果／異本文拒否、応答喪失とdispatch前停止のunknown保持、全体予算の原子的拒否、最大音声相当5760044bytesの6chunk保存／途中失敗rollback、runtime再起動後の非再生成とbytes完全一致を確認。波形／音声そのものは生成していない。工具source hashはsummaryへ記録して現物一致を確認。VALIDATIONの工具検証word-verification-aAIPpuは5check成功、監査test99＋工具test16＝115pass、fail／cancel／skip／todo0。ゲーム全回帰は今回対象外、reading:not_recordedは保持。Miniflare成功でも、公開Free枠の10ms CPU実測・無料API成功・本番認証／障害表示・クリーンWindows配布成功を意味しない。
 
 再実行はプロジェクト本体のpackage.jsonを変更せず、検証専用prefixへMiniflare固定版を導入し、`node scripts/verification/distribution_feasibility.js`を実行する。既定の参照先は`docs/.local-history/distribution-runtime-20261221/node_modules/miniflare`。Windowsの不足DLLは上記の検証フォルダー内だけで扱い、OS／試遊者へ開発環境導入を要求しない。結果は毎回一意の`docs/.local-history/verification-runs/distribution-feasibility-*`に保存し、失敗runを上書きしない。実無料API試験はこの工具に組み込んでいない。
+
+`scripts/verification/free_api_probe.js`は提供者だけが使う別工具。無料project確認後に`--live conversation --free-project-confirmed`で固定の英語接続文1回、adventurer／builder／dealerはそれぞれ既存のLeda／Charon／Koreによる固定日本語TTS1回を試す。既定では何も送信しない。鍵は対話端末の非表示入力だけで受け、引数／環境変数／ファイルから読まない。送信先はGoogleの固定Interactionsだけ、redirect拒否、store:false／previous interactionなし、会話max_output_tokens256。現行REST一次資料のApi-Revision 2026-05-20を明示する。ゲームへこの短い接続文の上限を適用しない。[公式REST例](https://aistudio.google.com/docs/text-generation)、[Interactions](https://aistudio.google.com/docs/interactions-overview)。
+
+要求は種類ごとの排他ファイルを作成・flush後にdispatchedを永続化し、自動再試行／fallbackをしない。既存記録があれば再実行を拒否、timeout／通信・出力読取不明はunknownで保持。ログは列挙した状態・HTTP番号・文字数／音声byte数とhashだけで、エラー本文・返答本文・音声・鍵は保存しない。音声は既存validWavだけで形式確認し、再生しない。キーの属するproject／請求状態をAPI応答から検証できたとは報告しない。作成声の取得・作成や既存声の聴感／裁定品質の確認は別に残る。工具テストは模擬fetchだけで9件通過、word-verification-3wDKAyの6check／監査test99＋工具test16＝115pass、依存reviewRequiredなし。PTYで短い無効な合成入力が非表示のまま拒否・実exit1となり、API未送信も確認した。実モデル／実TTSはまだ0。
 
 **無料構成の成立検証中。設定不要の中継、Native配布exe、公開先は未実装・未発行。** 旧版のbuild:demoを今回の配布物と呼ばない。
 
@@ -47,7 +85,7 @@ Cloudflare Dashboardは未ログインでSign in画面まで確認。Cloudflare�
 | 記録 | native_electronは私用playtestとsource archiveを常時作成。native_voiceは私用エラー本文をキー一致除去後に保存 | 配布版は独立entryで私用記録を無効化。既存資料を削除せず、配布先へ送らない |
 | Windows build | package.mainはelectron_main.js。scripts/release/build_config.jsはscripts/experimentalを除外。release_profiles.demoはonline:false。win.targetはdir、署名処理なし | 現buildは旧版用。Native＋接続＋資産の許可一覧・専用profile・依存同梱・クリーンWindows検証が必要 |
 
-この調査では認証ファイル本文・本人save／設定・個人ログ本文の追加収集をしていない。実契約、残高、現在tier／枠は未照会。既存文書にあるTTS月1000円／前払い800円／自動補充OFFは過去の本人設定記録であり、今回アカウントで再検証していない。
+この調査では認証ファイル本文・本人save／設定・個人ログ本文の追加収集をしていない。実画面tier／上限・Cloudflare Free以外の契約／残高は未照会。既存文書にあるTTS月1000円／前払い800円／自動補充OFFは過去の本人設定記録であり、今回アカウントで再検証していない。
 
 ### 公式一次資料による成立条件
 
@@ -106,7 +144,7 @@ Cloudflare Dashboardは未ログインでSign in画面まで確認。Cloudflare�
 ## 未決定事項
 
 1. 本人は無料APIデータ条件を満たす試遊運用での成立検証に同意。試遊者本人への説明・了承と実運用は未確認。条件を満たせない情報を送る許可ではない。
-2. Cloudflare無料枠での成立検証に同意。提供者サインイン／実Freeプランの確認と、限定公開する構成・実測結果のレビューが残る。本番公開は未承認。
+2. Cloudflare無料枠での成立検証に同意。提供者サインイン／実Freeプラン・D1作成と逐次SQL保存は確認済み。限定公開する構成・Workers CPU等の実測結果のレビューが残る。本番公開は未承認。
 3. 課金未有効のAPI projectで必要モデル／TTS／声作成と既存声の継続が成立するか。既存有料枠・残高の再利用は無料扱いにしない。提供者の費用負担は追加の了承なしに増やさない。
 4. 人数・一日の遊ぶ時間に対して共有無料枠が足りるか。全枠／回数を削って収めず、足りなければ回復待ちと配布時期調整、または別方式を相談する。
 
