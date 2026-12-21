@@ -1,6 +1,8 @@
 # 次チャットの開始文
 
-## 現行：iPhoneブラウザーマイク・公開前レビュー（2026-12-21）
+## 現行：iPhoneブラウザーマイク・公開準備／CLI認証待ち（2026-12-21）
+
+本人は専用ページ／接続中継のCloudflare無料枠への試験公開とiPhone実機確認を明示承認済み。以下の旧「承認が先」は解決済み、同じ同意を再要求しない。Wrangler4.176.0のdry-run成功（静的4ファイル＋Worker／PHONE_ROOMS／ASSETSのみ）。CLI未認証のため限定OAuth画面を開き、本人のAllow操作待ち。account:read／user:read／workers_scripts:write＋offline_access、課金権限なし、Windows keyring指定。現在のCLI session等はCURRENT。実アカウントFree／名前非衝突確認、deploy、提供者token秘密登録／PC main設定、実iPhoneは未完。期限切れなら同じ権限でログインを開き直す。公開用の提供者token・ペア情報をチャット／Gitへ出さない。
 
 最新依頼は、外部マイクドライバーを使わずiPhoneのブラウザーからゲームへ音声を直接送り、PCで録音・再生する機能。[専用正本](../specs/core/word_phone_microphone.md)が所有。QRペアリング／署名SDP・同一LANのWebRTC、main専用作成認証、音量・録音／取消／ローカル再生、切断・画面非表示時の停止を実装。Cloudflare Worker／siteは未deploy、HTTPS接続先は未設定。公開の構成／情報／費用は正本のレビュー表を使う。Googleへの本人音声送信・有料API・実iPhone／会社Wi-Fi・exeは未確認。最終検証／commitはCURRENT。
 

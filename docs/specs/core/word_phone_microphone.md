@@ -17,6 +17,10 @@
 
 ## 未公開の構成レビュー
 
+2026-12-21、本人が「Cloudflare無料枠へ試験用ページと接続中継を公開し、iPhone実機の確認へ進めてよい」と明示承認。下表の専用構成で公開準備を進める。公開・metadata取扱いの同意を再び未合意へ戻さない。Paidへの変更・Googleへの音声送信は承認範囲に含めない。
+
+公式npmのWrangler 4.176.0をゲーム依存とは別のキャッシュで実行し、専用configの`deploy --dry-run`が成功。静的4ファイルとWorker、PHONE_ROOMS／ASSETS bindingだけが対象。実アカウントへのdeploy・Freeプランと名前の非衝突確認・提供者token登録／main設定・iPhone実機は未完。ブラウザーのCloudflareログインとCLI認証は別で、CLIは未認証だった。account:read／user:read／workers_scripts:write＋offline_accessだけのOAuth画面を開き、本人の許可操作待ち。課金・DNS・D1・KVの変更権限は追加しない。認証はWindows資格情報ストアを使用する。`--use-keyring`の補助module探索先を公式実装で確認し、専用のWrangler設定配下へ@napi-rs/keyring 1.3.0をignore-scriptsで導入。ゲームpackage／lockの変更なし。
+
 | 項目 | 今回用意したもの／公開前条件 |
 | --- | --- |
 | ホスト | Cloudflare Workers Free＋SQLite対応Durable Objects候補。`scripts/phone-mic/wrangler.jsonc`は未deploy。既存の会話／TTS中継を変更しない専用Worker |
