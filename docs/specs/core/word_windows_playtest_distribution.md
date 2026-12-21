@@ -100,9 +100,13 @@ AI Studioの「すべてのプロジェクト」キー一覧では当初Tier 1�
 
 ### 固定合成文の保存付き背景API検証（2026-12-21）
 
+実無料APIの今回の結果：02:42:10.896Z〜02:42:54.211Z、一回のcreateがHTTP200で受付IDを返し、私用台帳への保存後に同じIDへ3回GETした。最後のGETもHTTP200／in_progress。stateはprovider_linkedであり、返答取得・形式検査の成功ではない。追加create・TTSは行わない。次は同じ無料projectのキーを既存非表示入口の`-Probe background-status -StoredSyntheticConsent`へ入力し、保存済みIDへのGETだけを再開する。background-createの再実行は不要・禁止。今回の結果を無料での生成完了や本番ゲーム接続の成立と扱わない。
+
+私用reportの今回確認時SHA256は179056c284ce7ca5049b1faed2ff1b6a9a175ef2a2f6fc9fdf310a4bb4f224f4、source SHA256は73122d8fcc7a0c52588f751735090d14d439ba6a39815c06305b8e343a578475で現物と一致。後続GETでは同台帳の状態・hashが更新され得る。IDそのものは本文・consoleへ転記しない。旧5reportのhash不変を確認。旧POST3／モデルGET3と別に、新背景POST1／結果GET3を記録し、実返答取得成功0／実TTS0を維持する。
+
 本人は「固定テスト文だけで、この保存を伴う方式の無料枠検証へ進めてよい」と明示同意した。今回の固定文は接続・回収確認専用で、将来の友人向け試遊ではプレイヤー入力・当時のゲーム状況に応じた動的会話を目指すという確認もあった。実ゲーム文脈の保存・送信、D1への実結果保存、公開／デプロイや費用条件の変更まで同意が広がったとはしない。同じ同意を求め直さない。
 
-提供者専用free_api_background_probe.jsとWindows入口を実装。元のunknownを再送する工具ではなく、新しい固定合成文による独立実験。Gemini3.8Flashへbackground:true／store:true／stream:false、固定英語文・max_output_tokens256だけを送る。モデル／本文／URL／人物／前履歴／toolsを外から変更できず、本人save・設定・環境鍵を読まない。旧free_api_probe.jsの全OPTIONS／要求本文は維持し、背景工具が共通の診断・入力・返答形式検査だけを利用する。実無料APIへのこの新要求は、本人が非表示入力を行う次の工程で未実行。
+提供者専用free_api_background_probe.jsとWindows入口を実装。元のunknownを再送する工具ではなく、新しい固定合成文による独立実験。Gemini3.8Flashへbackground:true／store:true／stream:false、固定英語文・max_output_tokens256だけを送る。モデル／本文／URL／人物／前履歴／toolsを外から変更できず、本人save・設定・環境鍵を読まない。旧free_api_probe.jsの全OPTIONS／要求本文は維持し、背景工具が共通の診断・入力・返答形式検査だけを利用する。以下は実行済みの初回入口で、今後は上記status入口だけを使う。
 
 ```powershell
 powershell -NoProfile -File scripts/verification/check_free_api_key.ps1 -FreeProjectConfirmed -Probe background-create -StoredSyntheticConsent
