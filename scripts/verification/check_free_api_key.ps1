@@ -1,7 +1,7 @@
 param(
     [switch]$FreeProjectConfirmed,
     [switch]$StoredSyntheticConsent,
-    [ValidateSet('check-key', 'conversation-authenticated', 'background-create', 'background-status')][string]$Probe = 'check-key'
+    [ValidateSet('check-key', 'conversation-authenticated', 'background-create', 'background-status', 'cast-tts')][string]$Probe = 'check-key'
 )
 # Provider-only. Windows owns hidden input; the key goes only through a private child stdin pipe.
 # No arguments, environment variables, clipboard access, files, or game renderer carry the key.
@@ -34,6 +34,10 @@ try {
     } elseif ($Probe -eq 'conversation-authenticated') {
         $startInfo.Arguments = '"' + $probeScript + '" --live-stdin conversation-authenticated --free-project-confirmed'
         $processTimeout = 65000
+    } elseif ($Probe -eq 'cast-tts') {
+        $probeScript = Join-Path $PSScriptRoot 'free_api_voice_probe.js'
+        $startInfo.Arguments = '"' + $probeScript + '" --run-stdin --free-project-confirmed'
+        $processTimeout = 330000
     } else {
         $probeScript = Join-Path $PSScriptRoot 'free_api_background_probe.js'
         $backgroundAction = if ($Probe -eq 'background-create') { '--create-stdin' } else { '--status-stdin' }

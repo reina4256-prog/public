@@ -104,7 +104,7 @@ AI Studioの「すべてのプロジェクト」キー一覧では当初Tier 1�
 
 私用reportの完了確認時SHA256は5882e551e6b7d4f01b7d9ef4633e7604fbfc0186cf3ef88a04ef448bd2b59fb1。先のin_progress確認時hash179056c284ce7ca5049b1faed2ff1b6a9a175ef2a2f6fc9fdf310a4bb4f224f4から同台帳がGET結果で更新された。source SHA256は73122d8fcc7a0c52588f751735090d14d439ba6a39815c06305b8e343a578475で現物と一致。IDそのものは本文・consoleへ転記しない。旧5reportは保持。旧POST3／モデルGET3と別に新背景POST1／結果GET4、実固定返答取得成功1／実TTS0を記録する。旧unknownの救済ではない。
 
-本人は「固定テスト文だけで、この保存を伴う方式の無料枠検証へ進めてよい」と明示同意した。今回の固定文は接続・回収確認専用で、将来の友人向け試遊ではプレイヤー入力・当時のゲーム状況に応じた動的会話を目指すという確認もあった。実ゲーム文脈の保存・送信、D1への実結果保存、公開／デプロイや費用条件の変更まで同意が広がったとはしない。同じ同意を求め直さない。
+本人は「固定テスト文だけで、この保存を伴う方式の無料枠検証へ進めてよい」と明示同意した。今回の固定文は接続・回収確認専用で、将来の友人向け試遊ではプレイヤー入力・当時のゲーム状況に応じた動的会話を目指すという確認もあった。この固定文の同意自体を実ゲーム文脈や公開への同意へ拡張しない。後の非公開実装・検証への個別同意は次節を参照する。同じ同意を求め直さない。
 
 提供者専用free_api_background_probe.jsとWindows入口を実装。元のunknownを再送する工具ではなく、新しい固定合成文による独立実験。Gemini3.8Flashへbackground:true／store:true／stream:false、固定英語文・max_output_tokens256だけを送る。モデル／本文／URL／人物／前履歴／toolsを外から変更できず、本人save・設定・環境鍵を読まない。旧free_api_probe.jsの全OPTIONS／要求本文は維持し、背景工具が共通の診断・入力・返答形式検査だけを利用する。以下は実行済みの初回入口。今回の固定実験は完了し、追加実行しない。
 
@@ -122,6 +122,33 @@ powershell -NoProfile -File scripts/verification/check_free_api_key.ps1 -FreePro
 IDを得た進行中要求だけに使う別入口は`-Probe background-status -StoredSyntheticConsent`。台帳がない／壊れている場合も新規createへ進まない。元のunknownにはIDがないため、この入口でも元要求の回収はできない。
 
 検証はfree-api-background-unit-4ea60d302ca344978b46725ed9fde183で既存28＋新12＝40pass／exit0、PowerShell構文error0。固定本文・同意guard・一回POST／ID flush前の喪失・ID後GET障害・OS排他・GET途中の実子process強制終了→次の起動で同ID GETのみ・200／failed／quota・回数／間隔／期限・ID／鍵非出力を確認。Windows標準入力は模擬Read-Host→実PS wrapper／子Nodeの非表示pipe検証で、本人実キーの新API成功ではない。word-verification-Bfvj5iは3JS構文・日記監査・監査99＋工具16＝115pass／7check passed、reviewRequiredなし。初回72ef8eece5ac4ca582dcbea9913c65adは39／40で、PS -Commandが内部scriptのexit2をhost exit1へ変換するharnessの期待不一致。harnessがLASTEXITCODEを明示返却するよう修正し原runを保持。API試行の失敗ではない。途中7001831356b8457d82215aa3863fb525／qvQQr3も保存し、最終sourceでの証拠は上記4ea60d／Bfvj5i。今回は固定合成文の実モデル生成・保存IDからの別起動GET回収を確認。実TTS・実ゲーム／七言語renderer／clean Windows配布は未確認。工具／ゲームコードは非変更で、旧単体／回帰は今回再実行していない。
+
+### 人物別TTSの無料検証入口とゲーム接続の次段階（2026-12-21）
+
+本人は人物別TTS・ゲーム接続・配布exeへ進むことを依頼し、無料APIの条件を満たす試遊データに限り、実会話に必要な入力・人物設定・ゲーム状況・返答のGoogle側1日保持と、中継D1の結果／音声を受取確認まで（未確認は最大24時間）保持する構成の非公開実装・検証を明示承認した。公開／デプロイ、料金変更は承認に含まれない。保存設計の同意を再度求めず、未実装の接続・期限削除を完成扱いにしない。
+
+今回の実コード確認：標準配役は冒険家Leda／建築士Charon／ディーラーKoreで一致。本人のvoice-preferencesにはbeetle／balloonの作成声が選択され、registryは5件（うち選択中2件）。指定したpreferences／designsだけを読んで種類・件数を確認し、声ID・設定本文・資格情報・saveは転記／変更しない。[Google音声設計資料](https://aistudio.google.com/docs/voice-design)では作成声はproject保存であり、別無料projectのキーで使えると推定しない。GETによる参照確認は生成・音質・再利用権限の全確認とは区別する。
+
+提供者専用free_api_voice_probe.jsを追加し、check_free_api_key.ps1のcast-ttsから同じ無料projectのキーを非表示入力する。既定の認証GET・旧会話／背景入口は維持。工具はゲームから呼ばず配布しない。
+
+```powershell
+powershell -NoProfile -File scripts/verification/check_free_api_key.ps1 -FreeProjectConfirmed -Probe cast-tts
+```
+
+- 選択中の作成声最大2件へ固定Google Voices GETを各1回。voice IDと応答のIDを照合するが、ID・説明・sample_audioは保存／出力しない。標準3配役には[公式TTS形式](https://aistudio.google.com/docs/speech-generation)で既存の固定文「接続を確認しました。」だけを送る。モデルは既存Flash TTS、store:false、各1POST、任意文／履歴・実ゲーム情報・voice新作成／置換なし。
+- 一つのbatchを私用台帳docs/.local-history/free-api-voices/cast-synthetic.jsonへ排他作成してflushし、各dispatch意図・回数を送信前に永続化。最大GET2／TTS POST3、全要求を21秒以上離す。これは工具内の間隔で、他アプリ／本番の全員共有quotaを制御した証拠ではない。
+- POST各60秒・GET各15秒、Windows子は最大330秒。HTTP拒否／quota／timeout／不正応答は停止、自動再送・別声／Liteへのfallbackなし。custom GETの404だけは取得不可を記録し、独立した標準3声の確認を続け、全体をpartialにする。作成声を黙って標準へ置換しない。
+- 既存WAV検査でPCM24kHz mono16bit／最大120秒・サイズ上限を確認。completedかつ正しいWAVだけをadventurer.wav／builder.wav／dealer.wavとして同じ私用folderへ一度保存。認証情報の反射を検査し、raw応答は保存しない。音声は固定合成文の試聴用で、ゲームの個人返答音声や試遊ログではない。自動再生はしない。形式成功と実際の聴感／話者識別・台詞一致は別の確認。
+- 同時実行・再実行は台帳の存在で拒否。プロセス終了でdispatch_intentだけ残っても再生成しない。未完了batchの削除／名前付替えによるやり直しは禁止。providerのTTS冪等性／背景音声の実対応は未検証。
+- 選択registryの不整合や3件以上の作成声は送信前停止し、対象を黙って省略しない。キーはWindows非表示入力→私有子stdinのみ、台帳・WAV／引数／env／rendererには保存しない。既存の本人キー／OAuthは読まない。
+
+模擬検証はfree-api-voice-unit-sJgJNiで旧40＋新11＝51pass／fail・cancel・skip・todo0／exit0。固定配役／本文・21秒間隔、custom GET／404、拒否・timeout・WAV不正・秘密反射・同時実行／原本保持、実子Nodeのdispatch後exit17→再起動でも送信0、模擬Read-Host→実Windows PS／子stdinを確認。原run XYXBhyは新11件目追加前の50passとして保持。実API・実TTS／聴感は未実行、本人の非表示キー入力待ち。既存会話の成功report／unknownは非変更。
+
+依存確認word-verification-mPsfRNは2JS構文・日記監査・99＋工具16＝115pass／6checks passed、reviewRequiredなし／未選択160／reading:not_recorded。PowerShell parser error0。ゲームJS／renderer・七catalog／release非変更のため、ゲーム全回帰・七言語再構築／i18n・clean Windowsは今回未実施。先行N9tMQ4も115passで、工具11件目のtest追加前として保存。
+
+ゲーム・exeの採用順序：まず無料projectのTTS可否と既存作成声を確認する。保持できない声や共有quota不足を隠したまま配布adapterを完成させない。非公開の接続設計は承認済みだが、実中継の公開先・認可／quota・適用receipt／ACK・期限削除／音声消費済み印と七言語状態UI、専用release entry／許可一覧は未実装。
+
+Windows依存の今回の限定調査：native_electron.jsから静的require到達34module、会話CLI・個人voice credential loader・私用recorderを含み、Steam moduleはこの静的graphでは非到達。renderer／動的素材の閉包は未完了なのでSteam不要の配布完成を証明しない。実導入はElectron37.10.3／electron-builder26.8.1。[v26の同梱規則](https://www.electron.build/v26/docs/contents/)ではproduction node_modulesが自動収録されるため、旧packageのsteamworks.js依存や包括globをそのまま使わず、専用の小さいapp stageとpackage.main・必要asset許可一覧を使う方針。詳細は私用native-distribution-dependencies-20261221.json。まだ新exeを作成／公開せず、Node／CLIを必要としない実配布とclean Windows確認は残る。
 
 ### タイムアウト調査と診断の改善（2026-12-21）
 
@@ -245,7 +272,7 @@ sequenceDiagram
 | 中継D1 | tenant、ID対応、状態、利用枠、内容照合値、確定結果／音声chunk、receipt | 入力全文は常設保存しない案。結果はACK後削除、未ACKは24時間の論理期限を候補とする。期限後は取得拒否／再生成なし。D1には今回TTLを実装しておらず、物理削除の実行・失敗時再開は本番前検証が必要。本文削除後も重複防止の最小tombstoneは招待／save世代の寿命に対応させる |
 | 運用ログ | 固定phase・経過時間・状態・列挙エラーのみ | prompt／返答／音声／鍵／招待・生のprovider IDは出さない。D1の結果保存は診断ログとは別の認可対象データ |
 
-本人は**固定の合成テスト文だけをGoogle側に保存するbackground方式の無料枠検証**に同意済み。上記の専用工具を使用する。実ゲーム入力の送信・保存、D1への実結果保存、公開・デプロイはこの同意に含めず、別途具体的な範囲をレビューする。費用条件は維持し、課金設定を変えない。既存工具はstore:falseのまま、store:trueは新しい固定文専用入口だけ。
+固定合成文の背景API検証は同意済みかつ完了。さらに本人は、無料APIの条件を満たす試遊データに限り、会話に必要な入力・人物設定・ゲーム状況・返答をGoogle側に1日保持し、中継D1の結果・音声を受取確認まで（未確認は最大24時間）保持する構成での非公開の実装・検証を明示承認した。課金条件は不変、公開／デプロイは別途レビュー。D1の期限処理・削除／再開は未実装。既存個人用TTS／固定音声工具のstore:falseは維持する。
 
 #### 障害ごとの回収可否と実装前の検証
 
@@ -275,6 +302,6 @@ sequenceDiagram
 2. Cloudflare無料枠での成立検証に同意。提供者サインイン／実Freeプラン・D1作成と逐次SQL保存は確認済み。限定公開する構成・Workers CPU等の実測結果のレビューが残る。本番公開は未承認。
 3. 課金未有効のAPI projectで必要モデル／TTS／声作成と既存声の継続が成立するか。既存有料枠・残高の再利用は無料扱いにしない。提供者の費用負担は追加の了承なしに増やさない。
 4. 人数・一日の遊ぶ時間に対して共有無料枠が足りるか。全枠／回数を削って収めず、足りなければ回復待ちと配布時期調整、または別方式を相談する。
-5. 結果回収の推奨候補はbackground:true／store:true。固定合成文だけのGoogle側保存（無料Interaction保持1日）を伴う無料project実検証は本人同意済み。会話モデルでの実無料成功、TTS／既存声への適用は未確認。実ゲーム入力の保存・本番D1結果保持・公開とは別の判断とする。
+5. 背景会話の固定合成文は無料projectで実生成・別起動GET回収まで成功。実ゲーム文脈のGoogle1日保持・D1の結果／音声をACKまで（未ACK最大24時間）保持する非公開実装・検証は本人承認済み。TTS／既存作成声の無料project継続、本番adapter／期限削除／ゲーム保存適用・公開は未実装／未確認。公開承認は別に必要。
 
 現時点では「追加課金なし＋試遊者設定不要」は**検証への同意あり・成立未確認**。個人CLI中継は成立しない。実無料枠は特にTTSが小さく、試遊人数・会話量との調整が必要。無音化・人物声の置換・モデル品質低下・固定台詞版を勝手な代替解としない。
