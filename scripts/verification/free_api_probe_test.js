@@ -74,7 +74,7 @@ test('HTTP rejection retains only allowlisted enums and message hints, including
     const raw=fs.readFileSync(path.join(directory,'conversation.json'),'utf8');
     for(const secret of [key,'private-account@example.invalid','metadata','message\"'])assert.equal(raw.includes(secret),false);
     assert.deepEqual(errorSummary({error:{status:key,message:requestBody('conversation').input,details:[{reason:key}]}},key),
-        {errorBodyState:'parsed',messageHints:[]});
+        {errorBodyState:'parsed',errorEnvelope:'object',messageHints:[]});
 });
 test('oversized, malformed or interrupted error body preserves the known HTTP rejection',async()=>{
     for(const [name,body,headers] of [['oversize',key,{'content-length':'20000'}],['malformed',key,{}]]){
@@ -97,4 +97,39 @@ test('explicit diagnostic is separate, preserves the 400 report, and cannot foll
         await assert.rejects(probe({kind:'conversation-diagnostic',key,directory:dir,fetcher:async()=>{calls++;return response();}}));
     }
     assert.equal(calls,1);
+});
+test('Google singleton array error is decoded without retaining echoed data',()=>{
+    const result=errorSummary([{error:{status:'INVALID_ARGUMENT',message:'API key not valid '+key,
+        details:[{reason:'API_KEY_INVALID',metadata:{key}}]}}],key);
+    assert.equal(result.errorEnvelope,'single_array');assert.equal(result.providerStatus,'INVALID_ARGUMENT');
+    assert.deepEqual(result.providerReasons,['API_KEY_INVALID']);assert.deepEqual(result.messageHints,['api_key']);
+    assert.equal(JSON.stringify(result).includes(key),false);
+    assert.deepEqual(errorSummary([{error:{message:key}},{error:{message:key}}],key),
+        {errorBodyState:'parsed',errorEnvelope:'other_array',messageHints:[]});
+    assert.equal(inspect('conversation',[{steps:[{type:'model_output',content:[{type:'text',text:'CONNECTION_OK'}]}]}]).formatValid,true);
+    assert.equal(errorSummary({error:{code:'parameter_unknown',message:key}},key).providerCode,'parameter_unknown');
+    assert.equal(errorSummary([{error:{code:'failed_precondition',message:key}}],key).providerCode,'failed_precondition');
+    assert.equal(errorSummary({error:{code:key,message:key}},key).providerCode,undefined);
+});
+function predecessor(directory){
+    fs.mkdirSync(directory,{recursive:true});fs.writeFileSync(path.join(directory,'conversation-diagnostic.json'),
+        JSON.stringify({kind:'conversation-diagnostic',state:'http_rejected',httpStatus:400,attempts:1}));
+}
+test('read-only key preflight rejects invalid key without any generation dispatch',async()=>{
+    const directory=folder('preflight-reject');predecessor(directory);let calls=0;
+    const result=await probe({kind:'conversation-envelope',key,directory,fetcher:async(url,options)=>{
+        calls++;assert.equal(options.method,'GET');assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash');
+        return Response.json([{error:{status:'INVALID_ARGUMENT',message:'API key not valid '+key,details:[{reason:'API_KEY_INVALID'}]}}],{status:400});}});
+    assert.equal(calls,1);assert.equal(result.attempts,0);assert.equal(result.state,'preflight_rejected');assert.equal(result.preflightHttpStatus,400);
+    assert.deepEqual(result.providerReasons,['API_KEY_INVALID']);assert.equal(JSON.stringify(result).includes(key),false);
+    await assert.rejects(probe({kind:'conversation-envelope',key,directory,fetcher:async()=>{calls++;return response();}}));assert.equal(calls,1);
+});
+test('successful read-only preflight permits exactly one generation and preserves predecessor',async()=>{
+    const directory=folder('preflight-pass');predecessor(directory);let calls=0;
+    const prior=fs.readFileSync(path.join(directory,'conversation-diagnostic.json'),'utf8');
+    const result=await probe({kind:'conversation-envelope',key,directory,fetcher:async(_url,{method})=>{
+        calls++;if(calls===1){assert.equal(method,'GET');return Response.json({name:'models/gemini-3.8-flash',private:key});}
+        assert.equal(method,'POST');return response();}});
+    assert.equal(result.state,'completed');assert.equal(result.preflightHttpStatus,200);assert.equal(result.attempts,1);assert.equal(calls,2);
+    assert.equal(JSON.stringify(result).includes(key),false);assert.equal(fs.readFileSync(path.join(directory,'conversation-diagnostic.json'),'utf8'),prior);
 });

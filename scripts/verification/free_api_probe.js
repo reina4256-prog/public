@@ -6,6 +6,7 @@ const ROOT=path.resolve(__dirname,'../../docs/.local-history/free-api-probe');
 const LIMIT=8*1024*1024;
 const OPTIONS=Object.freeze({conversation:{model:'gemini-3.8-flash'},
     'conversation-diagnostic':{model:'gemini-3.8-flash'},
+    'conversation-envelope':{model:'gemini-3.8-flash'},
     adventurer:{model:'gemini-3.8-flash-tts',voice:'Leda'},
     builder:{model:'gemini-3.8-flash-tts',voice:'Charon'},
     dealer:{model:'gemini-3.8-flash-tts',voice:'Kore'}});
@@ -26,6 +27,7 @@ async function boundedJson(response,limit=LIMIT){
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 function inspect(kind,value){
+    if(Array.isArray(value))value=value.length===1?value[0]:null;
     const parts=(Array.isArray(value?.steps)?value.steps:[]).filter(s=>s.type==='model_output').flatMap(s=>Array.isArray(s.content)?s.content:[]);
     if(!OPTIONS[kind]?.voice){
         const text=parts.filter(p=>p.type==='text'&&typeof p.text==='string').map(p=>p.text).join('');
@@ -43,10 +45,16 @@ function writeReport(file,report){
     fs.renameSync(file+'.tmp',file);
 }
 function errorSummary(value,key){
-    const error=value?.error,statuses=['INVALID_ARGUMENT','UNAUTHENTICATED','PERMISSION_DENIED','RESOURCE_EXHAUSTED','FAILED_PRECONDITION','NOT_FOUND','INTERNAL','UNAVAILABLE','DEADLINE_EXCEEDED'];
+    const envelope=Array.isArray(value)?(value.length===1?value[0]:null):value;
+    const error=envelope?.error,statuses=['INVALID_ARGUMENT','UNAUTHENTICATED','PERMISSION_DENIED','RESOURCE_EXHAUSTED','FAILED_PRECONDITION','NOT_FOUND','INTERNAL','UNAVAILABLE','DEADLINE_EXCEEDED'];
     const allowed=['API_KEY_INVALID','API_KEY_EXPIRED','API_KEY_SERVICE_BLOCKED','API_KEY_HTTP_REFERRER_BLOCKED','API_KEY_IP_ADDRESS_BLOCKED',
         'ACCESS_DENIED','SERVICE_DISABLED','CONSUMER_INVALID','BILLING_DISABLED','BILLING_NOT_ACTIVE','RATE_LIMIT_EXCEEDED','QUOTA_EXCEEDED'];
-    const summary={errorBodyState:'parsed'};
+    const summary={errorBodyState:'parsed',errorEnvelope:Array.isArray(value)?(value.length===1?'single_array':'other_array'):'object'};
+    const codes=['invalid_request','failed_precondition','out_of_range','parameter_unknown','authentication','payment_required',
+        'permission_denied','not_found','model_not_found','already_exists','aborted','rate_limit_exceeded','quota_exceeded',
+        'too_many_requests','cancelled','api_error','unimplemented','service_unavailable','deadline_exceeded',
+        'safety','recitation','language','prohibited_content','spii','blocklist','content_blocked'];
+    if(codes.includes(error?.code))summary.providerCode=error.code;
     if(statuses.includes(error?.status))summary.providerStatus=error.status;
     const reasons=(Array.isArray(error?.details)?error.details:[]).map(d=>d?.reason).filter(r=>allowed.includes(r));
     if(reasons.length)summary.providerReasons=[...new Set(reasons)];
@@ -64,9 +72,10 @@ function errorSummary(value,key){
     return summary;
 }
 function diagnosticPredecessor(kind,directory){
-    if(kind!=='conversation-diagnostic')return null;
-    const file=path.join(directory,'conversation.json'),raw=fs.readFileSync(file),prior=JSON.parse(raw);
-    if(prior.kind!=='conversation'||prior.state!=='http_rejected'||prior.httpStatus!==400||prior.attempts!==1)throw new Error('diagnostic_requires_explicit_400');
+    if(!['conversation-diagnostic','conversation-envelope'].includes(kind))return null;
+    const previous=kind==='conversation-diagnostic'?'conversation':'conversation-diagnostic';
+    const file=path.join(directory,previous+'.json'),raw=fs.readFileSync(file),prior=JSON.parse(raw);
+    if(prior.kind!==previous||prior.state!=='http_rejected'||prior.httpStatus!==400||prior.attempts!==1)throw new Error('diagnostic_requires_explicit_400');
     return crypto.createHash('sha256').update(raw).digest('hex');
 }
 async function probe({kind,key,directory=ROOT,fetcher=fetch,timeout=60000}){
@@ -86,6 +95,19 @@ async function probe({kind,key,directory=ROOT,fetcher=fetch,timeout=60000}){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
     let dispatched=false;
     try{
+        if(kind==='conversation-envelope'){
+            // Read-only authentication/model access check; never generates text or audio.
+            report.state='preflight';writeReport(file,report);
+            const preflight=await fetcher('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash',
+                {method:'GET',redirect:'error',signal:controller.signal,headers:{'x-goog-api-key':key}});
+            report.preflightHttpStatus=preflight.status;
+            if(!preflight.ok){
+                report.state='preflight_rejected';
+                try{Object.assign(report,errorSummary(await boundedJson(preflight,16384),key));}catch(_){report.errorBodyState='unavailable';}
+                return report;
+            }
+            await preflight.body?.cancel();
+        }
         report.state='dispatched';report.attempts=1;writeReport(file,report);dispatched=true;
         const response=await fetcher(ENDPOINT,{method:'POST',redirect:'error',signal:controller.signal,
             headers:{'Content-Type':'application/json','Api-Revision':'2026-05-20','x-goog-api-key':key},body:JSON.stringify(body)});
@@ -122,7 +144,7 @@ function readSecret(input=process.stdin,output=process.stdout){
 async function main(args){
     if(args.length!==3||args[0]!=='--live'||!Object.hasOwn(OPTIONS,args[1])||args[2]!=='--free-project-confirmed'){
         process.stdout.write('Provider only: node scripts/verification/free_api_probe.js --live conversation --free-project-confirmed\n');
-        process.stdout.write('Other single probes: adventurer, builder, dealer; conversation-diagnostic only after a recorded HTTP 400. No automatic retries, fallback, key storage or billing changes.\n');return;
+        process.stdout.write('Other single probes: adventurer, builder, dealer; conversation-diagnostic after the first recorded HTTP 400; conversation-envelope after diagnostic HTTP 400, with read-only key preflight. No automatic retries, fallback, key storage or billing changes.\n');return;
     }
     // Refuse before asking for a key if an operation has already been reserved or attempted.
     if(fs.existsSync(path.join(ROOT,args[1]+'.json')))throw new Error('probe_already_recorded');

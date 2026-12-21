@@ -2,12 +2,12 @@
 
 ## 現行：Windows試遊版の接続・配布調査（2026-12-21）
 
-今回の合意は試遊者設定不要／追加課金なし・全員18歳以上日本国内。無料API条件＋Cloudflare無料枠の検証と、無料Default Gemini Projectの検証キー1個新設は本人承認済み。[配布正本](../specs/core/word_windows_playtest_distribution.md)に実Free／D1逐次分離保存・quota・工具を記録。本人がキーを非表示入力し、実会話1試行はHTTP400で拒否、返答成功0・TTS未試行。初版は理由を破棄したため原因不明。元reportを保持し、固定列挙値だけの診断と明示conversation-diagnosticを追加した。自動再送なし。次は本人端末から同じキーを非表示入力する単独診断。中継／Native配布exe／公開先は未発行、ゲーム・本人保存／声設定は変更していない。最終run・発行はCURRENT。
+今回の合意は試遊者設定不要／追加課金なし・全員18歳以上日本国内。無料構成検証と無料Default Gemini Projectの検証キー1個新設は本人承認済み。[配布正本](../specs/core/word_windows_playtest_distribution.md)に実Free／D1と検証を記録。本人の実会話POSTは2回ともHTTP400、返答成功0／TTS未試行。旧工具は配列errorと公式snake_case codeの分類不足があり、実キーなしの合成無効キー試験で配列読取を修正確認。実キーの原因はまだ不明、原report2個を保持。次はconversation-envelopeで非生成のモデルGETを先行し、成功時だけ固定POST最大1回。自動再送・キー保存なし。中継／Native exe／公開は未発行、ゲーム・本人保存／声設定は非変更。最終run・発行はCURRENT。
 
 ### 貼り付ける指示文
 
 ```text
-AGENTS.md、CURRENT、NEXT先頭block、routing／OWNERSからWindows試遊配布正本と必要依存だけを読んでください。過去開始文を一括既読にしないでください。実HEAD／worktree／upstreamと試遊ログを再discoveryしてください。個人CLI枠共有は不採用。無料API条件＋Cloudflare無料枠の検証、無料Default Gemini Projectのword-playtest-feasibilityキー1個新設は本人承認済みなので同じ同意を求め直さず2個目を作らないでください。実Cloudflare Free／D1逐次SQL保存は確認、公開Worker／CPU・HTTP並行は未確認。本人の初回実APIは1試行HTTP400／返答成功0、原conversation.jsonの理由は初版が破棄し原因不明です。原report hash／未送信範囲はCURRENT。free_api_probe.js --live conversation-diagnostic --free-project-confirmedが次の本人端末非表示入力で、旧400からだけ別reportへ単独診断できます。成功・unknown／dispatchedからの再試行や元report削除は禁止、鍵を取得・チャット／file／配布物／renderer／ログへ出さず、課金しないでください。実TTS・Voices／声継続は未確認、既存音声projectのTier 1鍵は使わない。無料上限と6100ms不適合を保持し、声やゲーム枠を削って解決しないでください。合成tenant header工具は本番認証ではなく公開不可。実無料API成立後に本番台帳・認可／分離、原子的適用とTTS消費保存・七言語表示・専用Native許可一覧buildへ進み、公開前にレビューしてください。
+AGENTS.md、CURRENT、NEXT先頭block、routing／OWNERSから配布正本と必要依存だけを読み、過去開始文を一括既読にしないでください。実HEAD／worktree／upstreamと試遊を再discoveryしてください。無料API条件＋Cloudflare検証と無料projectキー1個新設は承認済み、同じ同意の取り直し／2個目のキー作成不要です。実Free／D1逐次保存は確認、公開／CPU・HTTP並行は未確認。本人POST2試行はHTTP400、原conversation／conversation-diagnosticは保持、原因は未取得です。旧分類器の配列／code読取不足を修正し、合成無効キーだけで配列error抽出を実確認しましたが本人キー不正の証拠にはしません。次は本人端末からfree_api_probe.js --live conversation-envelope --free-project-confirmedへ同じ無料キーを非表示入力し、GETモデル情報の認証確認→成功時だけ固定POST1回。GET拒否は生成0で停止、原report削除や診断再実行／unknownからの再送は禁止です。鍵を取得・チャット／file／配布物／renderer／ログへ出さず、課金・Tier 1鍵使用・個人CLI共有で解決しないでください。実TTS・Voices／声継続、無料上限と6100ms不適合は未解決。既存声やゲーム枠を削らず、実API成立後に本番台帳／認可分離・原子的適用とTTS消費保存・七言語表示・Native許可一覧buildへ進み、公開前レビューをしてください。
 本人セーブ／設定・元画像／現物ID／水筒・証拠、人格・口調・声、当時全カード／全枠／回数／容量予約・全保留とbackupを保持し、%SystemDrive%/は非操作。67fdca9fは今回原4入力・5理解／返答／casino exitだけ追加実読、1..3と4..5他field未読でackなし。前回の6部分／7..15実読、8f604fba prefix4のhash、その他未読とe5c9498d欠落本文はCURRENTを保持してください。変更に応じVALIDATION、renderer・七言語・クリーンWindows・同時利用・障害／非混入検証を実施し、実モデル／実TTSとmock／合成WAVを分けてください。正本・PLAYER_GUIDE・CURRENT・NEXT更新、関連だけcommit／既存upstreamへ通常pushまで進めてください。
 ```
 

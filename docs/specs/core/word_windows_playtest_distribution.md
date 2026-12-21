@@ -58,6 +58,14 @@ AI Studioの「すべてのプロジェクト」キー一覧では当初Tier 1�
 
 ### 検証工具の範囲
 
+2026-12-21診断結果：本人の`conversation-diagnostic`も1試行HTTP400、errorBodyState:parsed／messageHints:[]、既知status／reasonなし。初回と合わせて提供者キーの実会話POSTは2試行・返答成功0、TTS未試行。原診断report hashは8b7d2f96caf5db5d3932b65a3a5a010f6b50a434f2283f8a152fb19a31448f4c。両原reportを保持し再送・改変していない。
+
+原因調査で、**実キーを使わない固定の無効文字列**をGoogle公式Interactionsへ2回送信した（生成成功目的ではない）。返却JSONは単一要素配列内のGoogle RPC errorで、旧分類器が配列を読めない不足を実確認。修正後はsingle_array／INVALID_ARGUMENT／API_KEY_INVALIDを抽出できた。これは合成無効キーの結果であり、本人の失われたエラー理由が同じだったとは断定しない。[公式API errors](https://aistudio.google.com/docs/api-errors)は別途error.codeのsnake_case形式も規定するため、両形式の既知列挙値だけを保持する。message／metadata／鍵は引き続き非保存。
+
+次の明示的な単独工具`--live conversation-envelope --free-project-confirmed`は、原conversation-diagnosticが1試行HTTP400の場合だけ別reportへ進む。同じ無料キーを非表示入力し、まず[モデル情報GET](https://aistudio.google.com/api-reference/models/get-model)で認証／モデルアクセスを確認する。GET拒否ならpreflight_rejected／生成attempts:0で停止。GET成功後だけ従来の固定会話POSTを最大1回行う。GET成功は課金状態やInteractions利用成功を保証しない。前reportを削除せず、timeout／unknownや成功からの再実行・自動再送／キー新設は行わない。プローブ自体の拒否後に課金有効化しない。
+
+合成ネットワークの最終結果はfree-api-envelope-network-p9ATCH、単体はfree-api-envelope-unit-73420d555f6940bd88503c7346d4bcb9で15pass／exit0。VALIDATIONのword-verification-EyvsPuは6check／115pass、reviewRequiredなし。提供者キーの追加試行はまだない。Windows端末は今回もCUA inventoryに出ず、VSCodeの別windowから端末や認証を探して操作する迂回はしていない。再入力が必要なのはキーを保存・再取得しないためであり、試遊者向け手順ではない。
+
 `scripts/verification/distribution_feasibility.js`はゲームから呼ばないローカル専用工具。Cloudflare公式Miniflare固定5.20261216.0／workerd1.20261216.1とローカルD1を使う。外部fetchは固定の合成providerへ差し替え、実キー・本人save・実会話・実声を読まない。fixtureのtenant headerは合成識別用であり、本番認証を実装したものではない。外部公開するentry／Wrangler設定／deployコマンドは作らない。
 
 初回は旧形式constructorオプション拒否。現物の公式convertV4MiniflareOptionsへ合わせた後もWindows workerdがwrite EOF／version起動3221225781で失敗。直接importするVCRUNTIME140_1.dllの実ファイル不足を確認（api-ms-*はファイル不在だけで不足判定しない）。Microsoft公式vc_redist.x64.exe 14.52.37025.0の署名Validを確認し、実行／OS導入せずCAB展開したx64ランタイム3DLLを検証用workerdのbin内だけへ配置、workerd --versionはexit0へ改善した。元packageとDLL／取得物はGit・配布対象外のdocs/.local-history/distribution-runtime-20261221だけ。ゲームexeの依存検証へ転用しない。[Microsoftのローカル配置説明](https://learn.microsoft.com/en-us/cpp/windows/deployment-in-visual-cpp?view=msvc-170)、[公式取得先](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170)。

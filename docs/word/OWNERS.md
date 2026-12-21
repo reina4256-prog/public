@@ -1,6 +1,6 @@
 # 日記部品の担当・参照索引
 
-2026-12-21配布接続：[Windows試遊版](../specs/core/word_windows_playtest_distribution.md)が要件・公式調査・検証同意／実quota・実Cloudflare Free／D1逐次保存と未決定を所有。scripts/verification/distribution_feasibility.jsはローカル合成並行／容量工具、free_api_probe.jsと同_testは提供者用非表示キー入力・固定実API／限定診断と模擬検証。ゲームから呼ばず本番認証も持たない。無料構成検証とキー1個新設は本人承認済み。初回実会話1試行はHTTP400／成功0、理由破棄の原reportを維持し、明示conversation-diagnosticだけを次入口とする。TTS未試行、中継・専用exeは未実装。既存人格・行動・声・保存の所有は移さず、個人CLI枠共有は不採用。
+2026-12-21配布接続：[Windows試遊版](../specs/core/word_windows_playtest_distribution.md)が要件・公式調査・同意／実quota・実Cloudflare／API結果と未決定を所有。scripts/verification/distribution_feasibility.jsはローカル合成並行／容量工具、free_api_probe.jsと同_testは提供者用非表示キー入力・固定API／認証GET・列挙値だけの診断と模擬検証。ゲームから呼ばず本番認証も持たない。原report保持と明示的な単独操作、鍵非保存／未知完了の非再送を維持。最新試行と次のmodeは正本／CURRENT。既存人格・行動・声・保存の所有は移さず、個人CLI枠共有は不採用。
 
 2026-12-21：[交換目的の屋外訪問](../specs/core/word_llm_native_system.md#連絡先交換を目的とする屋外訪問2026-12-21)。walk.visitPurpose→store.mentorIntro→root practice.contactVisit/context、runtime原turn／当時context照合、main practice限定三発話が所有。compass条件と既存保存／声を維持。smoke_native_social_visits --contactが七言語二幅と保存再開を検証。実モデル／実TTSは別。最終検証はCURRENT。
 
