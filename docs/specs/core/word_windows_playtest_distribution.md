@@ -100,13 +100,13 @@ AI Studioの「すべてのプロジェクト」キー一覧では当初Tier 1�
 
 ### 固定合成文の保存付き背景API検証（2026-12-21）
 
-実無料APIの今回の結果：02:42:10.896Z〜02:42:54.211Z、一回のcreateがHTTP200で受付IDを返し、私用台帳への保存後に同じIDへ3回GETした。最後のGETもHTTP200／in_progress。stateはprovider_linkedであり、返答取得・形式検査の成功ではない。追加create・TTSは行わない。次は同じ無料projectのキーを既存非表示入口の`-Probe background-status -StoredSyntheticConsent`へ入力し、保存済みIDへのGETだけを再開する。background-createの再実行は不要・禁止。今回の結果を無料での生成完了や本番ゲーム接続の成立と扱わない。
+実無料APIの結果：初回02:42:10.896Z〜02:42:54.211Z、一回のcreateがHTTP200で受付IDを返し、私用台帳への保存後に同じIDへ3回GETして最後in_progress。本人がbackground-statusを別起動し、02:50:28.382Zの記録では累計createAttempts1／readAttempts4、HTTP200／completed、formatValid:true／13文字となった。追加createなしで同じ生成結果を回収し、固定期待返答CONNECTION_OKと一致した。最初の3GET後から完了までの実所要時間は不明で、後の照会時刻を生成所要時間としない。実TTS0。本番ゲーム接続・人数分の共有quota／動的文脈・人物声の成立を確認したものではない。検証は完了し、background-create／statusの再実行は不要。
 
-私用reportの今回確認時SHA256は179056c284ce7ca5049b1faed2ff1b6a9a175ef2a2f6fc9fdf310a4bb4f224f4、source SHA256は73122d8fcc7a0c52588f751735090d14d439ba6a39815c06305b8e343a578475で現物と一致。後続GETでは同台帳の状態・hashが更新され得る。IDそのものは本文・consoleへ転記しない。旧5reportのhash不変を確認。旧POST3／モデルGET3と別に、新背景POST1／結果GET3を記録し、実返答取得成功0／実TTS0を維持する。
+私用reportの完了確認時SHA256は5882e551e6b7d4f01b7d9ef4633e7604fbfc0186cf3ef88a04ef448bd2b59fb1。先のin_progress確認時hash179056c284ce7ca5049b1faed2ff1b6a9a175ef2a2f6fc9fdf310a4bb4f224f4から同台帳がGET結果で更新された。source SHA256は73122d8fcc7a0c52588f751735090d14d439ba6a39815c06305b8e343a578475で現物と一致。IDそのものは本文・consoleへ転記しない。旧5reportは保持。旧POST3／モデルGET3と別に新背景POST1／結果GET4、実固定返答取得成功1／実TTS0を記録する。旧unknownの救済ではない。
 
 本人は「固定テスト文だけで、この保存を伴う方式の無料枠検証へ進めてよい」と明示同意した。今回の固定文は接続・回収確認専用で、将来の友人向け試遊ではプレイヤー入力・当時のゲーム状況に応じた動的会話を目指すという確認もあった。実ゲーム文脈の保存・送信、D1への実結果保存、公開／デプロイや費用条件の変更まで同意が広がったとはしない。同じ同意を求め直さない。
 
-提供者専用free_api_background_probe.jsとWindows入口を実装。元のunknownを再送する工具ではなく、新しい固定合成文による独立実験。Gemini3.8Flashへbackground:true／store:true／stream:false、固定英語文・max_output_tokens256だけを送る。モデル／本文／URL／人物／前履歴／toolsを外から変更できず、本人save・設定・環境鍵を読まない。旧free_api_probe.jsの全OPTIONS／要求本文は維持し、背景工具が共通の診断・入力・返答形式検査だけを利用する。以下は実行済みの初回入口で、今後は上記status入口だけを使う。
+提供者専用free_api_background_probe.jsとWindows入口を実装。元のunknownを再送する工具ではなく、新しい固定合成文による独立実験。Gemini3.8Flashへbackground:true／store:true／stream:false、固定英語文・max_output_tokens256だけを送る。モデル／本文／URL／人物／前履歴／toolsを外から変更できず、本人save・設定・環境鍵を読まない。旧free_api_probe.jsの全OPTIONS／要求本文は維持し、背景工具が共通の診断・入力・返答形式検査だけを利用する。以下は実行済みの初回入口。今回の固定実験は完了し、追加実行しない。
 
 ```powershell
 powershell -NoProfile -File scripts/verification/check_free_api_key.ps1 -FreeProjectConfirmed -Probe background-create -StoredSyntheticConsent
@@ -121,7 +121,7 @@ powershell -NoProfile -File scripts/verification/check_free_api_key.ps1 -FreePro
 
 IDを得た進行中要求だけに使う別入口は`-Probe background-status -StoredSyntheticConsent`。台帳がない／壊れている場合も新規createへ進まない。元のunknownにはIDがないため、この入口でも元要求の回収はできない。
 
-検証はfree-api-background-unit-4ea60d302ca344978b46725ed9fde183で既存28＋新12＝40pass／exit0、PowerShell構文error0。固定本文・同意guard・一回POST／ID flush前の喪失・ID後GET障害・OS排他・GET途中の実子process強制終了→次の起動で同ID GETのみ・200／failed／quota・回数／間隔／期限・ID／鍵非出力を確認。Windows標準入力は模擬Read-Host→実PS wrapper／子Nodeの非表示pipe検証で、本人実キーの新API成功ではない。word-verification-Bfvj5iは3JS構文・日記監査・監査99＋工具16＝115pass／7check passed、reviewRequiredなし。初回72ef8eece5ac4ca582dcbea9913c65adは39／40で、PS -Commandが内部scriptのexit2をhost exit1へ変換するharnessの期待不一致。harnessがLASTEXITCODEを明示返却するよう修正し原runを保持。API試行の失敗ではない。途中7001831356b8457d82215aa3863fb525／qvQQr3も保存し、最終sourceでの証拠は上記4ea60d／Bfvj5i。実モデル／実TTS・実ゲーム／七言語renderer／clean Windows配布は未確認。
+検証はfree-api-background-unit-4ea60d302ca344978b46725ed9fde183で既存28＋新12＝40pass／exit0、PowerShell構文error0。固定本文・同意guard・一回POST／ID flush前の喪失・ID後GET障害・OS排他・GET途中の実子process強制終了→次の起動で同ID GETのみ・200／failed／quota・回数／間隔／期限・ID／鍵非出力を確認。Windows標準入力は模擬Read-Host→実PS wrapper／子Nodeの非表示pipe検証で、本人実キーの新API成功ではない。word-verification-Bfvj5iは3JS構文・日記監査・監査99＋工具16＝115pass／7check passed、reviewRequiredなし。初回72ef8eece5ac4ca582dcbea9913c65adは39／40で、PS -Commandが内部scriptのexit2をhost exit1へ変換するharnessの期待不一致。harnessがLASTEXITCODEを明示返却するよう修正し原runを保持。API試行の失敗ではない。途中7001831356b8457d82215aa3863fb525／qvQQr3も保存し、最終sourceでの証拠は上記4ea60d／Bfvj5i。今回は固定合成文の実モデル生成・保存IDからの別起動GET回収を確認。実TTS・実ゲーム／七言語renderer／clean Windows配布は未確認。工具／ゲームコードは非変更で、旧単体／回帰は今回再実行していない。
 
 ### タイムアウト調査と診断の改善（2026-12-21）
 
