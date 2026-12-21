@@ -4,7 +4,35 @@
 
 ## 現在の実装仕様
 
-**調査・設計資料のみ。設定不要の中継、Native配布exe、公開先は未実装・未発行。** 旧版のbuild:demoを今回の配布物と呼ばない。
+### 無料構成の成立検証への同意と実アカウント確認（2026-12-21）
+
+本人が「この条件を満たす試遊運用を前提に、無料API＋Cloudflare無料枠の成立検証へ進めてよい」と回答。全員18歳以上・日本国内、個人情報等を送らない無料APIのデータ条件を満たす運用での検証を承認。以下の「データ条件／新ホスト未合意」はこの検証範囲で解消し、課金・購入・本番公開や試遊者本人の説明／了承を省略する許可にはしない。
+
+提供者のChrome個人profileからAI Studioの実画面を読取。既存のDefault Gemini Projectは「無料枠」、既存の音声用ai-pet-gameはTier 1。無料projectで「すべてのモデル」を表示し、次を確認した。認証情報・鍵本文は取得していない。
+
+| 無料projectのモデル | RPM | TPM | RPD | 確認の限界 |
+| --- | --- | --- | --- | --- |
+| Gemini 3.8 Flash | 5 | 250,000 | 20 | 会話候補。実API呼出・裁定品質は未確認 |
+| Gemini 3.8 Flash TTS | 3 | 10,000 | 10 | 実生成／作成声アクセスは未確認 |
+| Gemini 3.8 Flash Lite TTS | 3 | 10,000 | 10 | fallback成立・声の連続性は未確認 |
+
+これは提供者projectの画面上限で、試遊者ごとの割当や現在残数・将来の供給保証ではない。画面は過去28日間の最大使用量と比較する表示であり、Tier 1側の106/100等を今日の使用量や現在超過と断定しない。無料projectでもAPIによる認証・利用成功はまだ検証していない。
+
+現行native_voice_routingの6100ms間隔はTier 1の10RPM向けで、無料3RPMへそのまま接続できない。無料向け中継には全試遊者をまとめた送信間隔（単一モデルなら少なくとも約20秒、TPMによってさらに制限）と回数予約が必要。1回の通常会話＋その声で各1要求、対面三発話は会話3・TTS3。例えば一人5会話＋対面1回は各8要求、二人なら各16要求で主TTS10RPDを超える。二人各10会話＋対面1回は各26要求で会話20RPDと、二TTS合計の理論上限20を超える。Flash/Liteの合算はfallbackと実アクセスが成立した場合だけの上限で、20回利用を保証しない。声作成・試聴・再開等はさらに消費する。ゲームの枠・人物別声を削って解決しない。
+
+Cloudflare Dashboardは未ログインでSign in画面まで確認。Cloudflareを操作できる既存connectorは見つからず、未導入の無関係なサーバー管理pluginは追加していない。アカウント／Freeプラン／D1作成可否／CPU実測は未確認。本人の提供者側サインインが必要で、試遊者側の作業ではない。
+
+### 検証工具の範囲
+
+`scripts/verification/distribution_feasibility.js`はゲームから呼ばないローカル専用工具。Cloudflare公式Miniflare固定5.20261216.0／workerd1.20261216.1とローカルD1を使う。外部fetchは固定の合成providerへ差し替え、実キー・本人save・実会話・実声を読まない。fixtureのtenant headerは合成識別用であり、本番認証を実装したものではない。外部公開するentry／Wrangler設定／deployコマンドは作らない。
+
+初回は旧形式constructorオプション拒否。現物の公式convertV4MiniflareOptionsへ合わせた後もWindows workerdがwrite EOF／version起動3221225781で失敗。直接importするVCRUNTIME140_1.dllの実ファイル不足を確認（api-ms-*はファイル不在だけで不足判定しない）。Microsoft公式vc_redist.x64.exe 14.52.37025.0の署名Validを確認し、実行／OS導入せずCAB展開したx64ランタイム3DLLを検証用workerdのbin内だけへ配置、workerd --versionはexit0へ改善した。元packageとDLL／取得物はGit・配布対象外のdocs/.local-history/distribution-runtime-20261221だけ。ゲームexeの依存検証へ転用しない。[Microsoftのローカル配置説明](https://learn.microsoft.com/en-us/cpp/windows/deployment-in-visual-cpp?view=msvc-170)、[公式取得先](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170)。
+
+最終ローカルrun distribution-feasibility-mWDcUiは11check成功・実exit0、合成provider3要求／実モデル0／実TTS0。16同時重複→一dispatch、合成tenant分離と他人結果／異本文拒否、応答喪失とdispatch前停止のunknown保持、全体予算の原子的拒否、最大音声相当5760044bytesの6chunk保存／途中失敗rollback、runtime再起動後の非再生成とbytes完全一致を確認。波形／音声そのものは生成していない。工具source hashはsummaryへ記録して現物一致を確認。VALIDATIONの工具検証word-verification-aAIPpuは5check成功、監査test99＋工具test16＝115pass、fail／cancel／skip／todo0。ゲーム全回帰は今回対象外、reading:not_recordedは保持。Miniflare成功でも、公開Free枠の10ms CPU実測・無料API成功・本番認証／障害表示・クリーンWindows配布成功を意味しない。
+
+再実行はプロジェクト本体のpackage.jsonを変更せず、検証専用prefixへMiniflare固定版を導入し、`node scripts/verification/distribution_feasibility.js`を実行する。既定の参照先は`docs/.local-history/distribution-runtime-20261221/node_modules/miniflare`。Windowsの不足DLLは上記の検証フォルダー内だけで扱い、OS／試遊者へ開発環境導入を要求しない。結果は毎回一意の`docs/.local-history/verification-runs/distribution-feasibility-*`に保存し、失敗runを上書きしない。実無料API試験はこの工具に組み込んでいない。
+
+**無料構成の成立検証中。設定不要の中継、Native配布exe、公開先は未実装・未発行。** 旧版のbuild:demoを今回の配布物と呼ばない。
 
 ### 実コードで確認した個人PC構成
 
@@ -77,9 +105,9 @@
 
 ## 未決定事項
 
-1. 無料APIの入出力取扱いを、この自由会話ゲームで本人と試遊者が受け入れられるか。個人情報を含む送信を避ける説明と実運用が成立するか。成立しない場合、追加課金禁止のままGemini無料APIを採用できない。
-2. ホストを新サービスにする同意と公開範囲。Workers／D1は比較候補であって採用済みではない。提供者PCの公開にも別の構成レビューが必要。
+1. 本人は無料APIデータ条件を満たす試遊運用での成立検証に同意。試遊者本人への説明・了承と実運用は未確認。条件を満たせない情報を送る許可ではない。
+2. Cloudflare無料枠での成立検証に同意。提供者サインイン／実Freeプランの確認と、限定公開する構成・実測結果のレビューが残る。本番公開は未承認。
 3. 課金未有効のAPI projectで必要モデル／TTS／声作成と既存声の継続が成立するか。既存有料枠・残高の再利用は無料扱いにしない。提供者の費用負担は追加の了承なしに増やさない。
 4. 人数・一日の遊ぶ時間に対して共有無料枠が足りるか。全枠／回数を削って収めず、足りなければ回復待ちと配布時期調整、または別方式を相談する。
 
-現時点では「追加課金なし＋試遊者設定不要」は**条件付き候補があるが成立未確認**。個人CLI中継は成立しない。新サービス／無料データ条件に同意が得られなければ接続実装と配布候補作成を保留する。無音化・人物声の置換・モデル品質低下・固定台詞版を勝手な代替解としない。
+現時点では「追加課金なし＋試遊者設定不要」は**検証への同意あり・成立未確認**。個人CLI中継は成立しない。実無料枠は特にTTSが小さく、試遊人数・会話量との調整が必要。無音化・人物声の置換・モデル品質低下・固定台詞版を勝手な代替解としない。

@@ -2,12 +2,12 @@
 
 ## 現行：Windows試遊版の接続・配布調査（2026-12-21）
 
-今回の合意は試遊者設定不要／追加課金なし・全員18歳以上日本国内。実コードと公式資料を調査し、個人Antigravity枠の多人数中継は規約第6項により不採用。[配布正本](../specs/core/word_windows_playtest_distribution.md)に現物構成、無料APIとホスト候補、永続台帳／不確定完了・分離と配布検証を整理した。新サービスと無料APIデータ条件の同意、無料projectの実枠・声継続は未確定。中継／Native配布exeは未実装・未発行で、旧build:demoは使えない。今回は文書調査のみ、ゲーム／本人save・設定／認証は変更しない。
+今回の合意は試遊者設定不要／追加課金なし・全員18歳以上日本国内。本人が無料APIのデータ条件を満たす運用＋Cloudflare無料枠の成立検証を承認。[配布正本](../specs/core/word_windows_playtest_distribution.md)に実画面の無料project上限（会話5RPM/20RPD、現行TTS各3RPM/10RPD）、検証工具／Windows依存と未確認を記録。scripts/verification/distribution_feasibility.jsはローカルMiniflare／D1だけの合成実験で、本番認証／実API接続は未実装。中継／Native配布exe／公開先は未発行、ゲーム・本人保存／声設定／認証は変更していない。最終run・発行はCURRENT。
 
 ### 貼り付ける指示文
 
 ```text
-AGENTS.md、CURRENT、NEXT先頭block、routing／OWNERSからWindows試遊配布正本と必要依存だけを読んでください。過去開始文を一括既読にしないでください。実HEAD／worktree／upstreamと試遊ログを再discoveryしてください。個人CLI枠の多人数共有は採用不可です。無料APIのデータ条件／新ホスト利用について本人の最新回答を確認し、未合意なら公開・課金・契約をしないでください。無料projectの必要会話／TTS／Voices・現在枠／既存声継続を未検証のまま成立扱いにしないでください。永続request台帳、同時利用の試遊者分離、dispatch後unknownの非再生成、原子的な結果適用とTTS消費済み保存、七言語の接続状態と専用Native許可一覧buildが未実装です。本文の通常設計方針もコード未実装です。
+AGENTS.md、CURRENT、NEXT先頭block、routing／OWNERSからWindows試遊配布正本と必要依存だけを読んでください。過去開始文を一括既読にしないでください。実HEAD／worktree／upstreamと試遊ログを再discoveryしてください。個人CLI枠共有は採用不可。無料API条件を満たす運用＋Cloudflare無料枠の成立検証は本人同意済みなので同じ同意を求め直さないでください。Cloudflareは提供者サインイン待ちで、実Freeプラン／D1・CPUは未確認。AI Studio既存別projectは無料枠表示、音声用既存projectはTier 1です。無料上限と6100ms間隔の不適合を確認しました。実API／Voices・既存声継続は未検証、鍵をチャット／配布物へ出さず、課金や新キー／権限付与は必要な手順を守ってください。ローカル工具の合成tenant headerは本番認証ではなく、工具を公開しないでください。既存枠／声を削らず、実無料枠で成立後に本番の永続台帳・認可／分離、原子的適用とTTS消費保存・七言語表示・専用Native許可一覧buildを実装し、公開前にレビューしてください。
 本人セーブ／設定・元画像／現物ID／水筒・証拠、人格・口調・声、当時全カード／全枠／回数／容量予約・全保留とbackupを保持し、%SystemDrive%/は非操作。67fdca9fは今回原4入力・5理解／返答／casino exitだけ追加実読、1..3と4..5他field未読でackなし。前回の6部分／7..15実読、8f604fba prefix4のhash、その他未読とe5c9498d欠落本文はCURRENTを保持してください。変更に応じVALIDATION、renderer・七言語・クリーンWindows・同時利用・障害／非混入検証を実施し、実モデル／実TTSとmock／合成WAVを分けてください。正本・PLAYER_GUIDE・CURRENT・NEXT更新、関連だけcommit／既存upstreamへ通常pushまで進めてください。
 ```
 

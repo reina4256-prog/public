@@ -2,7 +2,7 @@
 
 ## 現在の実装仕様
 
-Windows友人・兄弟向けの設定不要配布は[接続・配布正本](word_windows_playtest_distribution.md)を参照。2026-12-21の公式調査により個人Antigravity枠を多人数へ共有する中継は不採用。以下の開発用CLI／API鍵接続を配布可能な仕組みと読み替えない。無料API案／ホストは未合意・中継／Native配布exeは未実装で、ゲーム・声・保存の現行仕様は維持する。
+Windows友人・兄弟向けの設定不要配布は[接続・配布正本](word_windows_playtest_distribution.md)を参照。個人Antigravity枠の多人数共有中継は不採用。本人は無料APIの条件を満たす運用＋Cloudflare無料枠での成立検証に同意。実projectの無料上限とローカル合成D1工具を確認中で、実API／声継続・公開環境は未確認、中継／Native配布exeは未実装。以下の開発用CLI／API鍵接続を配布可能と読み替えず、ゲーム・声・保存の現行仕様を維持する。
 
 ### 連絡先交換を目的とする屋外訪問（2026-12-21）
 

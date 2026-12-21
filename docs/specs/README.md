@@ -1,6 +1,6 @@
 # ゲーム仕様書インデックス
 
-2026-12-21 Windows試遊配布：[接続・exe配布の正本](core/word_windows_playtest_distribution.md)。個人Antigravity枠の多人数中継は現行規約で不採用。無料API／提供者側中継は条件付き候補で、新サービス・データ条件・実quota／声継続が未合意／未確認。今回は調査文書のみ、Native配布exe／中継は未実装。全員18歳以上・日本国内を本人確認。既存ゲーム・保存を保持する。
+2026-12-21 Windows試遊配布：[接続・exe配布の正本](core/word_windows_playtest_distribution.md)。無料APIのデータ条件を満たす運用＋Cloudflare無料枠の成立検証に本人同意。実画面で無料projectの会話5RPM/20RPD・現行TTS各3RPM/10RPDを確認。分離／永続要求・音声分割保存はローカル合成工具で検証し、実API／本番認証・公開／Native配布exeは未検証／未実装。個人CLI枠の共有は不採用、既存ゲーム・保存を保持する。詳細結果はCURRENT。
 
 2026-12-21：[交換目的の屋外訪問](core/word_llm_native_system.md#連絡先交換を目的とする屋外訪問2026-12-21)。原探索目的を冒険家・建築士との実対面へ保持し、この訪問では課題／家相談を始めない。原提案・承諾とcompass条件、既存枠・声・保存を維持。検証／発行はCURRENT。
 

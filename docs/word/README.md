@@ -1,6 +1,6 @@
 # 新方式：普段読む入口
 
-2026-12-21 Windows試遊版：[配布接続の調査と判断待ち](../specs/core/word_windows_playtest_distribution.md)。個人CLI枠の共有は不採用。設定不要・追加課金なしの無料API案はデータ条件／ホスト同意・実quota／声継続が未確認。中継／Native配布exeは未実装。[操作ガイド](PLAYER_GUIDE.md)の開発起動と区別する。
+2026-12-21 Windows試遊版：[無料API＋Cloudflareの成立検証](../specs/core/word_windows_playtest_distribution.md)に本人同意。無料projectの実画面上限とローカルD1の並行・分離／永続化・音声分割保存を確認。無料TTSは各モデル10回/日と小さく、実API／声継続・公開環境は未確認、中継／Native配布exeは未実装。個人CLI枠共有は不採用。[操作ガイド](PLAYER_GUIDE.md)の開発起動と区別する。
 
 2026-12-21：[交換目的の屋外訪問](../specs/core/word_llm_native_system.md#連絡先交換を目的とする屋外訪問2026-12-21)。原探索目的を冒険家・建築士との実対面へ保持し、課題／家相談へ置き換えない。実提案・承諾と既存枠／声／保存を維持。検証／発行はCURRENT。
 

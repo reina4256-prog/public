@@ -1,6 +1,6 @@
 # 日記部品の担当・参照索引
 
-2026-12-21配布接続：[Windows試遊版](../specs/core/word_windows_playtest_distribution.md)が今回要件・公式調査・候補／未決定と配布検証条件を所有。既存native_electron／gemini_reply／native_voice／native_store／window／preloadとrelease buildを現物確認。中継・専用exeのコード所有は未実装。人格・行動・保存と声の所有を移さず、個人CLI枠の多人数中継は不採用。無料API案は新サービスとデータ条件の本人判断待ち。
+2026-12-21配布接続：[Windows試遊版](../specs/core/word_windows_playtest_distribution.md)が要件・公式調査・検証同意／実画面quotaと未決定を所有。scripts/verification/distribution_feasibility.jsは合成データだけのMiniflare／D1並行・分離／再起動・容量検証工具で、ゲームから呼ばず本番認証も持たない。無料API＋Cloudflareの成立検証は本人同意済み。中継・専用exeは未実装で、既存人格・行動・声・保存の所有は移さない。個人CLI枠共有は不採用。
 
 2026-12-21：[交換目的の屋外訪問](../specs/core/word_llm_native_system.md#連絡先交換を目的とする屋外訪問2026-12-21)。walk.visitPurpose→store.mentorIntro→root practice.contactVisit/context、runtime原turn／当時context照合、main practice限定三発話が所有。compass条件と既存保存／声を維持。smoke_native_social_visits --contactが七言語二幅と保存再開を検証。実モデル／実TTSは別。最終検証はCURRENT。
 

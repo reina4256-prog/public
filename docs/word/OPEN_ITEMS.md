@@ -1,6 +1,6 @@
 # 維持条件と保留の入口
 
-2026-12-21 Windows配布：[調査正本](../specs/core/word_windows_playtest_distribution.md)。試遊者の設定不要／追加課金なし・全員18歳以上日本国内は確定。個人CLI枠の共有中継は規約上不採用。無料APIのデータ条件と新ホスト利用、無料projectの実枠／声継続が判断待ち／未確認。中継・専用Native exe・クリーンWindows／同時利用・障害・秘密非混入は未実装／未検証。既存build:demoを配布可能に昇格しない。
+2026-12-21 Windows配布：[正本](../specs/core/word_windows_playtest_distribution.md)。無料APIの条件を満たす試遊＋Cloudflare無料枠での成立検証は本人同意済み。実画面の会話20RPD・TTS各10RPDは全員共有で、長い声付き試遊の容量問題が残る。ローカル合成D1工具の並行／分離／永続化は本番認証・実API・声継続の確認ではない。Cloudflare提供者サインイン、実Freeプラン・API接続・公開CPU、Native exe・クリーンWindows／ゲーム同時利用・障害表示／秘密非混入は未確認／未実装。個人CLI共有不採用・旧build:demoは配布可能に昇格しない。
 
 2026-12-21：[交換目的の屋外訪問](../specs/core/word_llm_native_system.md#連絡先交換を目的とする屋外訪問2026-12-21)。原依頼と実到着に限定して目的を保持。この訪問だけ課題／家相談を始めず、元進行と現物・当時全カード／版／経験、全枠／回数／全保留を維持。交換を強制せず実提案・承諾が必要。実モデル／実TTS未確認。検証／発行はCURRENT。
 
