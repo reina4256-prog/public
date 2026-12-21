@@ -1,6 +1,6 @@
 # ゲーム仕様書インデックス
 
-2026-12-21 Windows試遊配布：[接続・exe配布の正本](core/word_windows_playtest_distribution.md)。無料API条件＋Cloudflare無料枠の成立検証に本人同意。実無料quotaとCloudflare Free・D1検証DB／逐次SQL分離保存を確認。無料project検証キー1個新設も明示承認後に実施、非表示入力工具を準備したが実API／TTSは0。並行・音声分割保存はローカル合成工具の結果であり、本番認証・公開CPU／HTTP同時利用・Native配布exeは未検証／未実装。個人CLI枠共有は不採用、既存ゲーム・保存を保持する。詳細結果はCURRENT。
+2026-12-21 Windows試遊配布：[接続・exe配布の正本](core/word_windows_playtest_distribution.md)。無料構成検証と無料project検証キー1個新設は本人承認済み。実Cloudflare Free／D1逐次分離保存を確認。本人の初回実会話は1試行HTTP400で拒否、成功0／TTS未試行。理由を破棄した原reportを維持し、明示的な単独診断を準備。並行・音声分割保存はローカル合成工具の結果で、本番認証・公開CPU／HTTP同時利用・Native配布exeは未検証／未実装。個人CLI枠共有は不採用、既存ゲーム・保存を保持する。詳細はCURRENT。
 
 2026-12-21：[交換目的の屋外訪問](core/word_llm_native_system.md#連絡先交換を目的とする屋外訪問2026-12-21)。原探索目的を冒険家・建築士との実対面へ保持し、この訪問では課題／家相談を始めない。原提案・承諾とcompass条件、既存枠・声・保存を維持。検証／発行はCURRENT。
 

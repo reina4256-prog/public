@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
-const {probe,requestBody,inspect,readSecret,ENDPOINT,LIMIT}=require('./free_api_probe');
+const {probe,requestBody,inspect,readSecret,errorSummary,ENDPOINT,LIMIT}=require('./free_api_probe');
 const ROOT=path.resolve(__dirname,'../../docs/.local-history/verification-runs');
 fs.mkdirSync(ROOT,{recursive:true});
 const base=fs.mkdtempSync(path.join(ROOT,'free-api-probe-tests-'));
@@ -32,7 +32,7 @@ test('two concurrent invocations only dispatch once',async()=>{
     const results=await Promise.allSettled([probe(options),probe(options)]);
     assert.equal(calls,1);assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
 });
-test('provider HTTP error does not read or persist an echoed credential',async()=>{
+test('unreadable HTTP error does not fall back to logging raw text',async()=>{
     let reads=0;const result=await probe({kind:'adventurer',key,directory:folder('rejected'),fetcher:async()=>({status:429,ok:false,
         body:{cancel:async()=>{}},text:async()=>{reads++;return key;}})});
     assert.equal(reads,0);assert.equal(result.state,'http_rejected');assert.equal(result.httpStatus,429);assert.equal(JSON.stringify(result).includes(key),false);
@@ -63,4 +63,38 @@ test('existing WAV format validated without saving or playing audio',()=>{
 });
 test('secret prompt refuses noninteractive input instead of echoing or consuming stdin',async()=>{
     await assert.rejects(readSecret({isTTY:false},{isTTY:true}),/interactive_terminal_required/);
+});
+test('HTTP rejection retains only allowlisted enums and message hints, including escaped key echoes',async()=>{
+    const directory=folder('diagnostics');
+    const encoded=JSON.stringify({error:{status:'INVALID_ARGUMENT',message:'API key invalid '+key+' private-account@example.invalid',
+        details:[{reason:'API_KEY_INVALID',metadata:{secret:key}},{reason:key}]}}).split(key).join([...key].map(c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')).join(''));
+    const result=await probe({kind:'conversation',key,directory,fetcher:async()=>new Response(encoded,{status:400})});
+    assert.equal(result.state,'http_rejected');assert.equal(result.providerStatus,'INVALID_ARGUMENT');
+    assert.deepEqual(result.providerReasons,['API_KEY_INVALID']);assert.deepEqual(result.messageHints,['api_key']);
+    const raw=fs.readFileSync(path.join(directory,'conversation.json'),'utf8');
+    for(const secret of [key,'private-account@example.invalid','metadata','message\"'])assert.equal(raw.includes(secret),false);
+    assert.deepEqual(errorSummary({error:{status:key,message:requestBody('conversation').input,details:[{reason:key}]}},key),
+        {errorBodyState:'parsed',messageHints:[]});
+});
+test('oversized, malformed or interrupted error body preserves the known HTTP rejection',async()=>{
+    for(const [name,body,headers] of [['oversize',key,{'content-length':'20000'}],['malformed',key,{}]]){
+        const result=await probe({kind:'conversation',key,directory:folder(name),fetcher:async()=>new Response(body,{status:400,headers})});
+        assert.equal(result.state,'http_rejected');assert.equal(result.errorBodyState,'unavailable');assert.equal(JSON.stringify(result).includes(key),false);
+    }
+});
+test('explicit diagnostic is separate, preserves the 400 report, and cannot follow unknown or success',async()=>{
+    const directory=folder('explicit');let calls=0;
+    await assert.rejects(probe({kind:'conversation-diagnostic',key,directory,fetcher:async()=>{calls++;return response();}}));
+    assert.equal(calls,0);
+    await probe({kind:'conversation',key,directory,fetcher:async()=>Response.json({error:{status:'INVALID_ARGUMENT'}},{status:400})});
+    const file=path.join(directory,'conversation.json'),before=fs.readFileSync(file,'utf8');
+    const result=await probe({kind:'conversation-diagnostic',key,directory,fetcher:async()=>{calls++;return response();}});
+    assert.equal(result.state,'completed');assert.equal(calls,1);assert.equal(result.predecessorSha256.length,64);assert.equal(fs.readFileSync(file,'utf8'),before);
+    await assert.rejects(probe({kind:'conversation-diagnostic',key,directory,fetcher:async()=>{calls++;return response();}}));assert.equal(calls,1);
+    for(const state of ['unknown','dispatched','completed']){
+        const dir=folder('blocked-'+state);fs.mkdirSync(dir,{recursive:true});
+        fs.writeFileSync(path.join(dir,'conversation.json'),JSON.stringify({kind:'conversation',state,httpStatus:400,attempts:1}));
+        await assert.rejects(probe({kind:'conversation-diagnostic',key,directory:dir,fetcher:async()=>{calls++;return response();}}));
+    }
+    assert.equal(calls,1);
 });

@@ -54,7 +54,7 @@ UPDATE feasibility_requests SET state='dispatched'
 
 AI Studioの「すべてのプロジェクト」キー一覧では当初Tier 1のai-pet-gameキー1件だけを確認。無料project用の既存キーは一覧に見つからず、未インポートprojectのキーまで不存在と断定しない。「APIキーを作成」入口は永続資格新設への明示承認が必要として自動承認レビューが一度拒否。その後、本人が今回のaction-time依頼へ「検証専用キーの作成を許可する」と回答したため、無料Default Gemini Projectを明示選択し、`word-playtest-feasibility`キー1個を作成。完了後の一覧で同project・無料枠表示を確認した。鍵本文をtool出力・ログへ出さず、コピー操作も未実施。既存Tier 1キー・課金設定は変更していない。
 
-実API試行はまだ0。提供者用の非表示入力端末は通常権限／権限付きStart-Processでも操作可能なwindowを公開せず、Computer UseのGit CMD起動もtargetable windowなし。作成した未入力のPowerShell子3個は終了し、残数0を確認（初回Stop-ProcessはNullReference、Force後に指定IDの件数で確認）。キーを渡しておらず、Googleへの生成呼出もない。提供者が自分の端末で下記工具へ鍵を非表示入力する手動入口が残る。これは配布相手へ求める設定ではない。ブラウザーの認証をshellから抽出したり、鍵をチャット・一時ファイルへ転記して迂回しない。
+提供者用の非表示入力端末は通常権限／権限付きStart-Processでも操作可能なwindowを公開せず、Computer UseのGit CMD起動もtargetable windowなし。作成した未入力のPowerShell子3個は終了し、残数0を確認（初回Stop-ProcessはNullReference、Force後に指定IDの件数で確認）。その後本人が自分の端末で鍵を非表示入力し、**実会話APIは1試行・HTTP 400で拒否**。conversation.jsonのsourceSha256は初版工具a0a4dee64573e048a72697e5b473fc328aa2ceb707ab200087385562824040e5と一致、attempts:1／http_rejected／応答本文・音声非保存。受信した返答／生成成功は0件、実TTSは未試行。初版はエラー本文を読まず破棄するため、400の理由は失われており、鍵不正・課金条件・要求形式のどれとも断定しない。鍵本文を再取得せず、原reportを維持する。これは配布相手へ求める設定ではない。ブラウザー認証の抽出や鍵のチャット・一時ファイル転記で迂回しない。
 
 ### 検証工具の範囲
 
@@ -68,7 +68,9 @@ AI Studioの「すべてのプロジェクト」キー一覧では当初Tier 1�
 
 `scripts/verification/free_api_probe.js`は提供者だけが使う別工具。無料project確認後に`--live conversation --free-project-confirmed`で固定の英語接続文1回、adventurer／builder／dealerはそれぞれ既存のLeda／Charon／Koreによる固定日本語TTS1回を試す。既定では何も送信しない。鍵は対話端末の非表示入力だけで受け、引数／環境変数／ファイルから読まない。送信先はGoogleの固定Interactionsだけ、redirect拒否、store:false／previous interactionなし、会話max_output_tokens256。現行REST一次資料のApi-Revision 2026-05-20を明示する。ゲームへこの短い接続文の上限を適用しない。[公式REST例](https://aistudio.google.com/docs/text-generation)、[Interactions](https://aistudio.google.com/docs/interactions-overview)。
 
-要求は種類ごとの排他ファイルを作成・flush後にdispatchedを永続化し、自動再試行／fallbackをしない。既存記録があれば再実行を拒否、timeout／通信・出力読取不明はunknownで保持。ログは列挙した状態・HTTP番号・文字数／音声byte数とhashだけで、エラー本文・返答本文・音声・鍵は保存しない。音声は既存validWavだけで形式確認し、再生しない。キーの属するproject／請求状態をAPI応答から検証できたとは報告しない。作成声の取得・作成や既存声の聴感／裁定品質の確認は別に残る。工具テストは模擬fetchだけで9件通過、word-verification-3wDKAyの6check／監査test99＋工具test16＝115pass、依存reviewRequiredなし。PTYで短い無効な合成入力が非表示のまま拒否・実exit1となり、API未送信も確認した。実モデル／実TTSはまだ0。
+要求は種類ごとの排他ファイルを作成・flush後にdispatchedを永続化し、自動再試行／fallbackをしない。既存記録があれば再実行を拒否、timeout／通信・出力読取不明はunknownで保持。エラーは最大16KiBをメモリ内で解析し、既知status／reason列挙値と固定messageHints分類だけを記録するよう改修した。メッセージ本文・metadata・鍵・返答本文・音声は保存せず、分類は原因確定を意味しない。HTTP拒否後のエラー本文読取失敗も、既に得たhttp_rejectedをunknownへ変更しない。音声は既存validWavだけで形式確認し、再生しない。キーの属するproject／請求状態をAPI応答から検証できたとは報告しない。作成声の取得・作成や既存声の聴感／裁定品質は別に残る。
+
+初回400に限る明示的な次の単独検証として`--live conversation-diagnostic --free-project-confirmed`を用意した。同じ公式要求形式で、旧conversation.jsonがattempts:1／http_rejected／HTTP400の場合だけ実行できる。新reportはconversation-diagnostic.jsonへ別保存し、原reportのhashを関連付ける。成功／dispatched／unknownからの再送や、診断の二重起動・再実行は拒否する。既存400記録を消さず、キーの新設も不要。本人の手元非表示入力が必要で、自動再送は実施していない。今回公式create-interactionでmax_output_tokens等を再照合したが、400だけから原因を推測して要求を変更しない。旧9件に固定診断情報保存／Unicode化した鍵echo・過大／壊れたエラー／診断条件と原report保持の模擬テストを追加し、12件pass。VALIDATIONのword-verification-86uvGBは6check／監査test99＋工具test16＝115pass、reviewRequiredなし。実TTS／七言語renderer・クリーンWindows配布の検証には昇格しない。
 
 **無料構成の成立検証中。設定不要の中継、Native配布exe、公開先は未実装・未発行。** 旧版のbuild:demoを今回の配布物と呼ばない。
 

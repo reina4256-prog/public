@@ -1,6 +1,6 @@
 # 新方式：普段読む入口
 
-2026-12-21 Windows試遊版：[無料API＋Cloudflareの成立検証](../specs/core/word_windows_playtest_distribution.md)に本人同意。無料quota・実Cloudflare FreeとD1逐次分離保存、ローカル工具の並行／音声分割保存を確認。無料project検証キー1個は明示承認後に作成、提供者用非表示入力工具を準備。実API／声継続・公開CPU／HTTP同時利用は未確認。無料TTSは各モデル10回/日と小さく、中継／Native配布exeは未実装。個人CLI枠共有は不採用。[操作ガイド](PLAYER_GUIDE.md)の開発起動と区別する。
+2026-12-21 Windows試遊版：[無料API＋Cloudflare成立検証](../specs/core/word_windows_playtest_distribution.md)と無料project検証キー1個新設は本人承認済み。実Free／D1逐次分離保存・ローカル並行／音声分割保存を確認。本人の初回実会話はHTTP400で拒否、成功0／TTS未試行。理由は初版が破棄し、原reportを維持して明示的な単独診断を準備。無料quota・声継続・公開CPU／HTTP同時利用は未解決、中継／Native配布exeは未実装。個人CLI枠共有は不採用。[操作ガイド](PLAYER_GUIDE.md)の開発起動と区別する。
 
 2026-12-21：[交換目的の屋外訪問](../specs/core/word_llm_native_system.md#連絡先交換を目的とする屋外訪問2026-12-21)。原探索目的を冒険家・建築士との実対面へ保持し、課題／家相談へ置き換えない。実提案・承諾と既存枠／声／保存を維持。検証／発行はCURRENT。
 

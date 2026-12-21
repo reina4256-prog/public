@@ -5,6 +5,7 @@ const ENDPOINT='https://generativelanguage.googleapis.com/v1beta/interactions';
 const ROOT=path.resolve(__dirname,'../../docs/.local-history/free-api-probe');
 const LIMIT=8*1024*1024;
 const OPTIONS=Object.freeze({conversation:{model:'gemini-3.8-flash'},
+    'conversation-diagnostic':{model:'gemini-3.8-flash'},
     adventurer:{model:'gemini-3.8-flash-tts',voice:'Leda'},
     builder:{model:'gemini-3.8-flash-tts',voice:'Charon'},
     dealer:{model:'gemini-3.8-flash-tts',voice:'Kore'}});
@@ -16,17 +17,17 @@ function requestBody(kind){
         :{model:option.model,store:false,input:'This is a synthetic connectivity test. Reply with exactly CONNECTION_OK.',
             generation_config:{max_output_tokens:256}};
 }
-async function boundedJson(response){
-    if(Number(response.headers.get('content-length'))>LIMIT)throw new Error('response_size');
+async function boundedJson(response,limit=LIMIT){
+    if(Number(response.headers.get('content-length'))>limit){await response.body?.cancel();throw new Error('response_size');}
     const reader=response.body.getReader(),chunks=[];let length=0;
     try{while(true){const {done,value}=await reader.read();if(done)break;length+=value.length;
-        if(length>LIMIT){await reader.cancel();throw new Error('response_size');}chunks.push(Buffer.from(value));}
+        if(length>limit){await reader.cancel();throw new Error('response_size');}chunks.push(Buffer.from(value));}
     }finally{reader.releaseLock();}
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 function inspect(kind,value){
     const parts=(Array.isArray(value?.steps)?value.steps:[]).filter(s=>s.type==='model_output').flatMap(s=>Array.isArray(s.content)?s.content:[]);
-    if(kind==='conversation'){
+    if(!OPTIONS[kind]?.voice){
         const text=parts.filter(p=>p.type==='text'&&typeof p.text==='string').map(p=>p.text).join('');
         return {formatValid:text.trim()==='CONNECTION_OK',textCharacters:text.length};
     }
@@ -41,16 +42,44 @@ function writeReport(file,report){
     fs.writeFileSync(file+'.tmp',JSON.stringify(report,null,2)+'\n',{encoding:'utf8',flush:true,mode:0o600});
     fs.renameSync(file+'.tmp',file);
 }
+function errorSummary(value,key){
+    const error=value?.error,statuses=['INVALID_ARGUMENT','UNAUTHENTICATED','PERMISSION_DENIED','RESOURCE_EXHAUSTED','FAILED_PRECONDITION','NOT_FOUND','INTERNAL','UNAVAILABLE','DEADLINE_EXCEEDED'];
+    const allowed=['API_KEY_INVALID','API_KEY_EXPIRED','API_KEY_SERVICE_BLOCKED','API_KEY_HTTP_REFERRER_BLOCKED','API_KEY_IP_ADDRESS_BLOCKED',
+        'ACCESS_DENIED','SERVICE_DISABLED','CONSUMER_INVALID','BILLING_DISABLED','BILLING_NOT_ACTIVE','RATE_LIMIT_EXCEEDED','QUOTA_EXCEEDED'];
+    const summary={errorBodyState:'parsed'};
+    if(statuses.includes(error?.status))summary.providerStatus=error.status;
+    const reasons=(Array.isArray(error?.details)?error.details:[]).map(d=>d?.reason).filter(r=>allowed.includes(r));
+    if(reasons.length)summary.providerReasons=[...new Set(reasons)];
+    // Message-derived flags are hints, not a diagnosis. No provider-controlled strings leave this function.
+    let message=typeof error?.message==='string'?error.message:'';
+    if(key)message=message.split(key).join('');
+    for(const kind of Object.keys(OPTIONS)){
+        const body=requestBody(kind),text=typeof body.input==='string'?body.input:body.input[0].content[0].text;
+        message=message.split(text).join('');
+    }
+    summary.messageHints=Object.entries({api_key:/\bapi[_ -]?key\b/i,api_revision:/\bapi[-_ ]?revision\b|\brevision header\b/i,
+        model:/\bmodel\b/i,request_field:/\bunknown (?:name|field)\b|\bunrecognized field\b|\bmax_output_tokens\b|\bgeneration_config\b/i,
+        billing:/\bbilling\b/i,location:/\blocation\b|\bregion\b/i,quota:/\bquota\b|\brate limit\b/i})
+        .filter(([,pattern])=>pattern.test(message)).map(([name])=>name);
+    return summary;
+}
+function diagnosticPredecessor(kind,directory){
+    if(kind!=='conversation-diagnostic')return null;
+    const file=path.join(directory,'conversation.json'),raw=fs.readFileSync(file),prior=JSON.parse(raw);
+    if(prior.kind!=='conversation'||prior.state!=='http_rejected'||prior.httpStatus!==400||prior.attempts!==1)throw new Error('diagnostic_requires_explicit_400');
+    return crypto.createHash('sha256').update(raw).digest('hex');
+}
 async function probe({kind,key,directory=ROOT,fetcher=fetch,timeout=60000}){
     const body=requestBody(kind);
     if(typeof key!=='string'||!/^[A-Za-z0-9_-]{20,512}$/.test(key))throw new Error('invalid_key');
     fs.mkdirSync(directory,{recursive:true});
-    const file=path.join(directory,kind+'.json');
+    const predecessorSha256=diagnosticPredecessor(kind,directory),file=path.join(directory,kind+'.json');
     const report={version:1,kind,model:OPTIONS[kind].model,voice:OPTIONS[kind].voice||null,
         sourceSha256:crypto.createHash('sha256').update(fs.readFileSync(__filename)).digest('hex'),
         startedAt:new Date().toISOString(),freeProjectConfirmedByOperator:true,
         billingStateVerifiedByApi:false,state:'reserved',attempts:0,syntheticInput:true,
         providerResponseStored:false,audioStored:false};
+    if(predecessorSha256)report.predecessorSha256=predecessorSha256;
     // Exclusive creation refuses a second process and later reruns, including uncertain dispatches.
     const fd=fs.openSync(file,'wx',0o600);
     try{fs.writeFileSync(fd,JSON.stringify(report,null,2)+'\n');fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
@@ -62,8 +91,11 @@ async function probe({kind,key,directory=ROOT,fetcher=fetch,timeout=60000}){
             headers:{'Content-Type':'application/json','Api-Revision':'2026-05-20','x-goog-api-key':key},body:JSON.stringify(body)});
         report.httpStatus=response.status;
         if(!response.ok){
-            // Do not read or log errors: they can echo keys, prompts or account metadata.
-            await response.body?.cancel();report.state='http_rejected';
+            report.state='http_rejected';
+            // Read at most 16 KiB, retaining only fixed enums and boolean-derived hints.
+            // A body-read failure must not erase the already received HTTP rejection.
+            try{Object.assign(report,errorSummary(await boundedJson(response,16384),key));}
+            catch(_){report.errorBodyState='unavailable';}
         }else{
             Object.assign(report,inspect(kind,await boundedJson(response)));
             report.state=report.formatValid?'completed':'output_rejected';
@@ -90,14 +122,15 @@ function readSecret(input=process.stdin,output=process.stdout){
 async function main(args){
     if(args.length!==3||args[0]!=='--live'||!Object.hasOwn(OPTIONS,args[1])||args[2]!=='--free-project-confirmed'){
         process.stdout.write('Provider only: node scripts/verification/free_api_probe.js --live conversation --free-project-confirmed\n');
-        process.stdout.write('Other single probes: adventurer, builder, dealer. No retries, fallback, key storage or billing changes.\n');return;
+        process.stdout.write('Other single probes: adventurer, builder, dealer; conversation-diagnostic only after a recorded HTTP 400. No automatic retries, fallback, key storage or billing changes.\n');return;
     }
     // Refuse before asking for a key if an operation has already been reserved or attempted.
     if(fs.existsSync(path.join(ROOT,args[1]+'.json')))throw new Error('probe_already_recorded');
+    diagnosticPredecessor(args[1],ROOT);
     let key=await readSecret();
     try{const result=await probe({kind:args[1],key});process.stdout.write(JSON.stringify(result,null,2)+'\n');
         if(result.state!=='completed')process.exitCode=1;
     }finally{key='';}
 }
 if(require.main===module)main(process.argv.slice(2)).catch(()=>{process.stderr.write('Probe stopped. No automatic retry. Review the local report or terminal requirements.\n');process.exitCode=1;});
-module.exports={requestBody,inspect,probe,readSecret,OPTIONS,ENDPOINT,LIMIT};
+module.exports={requestBody,inspect,probe,readSecret,errorSummary,OPTIONS,ENDPOINT,LIMIT};

@@ -1,6 +1,6 @@
 # 維持条件と保留の入口
 
-2026-12-21 Windows配布：[正本](../specs/core/word_windows_playtest_distribution.md)。無料API条件＋Cloudflare無料枠の成立検証は本人同意済み。Cloudflareサインイン・実Free・D1検証DB作成／合成2tenantの逐次保存と再読込は確認。無料Default Gemini Projectの検証キー1個新設も明示承認後に実施、未コピー・実API0。提供者用free_api_probe.jsへ本人の非表示入力が残る。実画面の会話20RPD・TTS各10RPDは全員共有で容量問題が残る。ローカル並行工具／実D1逐次確認を本番認証・HTTP同時利用・実API／声継続・公開CPU成功に昇格しない。Native exe・クリーンWindows／ゲーム同時利用・障害表示／秘密非混入は未確認／未実装。個人CLI共有不採用・旧build:demoは配布可能に昇格しない。
+2026-12-21 Windows配布：[正本](../specs/core/word_windows_playtest_distribution.md)。無料構成検証と検証キー1個新設は本人承認済み。実Cloudflare Free／D1逐次保存を確認。本人の初回実会話は1試行HTTP400で拒否、成功0・TTS未試行。理由を破棄した原reportは保持し、提供者用free_api_probe.jsの明示conversation-diagnosticが次の非表示入力。キー新設／原report削除・自動再送は不要。会話20RPD・TTS各10RPDは全員共有で容量問題が残る。ローカル並行／実D1逐次確認を本番認証・実HTTP同時利用／声継続・公開CPU成功に昇格しない。Native exe・クリーンWindows／障害表示／秘密非混入は未確認／未実装。個人CLI共有不採用・旧build:demoは配布可能に昇格しない。
 
 2026-12-21：[交換目的の屋外訪問](../specs/core/word_llm_native_system.md#連絡先交換を目的とする屋外訪問2026-12-21)。原依頼と実到着に限定して目的を保持。この訪問だけ課題／家相談を始めず、元進行と現物・当時全カード／版／経験、全枠／回数／全保留を維持。交換を強制せず実提案・承諾が必要。実モデル／実TTS未確認。検証／発行はCURRENT。
 
