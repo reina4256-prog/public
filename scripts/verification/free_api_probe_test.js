@@ -195,7 +195,7 @@ test('opaque credential punctuation and values over 512 bytes reach only the inj
     }
     assert.equal(calls,0);assert.equal(fs.existsSync(directory),false);
 });
-test('Windows secure wrapper preserves opaque credentials through its real child and GET-only mock',
+test('Windows secure wrapper preserves opaque credentials and explicit mode through its real child and GET-only mock',
     {skip:process.platform!=='win32'},()=>{
         const {spawnSync}=require('node:child_process');
         const directory=folder('wrapper-positive');fs.mkdirSync(directory);
@@ -204,13 +204,40 @@ test('Windows secure wrapper preserves opaque credentials through its real child
         const modulePath=path.join(__dirname,'free_api_probe.js');
         fs.writeFileSync(path.join(directory,'free_api_probe.js'),
             `const assert=require('node:assert/strict');const {readKeyPipe,checkKey}=require(${JSON.stringify(modulePath)});`+
-            `(async()=>{const key=await readKeyPipe();assert.equal(key,${JSON.stringify(opaque)});let calls=0;`+
+            `(async()=>{assert.deepEqual(process.argv.slice(2),process.argv[2]==='--check-key-stdin'?['--check-key-stdin','--free-project-confirmed']:['--live-stdin','conversation-authenticated','--free-project-confirmed']);const key=await readKeyPipe();assert.equal(key,${JSON.stringify(opaque)});let calls=0;`+
             `const report=await checkKey({key,directory:${JSON.stringify(path.join(directory,'reports'))},fetcher:async(url,options)=>{calls++;`+
             `assert.equal(options.method,'GET');assert.equal(options.headers['x-goog-api-key'],key);return Response.json({});}});`+
             `assert.equal(calls,1);assert.equal(report.state,'authenticated');assert.equal(report.generationAttempts,0);console.log('SYNTHETIC_PIPE_OK');})().catch(()=>{console.error('SYNTHETIC_PIPE_FAILED');process.exitCode=1;});`);
         const command="function global:Read-Host { param([string]$Prompt,[switch]$AsSecureString) ConvertTo-SecureString '"+opaque+"' -AsPlainText -Force }; & '"+wrapper.replaceAll("'","''")+"' -FreeProjectConfirmed";
-        const result=spawnSync('powershell.exe',['-NoProfile','-Command',command],{encoding:'utf8',timeout:25000});
+        for(const mode of ['check-key','conversation-authenticated']){
+        const result=spawnSync('powershell.exe',['-NoProfile','-Command',command+' -Probe '+mode],{encoding:'utf8',timeout:25000});
         assert.equal(result.error,undefined);assert.equal(result.status,0);
         assert.equal(result.stdout.trim(),'SYNTHETIC_PIPE_OK');assert.equal((result.stdout+result.stderr).includes(opaque),false);
+        }
         for(const file of fs.readdirSync(path.join(directory,'reports')))assert.equal(fs.readFileSync(path.join(directory,'reports',file),'utf8').includes(opaque),false);
+});
+function authenticatedPredecessor(directory){
+    fs.mkdirSync(directory,{recursive:true});const file=path.join(directory,'key-check-00000000-0000-0000-0000-000000000000.json');
+    fs.writeFileSync(file,JSON.stringify({kind:'key-check',state:'authenticated',httpStatus:200,generationAttempts:0,
+        freeProjectConfirmedByOperator:true,finishedAt:'2026-12-21T00:00:00Z'}));return file;
+}
+test('post-authentication conversation preserves previous evidence and permits only one explicit generation',async()=>{
+    const directory=folder('after-auth');const file=authenticatedPredecessor(directory),prior=fs.readFileSync(file);
+    const originals=['conversation','conversation-diagnostic','conversation-envelope'];for(const name of originals)fs.writeFileSync(path.join(directory,name+'.json'),'ORIGINAL_'+name);
+    let calls=0;const options={kind:'conversation-authenticated',key,directory,fetcher:async(_url,{method})=>{
+        calls++;if(calls===1){assert.equal(method,'GET');return Response.json({});}assert.equal(calls,2);assert.equal(method,'POST');return response();}};
+    const result=await probe(options);assert.equal(calls,2);assert.equal(result.state,'completed');assert.equal(result.attempts,1);
+    assert.equal(result.predecessorSha256,require('node:crypto').createHash('sha256').update(prior).digest('hex'));
+    await assert.rejects(probe(options));assert.equal(calls,2);assert.deepEqual(fs.readFileSync(file),prior);
+    for(const name of originals)assert.equal(fs.readFileSync(path.join(directory,name+'.json'),'utf8'),'ORIGINAL_'+name);
+});
+test('post-authentication conversation requires successful evidence and stops without POST after a fresh GET rejection',async()=>{
+    const directory=folder('after-auth-refused');fs.mkdirSync(directory);let calls=0;
+    const options={kind:'conversation-authenticated',key,directory,fetcher:async()=>{calls++;return Response.json({error:{status:'UNAUTHENTICATED'}},{status:401});}};
+    await assert.rejects(probe(options),/authenticated_key_check_required/);assert.equal(calls,0);
+    const file=authenticatedPredecessor(directory);const changed=JSON.parse(fs.readFileSync(file));changed.state='rejected';fs.writeFileSync(file,JSON.stringify(changed));
+    await assert.rejects(probe(options),/authenticated_key_check_required/);assert.equal(calls,0);
+    fs.unlinkSync(file);authenticatedPredecessor(directory);
+    const result=await probe(options);assert.equal(calls,1);assert.equal(result.state,'preflight_rejected');assert.equal(result.attempts,0);
+    await assert.rejects(probe(options));assert.equal(calls,1);
 });

@@ -11,6 +11,7 @@ function validKeyInput(key){
         &&/^[\x21-\x7e]+$/.test(key)&&!/["']/.test(key);
 }
 const OPTIONS=Object.freeze({conversation:{model:'gemini-3.8-flash'},
+    'conversation-authenticated':{model:'gemini-3.8-flash'},
     'conversation-diagnostic':{model:'gemini-3.8-flash'},
     'conversation-envelope':{model:'gemini-3.8-flash'},
     adventurer:{model:'gemini-3.8-flash-tts',voice:'Leda'},
@@ -78,6 +79,15 @@ function errorSummary(value,key){
     return summary;
 }
 function diagnosticPredecessor(kind,directory){
+    if(kind==='conversation-authenticated'){
+        const prior=fs.readdirSync(directory).filter(name=>/^key-check-[a-f0-9-]+\.json$/.test(name))
+            .map(name=>{const raw=fs.readFileSync(path.join(directory,name));return {raw,report:JSON.parse(raw)};})
+            .filter(({report:r})=>r.kind==='key-check'&&r.state==='authenticated'&&r.httpStatus===200
+                &&r.generationAttempts===0&&r.freeProjectConfirmedByOperator===true)
+            .sort((a,b)=>String(b.report.finishedAt).localeCompare(String(a.report.finishedAt)))[0];
+        if(!prior)throw new Error('authenticated_key_check_required');
+        return crypto.createHash('sha256').update(prior.raw).digest('hex');
+    }
     if(!['conversation-diagnostic','conversation-envelope'].includes(kind))return null;
     const previous=kind==='conversation-diagnostic'?'conversation':'conversation-diagnostic';
     const file=path.join(directory,previous+'.json'),raw=fs.readFileSync(file),prior=JSON.parse(raw);
@@ -101,7 +111,7 @@ async function probe({kind,key,directory=ROOT,fetcher=fetch,timeout=60000}){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
     let dispatched=false;
     try{
-        if(kind==='conversation-envelope'){
+        if(['conversation-envelope','conversation-authenticated'].includes(kind)){
             // Read-only authentication/model access check; never generates text or audio.
             report.state='preflight';writeReport(file,report);
             const preflight=await fetcher('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash',
@@ -189,15 +199,16 @@ async function main(args){
         try{const result=await checkKey({key});process.stdout.write(JSON.stringify(result,null,2)+'\n');if(result.state!=='authenticated')process.exitCode=1;}
         finally{key='';}return;
     }
-    if(args.length!==3||args[0]!=='--live'||!Object.hasOwn(OPTIONS,args[1])||args[2]!=='--free-project-confirmed'){
+    if(args.length!==3||!['--live','--live-stdin'].includes(args[0])||!Object.hasOwn(OPTIONS,args[1])||args[2]!=='--free-project-confirmed'){
         process.stdout.write('Provider only: node scripts/verification/free_api_probe.js --live conversation --free-project-confirmed\n');
         process.stdout.write('Read-only authentication only: --check-key --free-project-confirmed (never generates).\n');
+        process.stdout.write('After an authenticated key check: Windows check_free_api_key.ps1 -FreeProjectConfirmed -Probe conversation-authenticated (one fixed conversation, no audio).\n');
         process.stdout.write('Other single probes: adventurer, builder, dealer; conversation-diagnostic after the first recorded HTTP 400; conversation-envelope after diagnostic HTTP 400, with read-only key preflight. No automatic retries, fallback, key storage or billing changes.\n');return;
     }
-    // Refuse before asking for a key if an operation has already been reserved or attempted.
+    // Refuse before dispatch, and before a TTY prompt, if already reserved or attempted.
     if(fs.existsSync(path.join(ROOT,args[1]+'.json')))throw new Error('probe_already_recorded');
     diagnosticPredecessor(args[1],ROOT);
-    let key=await readSecret();
+    let key=args[0]==='--live-stdin'?await readKeyPipe():await readSecret();
     try{const result=await probe({kind:args[1],key});process.stdout.write(JSON.stringify(result,null,2)+'\n');
         if(result.state!=='completed')process.exitCode=1;
     }finally{key='';}

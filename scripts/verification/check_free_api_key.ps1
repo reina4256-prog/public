@@ -1,4 +1,7 @@
-param([switch]$FreeProjectConfirmed)
+param(
+    [switch]$FreeProjectConfirmed,
+    [ValidateSet('check-key', 'conversation-authenticated')][string]$Probe = 'check-key'
+)
 # Provider-only. Windows owns hidden input; the key goes only through a private child stdin pipe.
 # No arguments, environment variables, clipboard access, files, or game renderer carry the key.
 $ErrorActionPreference = 'Stop'
@@ -20,7 +23,13 @@ try {
     $probeScript = Join-Path $PSScriptRoot 'free_api_probe.js'
     $startInfo = New-Object System.Diagnostics.ProcessStartInfo
     $startInfo.FileName = $nodePath
-    $startInfo.Arguments = '"' + $probeScript + '" --check-key-stdin --free-project-confirmed'
+    if ($Probe -eq 'check-key') {
+        $startInfo.Arguments = '"' + $probeScript + '" --check-key-stdin --free-project-confirmed'
+        $processTimeout = 20000
+    } else {
+        $startInfo.Arguments = '"' + $probeScript + '" --live-stdin conversation-authenticated --free-project-confirmed'
+        $processTimeout = 65000
+    }
     $startInfo.UseShellExecute = $false
     $startInfo.CreateNoWindow = $true
     $startInfo.RedirectStandardInput = $true
@@ -35,7 +44,7 @@ try {
     $probeProcess.StandardInput.Write($plainKey)
     $probeProcess.StandardInput.Close()
     $plainKey = $null
-    if (-not $probeProcess.WaitForExit(20000)) {
+    if (-not $probeProcess.WaitForExit($processTimeout)) {
         $probeProcess.Kill()
         $probeProcess.WaitForExit()
         throw 'key_check_timeout'
