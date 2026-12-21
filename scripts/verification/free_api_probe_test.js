@@ -47,6 +47,8 @@ test('timeout aborts exactly one dispatched request and remains unknown',async()
     let calls=0;const result=await probe({kind:'conversation',key,directory:folder('timeout'),timeout:10,
         fetcher:async(_url,{signal})=>{calls++;return new Promise((_resolve,reject)=>signal.addEventListener('abort',()=>reject(new Error(key)),{once:true}));}});
     assert.equal(calls,1);assert.equal(result.state,'unknown');
+    assert.deepEqual(result.diagnostics.failure,{kind:'deadline',phase:'generation_headers'});
+    assert.equal(result.diagnostics.deadlineExpired,true);
 });
 test('oversized or invalid output never becomes success or raw diagnostics',async()=>{
     const large=await probe({kind:'conversation',key,directory:folder('large'),fetcher:async()=>new Response(key,{headers:{'content-length':String(LIMIT+1)}})});
@@ -221,6 +223,64 @@ function authenticatedPredecessor(directory){
     fs.writeFileSync(file,JSON.stringify({kind:'key-check',state:'authenticated',httpStatus:200,generationAttempts:0,
         freeProjectConfirmedByOperator:true,finishedAt:'2026-12-21T00:00:00Z'}));return file;
 }
+test('real loopback fetch distinguishes header wait and body wait deadlines without any external request',async()=>{
+    const http=require('node:http');
+    for(const phase of ['generation_headers','generation_body']){
+        let received=0,calls=0;
+        const server=http.createServer((_req,res)=>{received++;if(phase==='generation_body'){
+            res.writeHead(200,{'Content-Type':'application/json'});res.flushHeaders();res.write('{"steps":');}});
+        await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+        try{
+            const directory=folder('loopback-'+phase);
+            const options={kind:'conversation',key,directory,timeout:500,
+                fetcher:async(_url,{signal})=>{calls++;return fetch('http://127.0.0.1:'+server.address().port,{signal});}};
+            const result=await probe(options);
+            assert.equal(received,1);assert.equal(calls,1);assert.equal(result.state,'unknown');assert.equal(result.attempts,1);
+            assert.deepEqual(result.diagnostics.failure,{kind:'deadline',phase});
+            assert.equal(result.diagnostics.timeoutMs,500);assert.equal(result.diagnostics.deadlineExpired,true);
+            assert.equal(Number.isFinite(result.diagnostics.elapsedMs),true);
+            assert.equal(Object.hasOwn(result,'httpStatus'),phase==='generation_body');
+            await assert.rejects(probe(options));assert.equal(calls,1);
+            assert.equal(fs.readFileSync(path.join(directory,'conversation.json'),'utf8').includes(key),false);
+        }finally{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
+    }
+});
+test('diagnostics keep only fixed network codes and never exception messages, URLs, stacks or arbitrary causes',async()=>{
+    for(const [index,code] of ['ENOTFOUND','ECONNRESET',key].entries()){
+        const directory=folder('safe-exception-'+index);
+        const error=new Error('https://private.invalid/'+key,{cause:{code,message:key,headers:{authorization:key}}});
+        error.stack=key;
+        const result=await probe({kind:'conversation',key,directory,fetcher:async()=>{throw error;}});
+        assert.deepEqual(result.diagnostics.failure,code===key?{kind:'other',phase:'generation_headers'}:
+            {kind:'transport',phase:'generation_headers',networkCode:code});
+        assert.equal(result.diagnostics.deadlineExpired,false);
+        const text=fs.readFileSync(path.join(directory,'conversation.json'),'utf8');
+        for(const value of [key,'private.invalid','authorization','stack'])assert.equal(text.includes(value),false);
+    }
+    const result=await checkKey({key,directory:folder('safe-auth-exception'),fetcher:async()=>{
+        const error=new Error(key);error.cause={code:'UND_ERR_CONNECT_TIMEOUT'};throw error;}});
+    assert.equal(result.state,'unknown');assert.equal(result.generationAttempts,0);
+    assert.deepEqual(result.diagnostics.failure,{kind:'transport',phase:'authentication_headers',networkCode:'UND_ERR_CONNECT_TIMEOUT'});
+});
+test('expired authentication deadline cannot start a generation after response cancellation finishes',async()=>{
+    const directory=folder('deadline-before-generation');predecessor(directory);let calls=0;
+    const result=await probe({kind:'conversation-envelope',key,directory,timeout:10,fetcher:async(_url,{signal})=>{
+        calls++;return {ok:true,status:200,body:{cancel:()=>new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}))}};}});
+    assert.equal(calls,1);assert.equal(result.attempts,0);assert.equal(result.state,'not_dispatched');
+    assert.deepEqual(result.diagnostics.failure,{kind:'deadline',phase:'authentication_body'});
+});
+test('body decoding and size diagnostics preserve known HTTP rejection and successful output validation',async()=>{
+    const bad=await probe({kind:'conversation',key,directory:folder('json-diagnostic'),fetcher:async()=>new Response(key)});
+    assert.equal(bad.state,'unknown');assert.equal(bad.httpStatus,200);
+    assert.deepEqual(bad.diagnostics.failure,{kind:'invalid_json',phase:'generation_body'});
+    const large=await probe({kind:'conversation',key,directory:folder('size-diagnostic'),fetcher:async()=>
+        new Response(key,{status:400,headers:{'content-length':'20000'}})});
+    assert.equal(large.state,'http_rejected');assert.equal(large.httpStatus,400);
+    assert.deepEqual(large.diagnostics.failure,{kind:'response_size',phase:'generation_body'});
+    const success=await probe({kind:'conversation',key,directory:folder('success-diagnostic'),fetcher:async()=>response()});
+    assert.equal(success.state,'completed');assert.equal(success.diagnostics.phase,'output_validation');
+    assert.equal(success.diagnostics.failure,undefined);assert.equal(success.diagnostics.deadlineExpired,false);
+});
 test('post-authentication conversation preserves previous evidence and permits only one explicit generation',async()=>{
     const directory=folder('after-auth');const file=authenticatedPredecessor(directory),prior=fs.readFileSync(file);
     const originals=['conversation','conversation-diagnostic','conversation-envelope'];for(const name of originals)fs.writeFileSync(path.join(directory,name+'.json'),'ORIGINAL_'+name);

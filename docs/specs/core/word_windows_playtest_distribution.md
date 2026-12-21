@@ -72,7 +72,7 @@ AI Studioの「すべてのプロジェクト」キー一覧では当初Tier 1�
 
 実行済み・現在再実行不可の入口は`powershell -NoProfile -File scripts/verification/check_free_api_key.ps1 -FreeProjectConfirmed -Probe conversation-authenticated`。既定は引き続き認証GETだけで、明示した場合だけ固定会話へ進む。成功したkey-check report（HTTP200／生成0／無料project本人確認）を必須とし、そのhashを新conversation-authenticated.jsonへ記録。新しい入力値でもモデルGETを再確認し、拒否ならPOST0で停止、成功後に固定英語文／store:falseを最大1POST実行する。原3report・認証reportは変更しない。排他作成／dispatch前flushを継承し、二重起動・再実行・unknownからの再送は拒否。鍵は私有stdinだけで受け、生成本文／音声は非保存、返答形式・文字数・限定エラーだけ確認する。今回はunknownのまま固定し、実会話成功・実TTS・声継続は未確認。この新modeは試遊者向け手順ではない。
 
-同じ要求を別mode名・別reportへ付け替えて再送しない。unknown-no-resend-LUhvcLでは原reportをコピーした隔離環境へ合成キー／mock fetchを与え、EEXIST拒否／mock呼出0／実network0／コピー不変を確認。原5reportを変更していない。要求はstore:falseでinteraction IDもなく、現reportから既存要求の結果照会は成立していない。[公式の保存仕様](https://aistudio.google.com/docs/interactions-overview#data-storage-retention)ではstore:falseとbackground実行は両立しない。保存を有効にしたbackground＋ID照会へ変更する場合は、プライバシー・保存範囲と再接続の設計を先に整理し、旧unknownの復元・生成取消を保証しない。無料構成成立・本番統合へ進んだとはしない。次の調査は送信せず、既存の限定情報とタイムアウト／回収設計の見直し。
+同じ要求を別mode名・別reportへ付け替えて再送しない。unknown-no-resend-LUhvcLでは原reportをコピーした隔離環境へ合成キー／mock fetchを与え、EEXIST拒否／mock呼出0／実network0／コピー不変を確認。原5reportを変更していない。要求はstore:falseでinteraction IDもなく、現reportから既存要求の結果照会は成立していない。[公式の保存仕様](https://aistudio.google.com/docs/interactions-overview#data-storage-retention)ではstore:falseとbackground実行は両立しない。保存を有効にしたbackground＋ID照会へ変更する場合は、プライバシー・保存範囲と再接続の設計を先に整理し、旧unknownの復元・生成取消を保証しない。無料構成成立・本番統合へ進んだとはしない。今回、追加生成なしの診断改善と[回収方式レビュー](#結果回収方式のレビュー2026-12-21)をまとめた。背景APIの実行は保存変更への本人判断後の工程。
 
 先行診断：本人の`conversation-diagnostic`も1試行HTTP400、errorBodyState:parsed／messageHints:[]、既知status／reasonなし。初回と合わせて提供者キーの実会話POSTは2試行・返答成功0、TTS未試行。原診断report hashは8b7d2f96caf5db5d3932b65a3a5a010f6b50a434f2283f8a152fb19a31448f4c。両原reportを保持し再送・改変していない。
 
@@ -97,6 +97,17 @@ AI Studioの「すべてのプロジェクト」キー一覧では当初Tier 1�
 初回400に限る明示的な次の単独検証として`--live conversation-diagnostic --free-project-confirmed`を用意した。同じ公式要求形式で、旧conversation.jsonがattempts:1／http_rejected／HTTP400の場合だけ実行できる。新reportはconversation-diagnostic.jsonへ別保存し、原reportのhashを関連付ける。成功／dispatched／unknownからの再送や、診断の二重起動・再実行は拒否する。既存400記録を消さず、キーの新設も不要。本人の手元非表示入力が必要で、自動再送は実施していない。今回公式create-interactionでmax_output_tokens等を再照合したが、400だけから原因を推測して要求を変更しない。旧9件に固定診断情報保存／Unicode化した鍵echo・過大／壊れたエラー／診断条件と原report保持の模擬テストを追加し、12件pass。VALIDATIONのword-verification-86uvGBは6check／監査test99＋工具test16＝115pass、reviewRequiredなし。実TTS／七言語renderer・クリーンWindows配布の検証には昇格しない。
 
 **無料構成の成立検証中。設定不要の中継、Native配布exe、公開先は未実装・未発行。** 旧版のbuild:demoを今回の配布物と呼ばない。
+
+### タイムアウト調査と診断の改善（2026-12-21）
+
+今回の依頼は、追加生成なしの原因調査と再接続方式の設計。原unknownの再送・新modeへの付替え・キー入力・GoogleへのAPI要求は行っていない。
+
+- 原工具はPOSTの`fetch`が返った直後にhttpStatusを設定し、その後でJSONを解析する。原reportはhttpStatusがなく、送信後catchのunknownと60030msだけが残る。標準fetchの流れからはPOST応答待ち中の例外と考えられ、本文形式／返答検査に到達した証拠はない。60秒のローカルAbortControllerと整合するが、当時の例外理由・DNS／TLS／接続／サーバー待機・Google側の完了は復元不能。GET200だけではInteractions生成成功を証明しない。
+- free_api_probe.jsは今後の診断に、認証header待ち／認証body待ち／生成header待ち／生成body待ち／返答検査の固定phaseと経過ms、設定timeout、deadlineExpiredを保存する。例外はdeadline／transport／aborted／invalid_json／response_size／otherと、許可リスト内のnetwork codeだけ。message・stack・URL・headers・cause本文・鍵・promptを保存しない。これは新しいreportだけで、原5reportへの補記や原因の後付けをしない。
+- 認証後にdeadlineが既に切れていればPOSTへ進めない。既知HTTP拒否後のbody障害は拒否状態を維持する。timeout値、store:false、要求本文・モデル／声、二重起動拒否・unknown非再送は維持した。
+- free-api-diagnostics-unit-382c8fe2587944ce98e1747f6e301285は28pass／exit0。実Node fetchをloopbackの停止HTTP serverへ接続し、header前／body途中のdeadlineを各1回再現、再実行拒否・本文／秘密非保存を確認。ほかにDNS等の列挙値だけの模擬分類、認証中期限切れ後POST0、壊れたJSON／過大body／既知HTTP拒否保持を確認した。loopback外のモデル／TTS要求0。七言語renderer・ゲームsave・配布exeの検証ではない。
+
+再接続の推奨候補と保存変更の判断は、下の[結果回収方式のレビュー](#結果回収方式のレビュー2026-12-21)を参照する。診断工具の改善だけで実ゲーム接続・回収が実装済みとはしない。
 
 ### 実コードで確認した個人PC構成
 
@@ -158,6 +169,71 @@ AI Studioの「すべてのプロジェクト」キー一覧では当初Tier 1�
 5. **適用と音声**：検査後の結果・適用receiptを同じ原子的saveで確定し、その後ACK。再取得は同じreceiptなら再適用しない。load／描画／再接続を行動開始の根拠にしない。TTSは保存済み台詞と既存話者だけ、音声生成権・消費済み印を永続化し、再開で生成／再生しない。音声が失われた場合も勝手に作り直さず文字を残す。取消後は遅延結果を生成・適用・発声へ連鎖させない。
 6. **障害と表示**：待機／接続断／制限と再開見込み／timeout不確定／保存失敗／復旧を区別し、自然なゲーム内の静的案内へ七訳を用意する。試遊者へログインやAPI設定を要求しない。GET照会の再試行は上限・間隔・取消付き、生成の自動再送とは分離。quotaは有料へ切り替えず、文字も生成できない場合は入力・saveを保全して停止する。原エラー本文、鍵、招待、個人promptを運用ログへ出さない。
 
+### 結果回収方式のレビュー（2026-12-21）
+
+以下は調査に基づく設計提案。本番adapter／server／Google側保存変更は未実装・未実行。今回の旧unknownは対象外で、その結果を復元・取消できるとはしない。
+
+| 方式 | 切断後に回収できる範囲 | 判断 |
+| --- | --- | --- |
+| 現行store:falseの同期要求＋D1への完了結果保存 | 中継が最後まで受信・保存できた結果は同じrequest IDで再取得できる。中継→Google間の切断／プロセス停止前に保存できなければunknown | 保存条件を維持できるが、今回のようなprovider側の完了不明を回収する手段は増えない |
+| store:falseのstreaming | 早期の進捗を受け取れる可能性はある。streamが切れる前の未確定断片はゲームへ適用しない | SSE化だけで結果保存や切断後継続を保証しない。再接続保証の代用として採用しない |
+| Google background:true／store:true＋ID永続化＋GET照会 | provider IDを中継へ永続化できた後は、接続を張り続けず同じ生成結果を照会できる。ID永続化前の応答喪失はunknown | **会話の推奨候補**。Google側の要求／結果保存が増えるため本人判断後に固定合成文だけで無料project実検証。既存会話量・出力枠は削らない |
+
+根拠：[Background execution](https://aistudio.google.com/docs/background-execution)はGemini 3.8 Flashを含む通常モデルの非同期実行とIDによるGET取得を記載し、backgroundにはstore:trueが必須とする。[保存仕様](https://aistudio.google.com/docs/interactions-overview#data-storage-retention)は無料枠のInteractionを1日保持すると記載する。これはAPIで再取得できる要求・結果の保存であり、無料APIの別のデータ利用条件を取り消すものではない。TTS両モデル・既存作成声でのbackground対応と無料実行は未確認で、会話候補をそのまま音声へ適用しない。
+
+#### 採用候補の要求と保存の流れ
+
+```mermaid
+sequenceDiagram
+    participant M as Windows main
+    participant S as 中継と永続台帳
+    participant G as Gemini
+    M->>M: request ID・当時revision・内容照合値を原子的保存
+    M->>S: 認可付き受付・同じrequest ID
+    S->>S: tenant照合・利用枠予約・排他claim
+    S->>G: 一度だけcreate（background・store）
+    G-->>S: provider ID
+    S->>S: provider IDを永続化
+    M->>S: 同じrequest IDの状態照会
+    S->>G: 保存済みprovider IDのGETのみ
+    G-->>S: 状態・確定結果
+    S->>S: 結果を原子的保存
+    S-->>M: 保存済み結果・同じreceipt
+    M->>M: 既存検査・receiptと適用を同じsaveで確定
+    M->>S: 適用済みACK
+```
+
+1. 認証主体からtenantを決め、client申告のtenant／provider IDを信用しない。mainのrequest IDとprovider IDの対応は中継だけが所有し、試遊者にproviderの鍵・ID入力を求めない。同一tenant／save／generation／turn／stage／speaker／action index／attempt kindの受付をuniqueにし、同じ本文は同じ台帳、異本文は409。同じ生成を別IDで再登録しない。既存の確定条件付きTTS fallbackは親intentに結び付く別attemptとし、unknownとの二重発行を許さない。
+2. `reserved → dispatch_intent → provider_linked → completed`を永続化する。`dispatch_intent`のclaimと全体／試遊者別予算予約は同じ取引。claim後はleaseやプロセス再起動だけでcreateを再実行しない。未送信で止まった可能性も含め、IDのないdispatch_intentはunknownに固定し予約を解放しない。provider ID受信からDB保存までの停止窓も同様。[create仕様](https://aistudio.google.com/api-reference/interactions-api/create-interaction)に汎用のrequest_id／idempotency_keyによる再送保証は確認できず、非対応と断定せず未確認として扱う。**追加生成を防ぐことと、すべての障害で必ず返答が得られることは両立を保証できない。**
+3. `provider_linked`以降はGETだけを再試行する。切断／timeoutはlinked状態とIDを残し、次の起動で同じIDを照会する。照会回数・期限・next_poll_atは永続管理し、複数窓／同時接続でも一つの照会権だけをclaimする。指数間隔・jitter・回数上限、429の待機を実無料GET制限に合わせて決め、無制限pollしない。GETの404／期限切れは回収不能として保持し、createへ戻さない。
+4. 作成や照会のHTTP200だけでは完了にしない。背景実行は200／in_progressの後、quota等でfailedになり得るため、resourceのstatus／errorsを検査する。completedかつ既存schema／人物・当時contextに合う確定結果だけを保存する。requires_action／incompleteは完成扱いせず停止する。新規createの自動再試行は行わない。音声fallbackは既存の確定条件を別途満たした場合だけで、unknownや単なるHTTP200を根拠にしない。
+5. mainは結果と適用receiptを原子的save／backupで確定してからACKし、同じreceiptの再取得は再適用しない。取消・古いrevision・別人物への遅延結果を適用しない。TTSの生成権と消費済み印・再生済み印は別々に永続化し、照会／load／再接続から発声・行動を再演しない。今回そのゲーム実装は変更していない。
+6. provider IDを保存した後の短いGET照会を中心とし、長い生成をWorker接続の寿命に依存させない。[Workers制限](https://developers.cloudflare.com/workers/platform/limits/)ではHTTP接続中は長時間待てるが、切断後waitUntilは最大30秒であり生成完了保証ではない。create応答喪失の窓をwaitUntilで消せるとはしない。Queues／Workflows等の追加実行基盤や自動再配信を採用済みにはせず、無料CPU／GET／D1の実測を残す。
+
+#### 保存範囲と本人の判断点
+
+| 保存先 | 保存候補 | 保持・削除案と未確認 |
+| --- | --- | --- |
+| 提供者PC／Windows main | 既存save、未完了request、当時revisionと適用receipt | 本人・試遊者別profileを維持。鍵は配布せず、ゲームの既存原子的save／backupを使う。未完了要求を消して再生成しない |
+| Google | その要求へ送った入力・文脈と生成結果、provider ID | **store:falseからの変更**。無料枠のInteraction保持は1日。結果保存後の早期DELETE候補は公式にあるが、このAPI保存の削除と無料データ利用全体の撤回を混同しない。保存期間を超える再開は保証しない |
+| 中継D1 | tenant、ID対応、状態、利用枠、内容照合値、確定結果／音声chunk、receipt | 入力全文は常設保存しない案。結果はACK後削除、未ACKは24時間の論理期限を候補とする。期限後は取得拒否／再生成なし。D1には今回TTLを実装しておらず、物理削除の実行・失敗時再開は本番前検証が必要。本文削除後も重複防止の最小tombstoneは招待／save世代の寿命に対応させる |
+| 運用ログ | 固定phase・経過時間・状態・列挙エラーのみ | prompt／返答／音声／鍵／招待・生のprovider IDは出さない。D1の結果保存は診断ログとは別の認可対象データ |
+
+今回必要な判断は、**まず固定の合成テスト文だけをGoogle側に保存するbackground方式で無料枠検証へ進めるか**。実ゲーム入力の送信・保存、D1への実結果保存、公開・デプロイはこの判断に含めず、別途具体的な範囲をレビューする。費用条件は維持し、課金設定を変えない。本人判断前の工具はstore:falseのままで、背景実行の新modeも追加していない。
+
+#### 障害ごとの回収可否と実装前の検証
+
+| 切断・停止位置 | 再開時の扱い | 増やさないもの |
+| --- | --- | --- |
+| claim前のreserved | 同じrequest／同じ本文でclaim可 | 利用枠の二重予約 |
+| claim後〜provider ID永続化前 | unknown、create再送不可 | 生成・音声の新規呼出 |
+| ID永続化後〜結果保存前 | 同じIDへのGETだけ | create回数、他tenantへの照会 |
+| 結果保存後〜main受信前 | 台帳の同じ結果を返す | モデル呼出・TTS呼出 |
+| main保存後〜ACK応答前 | receipt一致なら適用済み | 行動・記憶・現物処理・音声再生 |
+| 取消／保持期限／上限 | 停止状態を保持し、遅延結果を適用しない | 勝手な再生成・有料切替 |
+
+これは障害注入の検証計画であり実装成功ではない。ローカルの既存Miniflare実験はtenant分離・排他claim・unknown保持・原子的結果保存までで、provider ID回収／背景API／実HTTP並行とWorker Free CPUの成功証拠へ転用しない。まず同意後の固定合成文でcreate一回→ID保存→切断→同ID GET→既存返答形式を確認し、ID前喪失はmockで注入する。TTS／実ゲーム・七言語／save再開／配布exeは別工程で確認する。
+
 ### Windows配布と公開前検証の入口
 
 - [Electron配布資料](https://www.electronjs.org/docs/latest/tutorial/application-distribution)に従いElectron runtimeを同梱すれば試遊者のNode導入は不要。単体exeだけでなく必要なresources／DLL／資産全体を配る。専用package.mainと明示許可一覧でNative entry／preload／renderer／必要資産を収録し、旧Steam依存の必要性も実entryから検査する。既存build設定の包括globを流用しない。
@@ -173,5 +249,6 @@ AI Studioの「すべてのプロジェクト」キー一覧では当初Tier 1�
 2. Cloudflare無料枠での成立検証に同意。提供者サインイン／実Freeプラン・D1作成と逐次SQL保存は確認済み。限定公開する構成・Workers CPU等の実測結果のレビューが残る。本番公開は未承認。
 3. 課金未有効のAPI projectで必要モデル／TTS／声作成と既存声の継続が成立するか。既存有料枠・残高の再利用は無料扱いにしない。提供者の費用負担は追加の了承なしに増やさない。
 4. 人数・一日の遊ぶ時間に対して共有無料枠が足りるか。全枠／回数を削って収めず、足りなければ回復待ちと配布時期調整、または別方式を相談する。
+5. 結果回収の推奨候補はbackground:true／store:true。まず固定の合成文だけのGoogle側保存（無料Interaction保持1日）を伴う無料project実検証へ進めるかは本人判断待ち。会話モデルでの無料実行、TTS／既存声への適用は未確認。実ゲーム入力の保存・本番D1結果保持・公開とは別の判断とする。
 
 現時点では「追加課金なし＋試遊者設定不要」は**検証への同意あり・成立未確認**。個人CLI中継は成立しない。実無料枠は特にTTSが小さく、試遊人数・会話量との調整が必要。無音化・人物声の置換・モデル品質低下・固定台詞版を勝手な代替解としない。
