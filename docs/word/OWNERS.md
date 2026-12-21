@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-21配布接続：[Windows試遊版](../specs/core/word_windows_playtest_distribution.md)が今回要件・公式調査・候補／未決定と配布検証条件を所有。既存native_electron／gemini_reply／native_voice／native_store／window／preloadとrelease buildを現物確認。中継・専用exeのコード所有は未実装。人格・行動・保存と声の所有を移さず、個人CLI枠の多人数中継は不採用。無料API案は新サービスとデータ条件の本人判断待ち。
+
 2026-12-21：[交換目的の屋外訪問](../specs/core/word_llm_native_system.md#連絡先交換を目的とする屋外訪問2026-12-21)。walk.visitPurpose→store.mentorIntro→root practice.contactVisit/context、runtime原turn／当時context照合、main practice限定三発話が所有。compass条件と既存保存／声を維持。smoke_native_social_visits --contactが七言語二幅と保存再開を検証。実モデル／実TTSは別。最終検証はCURRENT。
 
 2026-12-20室内会話：[正本](../specs/core/word_llm_native_system.md#室内の実来客との対面会話2026-12-20)。casino.directive/validRequest/applyと実visitorsがkind:talk・人物一人の在室照合、runtime.finishが原命令→practice.createIndoor、practice.validIndoor/context/finishが三slotと原文／compass根拠を所有。main native_practiceは独立の室内packet/promptと最大枠、native_storeは保存後arming・巡回保留・取消／load停止・原子的保存、mentor_uiは既存窓／人物画像／実室内背景／既存声、island_uiは室内記録を屋外課題へ混ぜない表示を所有。smoke_native_visitors --talkが七言語二幅・話者声配役・原子的backup・実window/session再開を検証。声とコンパス条件は既存ownerを維持、実モデル／実TTSは別。

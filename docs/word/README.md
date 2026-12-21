@@ -1,5 +1,7 @@
 # 新方式：普段読む入口
 
+2026-12-21 Windows試遊版：[配布接続の調査と判断待ち](../specs/core/word_windows_playtest_distribution.md)。個人CLI枠の共有は不採用。設定不要・追加課金なしの無料API案はデータ条件／ホスト同意・実quota／声継続が未確認。中継／Native配布exeは未実装。[操作ガイド](PLAYER_GUIDE.md)の開発起動と区別する。
+
 2026-12-21：[交換目的の屋外訪問](../specs/core/word_llm_native_system.md#連絡先交換を目的とする屋外訪問2026-12-21)。原探索目的を冒険家・建築士との実対面へ保持し、課題／家相談へ置き換えない。実提案・承諾と既存枠／声／保存を維持。検証／発行はCURRENT。
 
 2026-12-20室内会話：[所有仕様](../specs/core/word_llm_native_system.md#室内の実来客との対面会話2026-12-20)。実カジノ来客の冒険家・建築士へ声かけ→既存対話窓・三発話・原文付きコンパス交換。[操作](PLAYER_GUIDE.md#カジノ内で話しかける)。現在検証はCURRENT。

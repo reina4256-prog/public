@@ -1,0 +1,85 @@
+# Windows友人・兄弟向け試遊版の接続と配布
+
+調査日：2026-12-21（日本時間）。現物基準HEAD：9cd57974e918d7d3d9edcb28718c0f6d281a0004。
+
+## 現在の実装仕様
+
+**調査・設計資料のみ。設定不要の中継、Native配布exe、公開先は未実装・未発行。** 旧版のbuild:demoを今回の配布物と呼ばない。
+
+### 実コードで確認した個人PC構成
+
+| 対象 | 現物と観測 | 配布への不足 |
+| --- | --- | --- |
+| 起動 | package.jsonのstart:word:native → scripts/experimental/native.js → native_electron.js。fast-trial時、環境指定がなければgemini-4-hydrogen-lowを子へ設定 | Node/npmと開発Electronによる起動。専用製品entryなし |
+| 会話 | native_electronが通常／mentor／practice／resumeの4 responderを作成。gemini_reply.configurationが別のGemini開発profile内antigravity-homeを使用。OAuth本文はゲームで読まず、tokenファイルの存在を確認 | 提供者個人の認証を各PCへ複製したり、多人数へ中継する権利にはならない |
+| CLI | antigravity_installがWindows x64 1.5.12の固定URLとSHA512を検査。gemini_replyがshellなしNDJSON、一terminal result、tool拒否、60秒、取消、useG1Credits:false | CLI binary／認証の導入は試遊者に求めない。headless対応は第三者への個人枠共有許可ではない |
+| 音声 | native_electronがWORD_GEMINI_TTS_KEYを取得後削除、またはnative_voice_keyの専用pipeで復号。native_voice_credentialsはsafeStorage。native_voiceがx-goog-api-keyでInteractions／Voicesへ送信 | 鍵はmain専用でも、配布PCに提供者鍵を置けば今回要件を満たさない。復号profile／鍵は同梱不可 |
+| 配役 | 本人11姿の選択／作成声、冒険家Leda、建築士Charon、dealer Kore。Flash TTS→既知日次429時のみLite。声registryとvoice preferencesは本人saveとは別 | 新プロジェクトから既存作成声IDへアクセスできるとは未確認。声を作り直して解決扱いにしない |
+| 保存 | native_store.createCurrentProfilesのnative-storage-v1以下に複数save。beginを保存後に生成、検査後finishをbackup＋temp／flush／renameで保存。sessionのbusy／ticketで古い結果と操作を制御 | 同一開発profile内の本人切替と、ネットワーク越しの試遊者分離／永続的重複防止は別。現行busyを中継の排他として流用しない |
+| 記録 | native_electronは私用playtestとsource archiveを常時作成。native_voiceは私用エラー本文をキー一致除去後に保存 | 配布版は独立entryで私用記録を無効化。既存資料を削除せず、配布先へ送らない |
+| Windows build | package.mainはelectron_main.js。scripts/release/build_config.jsはscripts/experimentalを除外。release_profiles.demoはonline:false。win.targetはdir、署名処理なし | 現buildは旧版用。Native＋接続＋資産の許可一覧・専用profile・依存同梱・クリーンWindows検証が必要 |
+
+この調査では認証ファイル本文・本人save／設定・個人ログ本文の追加収集をしていない。実契約、残高、現在tier／枠は未照会。既存文書にあるTTS月1000円／前払い800円／自動補充OFFは過去の本人設定記録であり、今回アカウントで再検証していない。
+
+### 公式一次資料による成立条件
+
+- [Antigravity利用規約 第6項](https://antigravity.google/terms/)は個人entitlementの複数ユーザー間共有／pool／再販売を禁止する。一方で非改変runtimeのheadless等の対応interface利用を許す。この二つを混同せず、**個人CLI認証を友人・兄弟用バックエンドとして共有する案は不採用**。OAuthを直接APIに転用する案も不採用。個人PC向け既存経路の包括的な規約適合判定までは本調査で行っていない。
+- [Antigravity plans](https://antigravity.google/docs/plans/)と[CLI credits](https://antigravity.google/docs/cli/credits/)の個人枠はプラン・容量・時間窓に依存し、useG1Credits OFFは超過クレジット利用の抑制。API枠や第三者提供の許可ではない。多人数の同時利用数を保証する根拠はない。
+- [Gemini API追加規約](https://aistudio.google.com/docs/terms)はAPI Clientsのユーザー提供を条件付きで想定する。開発用途、18歳以上、利用可能地域等の条件があり、EEA／英国／スイス向け提供はPaid Services限定。**今回本人回答は全試遊者18歳以上・日本国内**。この回答で無料サービスのデータ条件への同意まで取得したとは扱わない。
+- 同規約のUnpaid Servicesでは入出力が製品改善に使われ、人による確認もあり、機密・個人情報等を送らない条件がある。自由会話・呼び名・記憶抜粋を送る現ゲームとの適合、試遊前説明と本人／試遊者の了承が必要。無料なら無条件に現会話を送れるとはしない。Paidでは取扱いが異なるが、今回課金有効化はしない。
+- [API料金表](https://aistudio.google.com/docs/pricing)では会話候補gemini-3.8-flash、および現行gemini-3.8-flash-tts／gemini-3.8-flash-lite-ttsにFree tierの入出力が掲載。CLI契約から独立する。無料掲載は、既存課金projectにある鍵の全要求が無料になる意味ではない。課金未有効projectで使える枠・Voices作成／既存声アクセス・Interactions機能を実確認するまで採用しない。会話モデル変更による人格・口調・カード裁定品質も未検証。
+- [API rate limits](https://aistudio.google.com/docs/rate-limits)はRPM／TPM／RPDをprojectで共有し、キー別ではない。RPDはPacific日付更新、実上限はAI Studioで確認、容量の保証なし。人数分のキー作成で増枠せず、全4会話経路・TTS・声作成・提供者の既存利用を集計する。今回具体的な同時利用人数・回数の保証は不可。
+- [APIキー保護](https://aistudio.google.com/docs/api-key#critical-security-rules)はクライアント埋込を避け、backend proxyを使うよう案内する。exe／asarの難読化は鍵保護にならない。
+- [Voice design](https://aistudio.google.com/docs/voice-design)はprojectに保存するvoice IDとprojectあたり200声・TTLを説明。現物の作成声を新projectへ移せると仮定しない。無料枠の声作成可否・配役を含む実聴感は未確認。
+
+## 確定している将来仕様
+
+今回のユーザー指示による要件。以下は実装済みではない。
+
+- Windowsで起動すれば遊べる配布物。試遊者にGoogleログイン、APIキー、CLI、開発環境を要求しない。インターネットは利用する。追加課金・契約・課金有効化・クレジット購入は行わない。
+- 提供者のAPI鍵／OAuth tokenは提供者側だけ。exe／配布フォルダー／renderer／ログへ入れない。本人save／設定、元画像／現物ID／証拠／水筒の中身、全当時カード定義・枠・回数／容量予約・全保留・原子的保存とbackupを保持する。
+- 試遊者別に会話・記憶・saveを分離し、同時利用・保存再開・古い結果で取り違えない。接続断、上限、timeout、再試行、二重送信を扱い、追加生成／追加音声／行動再演を防ぐ。通信状態を七言語でゲーム内表示する。
+- 不特定多数に無制限利用させない。新サービス・費用・公開構成はレビュー後に本人判断。%SystemDrive%/は非操作。開発ログと認証を配布に混入させない。
+
+## 構想段階の案
+
+### レビュー用構成候補（サービス採用・公開は未合意）
+
+`Windows Native専用exe/main → HTTPS中継（試遊者別認可・永続要求台帳・全体上限） → Gemini API（会話／TTS／声作成）`
+
+ゲームの理解・世界・行動・保存検査は従来のmain／runtimeが所有し、中継の生成文だけで状態を確定しない。中継は任意URL／任意モデル／汎用promptを受け付けず、版付きの限定protocolだけを受け付ける。会話・mentor・practice・resumeの既存prompt／人格／口調・全文字枠・生成回数を維持してAPI adapterへ渡す。送信先変更の同意前に実データを送らない。
+
+| 候補 | 費用・公開範囲 | 残る条件と判断 |
+| --- | --- | --- |
+| Gemini無料API＋Cloudflare Workers Free／D1 Free | 新外部サービス。公開HTTPS入口、生成API鍵はserver secret、試遊者別に認可。Workers Freeは10万要求/日・10ms CPU、D1 Freeは読500万行/日・書10万行/日・計5GB | 本人のサービス利用同意、規約／データ条件、無料project、実quota、CPU／応答音声保存・再起動耐性を検証。10msは外部待機時間ではなくCPU。無料枠だけで全機能を満たす保証はない |
+| 提供者所有の常時PC＋限定HTTPS中継＋無料API | 新ホスト契約を避けられる可能性。ただし電力・既存回線・稼働停止の負担。外部公開する入口が必要 | 到達可能IP／TLS／ルーター・OS運用・アクセス制御が未調査。開発PC／個人profileをそのまま公開しない。トンネルを使えば別サービスの同意が必要 |
+| 有料API／有料ホスト | データ条件・容量の選択肢が増える | 今回の費用条件外。購入／課金有効化は実施しない |
+
+料金根拠：[Workers](https://developers.cloudflare.com/workers/platform/pricing/)、[D1](https://developers.cloudflare.com/d1/platform/pricing/)、[D1制限](https://developers.cloudflare.com/d1/platform/limits/)。D1の1行2MBに対し現行WAV上限は約5.76MB、JSON応答は8MiB。音声を一行へ格納する案は成立しない。分割保存／別の結果保存先を含む無料枠内設計と削除・保持期間は未決定。メモリだけの重複防止や、eventual consistencyのcacheだけで生成権を管理する案は採用しない。
+
+### 実装時の通常設計方針（今回の調査提案、コード未実装）
+
+1. **認可と利用制御**：提供者が試遊者別の期限・失効・総回数上限付き招待を配布物へ設定し、mainが自動で端末資格へ交換する案。提供者API鍵とは別の失効可能な限定資格であり、コピーされ得る前提で同時利用・全体上限をserver側で強制する。exe共通の万能鍵、IP／CORSだけの認証、試遊者によるtoken入力は使わない。招待ファイルも秘密としてログへ出さない。共有PCでは配布先ごとの独立userDataと資格を関連付ける。端末紛失・移行・再インストール時は提供者が再発行し、無制限な自動新規登録をしない。
+2. **分離**：認証主体をserverが確定し、クライアント申告のtester IDだけでアクセスさせない。tenant／installation／save UUID／generation／turn／stage／speaker／action indexを区別する。saveと会話記憶は端末ごとに既存形式で保持、作成声registry／cache／台帳も試遊者を跨がせない。個人開発profileは参照しない。serverは別人の結果・声IDの読出と取消を拒否する。モデルのconversation ID共有やプロセスglobalの「最新返答」を使わない。
+3. **永続要求台帳**：送信前にmainでrequest ID・payload照合値・当時revisionを原子的保存、serverもunique制約と取引で受付と利用枠を予約する。同一ID同一本文は状態／保存済み結果の取得だけ、同一ID異本文は拒否。全体のRPM／TPM／RPDと試遊者別予算、同一save同時一件を永続的に管理。長い台詞列／三発話も既存の段階数を増やさない。
+4. **不確定な完了**：`reserved → dispatched → completed / failed / unknown / cancelled`を永続化してから外部へ送る。dispatch後のtimeout／断線／server停止で実生成済みか分からない要求はunknownとし、再POST・新IDで同じ生成を繰り返さない。結果照会だけ再試行し、得られなければ文字の未完了表示で止める。lease期限だけで再生成しない。providerが汎用の冪等キーを保証するとは未確認なので、成功保証と重複ゼロの両立を約束しない。確定した日次429による既存Flash→Lite一回だけは独立したattemptとして残し、dispatch不明では切り替えない。
+5. **適用と音声**：検査後の結果・適用receiptを同じ原子的saveで確定し、その後ACK。再取得は同じreceiptなら再適用しない。load／描画／再接続を行動開始の根拠にしない。TTSは保存済み台詞と既存話者だけ、音声生成権・消費済み印を永続化し、再開で生成／再生しない。音声が失われた場合も勝手に作り直さず文字を残す。取消後は遅延結果を生成・適用・発声へ連鎖させない。
+6. **障害と表示**：待機／接続断／制限と再開見込み／timeout不確定／保存失敗／復旧を区別し、自然なゲーム内の静的案内へ七訳を用意する。試遊者へログインやAPI設定を要求しない。GET照会の再試行は上限・間隔・取消付き、生成の自動再送とは分離。quotaは有料へ切り替えず、文字も生成できない場合は入力・saveを保全して停止する。原エラー本文、鍵、招待、個人promptを運用ログへ出さない。
+
+### Windows配布と公開前検証の入口
+
+- [Electron配布資料](https://www.electronjs.org/docs/latest/tutorial/application-distribution)に従いElectron runtimeを同梱すれば試遊者のNode導入は不要。単体exeだけでなく必要なresources／DLL／資産全体を配る。専用package.mainと明示許可一覧でNative entry／preload／renderer／必要資産を収録し、旧Steam依存の必要性も実entryから検査する。既存build設定の包括globを流用しない。
+- 出力は作業ツリー・userData外の新規配布stageへ。鍵・OAuth home・.env・voice-setup／credential、本人save／backup、playtests／archive／verification／docs／Git／node_modules cacheを拒否。archive展開後も含め許可一覧・hashと秘密の非混入を検査する。asarを安全境界と見なさない。元画像は必要分をコピーし、原本や本人の現物参照を変更しない。
+- [コード署名](https://www.electronjs.org/docs/latest/tutorial/code-signing)はWindowsの配布UXへ影響する。現設定では署名なし。署名・証明書・SmartScreenの実挙動は未検証で、警告ゼロ／クリックだけの起動を保証しない。署名サービスの購入やOS保護機能の無効化は行わない。
+- VALIDATIONによりrelease／接続／保存変更時は全Node回帰・監査・工具・七言語チェック、配布候補は--full。関連renderer（本編／対面／カード／声・七言語二幅）、別一時profile、原子的backupと実window再開を確認する。
+- 開発環境・個人認証・環境変数がないクリーンWindowsで新規起動→限定招待の自動認可→会話／全人物の声→save／終了／再開。二端末で同じturn IDを故意に用い、他人の記憶・結果・声・saveを取得できないことを検査する。
+- server再起動／応答喪失／重複POST／異本文同ID／取消／期限切れ／失効／quota／429／5xx／DNS断／timeout／save失敗を注入し、provider呼出数・音声数・行動receiptの不増と画面案内を確認する。生成・音声はmock回数と実API試行を別集計。模擬WAVを実TTSと呼ばない。
+
+## 未決定事項
+
+1. 無料APIの入出力取扱いを、この自由会話ゲームで本人と試遊者が受け入れられるか。個人情報を含む送信を避ける説明と実運用が成立するか。成立しない場合、追加課金禁止のままGemini無料APIを採用できない。
+2. ホストを新サービスにする同意と公開範囲。Workers／D1は比較候補であって採用済みではない。提供者PCの公開にも別の構成レビューが必要。
+3. 課金未有効のAPI projectで必要モデル／TTS／声作成と既存声の継続が成立するか。既存有料枠・残高の再利用は無料扱いにしない。提供者の費用負担は追加の了承なしに増やさない。
+4. 人数・一日の遊ぶ時間に対して共有無料枠が足りるか。全枠／回数を削って収めず、足りなければ回復待ちと配布時期調整、または別方式を相談する。
+
+現時点では「追加課金なし＋試遊者設定不要」は**条件付き候補があるが成立未確認**。個人CLI中継は成立しない。新サービス／無料データ条件に同意が得られなければ接続実装と配布候補作成を保留する。無音化・人物声の置換・モデル品質低下・固定台詞版を勝手な代替解としない。
