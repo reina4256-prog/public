@@ -62,9 +62,11 @@ AI Studioの「すべてのプロジェクト」キー一覧では当初Tier 1�
 
 入力工具は従来、許可文字以外を黙って除去しており、端末のbracketed paste制御が届いた場合に200／201という数字が混入する不足があった。今回、分割された開始／終了markerを正しく処理し、引用符・空白等は黙って変換せずローカル検査で拒否、不明なescape制御も拒否するよう修正。これは合成端末入力で再現・修正した問題で、本人の過去入力で発生した証拠ではない。コピー対象の違い・失効等との切分けは残る。
 
-本人から新工具で`Input rejected locally. No API request sent.`と報告。これは送信前の形式検査による拒否で、キー自体の有効性の判定ではない。key-check reportは0件、実API累計は変わらない。以前の黙った文字除去をやめたため、端末制御や余分な文字を含む入力は拒否するが、本人の入力内容・原因は未確認。
+本人は無料projectのAPIキーをコピーしてWindows入口でも同じローカル拒否と報告。工具に`[A-Za-z0-9_-]{20,512}`という根拠のない形式制約が残り、点や長い認可キーを送信前拒否する不備を確認した。旧commitを使う合成再現opaque-input-regression-H0zLPSは点入りの値を拒否／network0。本人のキー本文・実形式は取得せず、原因の最終確定は実GET結果で行う。前回の「Windows経由を確認」は短い不正値の拒否だけで、正常な不透明キーが通る検証が不足していた。key-check reportは0件、実API累計は変わらない。
 
-Windowsの次の入口は`powershell -NoProfile -File scripts/verification/check_free_api_key.ps1 -FreeProjectConfirmed`。独自の端末raw入力を避け、[Windows標準Read-Host -AsSecureString](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/read-host?view=powershell-5.1)で受け、専用子Nodeの非公開stdinへ改行なしで渡す。鍵は引数・環境変数・clipboard取得・file・ゲームrendererを通さない。BSTRを解放時にゼロ化し参照を破棄するが、管理メモリ全コピーの消去保証とはしない。子だけを20秒で停止し自動再送しない。実行policyは変更しない。本人が無料Default Gemini Project／word-playtest-feasibility行の**APIキーのコピー**から同じキーを入力する。新設は不要。専用checkKeyは固定モデル情報GETだけで、成功時も会話／音声生成はしない。明示実行ごとにkey-check-UUID.jsonへ限定結果を保存し、原生成台帳には触らない。通常のGoogleキー形式に合うかのbooleanは参考にとどめ、認証成功はGoogle応答で判定する。鍵本文・hashは保存しない。私有pipeでも空白・引用符等を変換せず、形式不正なら送信前に拒否する。Windows標準入力での本人実キー確認は未実施。
+[Google公式キー資料](https://aistudio.google.com/docs/api-key#api-keys)は標準キーと認可キーを認め、2026-05-28以降のAI Studio新設キーは認可キーと明記する。旧文字種・長さを提供者の仕様と見なさない。キーを不透明値として、全入口で同じローカル輸送検査だけ適用する：空・8192bytes超・空白／制御／非ASCII・引用符を拒否、可視ASCIIの点・プラス・スラッシュ・等号等と512超は非変換で許可。8192は工具のメモリ／header上限でありGoogle公式のキー最大長ではない。trim／prefix判定・復号・形式変換をせず、認証はGoogle応答で判定する。新reportから誤解を招くstandardKeyShapeを廃止、既存reportは非変更。
+
+Windowsの次の入口は`powershell -NoProfile -File scripts/verification/check_free_api_key.ps1 -FreeProjectConfirmed`。独自の端末raw入力を避け、[Windows標準Read-Host -AsSecureString](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/read-host?view=powershell-5.1)で受け、専用子Nodeの非公開stdinへ改行なしで渡す。鍵は引数・環境変数・clipboard取得・file・ゲームrendererを通さない。BSTRを解放時にゼロ化し参照を破棄するが、管理メモリ全コピーの消去保証とはしない。子だけを20秒で停止し自動再送しない。実行policyは変更しない。本人が無料Default Gemini Project／word-playtest-feasibility行の**APIキーのコピー**から同じキーを入力する。新設は不要。専用checkKeyは固定モデル情報GETだけで、成功時も会話／音声生成はしない。明示実行ごとにkey-check-UUID.jsonへ限定結果を保存し、原生成台帳には触らない。認証成功はGoogle応答で判定し、旧形式booleanは新reportに記録しない。鍵本文・hashは保存しない。私有pipeでも空白・引用符等を変換せず、形式不正なら送信前に拒否する。Windows標準入力での本人実キー確認は未実施。
 
 先行診断：本人の`conversation-diagnostic`も1試行HTTP400、errorBodyState:parsed／messageHints:[]、既知status／reasonなし。初回と合わせて提供者キーの実会話POSTは2試行・返答成功0、TTS未試行。原診断report hashは8b7d2f96caf5db5d3932b65a3a5a010f6b50a434f2283f8a152fb19a31448f4c。両原reportを保持し再送・改変していない。
 
@@ -72,7 +74,7 @@ Windowsの次の入口は`powershell -NoProfile -File scripts/verification/check
 
 次の明示的な単独工具`--live conversation-envelope --free-project-confirmed`は、原conversation-diagnosticが1試行HTTP400の場合だけ別reportへ進む。同じ無料キーを非表示入力し、まず[モデル情報GET](https://aistudio.google.com/api-reference/models/get-model)で認証／モデルアクセスを確認する。GET拒否ならpreflight_rejected／生成attempts:0で停止。GET成功後だけ従来の固定会話POSTを最大1回行う。GET成功は課金状態やInteractions利用成功を保証しない。前reportを削除せず、timeout／unknownや成功からの再実行・自動再送／キー新設は行わない。プローブ自体の拒否後に課金有効化しない。
 
-先行ネットワーク／入力工具の証拠は原位置を保持。最新はfree-api-secure-input-unit-0eaf91c0e91644c5b65e20557366d3baで20pass／exit0、PowerShell構文error0。私有stdinの分割・上限・不正値拒否と、実Windows PowerShellから模擬Read-Host→実子Node→送信前拒否／秘密非出力を確認。実キーや実ユーザーの貼付操作の成功ではない。word-verification-caJaUoは6check／115pass・reviewRequiredなし。ゲーム／renderer／七言語／配布exeの検証へ昇格しない。本人の実入力確認は次のGET専用工具で残り、試遊者向け手順ではない。
+先行ネットワーク／入力工具の証拠は原位置を保持。最新はfree-api-opaque-input-unit-b62c7c56635049cc98220202c456e40bで22pass／exit0。実Windows PowerShellの模擬Read-Host→同一wrapperコピー→実子NodeのreadKeyPipe／checkKeyへ、点・記号・512超の合成値を完全一致で渡し、mock GET一回／生成0・鍵非出力／report非保存を確認。TTY・pipe・GET・単独生成の全入口で形式制約修正を確認し、空・改行・制御・引用符・上限超はAPI前拒否。wrapper自体は非変更。先行secure-pipe-repro-Iqov3Sは合成値のbyte一致・BOM混入なし（本人環境の原因確定ではない）。依存検証の最終runはCURRENT。ゲーム／renderer／七言語／配布exeの検証へ昇格しない。本人の実入力確認は次のGET専用工具で残り、試遊者向け手順ではない。
 
 `scripts/verification/distribution_feasibility.js`はゲームから呼ばないローカル専用工具。Cloudflare公式Miniflare固定5.20261216.0／workerd1.20261216.1とローカルD1を使う。外部fetchは固定の合成providerへ差し替え、実キー・本人save・実会話・実声を読まない。fixtureのtenant headerは合成識別用であり、本番認証を実装したものではない。外部公開するentry／Wrangler設定／deployコマンドは作らない。
 

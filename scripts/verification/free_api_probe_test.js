@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
-const {probe,requestBody,inspect,readSecret,readKeyPipe,checkKey,errorSummary,ENDPOINT,LIMIT}=require('./free_api_probe');
+const {probe,requestBody,inspect,readSecret,readKeyPipe,checkKey,errorSummary,ENDPOINT,LIMIT,KEY_INPUT_LIMIT}=require('./free_api_probe');
 const ROOT=path.resolve(__dirname,'../../docs/.local-history/verification-runs');
 fs.mkdirSync(ROOT,{recursive:true});
 const base=fs.mkdtempSync(path.join(ROOT,'free-api-probe-tests-'));
@@ -154,7 +154,7 @@ test('repeatable key check performs GET only, never changes generation reports o
         return Response.json({error:{status:'INVALID_ARGUMENT',details:[{reason:'API_KEY_INVALID'}],message:key}},{status:400});}};
     const first=await checkKey(options),second=await checkKey(options);
     assert.equal(calls,2);assert.equal(first.generationAttempts,0);assert.equal(first.state,'rejected');
-    assert.notEqual(first.reportFile,second.reportFile);assert.equal(first.standardKeyShape,false);
+    assert.notEqual(first.reportFile,second.reportFile);assert.equal(Object.hasOwn(first,'standardKeyShape'),false);
     for(const file of fs.readdirSync(directory))assert.equal(fs.readFileSync(path.join(directory,file),'utf8').includes(key),false);
     await assert.rejects(checkKey({...options,key:'"'+key+'"'}));assert.equal(calls,2);
     const ok=await checkKey({...options,fetcher:async(_url,{method})=>{assert.equal(method,'GET');return Response.json({private:key});}});
@@ -163,16 +163,54 @@ test('repeatable key check performs GET only, never changes generation reports o
 test('private stdin pipe preserves exact split input and refuses terminal, excess size or altered formats',async()=>{
     const {Readable}=require('node:stream');
     assert.equal(await readKeyPipe(Readable.from([key.slice(0,7),key.slice(7)])),key);
-    for(const text of ['"'+key+'"',key+'\r\n',' '+key,'x'.repeat(513)])await assert.rejects(readKeyPipe(Readable.from([text])),/invalid_key_input/);
+    for(const text of ['', '"'+key+'"',key+'\r\n',' '+key,'x'.repeat(KEY_INPUT_LIMIT+1)])await assert.rejects(readKeyPipe(Readable.from([text])),/invalid_key_input/);
     await assert.rejects(readKeyPipe({isTTY:true}),/private_pipe_required/);
 });
 test('Windows secure-input wrapper passes synthetic input through stdin without echo or network',
     {skip:process.platform!=='win32'},()=>{
-        const {spawnSync}=require('node:child_process'),secret='SYNTHETIC-short';
+        const {spawnSync}=require('node:child_process'),secret='SYNTHETIC invalid';
         const script=path.join(__dirname,'check_free_api_key.ps1').replaceAll("'","''");
         const command="function global:Read-Host { param([string]$Prompt,[switch]$AsSecureString) ConvertTo-SecureString '"+secret+"' -AsPlainText -Force }; & '"+script+"' -FreeProjectConfirmed";
         const result=spawnSync('powershell.exe',['-NoProfile','-Command',command],{encoding:'utf8',timeout:25000});
         assert.equal(result.error,undefined);assert.equal(result.status,1);
         const output=result.stdout+result.stderr;
         assert.equal(output.includes(secret),false);assert.equal(output.includes('Input rejected locally. No API request sent.'),true);
+});
+test('opaque credential punctuation and values over 512 bytes reach only the injected provider unchanged',async()=>{
+    const {Readable}=require('node:stream');
+    for(const [index,opaque] of ['SYNTHETIC.AUTH.part+/==', 'SYNTHETIC.'+'x'.repeat(1024)].entries()){
+        assert.equal(await readKeyPipe(Readable.from([opaque.slice(0,3),opaque.slice(3)])),opaque);
+        const t=terminal(),pending=readSecret(t.input,t.output);t.input.emit('data',opaque+'\r');assert.equal(await pending,opaque);
+        let calls=0;
+        const auth=await checkKey({key:opaque,directory:folder('opaque-get-'+index),fetcher:async(_url,{method,headers})=>{
+            calls++;assert.equal(method,'GET');assert.equal(headers['x-goog-api-key'],opaque);return Response.json({});}});
+        assert.equal(calls,1);assert.equal(auth.state,'authenticated');assert.equal(auth.generationAttempts,0);
+        const generation=await probe({kind:'conversation',key:opaque,directory:folder('opaque-post-'+index),fetcher:async(_url,{headers})=>{
+            assert.equal(headers['x-goog-api-key'],opaque);return response();}});
+        assert.equal(generation.state,'completed');assert.equal(JSON.stringify(auth).includes(opaque),false);
+    }
+    let calls=0;const directory=folder('invalid-opaque');
+    for(const value of ['',key+'\n',key+'\0',key+'\u007f',key+'\uFEFF',"'"+key+"'",'x'.repeat(KEY_INPUT_LIMIT+1)]){
+        await assert.rejects(checkKey({key:value,directory,fetcher:async()=>{calls++;return Response.json({});}}),/invalid_key_input/);
+    }
+    assert.equal(calls,0);assert.equal(fs.existsSync(directory),false);
+});
+test('Windows secure wrapper preserves opaque credentials through its real child and GET-only mock',
+    {skip:process.platform!=='win32'},()=>{
+        const {spawnSync}=require('node:child_process');
+        const directory=folder('wrapper-positive');fs.mkdirSync(directory);
+        const wrapper=path.join(directory,'check_free_api_key.ps1');fs.copyFileSync(path.join(__dirname,'check_free_api_key.ps1'),wrapper);
+        const opaque='SYNTHETIC.AUTH.part+/=='+ 'x'.repeat(1024);
+        const modulePath=path.join(__dirname,'free_api_probe.js');
+        fs.writeFileSync(path.join(directory,'free_api_probe.js'),
+            `const assert=require('node:assert/strict');const {readKeyPipe,checkKey}=require(${JSON.stringify(modulePath)});`+
+            `(async()=>{const key=await readKeyPipe();assert.equal(key,${JSON.stringify(opaque)});let calls=0;`+
+            `const report=await checkKey({key,directory:${JSON.stringify(path.join(directory,'reports'))},fetcher:async(url,options)=>{calls++;`+
+            `assert.equal(options.method,'GET');assert.equal(options.headers['x-goog-api-key'],key);return Response.json({});}});`+
+            `assert.equal(calls,1);assert.equal(report.state,'authenticated');assert.equal(report.generationAttempts,0);console.log('SYNTHETIC_PIPE_OK');})().catch(()=>{console.error('SYNTHETIC_PIPE_FAILED');process.exitCode=1;});`);
+        const command="function global:Read-Host { param([string]$Prompt,[switch]$AsSecureString) ConvertTo-SecureString '"+opaque+"' -AsPlainText -Force }; & '"+wrapper.replaceAll("'","''")+"' -FreeProjectConfirmed";
+        const result=spawnSync('powershell.exe',['-NoProfile','-Command',command],{encoding:'utf8',timeout:25000});
+        assert.equal(result.error,undefined);assert.equal(result.status,0);
+        assert.equal(result.stdout.trim(),'SYNTHETIC_PIPE_OK');assert.equal((result.stdout+result.stderr).includes(opaque),false);
+        for(const file of fs.readdirSync(path.join(directory,'reports')))assert.equal(fs.readFileSync(path.join(directory,'reports',file),'utf8').includes(opaque),false);
 });

@@ -4,6 +4,12 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const ENDPOINT='https://generativelanguage.googleapis.com/v1beta/interactions';
 const ROOT=path.resolve(__dirname,'../../docs/.local-history/free-api-probe');
 const LIMIT=8*1024*1024;
+// Credentials are opaque. This is only a local transport/memory guard, not a Google key format.
+const KEY_INPUT_LIMIT=8192;
+function validKeyInput(key){
+    return typeof key==='string'&&key.length>0&&key.length<=KEY_INPUT_LIMIT
+        &&/^[\x21-\x7e]+$/.test(key)&&!/["']/.test(key);
+}
 const OPTIONS=Object.freeze({conversation:{model:'gemini-3.8-flash'},
     'conversation-diagnostic':{model:'gemini-3.8-flash'},
     'conversation-envelope':{model:'gemini-3.8-flash'},
@@ -80,7 +86,7 @@ function diagnosticPredecessor(kind,directory){
 }
 async function probe({kind,key,directory=ROOT,fetcher=fetch,timeout=60000}){
     const body=requestBody(kind);
-    if(typeof key!=='string'||!/^[A-Za-z0-9_-]{20,512}$/.test(key))throw new Error('invalid_key');
+    if(!validKeyInput(key))throw new Error('invalid_key');
     fs.mkdirSync(directory,{recursive:true});
     const predecessorSha256=diagnosticPredecessor(kind,directory),file=path.join(directory,kind+'.json');
     const report={version:1,kind,model:OPTIONS[kind].model,voice:OPTIONS[kind].voice||null,
@@ -145,18 +151,18 @@ function readSecret(input=process.stdin,output=process.stdout){
             if(char==='\r'||char==='\n'){if(pasting){invalid=true;continue;}finish(false);return;}
             if(char==='\u007f'||char==='\b'){key=key.slice(0,-1);continue;}
             // Preserve the entered value exactly; never silently remove quotes, spaces or paste markers into digits.
-            if(key.length>=513){invalid=true;continue;}key+=char;}}
+            if(key.length>=KEY_INPUT_LIMIT){invalid=true;continue;}key+=char;}}
         input.on('data',onData);
     });
 }
 async function checkKey({key,directory=ROOT,fetcher=fetch,timeout=15000}){
-    if(typeof key!=='string'||!/^[A-Za-z0-9_-]{20,512}$/.test(key))throw new Error('invalid_key_input');
+    if(!validKeyInput(key))throw new Error('invalid_key_input');
     fs.mkdirSync(directory,{recursive:true});
     const file=path.join(directory,'key-check-'+crypto.randomUUID()+'.json');
     const report={version:1,kind:'key-check',startedAt:new Date().toISOString(),
         sourceSha256:crypto.createHash('sha256').update(fs.readFileSync(__filename)).digest('hex'),
         freeProjectConfirmedByOperator:true,billingStateVerifiedByApi:false,generationAttempts:0,
-        standardKeyShape:/^AIza[A-Za-z0-9_-]{35}$/.test(key),state:'checking',reportFile:path.basename(file)};
+        state:'checking',reportFile:path.basename(file)};
     writeReport(file,report);
     try{
         const response=await fetcher('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash',
@@ -172,9 +178,9 @@ async function readKeyPipe(input=process.stdin){
     if(input.isTTY)throw new Error('private_pipe_required');
     const chunks=[];let size=0;
     for await(const chunk of input){const bytes=Buffer.from(chunk);size+=bytes.length;
-        if(size>512){input.destroy();throw new Error('invalid_key_input');}chunks.push(bytes);}
+        if(size>KEY_INPUT_LIMIT){input.destroy();throw new Error('invalid_key_input');}chunks.push(bytes);}
     const key=Buffer.concat(chunks).toString('utf8');
-    if(!/^[A-Za-z0-9_-]{20,512}$/.test(key))throw new Error('invalid_key_input');
+    if(!validKeyInput(key))throw new Error('invalid_key_input');
     return key;
 }
 async function main(args){
@@ -201,4 +207,4 @@ if(require.main===module)main(process.argv.slice(2)).catch(error=>{
         ?'Input rejected locally. No API request sent. Copy the full API key without quotes.\n'
         :'Probe stopped. No automatic retry. Review the local report or terminal requirements.\n');process.exitCode=1;
 });
-module.exports={requestBody,inspect,probe,readSecret,readKeyPipe,checkKey,errorSummary,OPTIONS,ENDPOINT,LIMIT};
+module.exports={requestBody,inspect,probe,readSecret,readKeyPipe,checkKey,errorSummary,OPTIONS,ENDPOINT,LIMIT,KEY_INPUT_LIMIT};
