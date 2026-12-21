@@ -6,6 +6,10 @@ function openWindow(session,{show=true,legacy=false,voice=null}={}) {
         webPreferences:{preload:path.join(__dirname,'native_preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
     const url=pathToFileURL(path.resolve(__dirname,legacy?'../../experimental_word_llm_native.html':'../../experimental_word_llm_native_island.html')).href;
     const allowed=event=>!window.isDestroyed() && event.sender===window.webContents && event.senderFrame===window.webContents.mainFrame && event.senderFrame.url===url;
+    const mediaSession=window.webContents.session;
+    const mediaFrame=(contents,details)=>!legacy&&!window.isDestroyed()&&contents===window.webContents&&contents.getURL()===url&&details?.isMainFrame===true&&details.requestingUrl===url;
+    mediaSession.setPermissionCheckHandler((contents,permission,_origin,details)=>permission==='media'&&details?.mediaType==='audio'&&mediaFrame(contents,details));
+    mediaSession.setPermissionRequestHandler((contents,permission,callback,details)=>callback(permission==='media'&&mediaFrame(contents,details)&&details.mediaTypes?.length===1&&details.mediaTypes[0]==='audio'));
     ipcMain.handle('native-load',event=>allowed(event)?session.load():{ok:false,error:'input'});
     ipcMain.handle('native-enter',event=>allowed(event)?session.enter():{ok:false,error:'input'});
     ipcMain.handle('native-leave',event=>allowed(event)?session.leave():{ok:false,error:'input'});
@@ -38,6 +42,7 @@ function openWindow(session,{show=true,legacy=false,voice=null}={}) {
     if(show)window.once('ready-to-show',()=>window.show());
     window.on('hide',()=>{session.cancel();voice?.cancel();});
     window.on('closed',()=>{
+        mediaSession.setPermissionCheckHandler(null);mediaSession.setPermissionRequestHandler(null);
         session.dispose();voice?.dispose();
         for(const name of ['native-load','native-create','native-prepare','native-characters','native-select-character','native-create-character','native-warmup','native-pulse','native-submit','native-voice-load','native-voice-save','native-voice-generate'])ipcMain.removeHandler(name);
         ipcMain.removeListener('native-cancel',cancel);

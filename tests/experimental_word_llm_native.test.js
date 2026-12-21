@@ -483,12 +483,18 @@ test('voice setup clears secret input and handles structured success and specifi
 test('native voice IPC rejects other senders, subframes and URLs and releases all handlers on close',()=>{
     const vm=require('node:vm'),{EventEmitter}=require('node:events'),handlers=new Map(),ipcMain=new EventEmitter(),calls=[];
     ipcMain.handle=(name,fn)=>handlers.set(name,fn);ipcMain.removeHandler=name=>handlers.delete(name);
-    class Window extends EventEmitter{constructor(){super();this.webContents=new EventEmitter();this.webContents.mainFrame={};this.webContents.setWindowOpenHandler=()=>{};}
+    const permissions={};
+    class Window extends EventEmitter{constructor(){super();this.webContents=new EventEmitter();this.webContents.mainFrame={};this.webContents.setWindowOpenHandler=()=>{};this.webContents.getURL=()=>this.webContents.mainFrame.url;this.webContents.session={setPermissionCheckHandler:fn=>permissions.check=fn,setPermissionRequestHandler:fn=>permissions.request=fn};}
         isDestroyed(){return false;}loadURL(url){this.webContents.mainFrame.url=url;return Promise.resolve();}}
     const fixture={exports:{}};
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../scripts/experimental/native_window.js'),'utf8'),{module:fixture,__dirname:path.resolve(__dirname,'../scripts/experimental'),console,require:name=>name==='electron'?{BrowserWindow:Window,ipcMain}:require(name)});
     const voice={load(){calls.push('load');return {ok:true};},save(){calls.push('save');return {ok:true};},generate(){calls.push('generate');return {ok:true};},cancel(){calls.push('cancel');},dispose(){calls.push('dispose');}};
     const window=fixture.exports.openWindow({cancel(){},dispose(){},characters(){calls.push('characters');return {ok:true};},selectCharacter(){calls.push('select-character');return {ok:true};},createCharacter(){calls.push('create-character');return {ok:true};},mentorStart(){calls.push('mentor-start');return {ok:true};},mentorNext(){calls.push('mentor-next');return {ok:true};},mentorIntro(){calls.push('mentor-intro');return {ok:true};},practiceNext(){calls.push('practice-next');return {ok:true};},mentorStop(){calls.push('mentor-stop');}},{show:false,voice}),event={sender:window.webContents,senderFrame:window.webContents.mainFrame};
+    const media={isMainFrame:true,requestingUrl:event.senderFrame.url,mediaType:'audio',mediaTypes:['audio']};
+    assert.equal(permissions.check(window.webContents,'media','file://',media),true);
+    for(const patch of [{isMainFrame:false},{requestingUrl:'https://example.com/'},{mediaType:'video'}])assert.equal(permissions.check(window.webContents,'media','file://',{...media,...patch}),false);
+    assert.equal(permissions.check(null,'media','file://',media),false);
+    for(const [permission,details,expected]of [['media',media,true],['media',{...media,mediaTypes:['video']},false],['media',{...media,mediaTypes:['audio','video']},false],['display-capture',media,false]]){let answer;permissions.request(window.webContents,permission,v=>answer=v,details);assert.equal(answer,expected);}
     for(const channel of ['native-voice-load','native-voice-save','native-voice-generate','native-characters','native-select-character','native-create-character','native-mentor-start','native-mentor-next','native-mentor-intro','native-practice-next']){
         const fn=handlers.get(channel);assert.equal(fn({...event,sender:{}}).ok,false);assert.equal(fn({...event,senderFrame:{url:event.senderFrame.url}}).ok,false);
         const url=event.senderFrame.url;event.senderFrame.url='https://example.com/';assert.equal(fn(event).ok,false);event.senderFrame.url=url;assert.equal(fn(event).ok,true);
@@ -496,6 +502,7 @@ test('native voice IPC rejects other senders, subframes and URLs and releases al
     assert.deepEqual(calls,['load','save','generate','characters','select-character','create-character','mentor-start','mentor-next','mentor-intro','practice-next']);ipcMain.emit('native-voice-cancel',{...event,sender:{}});assert.equal(calls.length,10);
     ipcMain.emit('native-mentor-stop',{...event,sender:{}});assert.equal(calls.length,10);ipcMain.emit('native-mentor-stop',event);assert.deepEqual(calls.slice(-2),['mentor-stop','cancel']);
     ipcMain.emit('native-voice-cancel',event);assert.equal(calls.at(-1),'cancel');window.emit('hide');window.emit('closed');assert.equal(calls.at(-1),'dispose');assert.equal(handlers.size,0);assert.equal(ipcMain.listenerCount('native-voice-cancel'),0);
+    assert.equal(permissions.check,null);assert.equal(permissions.request,null);
 });
 test('interactive launcher uses a visible Windows startup and reports spawn and abnormal exit failures',()=>{
     const {EventEmitter}=require('node:events'),{launch}=require('../scripts/experimental/native');
@@ -521,6 +528,52 @@ test('fast trial sets the low-latency model only in the child environment and ho
 });
 function result(p,kind='teaching') {return {reply:'You told me that.',interpretation:{kind,summary:'The player explained Koro.'},memories:kind==='teaching'?[{sourceId:p.id,quote:p.input,text:'The player says Koro is sweet; unverified.'}]:[],references:[]};}
 function directory(t) {const dir=fs.mkdtempSync(path.join(os.tmpdir(),'native-memory-test-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;}
+
+function ownVoiceWav(seconds=10){const b=Buffer.alloc(44+48000*seconds);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(24000,24);b.writeUInt32LE(48000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(b.length-44,40);for(let i=44;i<b.length;i+=2)b.writeInt16LE(5000*Math.sin(i/40),i);return b;}
+function ownVoiceRequest(){return {kind:'replicate',species:'robot',locale:'ja',approval:'own-adult-paid-google-profile-v1',source:ownVoiceWav(),consent:ownVoiceWav(3)};}
+test('own voice creates once, survives restart without another POST, and requires explicit assignment',async t=>{
+    const dir=directory(t),calls=[],secret='private-api-key';
+    const opts={directory:dir,session:{},key:()=>secret,fetcher:async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify({id:'voice_self_fixture',type:'replicated'}));}};
+    const service=nativeVoice.createVoice(opts),before=service.load().value,result=await service.generate(ownVoiceRequest());
+    assert.ok(result.ok);assert.equal(result.audio,undefined);assert.equal(result.design.type,'replicated');assert.equal(JSON.stringify(result).includes('voice_self_fixture'),false);
+    assert.deepEqual(service.load().value,before);assert.equal(calls.length,1);
+    const body=JSON.parse(calls[0].options.body);assert.equal(body.store,true);assert.equal(body.voice.type,'replicated');assert.equal(body.voice.model,'gemini-3.8-flash-tts');assert.equal(body.voice.replicated.source_audio.mime_type,'audio/wav');
+    assert.equal(calls[0].options.redirect,'error');assert.equal(calls[0].options.headers['x-goog-api-key'],secret);
+    const restarted=nativeVoice.createVoice(opts),again=await restarted.generate(ownVoiceRequest());assert.ok(again.ok);assert.equal(again.design.id,result.design.id);assert.equal(calls.length,1);
+    assert.ok(restarted.save({...before,voices:{...before.voices,robot:result.design.id}}).ok);
+    assert.equal(nativeVoice.createVoice(opts).load().value.voices.robot,result.design.id);
+    assert.equal(restarted.save({...before,voices:{...before.voices,seed:result.design.id}}).ok,false);
+    assert.equal(fs.existsSync(path.join(dir,'native-voice-diagnostics.jsonl')),false);
+    const registry=fs.readFileSync(path.join(dir,'native-voice-designs.json'),'utf8'),job=fs.readFileSync(path.join(dir,'native-voice-enrollments-v1',fs.readdirSync(path.join(dir,'native-voice-enrollments-v1'))[0]),'utf8');
+    for(const text of [registry,job]){assert.ok(!text.includes(secret));assert.ok(!text.includes(body.voice.replicated.source_audio.data));assert.ok(!text.includes('source_audio'));}
+    const alias=await restarted.generate({...ownVoiceRequest(),species:'seed'});assert.ok(alias.ok);assert.equal(calls.length,1);assert.equal(restarted.load().value.voices.seed,before.voices.seed);
+});
+test('own voice rejects malformed audio, missing consent approval, arbitrary fields and dealer before dispatch',async t=>{
+    let calls=0;const service=nativeVoice.createVoice({directory:directory(t),session:{},key:()=> 'fixture',fetcher:async()=>{calls++;throw Error('unexpected');}});
+    for(const patch of [{approval:false},{approval:undefined},{source:'C:/recording.wav'},{source:ownVoiceWav(9)},{source:ownVoiceWav(31)},{source:Buffer.alloc(480044)},{consent:ownVoiceWav(0)},{url:'https://example.invalid'},{species:'dealer'},{locale:'xx'}])assert.equal((await service.generate({...ownVoiceRequest(),...patch})).ok,false);
+    assert.equal(calls,0);
+});
+test('own voice unknown completion, failure and timeout block resubmission across process restarts',async t=>{
+    for(const mode of ['network','http','bad-json','wrong-type','timeout']){
+        const dir=directory(t);let calls=0;
+        const opts={directory:dir,session:{},key:()=> 'fixture',timeout:10,fetcher:async(_url,options)=>{calls++;if(mode==='network')throw Error('private error');if(mode==='timeout')return new Promise((_r,reject)=>options.signal.addEventListener('abort',()=>reject(Error('timeout'))));if(mode==='http')return new Response('private body',{status:429});if(mode==='bad-json')return new Response('bad');return new Response(JSON.stringify({id:'voice_wrong',type:'prompted'}));}};
+        const first=await nativeVoice.createVoice(opts).generate(ownVoiceRequest());assert.equal(first.error,mode==='http'?'enrollment_failed':'enrollment_unknown');
+        assert.equal((await nativeVoice.createVoice(opts).generate(ownVoiceRequest())).ok,false);assert.equal(calls,1);
+        assert.equal(fs.existsSync(path.join(dir,'native-voice-diagnostics.jsonl')),false);
+    }
+});
+test('own voice concurrent creation dispatches once and late canceled success is recovered without new generation',async t=>{
+    const dir=directory(t);let release,calls=0;
+    const options={directory:dir,session:{},key:()=> 'fixture',fetcher:()=>{calls++;return new Promise(r=>release=r);}};
+    const first=nativeVoice.createVoice(options),pending=first.generate(ownVoiceRequest());
+    assert.equal((await first.generate(ownVoiceRequest())).error,'busy');assert.equal((await nativeVoice.createVoice(options).generate(ownVoiceRequest())).error,'enrollment_unknown');
+    first.cancel();release(new Response(JSON.stringify({id:'voice_late_example',type:'replicated'})));assert.equal((await pending).ok,false);
+    const next=nativeVoice.createVoice(options);assert.ok((await next.generate(ownVoiceRequest())).ok);assert.equal(calls,1);assert.equal(Object.keys(next.load().value.voices).length,0);
+});
+test('own voice main PCM validation checks actual format and signal, not just an extension',()=>{
+    const {recording}=require('../scripts/experimental/native_voice_replication'),good=ownVoiceWav();assert.ok(recording(good,10));
+    for(const mutate of [b=>b.writeUInt32LE(48000,24),b=>b.writeUInt16LE(2,22),b=>b.writeUInt32LE(1,40),b=>b.fill(0,44),b=>b.writeUInt32LE(1,28)]){const b=Buffer.from(good);mutate(b);assert.equal(recording(b,10),null);}
+});
 test('teaching keeps the exact original, a separate interpretation, and quoted unverified claim',()=>{
     const s=start(),before=JSON.stringify(s.state),r=result(s.packet),done=core.finish(s.state,s.packet.id,s.state.revision,r);
     assert.equal(JSON.stringify(s.state),before);assert.ok(core.validState(done));assert.equal(done.turns[0].input,'Koro is sweet.');

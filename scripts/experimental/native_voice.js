@@ -98,8 +98,9 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
     const preferences=createPreferences(directory),cacheDir=path.join(directory,'native-voice-samples-v1');
     const routing=routingRules.createRouting(directory,clock);
     const designs=require('./native_voice_designs').createDesigns(directory),cloudId=require('./native_voice_designs').cloudId;
+    const replication=require('./native_voice_replication').createReplication({directory,designs,fetcher,timeout});
     let current=null,closed=false,replyCache=null,designAudio=null,actionTurn=null;const spokenActions=new Set();
-    const view=e=>({id:e.id,species:e.species,locale:e.locale,settings:e.settings});
+    const view=e=>({id:e.id,species:e.species,locale:e.locale,settings:e.settings,...(e.type?{type:e.type}:{})});
     function load(){const r=preferences.load(),d=designs.load();return r.ok&&d.ok&&Object.entries(r.value.voices).every(([species,id])=>!rules.design.validId(id)||d.entries.some(e=>e.id===id&&e.species===species))?{ok:true,value:r.value,designs:d.entries.map(view)}:{ok:false,error:'save'};}
     function save(value){cancel();replyCache=null;const prior=load();if(!prior.ok)return prior;
         if(!rules.valid(value)||Object.entries(value.voices).some(([species,id])=>rules.design.validId(id)&&!prior.designs.some(e=>e.id===id&&e.species===species)))return {ok:false,error:'input'};
@@ -115,6 +116,12 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
         fs.writeFileSync(file+'.tmp',audio);fs.renameSync(file+'.tmp',file);
     }catch(_){/* A sample cache failure never changes the child or retries a request. */}}
     async function generate(request){
+        if(request?.kind==='replicate'){
+            if(closed||current)return {ok:false,error:'busy'};
+            const controller=new AbortController();current=controller;
+            try{return await replication.create(request,{secret:key(),signal:controller.signal});}
+            finally{if(current===controller)current=null;}
+        }
         // Only fixed classifications enter this local log: never request/response text, IDs or exceptions.
         const started=Date.now(),diagnostic={version:1,at:new Date().toISOString(),kind:['design','preview','reply','mentor','practice','casino'].includes(request?.kind)?request.kind:'invalid',stage:'preflight'};
         let result;
@@ -133,7 +140,7 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
         if(request.kind==='design'){
             if(Object.keys(request).sort().join(',')!=='kind,locale,settings,species'||!rules.subjects.includes(request.species)||!Object.hasOwn(rules.samples,request.locale)||!rules.design.valid(request.settings))return {ok:false,error:'input'};
             const p=load(),d=designs.load();if(!p.ok||!d.ok)return {ok:false,error:'save'};
-            const existing=d.entries.find(e=>e.species===request.species&&e.locale===request.locale&&rules.design.prompt(e.settings)===rules.design.prompt(request.settings));
+            const existing=d.entries.find(e=>e.type!=='replicated'&&e.species===request.species&&e.locale===request.locale&&rules.design.prompt(e.settings)===rules.design.prompt(request.settings));
             if(existing){
                 if(designAudio?.id===existing.id){diagnostic.stage='cache';return {ok:true,audio:new Uint8Array(designAudio.audio),design:view(existing)};}
                 diagnostic.stage='reuse';

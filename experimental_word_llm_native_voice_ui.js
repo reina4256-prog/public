@@ -4,6 +4,7 @@
     const t=s=>window.GameI18n.translate(s);
     let prefs=rules.fresh(),designs=[],drafts={},species='robot',locale='ja',loaded=false,broken=false,locked=false,context=null,source=null,sequence=0,waiting=false,audioDone=null;
     let routeNotice='';
+    let ownVoice=null;
     const routeKeys={fallback:'音声の利用上限に達したため、予備の音声生成に切り替えました。',daily:'今日は声をおやすみするね。文字でお話ししよう。',rate:'今は声が出せないみたい。文字でお話ししよう。'};
     const message=s=>{
         const key=routeKeys[routeNotice];$('voice-status').textContent=s?t(s):'';
@@ -12,9 +13,9 @@
             if($('chat-view')?.hidden||!$('play')||$('play').hidden)$('voice-status').textContent=[t(key),s?t(s):''].filter(Boolean).join('\n');
         }else notice?.remove();
     };
-    function stop(){sequence++;waiting=false;api.voiceCancel();try{source?.stop();}catch(_){}source=null;audioDone?.();audioDone=null;message('');buttons();}
+    function stop(){sequence++;waiting=false;api.voiceCancel();ownVoice?.stop();try{source?.stop();}catch(_){}source=null;audioDone?.();audioDone=null;message('');buttons();}
     function buttons(){for(const el of $('voice-panel').querySelectorAll('select,textarea,button,input'))el.disabled=broken||locked;
-        $('voice-listen').disabled=broken||locked||waiting;$('voice-make').disabled=broken||locked||waiting;$('voice-apply').disabled=broken||locked||waiting;}
+        $('voice-listen').disabled=broken||locked||waiting;$('voice-make').disabled=broken||locked||waiting;$('voice-apply').disabled=broken||locked||waiting;ownVoice?.setDisabled(broken||locked||waiting);}
     function readDraft(){return {version:1,traits:Object.fromEntries(rules.design.fields.map(f=>[f.id,$('voice-trait-'+f.id).value])),extra:$('voice-extra').value};}
     function rememberDraft(){drafts[species]=readDraft();stop();}
     function drawDesign(){
@@ -32,7 +33,7 @@
     function draw(){
         $('voice-choice').replaceChildren();
         for(const choice of rules.choices){const option=document.createElement('option');option.value=choice.id;option.textContent=t(choice.label)+(rules.defaults[species]===choice.id?' '+t('（おすすめ）'):'');option.dataset.i18nSkip='';$('voice-choice').append(option);}
-        let number=0;for(const design of designs.filter(d=>d.species===species)){const option=document.createElement('option');option.value=design.id;option.textContent=t('つくった声')+' '+(++number);option.dataset.i18nSkip='';$('voice-choice').append(option);}
+        let number=0;for(const design of designs.filter(d=>d.species===species)){const option=document.createElement('option');option.value=design.id;option.textContent=t(design.type==='replicated'?'自分の録音の声':'つくった声')+' '+(++number);option.dataset.i18nSkip='';$('voice-choice').append(option);}
         $('voice-choice').value=prefs.voices[species]||rules.defaults[species];$('voice-enabled').checked=prefs.enabled;
         drawDesign();buttons();$('voice-confirm-help').textContent=t($('voice-panel').parentElement.id==='setup-voice'?'気に入った声をえらんだまま、サインへ進もう。':'聞いて気に入ったら「この声にする」で決めよう。');
     }
@@ -45,10 +46,13 @@
         catch(_){message('声の約束を残せませんでした。もう一度ためしてね。');return false;}
     }
     async function play(request,untilEnd=false){
-        stop();prime();const ticket=sequence;waiting=true;buttons();message(request.kind==='design'?'この子の声をつくっています…':'声を待っています…');
+        stop();prime();const ticket=sequence;waiting=true;buttons();message(['design','replicate'].includes(request.kind)?'この子の声をつくっています…':'声を待っています…');
         try{const r=await api.voiceGenerate(request);if(ticket!==sequence||document.hidden)return;
             if(['primary','fallback','daily','rate'].includes(r.voiceRoute)){routeNotice=r.voiceRoute==='primary'?'':r.voiceRoute;message('');}
             if(r.design){if(!designs.some(d=>d.id===r.design.id))designs.push(r.design);draw();$('voice-choice').value=r.design.id;}
+            if(request.kind==='replicate'){
+                message(r.ok?'声を登録しました。「声をきく」で確認し、「この声にする」で決めてください。':r.error==='enrollment_unknown'?'声の作成結果が不明です。同じ録音は再送しません。提供者による確認が必要です。':r.error==='enrollment_failed'?'声を作成できませんでした。同じ録音は再送しません。提供者による確認が必要です。':'録音を送れませんでした。録音・接続・音声の利用設定を確認してください。');return;
+            }
             if(!r.ok){if(r.error!=='cancelled'&&!r.voiceRoute)message(r.error==='limit'?'今日は声をおやすみするね。文字でお話ししよう。':'今は声が出せないみたい。文字でお話ししよう。');return;}
             if(!context)throw Error('audio');const bytes=new Uint8Array(r.audio),buffer=await context.decodeAudioData(bytes.buffer);
             if(ticket!==sequence||document.hidden)return;source=context.createBufferSource();source.buffer=buffer;source.connect(context.destination);source.onended=()=>{if(ticket===sequence){source=null;message('');}};
@@ -64,9 +68,10 @@
     $('voice-make').onclick=()=>{if(!waiting&&!broken&&!locked){const settings=readDraft();drafts[species]=settings;void play({kind:'design',species,locale,settings});}};
     $('voice-listen').onclick=()=>{if(!waiting&&!broken&&!locked)void play({kind:'preview',voice:$('voice-choice').value,locale});};
     $('voice-stop').onclick=stop;$('voice-apply').onclick=()=>void save();
+    ownVoice=window.NativeOwnVoice.create({panel:$('voice-panel'),t,getTarget:()=>({species,locale}),submit:request=>play(request),beforeRecord:stop});
     const ready=load();
-    window.NativeVoiceUI={ready,stop,prime,save,get pending(){return waiting||!!source;},lock(value){locked=value;buttons();},
-        mount(container,appearance,language){if(appearance==='dealer')return;stop();species=appearance;locale=language;container.append($('voice-panel'));
+    window.NativeVoiceUI={ready,stop,prime,save,get recording(){return !!ownVoice?.pending;},get pending(){return waiting||!!source||!!ownVoice?.pending;},lock(value){locked=value;buttons();},
+        mount(container,appearance,language){if(appearance==='dealer')return;stop();ownVoice.reset();species=appearance;locale=language;container.append($('voice-panel'));
             $('voice-panel').setAttribute('aria-label',t('この子の声'));
             $('voice-description').textContent=t(species==='mentor-adventurer'?'冒険家の声の特徴をえらぼう。':'小さく丸い、不思議な生き物の声をもとに、好きな特徴をえらぼう。');
             // A failed reply voice must remain visible even with the voice menu closed.

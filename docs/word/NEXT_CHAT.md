@@ -1,12 +1,17 @@
 # 次チャットの開始文
 
-## 現行：Windows試遊版の接続・配布調査（2026-12-21）
+## 現行：Windows試遊版・本人声のマイク収録（2026-12-21）
+
+最新の追加依頼は[本人声のマイク収録](../specs/core/word_llm_native_system.md#own-voice-microphone)。ボイスメモ添付でなく、iPhoneをWindowsマイク化してゲーム内で見本／同意文を収録する。人物声候補への登録・明示試聴／採用と再送防止を実装済み。合成マイク／模擬APIのElectron画面で七言語二幅・録音・候補登録・試聴・保存再読込まで確認。実有料／本人音声送信・iPhone実機は未実施。関西弁／博多弁は可能性を調査しただけで、メニュー／人物口調変更なし。今回の最終検証・未検証・commitはCURRENTを優先する。
+
+検証：全Node4195pass、fail／未実行0、監査・工具・七言語チェック成功。自動分類reviewRequired9件のため工具statusはincompleteのまま保持し、実renderer／権限・IPC／source読取で手動補完。CURRENTと私用own-voice-validation-20261221.jsonに対応表を記録。iPhone／実声／実有料／方言・配布exeはこの結果から検証済みへ昇格しない。
 
 試遊者設定不要／全員18歳以上日本国内を維持。[配布正本](../specs/core/word_windows_playtest_distribution.md)が所有。最新依頼は有料化した場合の料金・必要プランの調査であり、追加課金禁止の解除・有料API利用や購入／設定変更は未承認。既存ai-pet-gameは読み取り再確認でもTier 1、音声各10RPM／10kTPM／100RPD。Tier 2比較では各1000RPM／100kTPM／10000RPDだがPrepay累計$100条件。既存AI Proの開発者特典$10/月の適用可否は未確認。Cloudflare Free維持候補、Paidは最低$5/月。無料実証と新保存同意・未実装範囲は下記／CURRENTを保持。
 
 ### 貼り付ける指示文
 
 ```text
+最新主作業は本人声のゲーム内マイク収録。ボイスメモ転送ではなくiPhone→Windowsマイク→ゲーム内で見本／同意文を個別録音し、明示送信後に候補を作る。own_voice_ui／native_voice_replicationと音声正本own-voice-microphoneを参照。七言語の模擬マイク／模擬API画面検証と実有料／iPhone／本人声未検証を混同しない。次はWO Mic等の実機接続とローカル録音の確認、本人音声送信／実有料試験の具体的条件と同意を整える。方言は可否調査のみでメニュー／人物口調変更なし。以下の料金調査・配布要件・原証拠／未読範囲は引き続き維持する。
 AGENTS.md、CURRENT、NEXT先頭blockとrouting／OWNERSから配布・声の正本と必要依存だけを読み、過去開始文を一括既読にしない。HEAD／worktree／upstream・試遊再discovery。本人は有料構成の料金・プラン変更の調査を依頼したが、支出／Tier1キー取得や有料API実行・追加入金・特典適用・公開は未承認。正本「有料構成・プラン変更の調査」を参照。既存projectTier1・TTS10RPM／10kTPM／100RPD、Tier2比較1000RPM／100kTPM／10kRPD、Prepay累計$100条件。前払い残高・月上限等の私用値はCURRENT／paid-account-readonly-20261221.jsonだけを読みGitへ転記しない。API従量＋Cloudflare FreeまたはWorkers Paid最低$5/月を比較。既存Proの月$10開発者Cloudクレジットの受領／適用可否未確認。年末3.8系割引は2027-01-01に終了する公表価格で、年明けも見積りに含む。モデル低価格化で人格／裁定／声・全枠を無断変更しない。Paid背景会話は既定55日保持／設定最低7日で、同意済みGoogle1日と異なる。DELETE／24h削除を実装検証するか保存差分の本人承認が先。非公開実装・検証への保存同意そのものは既に取得済み。背景固定文create1／GET4成功、cast実TTS標準3成功・作成声GET404×2は完了済み、再実行不要。既存声／設定保持、声変更・Tier1利用を404の当然の解決にしない。本番認可／quota・保存receipt／ACK／期限削除・七言語UI・Native exeは未実装。
 本人セーブ／設定・元画像／現物ID／水筒・証拠、人格・口調・声、当時全カード／全枠／回数／容量予約・全保留とbackupを保持し、%SystemDrive%/は非操作。67fdca9fは今回原4入力・5理解／返答／casino exitだけ追加実読、1..3と4..5他field未読でackなし。前回の6部分／7..15実読、8f604fba prefix4のhash、その他未読とe5c9498d欠落本文はCURRENTを保持してください。変更に応じVALIDATION、renderer・七言語・クリーンWindows・同時利用・障害／非混入検証を実施し、実モデル／実TTSとmock／合成WAVを分けてください。正本・PLAYER_GUIDE・CURRENT・NEXT更新、関連だけcommit／既存upstreamへ通常pushまで進めてください。
 ```
