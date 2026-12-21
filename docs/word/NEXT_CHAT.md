@@ -2,12 +2,12 @@
 
 ## 現行：Windows試遊版の接続・配布調査（2026-12-21）
 
-試遊者設定不要／追加課金なし・全員18歳以上日本国内を維持。[配布正本](../specs/core/word_windows_playtest_distribution.md)が所有。背景会話の固定文はcreate1／GET4で別起動回収・completed／期待返答13文字一致済み、再実行不要。今回は人物別TTS／ゲーム接続／exeへ進む依頼を受け、実会話のGoogle1日保持・D1結果／音声をACKまで（未ACK最大24時間）保持する非公開実装・検証も本人承認。公開／料金変更は未承認。音声工具free_api_voice_probe.js／同_testとPSのcast-ttsを実装、本人キーの非表示入力待ちで実TTS0。ゲームadapter／期限削除・Native exeは未実装。
+試遊者設定不要／追加課金なし・全員18歳以上日本国内を維持。[配布正本](../specs/core/word_windows_playtest_distribution.md)が所有。背景会話の固定文はcreate1／GET4で別起動回収・completed／期待返答13文字一致済み、再実行不要。今回は人物別TTS／ゲーム接続／exeへ進む依頼を受け、実会話のGoogle1日保持・D1結果／音声をACKまで（未ACK最大24時間）保持する非公開実装・検証も本人承認。公開／料金変更は未承認。cast-ttsは実行済み。標準Leda／Charon／Koreの実TTS3件はcompleted・WAV形式／hash一致、既存選択作成声2件はGET404／NOT_FOUNDで全体partial。聴感／ゲーム内再生・作成声持込みは未確認。キー再入力・再実行不要。ゲームadapter／期限削除・Native exeは未実装。
 
 ### 貼り付ける指示文
 
 ```text
-AGENTS.md、CURRENT、NEXT先頭blockとrouting／OWNERSから配布正本・声の正本と必要依存だけを読み、過去開始文を一括既読にしないでください。HEAD／worktree／upstream・試遊再discovery。無料検証／キー1個新設に加え、無料API条件を満たす実会話入力・人物設定・ゲーム状況・返答のGoogle1日保持、D1結果／音声をACKまで（未ACK最大24時間）保持する非公開実装・検証は本人承認済みで同意取り直し不要。公開／デプロイ／料金変更は別レビュー。背景固定文はcreate1／GET4でcompleted・13文字一致、完了hash5882e551e6b7d4f01b7d9ef4633e7604fbfc0186cf3ef88a04ef448bd2b59fb1、再実行不要。次は同じ無料Default Gemini Project／word-playtest-feasibilityのキーをpowershell -NoProfile -File scripts/verification/check_free_api_key.ps1 -FreeProjectConfirmed -Probe cast-ttsへ非表示入力。選択中の作成声2件をGET参照、標準Leda／Charon／Koreで固定文を各1TTS、store:false・21秒間隔、私用free-api-voices/cast-synthetic.jsonへdispatch前flush、WAVは形式検査後同folderだけ。未知／拒否は再送・fallbackなし、custom404だけ独立標準声を続行してpartial。新reportを限定読取し、キー／voice IDは出力しない。途中台帳削除・名前付替え再生成は不可。模擬51passは実TTS成功ではなく、聴感／台詞一致は別確認。旧unknownは再送しない。ゲーム接続／全員quota／音声消費印／原子的適用receipt・ACK／期限削除、七言語状態UIとNative exeは未実装。声の継続やquota不足を隠して配布完成扱いにしないでください。
+AGENTS.md、CURRENT、NEXT先頭blockとrouting／OWNERSから配布正本・声の正本と必要依存だけを読み、過去開始文を一括既読にしないでください。HEAD／worktree／upstream・試遊再discovery。無料検証／キー1個新設に加え、無料API条件を満たす実会話入力・人物設定・ゲーム状況・返答のGoogle1日保持、D1結果／音声をACKまで（未ACK最大24時間）保持する非公開実装・検証は本人承認済みで同意取り直し不要。公開／デプロイ／料金変更は別レビュー。背景固定文はcreate1／GET4でcompleted・13文字一致、完了hash5882e551e6b7d4f01b7d9ef4633e7604fbfc0186cf3ef88a04ef448bd2b59fb1、再実行不要。cast-ttsは03:14:25.253Z〜03:15:52.052Zに実行済み。TTS POST3／custom GET2、標準3声はHTTP200／completed・WAV形式／hash一致、選択中beetle／balloon作成声はGET404／NOT_FOUNDで全体partial。report hash05b27c768902040bb913ddce3a40fbdc00f59332c265da71d24c736091dbdd3b。キー入力・実験再実行不要。聴感・ゲーム内再生は未確認。404の原因や別projectへの同じ声の移行不能は断定しないが、公式に共有／移行手順は未確認。既存声／設定を保持して調査を継続し、別声新作成・Tier1キー使用／課金を勝手な解決にしない。標準3声の成功と既存作成声持込み問題を分ける。ゲーム接続／全員quota／音声消費印／原子的適用receipt・ACK／期限削除、七言語状態UIとNative exeは未実装。声継続やquota不足を隠して配布完成扱いにしないでください。
 本人セーブ／設定・元画像／現物ID／水筒・証拠、人格・口調・声、当時全カード／全枠／回数／容量予約・全保留とbackupを保持し、%SystemDrive%/は非操作。67fdca9fは今回原4入力・5理解／返答／casino exitだけ追加実読、1..3と4..5他field未読でackなし。前回の6部分／7..15実読、8f604fba prefix4のhash、その他未読とe5c9498d欠落本文はCURRENTを保持してください。変更に応じVALIDATION、renderer・七言語・クリーンWindows・同時利用・障害／非混入検証を実施し、実モデル／実TTSとmock／合成WAVを分けてください。正本・PLAYER_GUIDE・CURRENT・NEXT更新、関連だけcommit／既存upstreamへ通常pushまで進めてください。
 ```
 

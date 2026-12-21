@@ -125,11 +125,17 @@ IDを得た進行中要求だけに使う別入口は`-Probe background-status -
 
 ### 人物別TTSの無料検証入口とゲーム接続の次段階（2026-12-21）
 
+実無料キーでの実行結果（03:14:25.253Z〜03:15:52.052Z）：TTS POST3回／custom GET2回。冒険家Leda・建築士Charon・ディーラーKoreは全てHTTP200／completed、正しいWAVを取得。beetle／balloonで選択中の既存作成声はともにGET404／NOT_FOUNDのため全体stateはpartial。追加生成・再照会・声の作り直しは行わず、既存設定・registryは保持。今回実験は終了、キー再入力／cast-tts再実行は不要。
+
+私用cast-synthetic.jsonのSHA256は05b27c768902040bb913ddce3a40fbdc00f59332c265da71d24c736091dbdd3b、source e177ce61ec42729ab484a75ac7998e74ebccc08f658b169c1b2e1df9da9d705aは現物一致。3WAVを再検査し形式／サイズ／report hash一致を確認：adventurer.wav 101840 bytes／SHA256 26ca1f297d51caa88a836f2c733158b3c0371bbe6c32c0cae629361a0a0bcb17、builder.wav 73040／999673cf279e810dae1330650854dbe38e1029f2f8225e8a812a05849df99411、dealer.wav 80240／5003c14e9ea72df2c0b00aaff991c7b8a73651a93065eff724ecd47272d56a9a。いずれも固定合成文の実TTSで、模擬WAVではない。聴感／話者識別・台詞一致、ゲーム内再生は未確認。3WAVと台帳は私用folderだけに保持しGit／配布へ含めない。
+
+404の意味は「今回の無料キーでは指定IDを参照できなかった」まで。旧projectでの現存・削除／期限・権限・project境界の原因確定や、無料projectでのvoice新作成成功とはしない。公式voice-designのproject保存と管理API（create／list／get／delete）・公式索引を再確認した範囲では、同じ作成声を別projectへ共有／移行する公式手順は確認できなかった。不可能とは断定しない。追加課金なし＋既存作成声そのものの維持は未解決で、①同じ声を維持する共有／移行可否の調査を継続、②本人が声変更を別途許可するなら試遊専用の新作成声の無料可否を検証、の分岐を残す。②は同一声の保証ではなく未承認。Tier1のキー／課金・声の置換を勝手な解決にしない。標準NPC3声の成功と既存作成声の持込み問題を分け、ゲーム接続・新exeの完成判定は未了とする。
+
 本人は人物別TTS・ゲーム接続・配布exeへ進むことを依頼し、無料APIの条件を満たす試遊データに限り、実会話に必要な入力・人物設定・ゲーム状況・返答のGoogle側1日保持と、中継D1の結果／音声を受取確認まで（未確認は最大24時間）保持する構成の非公開実装・検証を明示承認した。公開／デプロイ、料金変更は承認に含まれない。保存設計の同意を再度求めず、未実装の接続・期限削除を完成扱いにしない。
 
 今回の実コード確認：標準配役は冒険家Leda／建築士Charon／ディーラーKoreで一致。本人のvoice-preferencesにはbeetle／balloonの作成声が選択され、registryは5件（うち選択中2件）。指定したpreferences／designsだけを読んで種類・件数を確認し、声ID・設定本文・資格情報・saveは転記／変更しない。[Google音声設計資料](https://aistudio.google.com/docs/voice-design)では作成声はproject保存であり、別無料projectのキーで使えると推定しない。GETによる参照確認は生成・音質・再利用権限の全確認とは区別する。
 
-提供者専用free_api_voice_probe.jsを追加し、check_free_api_key.ps1のcast-ttsから同じ無料projectのキーを非表示入力する。既定の認証GET・旧会話／背景入口は維持。工具はゲームから呼ばず配布しない。
+提供者専用free_api_voice_probe.jsを追加し、check_free_api_key.ps1のcast-ttsから同じ無料projectのキーを非表示入力する。既定の認証GET・旧会話／背景入口は維持。工具はゲームから呼ばず配布しない。以下は実行済みの入口で、今回の結果を確認した後の再実行は不要。
 
 ```powershell
 powershell -NoProfile -File scripts/verification/check_free_api_key.ps1 -FreeProjectConfirmed -Probe cast-tts
@@ -142,7 +148,7 @@ powershell -NoProfile -File scripts/verification/check_free_api_key.ps1 -FreePro
 - 同時実行・再実行は台帳の存在で拒否。プロセス終了でdispatch_intentだけ残っても再生成しない。未完了batchの削除／名前付替えによるやり直しは禁止。providerのTTS冪等性／背景音声の実対応は未検証。
 - 選択registryの不整合や3件以上の作成声は送信前停止し、対象を黙って省略しない。キーはWindows非表示入力→私有子stdinのみ、台帳・WAV／引数／env／rendererには保存しない。既存の本人キー／OAuthは読まない。
 
-模擬検証はfree-api-voice-unit-sJgJNiで旧40＋新11＝51pass／fail・cancel・skip・todo0／exit0。固定配役／本文・21秒間隔、custom GET／404、拒否・timeout・WAV不正・秘密反射・同時実行／原本保持、実子Nodeのdispatch後exit17→再起動でも送信0、模擬Read-Host→実Windows PS／子stdinを確認。原run XYXBhyは新11件目追加前の50passとして保持。実API・実TTS／聴感は未実行、本人の非表示キー入力待ち。既存会話の成功report／unknownは非変更。
+模擬検証はfree-api-voice-unit-sJgJNiで旧40＋新11＝51pass／fail・cancel・skip・todo0／exit0。固定配役／本文・21秒間隔、custom GET／404、拒否・timeout・WAV不正・秘密反射・同時実行／原本保持、実子Nodeのdispatch後exit17→再起動でも送信0、模擬Read-Host→実Windows PS／子stdinを確認。原run XYXBhyは新11件目追加前の50passとして保持。この模擬runの実API・実TTSは0。その後の本人実行は上記の実TTS3成功／custom404、聴感未確認。既存会話の成功report／unknownは非変更。
 
 依存確認word-verification-mPsfRNは2JS構文・日記監査・99＋工具16＝115pass／6checks passed、reviewRequiredなし／未選択160／reading:not_recorded。PowerShell parser error0。ゲームJS／renderer・七catalog／release非変更のため、ゲーム全回帰・七言語再構築／i18n・clean Windowsは今回未実施。先行N9tMQ4も115passで、工具11件目のtest追加前として保存。
 
