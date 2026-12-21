@@ -129,21 +129,54 @@ async function probe({kind,key,directory=ROOT,fetcher=fetch,timeout=60000}){
 function readSecret(input=process.stdin,output=process.stdout){
     if(!input.isTTY||!output.isTTY||typeof input.setRawMode!=='function')return Promise.reject(new Error('interactive_terminal_required'));
     return new Promise((resolve,reject)=>{
-        let key='';const previousRaw=!!input.isRaw;
+        let key='',escape='',invalid=false,pasting=false;const previousRaw=!!input.isRaw;
         output.write('Paste the EXISTING FREE-project API key (hidden), then Enter. Ctrl+C cancels: ');
         input.setRawMode(true);input.setEncoding('utf8');input.resume();
         function finish(error){input.removeListener('data',onData);input.setRawMode(previousRaw);input.pause();output.write('\n');
-            const result=key;key='';if(error)reject(new Error('cancelled'));else resolve(result);}
+            const result=key;key='';if(error)reject(new Error('cancelled'));else if(invalid||escape)reject(new Error('invalid_input'));else resolve(result);}
         function onData(text){for(const char of text){if(char==='\u0003'){finish(true);return;}
-            if(char==='\r'||char==='\n'){finish(false);return;}
+            if(escape||char==='\u001b'){
+                escape+=char;
+                if(escape==='\u001b[200~'){pasting=true;escape='';}
+                else if(escape==='\u001b[201~'){pasting=false;escape='';}
+                else if(!['\u001b[200~','\u001b[201~'].some(marker=>marker.startsWith(escape))){invalid=true;escape='';}
+                continue;
+            }
+            if(char==='\r'||char==='\n'){if(pasting){invalid=true;continue;}finish(false);return;}
             if(char==='\u007f'||char==='\b'){key=key.slice(0,-1);continue;}
-            if(/^[A-Za-z0-9_-]$/.test(char)&&key.length<513)key+=char;}}
+            // Preserve the entered value exactly; never silently remove quotes, spaces or paste markers into digits.
+            if(key.length>=513){invalid=true;continue;}key+=char;}}
         input.on('data',onData);
     });
 }
+async function checkKey({key,directory=ROOT,fetcher=fetch,timeout=15000}){
+    if(typeof key!=='string'||!/^[A-Za-z0-9_-]{20,512}$/.test(key))throw new Error('invalid_key_input');
+    fs.mkdirSync(directory,{recursive:true});
+    const file=path.join(directory,'key-check-'+crypto.randomUUID()+'.json');
+    const report={version:1,kind:'key-check',startedAt:new Date().toISOString(),
+        sourceSha256:crypto.createHash('sha256').update(fs.readFileSync(__filename)).digest('hex'),
+        freeProjectConfirmedByOperator:true,billingStateVerifiedByApi:false,generationAttempts:0,
+        standardKeyShape:/^AIza[A-Za-z0-9_-]{35}$/.test(key),state:'checking',reportFile:path.basename(file)};
+    writeReport(file,report);
+    try{
+        const response=await fetcher('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash',
+            {method:'GET',redirect:'error',signal:AbortSignal.timeout(timeout),headers:{'x-goog-api-key':key}});
+        report.httpStatus=response.status;report.state=response.ok?'authenticated':'rejected';
+        if(response.ok)await response.body?.cancel();
+        else try{Object.assign(report,errorSummary(await boundedJson(response,16384),key));}catch(_){report.errorBodyState='unavailable';}
+    }catch(_){report.state='unknown';}
+    finally{report.finishedAt=new Date().toISOString();writeReport(file,report);}
+    return report;
+}
 async function main(args){
+    if(args.length===2&&args[0]==='--check-key'&&args[1]==='--free-project-confirmed'){
+        let key=await readSecret();
+        try{const result=await checkKey({key});process.stdout.write(JSON.stringify(result,null,2)+'\n');if(result.state!=='authenticated')process.exitCode=1;}
+        finally{key='';}return;
+    }
     if(args.length!==3||args[0]!=='--live'||!Object.hasOwn(OPTIONS,args[1])||args[2]!=='--free-project-confirmed'){
         process.stdout.write('Provider only: node scripts/verification/free_api_probe.js --live conversation --free-project-confirmed\n');
+        process.stdout.write('Read-only authentication only: --check-key --free-project-confirmed (never generates).\n');
         process.stdout.write('Other single probes: adventurer, builder, dealer; conversation-diagnostic after the first recorded HTTP 400; conversation-envelope after diagnostic HTTP 400, with read-only key preflight. No automatic retries, fallback, key storage or billing changes.\n');return;
     }
     // Refuse before asking for a key if an operation has already been reserved or attempted.
@@ -154,5 +187,9 @@ async function main(args){
         if(result.state!=='completed')process.exitCode=1;
     }finally{key='';}
 }
-if(require.main===module)main(process.argv.slice(2)).catch(()=>{process.stderr.write('Probe stopped. No automatic retry. Review the local report or terminal requirements.\n');process.exitCode=1;});
-module.exports={requestBody,inspect,probe,readSecret,errorSummary,OPTIONS,ENDPOINT,LIMIT};
+if(require.main===module)main(process.argv.slice(2)).catch(error=>{
+    process.stderr.write(['invalid_key','invalid_key_input','invalid_input'].includes(error?.message)
+        ?'Input rejected locally. No API request sent. Copy the full API key without quotes.\n'
+        :'Probe stopped. No automatic retry. Review the local report or terminal requirements.\n');process.exitCode=1;
+});
+module.exports={requestBody,inspect,probe,readSecret,checkKey,errorSummary,OPTIONS,ENDPOINT,LIMIT};

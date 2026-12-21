@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
-const {probe,requestBody,inspect,readSecret,errorSummary,ENDPOINT,LIMIT}=require('./free_api_probe');
+const {probe,requestBody,inspect,readSecret,checkKey,errorSummary,ENDPOINT,LIMIT}=require('./free_api_probe');
 const ROOT=path.resolve(__dirname,'../../docs/.local-history/verification-runs');
 fs.mkdirSync(ROOT,{recursive:true});
 const base=fs.mkdtempSync(path.join(ROOT,'free-api-probe-tests-'));
@@ -132,4 +132,31 @@ test('successful read-only preflight permits exactly one generation and preserve
         assert.equal(method,'POST');return response();}});
     assert.equal(result.state,'completed');assert.equal(result.preflightHttpStatus,200);assert.equal(result.attempts,1);assert.equal(calls,2);
     assert.equal(JSON.stringify(result).includes(key),false);assert.equal(fs.readFileSync(path.join(directory,'conversation-diagnostic.json'),'utf8'),prior);
+});
+function terminal(){
+    const {EventEmitter}=require('node:events'),input=new EventEmitter(),writes=[];
+    Object.assign(input,{isTTY:true,isRaw:false,setRawMode(value){this.isRaw=value;},setEncoding(){},resume(){},pause(){}});
+    return {input,output:{isTTY:true,write(text){writes.push(text);}},writes};
+}
+test('hidden input preserves the key across split bracketed-paste markers and echoes nothing',async()=>{
+    const t=terminal(),pending=readSecret(t.input,t.output);
+    for(const chunk of ['\u001b[2','00~',key,'\u001b[','201~','\r'])t.input.emit('data',chunk);
+    assert.equal(await pending,key);assert.equal(t.input.isRaw,false);assert.equal(t.writes.join('').includes(key),false);
+});
+test('hidden input never silently strips quotes/spaces and rejects unsupported escape controls',async()=>{
+    const t=terminal(),pending=readSecret(t.input,t.output);t.input.emit('data','"'+key+'"\r');assert.equal(await pending,'"'+key+'"');
+    const t2=terminal(),bad=readSecret(t2.input,t2.output);t2.input.emit('data','\u001b[A'+key+'\r');await assert.rejects(bad,/invalid_input/);
+});
+test('repeatable key check performs GET only, never changes generation reports or retains credentials',async()=>{
+    const directory=folder('get-only');let calls=0;
+    const options={key,directory,fetcher:async(url,{method,headers})=>{
+        calls++;assert.equal(method,'GET');assert.equal(url.includes('/models/gemini-3.8-flash'),true);assert.equal(headers['x-goog-api-key'],key);
+        return Response.json({error:{status:'INVALID_ARGUMENT',details:[{reason:'API_KEY_INVALID'}],message:key}},{status:400});}};
+    const first=await checkKey(options),second=await checkKey(options);
+    assert.equal(calls,2);assert.equal(first.generationAttempts,0);assert.equal(first.state,'rejected');
+    assert.notEqual(first.reportFile,second.reportFile);assert.equal(first.standardKeyShape,false);
+    for(const file of fs.readdirSync(directory))assert.equal(fs.readFileSync(path.join(directory,file),'utf8').includes(key),false);
+    await assert.rejects(checkKey({...options,key:'"'+key+'"'}));assert.equal(calls,2);
+    const ok=await checkKey({...options,fetcher:async(_url,{method})=>{assert.equal(method,'GET');return Response.json({private:key});}});
+    assert.equal(ok.state,'authenticated');assert.equal(ok.generationAttempts,0);assert.equal(JSON.stringify(ok).includes(key),false);
 });

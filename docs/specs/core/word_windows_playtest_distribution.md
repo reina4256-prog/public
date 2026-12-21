@@ -58,13 +58,19 @@ AI Studioの「すべてのプロジェクト」キー一覧では当初Tier 1�
 
 ### 検証工具の範囲
 
-2026-12-21診断結果：本人の`conversation-diagnostic`も1試行HTTP400、errorBodyState:parsed／messageHints:[]、既知status／reasonなし。初回と合わせて提供者キーの実会話POSTは2試行・返答成功0、TTS未試行。原診断report hashは8b7d2f96caf5db5d3932b65a3a5a010f6b50a434f2283f8a152fb19a31448f4c。両原reportを保持し再送・改変していない。
+最新の本人`conversation-envelope`は2026-12-21T01:30:40.310Z〜41.041Z。モデルGETのHTTP400／INVALID_ARGUMENT／API_KEY_INVALIDを取得し、preflight_rejected／会話attempts:0で停止した。旧2POSTの理由まで同じと断定せず、今回Googleが受け取った値の認証失敗として扱う。提供者キーによる累計は会話POST2回（双方400・返答成功0）＋モデルGET1回（今回400）、TTS0回。原report3個は変更しない。キー新設・失効・課金有効化・再生成は行っていない。
+
+入力工具は従来、許可文字以外を黙って除去しており、端末のbracketed paste制御が届いた場合に200／201という数字が混入する不足があった。今回、分割された開始／終了markerを正しく処理し、引用符・空白等は黙って変換せずローカル検査で拒否、不明なescape制御も拒否するよう修正。これは合成端末入力で再現・修正した問題で、本人の過去入力で発生した証拠ではない。コピー対象の違い・失効等との切分けは残る。
+
+次は`node scripts/verification/free_api_probe.js --check-key --free-project-confirmed`。本人がAI Studioの無料Default Gemini Project／word-playtest-feasibility行の**APIキーのコピー**を使い、非表示入力へ貼り付ける。表示名やproject名を鍵と取り違えないよう案内する。専用checkKeyは固定モデル情報GETだけで、成功時も会話／音声生成はしない。明示実行ごとにkey-check-UUID.jsonへ限定結果を保存し、原生成台帳には触らない。自動再送なし。通常のGoogleキー形式に合うかのbooleanはコピー確認の参考にとどめ、認証成功はGoogle応答で判定する。鍵本文・hashは保存しない。値がローカル検査で不正なら送信せず固定案内だけ表示する。本人がこの新コマンドを使う検証は未実行。
+
+先行診断：本人の`conversation-diagnostic`も1試行HTTP400、errorBodyState:parsed／messageHints:[]、既知status／reasonなし。初回と合わせて提供者キーの実会話POSTは2試行・返答成功0、TTS未試行。原診断report hashは8b7d2f96caf5db5d3932b65a3a5a010f6b50a434f2283f8a152fb19a31448f4c。両原reportを保持し再送・改変していない。
 
 原因調査で、**実キーを使わない固定の無効文字列**をGoogle公式Interactionsへ2回送信した（生成成功目的ではない）。返却JSONは単一要素配列内のGoogle RPC errorで、旧分類器が配列を読めない不足を実確認。修正後はsingle_array／INVALID_ARGUMENT／API_KEY_INVALIDを抽出できた。これは合成無効キーの結果であり、本人の失われたエラー理由が同じだったとは断定しない。[公式API errors](https://aistudio.google.com/docs/api-errors)は別途error.codeのsnake_case形式も規定するため、両形式の既知列挙値だけを保持する。message／metadata／鍵は引き続き非保存。
 
 次の明示的な単独工具`--live conversation-envelope --free-project-confirmed`は、原conversation-diagnosticが1試行HTTP400の場合だけ別reportへ進む。同じ無料キーを非表示入力し、まず[モデル情報GET](https://aistudio.google.com/api-reference/models/get-model)で認証／モデルアクセスを確認する。GET拒否ならpreflight_rejected／生成attempts:0で停止。GET成功後だけ従来の固定会話POSTを最大1回行う。GET成功は課金状態やInteractions利用成功を保証しない。前reportを削除せず、timeout／unknownや成功からの再実行・自動再送／キー新設は行わない。プローブ自体の拒否後に課金有効化しない。
 
-合成ネットワークの最終結果はfree-api-envelope-network-p9ATCH、単体はfree-api-envelope-unit-73420d555f6940bd88503c7346d4bcb9で15pass／exit0。VALIDATIONのword-verification-EyvsPuは6check／115pass、reviewRequiredなし。提供者キーの追加試行はまだない。Windows端末は今回もCUA inventoryに出ず、VSCodeの別windowから端末や認証を探して操作する迂回はしていない。再入力が必要なのはキーを保存・再取得しないためであり、試遊者向け手順ではない。
+先行結果は合成ネットワークfree-api-envelope-network-p9ATCH、単体free-api-envelope-unit-73420d555f6940bd88503c7346d4bcb9で15pass／exit0、word-verification-EyvsPuは6check／115passだった。最新の入力／GET専用工具はfree-api-keycheck-unit-b4fa4d27e78447d3b8ca6dcff2678408で18pass／exit0、word-verification-ogMskkは6check／115pass・reviewRequiredなし。分割貼付markerの非混入／非表示・空白引用符の非変換・未知制御拒否・明示反復GETのみ／生成台帳非変更と鍵非保存を確認。Windows端末はCUA inventoryに出ず、VSCode別windowから端末や認証を探す迂回はしない。本人の実入力確認は次のGET専用工具で残り、試遊者向け手順ではない。
 
 `scripts/verification/distribution_feasibility.js`はゲームから呼ばないローカル専用工具。Cloudflare公式Miniflare固定5.20261216.0／workerd1.20261216.1とローカルD1を使う。外部fetchは固定の合成providerへ差し替え、実キー・本人save・実会話・実声を読まない。fixtureのtenant headerは合成識別用であり、本番認証を実装したものではない。外部公開するentry／Wrangler設定／deployコマンドは作らない。
 
