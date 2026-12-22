@@ -3,6 +3,51 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const runtime=require('../experimental_word_llm_native_runtime'),base=require('../experimental_word_llm_native');
 const island=require('../scripts/experimental/native_island').createIsland();
 
+test('store-local validation rechecks changed originals, supplies, definitions, slots and provenance',()=>{
+    const state=casinoMatchFixture(),bytes=JSON.stringify(state),validator=runtime.createValidator();
+    assert.ok(validator.validState(state));assert.ok(validator.validState(structuredClone(state)));
+    const changes=[
+        s=>s.turns.at(-1).input='A different original',
+        s=>s.turns.at(-1).result.casino.quote='A different quote',
+        s=>s.turns.at(-1).result.unrecognized=undefined,
+        s=>s.turns.at(-1).casino.deck.pop(),
+        s=>s.turns.at(-1).casino.cards[0][4]='Changed effect',
+        s=>s.game.casino.commands.at(-1).at++,
+        s=>s.game.casino.commands.find(e=>e.request.kind==='cards').request.cards[0][4]='Changed historical effect',
+        s=>s.game.casino.commands.find(e=>e.request.kind==='deck').request.ids.pop(),
+        s=>s.game.casino.inside='false',
+        s=>s.game.casino.page=NaN
+    ];
+    for(const [i,change] of changes.entries()){const s=structuredClone(state);change(s);assert.equal(runtime.validState(s),false,'full mutation '+i);assert.equal(validator.validState(s),false,'cached mutation '+i);assert.ok(validator.validState(state));}
+    validator.clear();assert.ok(validator.validState(JSON.parse(bytes)));assert.equal(JSON.stringify(state),bytes);
+    const unusual=structuredClone(state),r=unusual.turns.at(-1);
+    Object.defineProperty(r,'input',{value:r.input,writable:true,enumerable:false});assert.ok(runtime.validState(unusual));assert.ok(validator.validState(unusual));r.input='';
+    assert.equal(runtime.validState(unusual),false);assert.equal(validator.validState(unusual),false);
+    const accessor=structuredClone(state),commands=accessor.game.casino.commands;let reads=0;
+    Object.defineProperty(accessor.game.casino,'commands',{enumerable:true,get(){reads++;return commands;}});
+    assert.ok(validator.validState(accessor));const cold=reads;reads=0;assert.ok(validator.validState(accessor));assert.equal(reads,cold,'projected containers with accessors always take the full check');
+    const legacy=structuredClone(state),c=runtime.game.casino,serialized=t=>JSON.stringify(c.unpackSupply(t.casino)),turns=legacy.turns.filter(t=>t.casino);
+    const turn=turns.find(t=>!t.casino.inside&&turns.filter(q=>serialized(q)===serialized(t)).length===1);assert.ok(turn);
+    turn.practice=null;const p=runtime.packet(legacy,turn),target=serialized(turn),limit=c.combinedLimit;
+    const exact=JSON.stringify({casino:turn.casino,practice:p.practice,mentorConversation:p.mentorConversation}).length;
+    try{c.combinedLimit=v=>JSON.stringify(v)===target?exact:limit(v);assert.ok(runtime.validCasinoHistory(legacy),'legacy falsy optional supply uses the exact same boundary as packet()');}
+    finally{c.combinedLimit=limit;}
+});
+
+test('atomic store invalidates pure checks on load, invalid state and failed disk save',()=>{
+    const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{createStore}=require('../scripts/experimental/native_store');
+    const directory=fs.mkdtempSync(path.join(os.tmpdir(),'native-validation-')),state=casinoMatchFixture(),check=runtime.game.casino.validRequest;let calls=0;
+    runtime.game.casino.validRequest=(...args)=>{calls++;return check(...args);};
+    try{const store=createStore(directory);assert.ok(store.save(state).ok);const cold=calls;assert.ok(cold>0);calls=0;assert.ok(store.save(state).ok);assert.ok(calls<cold);
+        calls=0;assert.ok(store.load().ok);assert.ok(calls>0);const saved=fs.readFileSync(store.file);
+        fs.mkdirSync(store.file+'.tmp');assert.equal(store.save(state).reason,'io');assert.deepEqual(fs.readFileSync(store.file),saved);fs.rmdirSync(store.file+'.tmp');
+        calls=0;assert.ok(store.save(state).ok);assert.ok(calls>0);
+        const invalid=structuredClone(state);invalid.turns.at(-1).result.unrecognized=undefined;assert.equal(store.save(invalid).reason,'invalid');
+        calls=0;assert.ok(store.save(state).ok);assert.ok(calls>0);assert.ok(createStore(directory).load().ok);
+        assert.ok(fs.existsSync(store.file+'.backup'));
+    }finally{runtime.game.casino.validRequest=check;fs.rmSync(directory,{recursive:true,force:true});}
+});
+
 test('dialogue retains its complete final page when a delayed animation frame skips beyond the audio clock',()=>{
     const source=require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../experimental_word_llm_native_mentor_ui.js'),'utf8'),start=source.indexOf('    function startPages('),end=source.indexOf('\n    let encounter=',start);
     assert.ok(start>=0&&end>start);const p={element:{dataset:{}},parts:[Array.from('First page.'),Array.from('Final reply.')],frame:0,started:false};let frame,finished=false,visible='',ticks=0;

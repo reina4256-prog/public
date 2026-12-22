@@ -18,7 +18,9 @@ function createStore(directory) {
     fs.mkdirSync(directory,{recursive:true});
     const file=path.join(directory,'native-memory.json'), backup=file+'.backup', temp=file+'.tmp';
     let blocked=false;
+    const validator=core.createValidator();
     function load() {
+        validator.clear();
         try {
             if (!fs.existsSync(file)) {
                 if (fs.existsSync(backup)) throw Error('missing');
@@ -26,15 +28,15 @@ function createStore(directory) {
             }
             if (fs.statSync(file).size > MAX_BYTES) throw Error('size');
             const value=JSON.parse(fs.readFileSync(file,'utf8'));
-            if (!core.validState(value)) throw Error('invalid');
+            if (!validator.validState(value)) throw Error('invalid');
             return {ok:true,value};
-        } catch (error) { blocked=true; return {ok:false,error:'save',reason:error instanceof SyntaxError?'invalid':['invalid','size','missing'].includes(error.message)?error.message:'io',code:error.code||null}; }
+        } catch (error) { validator.clear();blocked=true; return {ok:false,error:'save',reason:error instanceof SyntaxError?'invalid':['invalid','size','missing'].includes(error.message)?error.message:'io',code:error.code||null}; }
     }
     function save(value) {
         if (blocked) return {ok:false,error:'save',reason:'blocked'};
         let validating=true;
         try {
-            if(!core.validState(value))return {ok:false,error:'save',reason:'invalid'};
+            if(!validator.validState(value))return {ok:false,error:'save',reason:'invalid'};
             const data=JSON.stringify(value);
             if (Buffer.byteLength(data) > MAX_BYTES) throw Error('size');
             validating=false;
@@ -43,7 +45,7 @@ function createStore(directory) {
             if (fs.existsSync(file)) fs.copyFileSync(file,backup);
             fs.renameSync(temp,file);
             return {ok:true};
-        } catch (error) { return {ok:false,error:'save',reason:error.message==='size'?'size':validating?'invalid':'io',code:error.code||null}; }
+        } catch (error) { validator.clear();return {ok:false,error:'save',reason:error.message==='size'?'size':validating?'invalid':'io',code:error.code||null}; }
     }
     return {load,save,file};
 }

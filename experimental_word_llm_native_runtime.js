@@ -52,11 +52,14 @@
             &&(r.reason===undefined||['stopped','busy','unconfirmed','unavailable','unreachable'].includes(r.reason)))
         &&Array.isArray(w.availableActions)&&w.availableActions.every(a=>(walking?['walk','stop']:game.actions).includes(a))&&JSON.stringify(w).length<=2000
         &&(!actual||(w.focus===null||w.visible.some(p=>p.id===w.focus)||w.reported?.id===w.focus)&&(walking?typeof w.walkable==='boolean'&&(w.confirmed===null||typeof w.confirmed==='string'&&w.confirmed.startsWith('chip:'))&&(['idle','move'].includes(w.currentAction)||w.currentAction==='rest'&&w.location==='home'&&w.target==='chip:home_bed'&&!w.walkable&&w.visible.some(v=>v.id===w.target))&&(w.currentAction==='idle'?w.target===null:typeof w.target==='string'&&w.target.startsWith('chip:')):w.currentAction==='idle'&&w.target===null&&w.availableActions.length===0));}
-    function packet(s,t){
+    function packet(s,t,readPacket=base.packet){
         // Reconstruct the sources available at this turn, never later conversation.
         const index=s.turns.findIndex(turn=>turn.id===t.id);
         const historical=index<0?s:{...s,turns:s.turns.slice(0,index+1)};
-        const p=base.packet(old(historical),t);if(t.world)p.world=clone(t.world);
+        // base.packet only reads the original input, status and reply/summary.
+        // Projecting and cloning every preceding turn here made full validation
+        // repeatedly copy the complete history without changing its packet.
+        const p=readPacket(historical,t);if(t.world)p.world=clone(t.world);
         if(t.mentorConversation)p.mentorConversation=clone(t.mentorConversation);
         if(t.practice)p.practice=clone(t.practice);if(t.inventory)p.inventory=clone(t.inventory);if(t.calendar)p.calendar=clone(t.calendar);if(t.casino){p.casino=clone(t.casino);if(t.casino.inside){delete p.practice;delete p.mentorConversation;}}return p;
     }
@@ -221,7 +224,10 @@
             &&s.context.builderOffer===(seen('offer')&&s.context.phase==='decision'?p.builderOffer?.quote:undefined);}
     function socialOfferSnapshot(p,snapshot){const c=snapshot?.context;return p.socialVisit==='meet'&&typeof p.socialCandidate==='string'&&c?.phase==='offer'&&c.choice===null&&snapshot.speech.length===0&&c.goal==='gather-and-return'&&c.collection?.obtained===0&&c.collection.found.length===0;}
     function validCasinoHistory(s){const c=s.game.casino;if(!c)return s.turns.every(t=>!t.casino&&!t.result?.casino);
-        const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+        // These objects are read-only for this invocation. Never retain a
+        // validation result or serialization across mutation/load/save calls.
+        const strings=new WeakMap(),serialized=o=>{if(!o||typeof o!=='object')return JSON.stringify(o);if(!strings.has(o))strings.set(o,JSON.stringify(o));return strings.get(o);};
+        const same=(a,b)=>serialized(a)===serialized(b);
         if(c.commands.some(e=>e.request.kind==='talk'&&!(s.game.practices||[]).some(p=>p.id==='indoor-'+e.turn&&p.indoor?.contact===e.request.opponent)))return false;
         if(!c.commands.every(e=>s.turns.some(t=>t.id===e.turn&&t.at===e.at&&t.status==='complete'&&t.actionCheck?.accepted&&same(t.result.casino,e.request)&&game.casino.validRequest(e.request,t.casino,t.input))))return false;
         const source=id=>s.turns.find(t=>t.id===id),marked=c.commands.findLast(e=>e.request.kind==='site');
@@ -237,7 +243,7 @@
         if(c.build){const v=source(c.build.source)?.casino;if(!v?.presence.building||c.build.arrival!==v.presence.building.id||c.build.target!==v.presence.building.target||!same(c.site,v.site)||!marked||Number(marked.turn.slice(5))>=Number(c.build.source.slice(5))||c.commands.filter(e=>e.request.kind==='build').length!==1)return false;}
         const movement=c.commands.findLast(e=>['enter','exit'].includes(e.request.kind));if(c.inside&&movement?.request.kind!=='enter'||c.travel&&movement?.turn!==c.travel.turn)return false;
         return s.turns.every(t=>{if(t.result?.casino&&!c.commands.some(e=>e.turn===t.id))return false;if(!t.casino)return true;const v=game.casino.unpackSupply(t.casino);
-            const sent=packet(s,t);if(!game.casino.validSupply(t.casino)||JSON.stringify({casino:t.casino,practice:sent.practice,mentorConversation:sent.mentorConversation}).length>game.casino.combinedLimit(v))return false;
+            const sent=t.casino.inside?{}:{practice:t.practice||undefined,mentorConversation:t.mentorConversation||undefined};if(!game.casino.validSupply(t.casino)||JSON.stringify({casino:t.casino,practice:sent.practice,mentorConversation:sent.mentorConversation}).length>game.casino.combinedLimit(v))return false;
             const prior={...c,commands:c.commands.filter(e=>Number(e.turn.slice(5))<Number(t.id.slice(5)))},l=game.casino.library(prior);
             const scoped=Object.hasOwn(v,'rule'),scope=scoped?game.casino.ruleLibrary(prior):null,active=!!l.match&&!l.match.finished,deck=scoped&&!active?scope.deck:l.deck,available=scoped&&!active?(scope.current?scope.cards:scope.unknown):l.cards,entry=c.commands.find(e=>e.turn===t.id);
             if(!game.casino.validDuelHistory(c,t,prior))return false;
@@ -247,18 +253,59 @@
             return v.nextCard===l.cards.length+1&&v.active===active&&same(v.rules,l.rules)&&(v.budget==='full'||same(v.deck,v.rival&&v.match?prior.commands.find(e=>e.turn===v.match.source)?.duel?.c.deck:deck)&&matchSupply)&&v.cards.every(a=>available.some(b=>same(a,b)))&&v.album.every(a=>c.album.some(m=>same(a,[m.id,m.kind,m.name,m.skin])&&m.at<=t.gameAt))
                 &&['adventurer','building'].every(npc=>!v.presence[npc]||s.game.practices?.some(p=>p.id===v.presence[npc].id&&(p.npc||'adventurer')===npc&&!p.free&&!p.remote&&p.homeTarget===v.presence[npc].target&&s.game.receipts.some(r=>r.id===p.id&&r.kind==='walk'&&r.at<=t.gameAt)));});
     }
-    function validState(s){
+    function validState(s){return validateState(s,validStaticHistory);}
+    function validStaticHistory(s){
+        if(!validCasinoHistory(s)||!base.validState(old(s)))return false;
+        const readPacket=base.createPacketReader();
+        return s.turns.every(t=>keys(t,['id','input','at','status','result','supplied','world','gameAt','actionCheck','mentorConversation','practice','inventory','calendar','inventoryEvidence','casino'])
+            &&(t.calendar===undefined||!!t.world&&game.walk.calendar.valid(t.calendar)&&JSON.stringify(t.calendar).length+JSON.stringify(t.world).length<=2000)
+            &&(!t.world||validWorld(t.world))&&(t.status!=='complete'||validResult(t.result,packet(s,t,readPacket),true)));
+    }
+    // Store-local memoization of pure predicates, never of state validity.
+    // Exact JSON arguments include every original, supplied definition/slot,
+    // board and budget. Current-game cross-checks still run afresh.
+    function createValidator(){
+        let lastKey=null;
+        const clear=()=>{lastKey=null;};
+        const memo=(name,fn)=>(...args)=>{let safe=true;
+            const key=JSON.stringify([name,args],function(k,v){const original=this[k];
+                // JSON collisions (undefined/NaN/toJSON/accessors/custom array
+                // properties) must never turn a changed argument into a hit.
+                if(original===undefined||typeof original==='number'&&(!Number.isFinite(original)||Object.is(original,-0))||['function','symbol','bigint'].includes(typeof original))safe=false;
+                const descriptor=Object.getOwnPropertyDescriptor(this,k);if(descriptor?.get||descriptor?.set)safe=false;
+                if(original&&typeof original==='object'){
+                    const array=Array.isArray(original),proto=Object.getPrototypeOf(original),names=Object.keys(original);
+                    if(proto!==(array?Array.prototype:Object.prototype)&&proto!==null||Object.hasOwn(original,'toJSON')||typeof original.toJSON==='function')safe=false;
+                    if(Reflect.ownKeys(original).length!==names.length+(array?1:0)||array&&names.some(p=>!/^(0|[1-9]\d*)$/.test(p)))safe=false;
+                }return v;});
+            if(!safe){clear();return fn(...args);}if(key===lastKey)return true;
+            clear();const ok=fn(...args);if(ok&&key.length<=8*1024*1024)lastKey=key;return ok;};
+        const history=memo('static-history',validStaticHistory);
+        const checkHistory=s=>{const c=s.game.casino;
+                // Projection must not hide accessors/non-enumerable fields or
+                // prototypes on the containers whose live fields we separate.
+                const plain=o=>o&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o))
+                    &&Reflect.ownKeys(o).length===Object.keys(o).length&&!Object.values(Object.getOwnPropertyDescriptors(o)).some(d=>d.get||d.set)&&typeof o.toJSON!=='function';
+                if(!plain(s)||!plain(s.game)||c&&!plain(c)||c?.travel&&!plain(c.travel)){clear();return validStaticHistory(s);}
+                // validCasinoHistory reads these complete sources only. Its
+                // only travel dependency is existence + command turn; now and
+                // route progress are independently checked by game.valid.
+                return history({version:s.version,character:s.character,locale:s.locale,revision:s.revision,turns:s.turns,game:{casino:c?{...c,now:null,...(c.travel?{travel:{turn:c.travel.turn}}:{})}:c,
+                    practices:s.game.practices,receipts:s.game.receipts}});};
+        return {clear,validState(s){try{const ok=validateState(s,checkHistory);if(!ok)clear();return ok;}catch(error){clear();throw error;}}};
+    }
+    function validateState(s,checkHistory){
         if(!s?.game)return base.validState(s);
-        if(!validCasinoHistory(s))return false;
+        if(!checkHistory(s))return false;
         if(!(s.game.storage?.actions||[]).every(a=>a.slot==='chat'?s.turns.some(t=>t.id===a.source&&t.status==='complete'&&t.actionCheck?.accepted&&JSON.stringify(t.result.furnitureChoice)===JSON.stringify(a.choice)&&t.result.reply===a.text):s.game.practices?.some(p=>p.id===a.source&&p.npc==='building'&&p.attempts[a.slot]==='complete'&&p.lines.some(l=>l.slot===a.slot&&l.text===a.text))))return false;
         if(s.game.home&&!s.game.home.history.every(e=>s.turns.some(t=>t.id===e.turn&&t.status==='complete'&&t.actionCheck?.accepted&&t.result.home?.kind===e.kind&&t.result.home.quote===e.quote&&(e.kind!=='site'||t.inventory?.home?.site?.id===e.site.id&&t.inventory.home.site.x===e.site.x&&t.inventory.home.site.y===e.site.y))))return false;
         if(s.game.home?.rest&&!s.turns.some(t=>t.id===s.game.home.rest.origin&&t.result?.home?.kind==='rest'&&t.world?.fatigue===s.game.home.rest.initial))return false;
-        if(!keys(s,['version','character','locale','revision','turns','game','mentorConversations'])||s.version!==2||!game.valid(s.game)||!base.validState(old(s)))return false;
+        if(!keys(s,['version','character','locale','revision','turns','game','mentorConversations'])||s.version!==2||!game.valid(s.game))return false;
         const records=s.mentorConversations===undefined?[]:s.mentorConversations;
         if(!Array.isArray(records)||new Set(records.map(c=>c?.arrivalId)).size!==records.length||!records.every((c,i)=>validConversation(c)
             &&s.game.receipts.some(r=>r.kind==='walk'&&r.id===c.arrivalId&&r.target===c.target)
             &&(!i||Number(c.arrivalId.slice(6))>Number(records[i-1].arrivalId.slice(6)))))return false;
-        return game.practice.ground.history(s.game).filter(r=>r.slot==='chat'&&!r.kind.startsWith('furniture-')).every(r=>s.turns.some(t=>t.id===r.source&&t.status==='complete'&&t.actionCheck?.accepted&&t.result.handlingChoice?.kind===r.kind&&t.result.handlingChoice.count===game.practice.ground.history(s.game).filter(q=>q.source===t.id&&q.slot==='chat').length&&game.practice.allItems(s.game).find(i=>i.id===r.item)?.type===t.result.handlingChoice.type&&t.result.handlingChoice.quote===r.quote&&t.result.reply.includes(r.quote)))&&(s.game.absence?.jobs||[]).every(j=>s.turns.some(t=>t.id===j.source&&j.id==='away-'+t.id&&t.status==='complete'&&t.actionCheck?.accepted&&t.result.away?.kind==='start'&&t.result.away.quote===j.quote&&t.result.away.type===j.type&&(t.result.away.quantity??null)===j.quantity&&JSON.stringify(t.result.away.targets)===JSON.stringify(j.plans.map(p=>p.target))))&&s.turns.every(t=>keys(t,['id','input','at','status','result','supplied','world','gameAt','actionCheck','mentorConversation','practice','inventory','calendar','inventoryEvidence','casino'])&&(t.calendar===undefined||!!t.world&&game.walk.calendar.valid(t.calendar)&&JSON.stringify(t.calendar).length+JSON.stringify(t.world).length<=2000)&&(!t.world||validWorld(t.world))
+        return game.practice.ground.history(s.game).filter(r=>r.slot==='chat'&&!r.kind.startsWith('furniture-')).every(r=>s.turns.some(t=>t.id===r.source&&t.status==='complete'&&t.actionCheck?.accepted&&t.result.handlingChoice?.kind===r.kind&&t.result.handlingChoice.count===game.practice.ground.history(s.game).filter(q=>q.source===t.id&&q.slot==='chat').length&&game.practice.allItems(s.game).find(i=>i.id===r.item)?.type===t.result.handlingChoice.type&&t.result.handlingChoice.quote===r.quote&&t.result.reply.includes(r.quote)))&&(s.game.absence?.jobs||[]).every(j=>s.turns.some(t=>t.id===j.source&&j.id==='away-'+t.id&&t.status==='complete'&&t.actionCheck?.accepted&&t.result.away?.kind==='start'&&t.result.away.quote===j.quote&&t.result.away.type===j.type&&(t.result.away.quantity??null)===j.quantity&&JSON.stringify(t.result.away.targets)===JSON.stringify(j.plans.map(p=>p.target))))&&s.turns.every(t=>(true)
             &&(!t.inventory||game.practice.validInventorySnapshot(s.game,t))
             &&(!t.world?.reported||t.world.reported.id===t.inventory?.compass?.last?.target&&t.world.reported.at===t.inventory.compass.last.at)
             &&(!t.practice||game.practice.validSupply(t.practice)&&s.game.practices?.some(p=>p.remote?p.id===t.practice.context.id&&t.practice.context.goal==='compass-call'&&validRemoteSnapshot(s.game,p,t.practice)&&t.practice.speech.every(l=>p.lines.some(saved=>JSON.stringify(saved)===JSON.stringify(l))):p.id===t.practice.context.id&&(p.target===t.practice.context.target.id||socialOfferSnapshot(p,t.practice)&&p.socialCandidate===t.practice.context.target.id)&&p.homeTarget===t.practice.context.home&&p.socialVisit===t.practice.context.socialVisit&&p.contactVisit===t.practice.context.contactVisit
@@ -273,7 +320,6 @@
             &&(!Object.hasOwn(t,'mentorConversation')||validConversation(t.mentorConversation)&&records.some(c=>c.arrivalId===t.mentorConversation.arrivalId
                 &&c.target===t.mentorConversation.target&&s.game.receipts.some(r=>r.id===c.arrivalId&&r.at<=t.gameAt)
                 &&JSON.stringify(c.lines.slice(0,t.mentorConversation.lines.length))===JSON.stringify(t.mentorConversation.lines)))
-            &&(t.status!=='complete'||validResult(t.result,packet(s,t),true))
             &&(!t.actionCheck||keys(t.actionCheck,['accepted','reason'])&&typeof t.actionCheck.accepted==='boolean'))
             &&(s.game.practices||[]).every(p=>!p.free||s.turns.some(t=>t.id===p.origin.turn&&t.status==='complete'&&t.result.gather?.targetId===p.target&&t.result.gather.type===p.material&&t.result.gather.quote===p.origin.quote&&t.actionCheck?.accepted))
             &&(s.game.practices||[]).every(p=>!p.remote||s.turns.some(t=>p.id==='compass-'+t.id&&t.status==='complete'&&t.actionCheck?.accepted&&t.result.compass?.kind==='call'&&t.result.compass.contact===p.remote.npc&&t.result.compass.purpose===p.remote.purpose&&t.result.compass.quote===p.remote.quote))
@@ -347,5 +393,5 @@
         if(!text)return 'empty';if(text.startsWith('```'))return 'fenced';if(text.startsWith('{'))return 'object';
         if(text.startsWith('['))return 'array';if(text.startsWith('"'))return 'quoted';return 'other';}
     const protocol={valid:validPacket,prompt,maxLength:12000,decode,failureShape};
-    return {locales:base.locales,create,adopt,upgrade,begin,finish,packet,validState,validCasinoHistory,validPacket,validResult,resultFailure,prompt,protocol,game,validConversation,latestConversation,rememberConversation};
+    return {locales:base.locales,create,adopt,upgrade,begin,finish,packet,validState,createValidator,validCasinoHistory,validPacket,validResult,resultFailure,prompt,protocol,game,validConversation,latestConversation,rememberConversation};
 });

@@ -37,10 +37,17 @@
         const a = Array.from(s.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\p{S}]/gu,''));
         return new Set(a.map((c,i) => c+(a[i+1] || '')));
     }
-    function packet(state, turn) {
+    // One reader belongs to one reconstruction/validation only. Keys are exact
+    // original strings, so edits cannot reuse a different input's tokenization.
+    function createPacketReader() {
+        const inputs=new Map();
+        const read=s=>{if(!inputs.has(s))inputs.set(s,grams(s));return inputs.get(s);};
+        return (state,turn)=>packet(state,turn,read);
+    }
+    function packet(state, turn, readGrams=grams) {
         const past = state.turns.filter(t => t.id !== turn.id && t.status === 'complete');
-        const wanted = grams(turn.input);
-        const ranked = past.map((t,i) => ({ t, i, score:[...grams(t.input)].filter(g => wanted.has(g)).length }))
+        const wanted = readGrams(turn.input);
+        const ranked = past.map((t,i) => ({ t, i, score:[...readGrams(t.input)].filter(g => wanted.has(g)).length }))
             .sort((a,b) => b.score-a.score || b.i-a.i);
         const selected = new Set(past.slice(-4));
         for (const {t} of ranked) { if (selected.size >= 12) break; selected.add(t); }
@@ -78,7 +85,7 @@
     function validState(s) {
         if (!keys(s,['version','character','locale','revision','turns']) || s.version !== 1 || !identity(s.character)
             || !locales.includes(s.locale) || !Number.isSafeInteger(s.revision) || s.revision < 0 || !Array.isArray(s.turns)) return false;
-        const past = [];
+        const past = [],readPacket=createPacketReader();
         for (let i=0;i<s.turns.length;i++) {
             const t=s.turns[i];
             if (!keys(t,['id','input','at','status','result','supplied']) || t.id !== 'turn-'+(i+1) || !text(t.input,4000)
@@ -87,7 +94,7 @@
                 || !t.supplied.every(id => past.some(p => p.id===id && p.status==='complete'))
                 || (t.status === 'pending' && i !== s.turns.length-1)) return false;
             if (t.status === 'complete') {
-                const sourcePacket = packet({...s,turns:[...past,t]},t);
+                const sourcePacket = readPacket({...s,turns:[...past,t]},t);
                 if (JSON.stringify(t.supplied) !== JSON.stringify(sourcePacket.memories.map(m=>m.sourceId)) || !validResult(t.result,sourcePacket)) return false;
             } else if (t.result !== null) return false;
             past.push(t);
@@ -109,5 +116,5 @@
     const protocol = {valid:validPacket,prompt,maxLength:9000,decode(raw) {
         try { return {proposal:JSON.parse(raw)}; } catch (_) { return null; }
     }};
-    return {locales,kinds,create,validState,validPacket,validResult,begin,finish,packet,prompt,protocol};
+    return {locales,kinds,create,validState,validPacket,validResult,begin,finish,packet,createPacketReader,prompt,protocol};
 });

@@ -228,6 +228,9 @@
     window.NativeScene.load();const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     $('bgm-volume').value=window.GameSettings.getBgmVolume();$('bgm-volume').oninput=()=>window.audioManager.setVolume($('bgm-volume').value);
     async function frame(time){
+        // Keep painting the last committed state while main validates/saves.
+        // pulsing still allows only one IPC update; no speculative movement.
+        requestAnimationFrame(frame);
         window.NativeMusic?.sync(screen,state?.game,window.NativeCasinoUI?.music);
         const dt=lastFrame?Math.min(.1,(time-lastFrame)/1000):0;lastFrame=time;
         passage.tick(dt,paused||blocked||document.hidden||screen!=='play'||$('chat-view').hidden||!!$('input').value.trim()||window.NativeVoiceUI?.recording);
@@ -240,7 +243,6 @@
                     const prepare=passage.current?.direction==='enter'&&passage.current.elapsed>=.65&&!suspended&&!busy;
                     window.NativePracticeUI?.poll(state.game,(!stop&&!passage.active||prepare)&&!document.hidden);}if(!r.ok&&r.error==='save'){passage.cancel();blocked=true;$('send').disabled=true;status(errors.save);}}}catch(_){passage.cancel();status(errors.failed);}finally{pulsing=false;}}
         }
-        requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);window.addEventListener('pagehide',()=>{passage.cancel();window.NativeCasinoUI?.finish();window.NativeVoiceUI.stop();api.cancel();});document.addEventListener('visibilitychange',()=>{if(document.hidden){window.NativeCasinoUI?.finish();window.NativeVoiceUI.stop();void api.pulse(true);api.cancel();}else warmup();});
     let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(()=>state?.game&&renderPanels(),160);});

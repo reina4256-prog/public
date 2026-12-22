@@ -3,13 +3,19 @@
 ## 現在の実装仕様
 
 <a id="casino-movement-performance"></a>
-### カジノへの移動中の性能問題（2026-12-23・調査済み／未修正）
+### カジノへの移動中の履歴検査と描画（2026-12-23）
 
 - 「カジノに入って」は正常受理されるが移動が極端にカクつくと本人報告。該当試遊のstore／runtime／island_uiのsource hashは現行43a367dと一致。入場語彙の受付不足とは別問題。
-- native_store.pulseはカジノtravel中、100ms刻みの各更新でpersist→store.save→core.validStateを通り、全保存履歴を同期検査してから原子的保存する。island_ui.frameはIPC応答をawaitした後に次のrequestAnimationFrameを登録するため、長い検査が描画間隔にも直結する。
+- native_store.pulseはカジノtravel中、従来どおり100ms刻みの各更新でpersist→store.saveを通り、検査後に原子的保存する。更新頻度・移動の時間刻み・temp書込／flush→backup→renameと保存失敗時の移動／結果非公開は変更しない。
 - 本人保存をreadonlyで解析し、別Nodeプロセスのメモリ内複製へ記録済みenter返答を供給して再現。398turn／casino203commands・3,857,187bytesの例で、移動なしpulse3件76〜88ms、移動中pulse5件4,101〜5,337ms。その各保存の全体検証3,983〜5,186ms、JSON直列化18〜28ms。ディスク書込なしでも再現し、CPU profileにも履歴照合・structuredClone反復を確認。元保存は前後SHA256一致、実モデル／TTS0。実ElectronのFPSではなく、この環境のmain処理の計測である。
 - 調査時の実行環境はRAM約3.64GiB・空き約0.40GiB。症状発生時のPC全体負荷・実renderer／GPU・他端末は未測定で、メモリ圧迫の寄与も未確定。本人履歴を削除・短縮して対処しない。
-- 改善案は未実装：全履歴の再構築・再検査の最適化と、更新完了を待つ描画経路の見直し。検査の単純省略、保存頻度の無断変更、原子的保存／backupや失敗時非公開を弱める案を採用したわけではない。私用再現工具／計測receiptはCURRENT参照。
+- runtime.packetは供給の選択に不要な全過去turnの複製をしない。原入力／完了状態／返答・理解を同じbase.packetへ渡し、検証一回内だけ完全一致の入力文字列からgramを再利用する。過去turnの範囲、順位・同点順序・直近会話・原文単位の容量判定は維持する。casino履歴内のJSON比較も一検査内の同一objectだけ直列化を再利用する。
+- createStoreごとにruntime.createValidatorを所有する。全turn（原文・理解・返答・供給snapshot・全定義／枠・原board・出所・時刻を含む）とcharacter／locale／revision、casinoの全履歴・album・現在参照、practices／receiptsが一致した場合だけ、直前に通過した静的履歴検査を再利用する。hashだけで同一視せず、完全なJSON文字列を比較する。casino.nowとtravelの進行詳細はこの静的検査が読まず、別のgame.validが毎回全体を検査するためkeyから分離する。travelの存在／原命令turnとinsideはkeyへ保持する。供給や人物根拠をkeyから省略しない。
+- 現在game全体と現物／在庫・不在採集・人物／会話・保存された当時証拠の横断照合は毎回行う。単独core.validStateはキャッシュなしの全検査を維持する。保存validatorのkeyは一件・最大8Mi文字だけで、依存変更・上限超過・読込（再開／人物切替を含む）・検査不通過／例外・保存IO／容量失敗で失効する。再起動は新validatorとなる。undefined／非有限数・負のゼロ／関数・symbol・bigint／toJSON／accessor・非列挙property・独自prototype等、JSON表現の衝突がありうる値は再利用せず検査する。キャッシュはセーブやbackupへ保存しない。
+- island_uiはpulse IPCの完了を待つ前に次のrequestAnimationFrameを登録し、待機中も最後の保存済みstateを描画する。pulsingでIPC更新は同時一件に保ち、未保存の座標を予測・先行公開しない。入力途中・一時停止・非表示等の停止条件と古いstate所有者への遅延応答の拒否を維持する。
+- 最終sourceで、同じ本人保存のメモリ内複製・記録済み応答・CPU profilerなしの独立processを順番に実行した比較では、移動更新3,364〜4,996ms→327〜407ms、各保存検証3,275〜4,859ms→184〜249ms、入場指示の模擬応答確定10,107ms→2,935ms。元保存hashは不変、両版で5更新の座標・経過時計が一致し、保存回数も7回ずつで同じ。全398turnの再構築packetは旧版と一致し、原文・供給／定義／全枠・暦・出所・旅程turn等9種の改変も旧版と同じく拒否した。履歴追加・入退場確定・読込直後には全検査が必要で、この例でも秒単位の待機は残る。
+- このpacket一致は保存値からの再構築を旧コードと比較した機械的な同等性検査であり、過去のモデルへ実際に送られた全原本の読了・供給実績の認定ではない。失われた本文や未読の試遊fieldを補完しない。
+- 398turn／205commandsの合成fixture・別保存のWindows Electron（非表示・hardware acceleration無効・両版同じ背景抑制解除とinvalidate／capture条件）では、最終sourceのtravel5件は実ディスク保存込みで1,672〜2,016ms→86〜730ms、模擬入場指示4,182ms→1,103ms。同じ保留IPC区間のscene.drawは0回→22回、DOM入力timerは約33→35ms、テスト区間のscene最大gapは5,080ms→1,038ms。事前改修版runではtravel104〜403msであり、環境／IOによるばらつきも残る。同時IPC一件、七言語二幅での入力欄へのscroll到達、IO失敗時にゲーム状態非公開／元ファイル不変、backupと新sessionでの旅程停止／全履歴保持・自動モデル再演なしを確認した。合成fixtureのplaceholder画像・声providerなしであり、可視実機のFPS・実モデル／実TTS品質とは別。既存実素材／模擬音声の関連rendererと全回帰の最終結果・失敗run・私用receiptはCURRENT参照。
 
 <a id="人物専用デッキと経験による組み替え2026-12-20合意未実装"></a>
 

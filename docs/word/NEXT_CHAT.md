@@ -1,12 +1,12 @@
 # 次チャットの開始文
 
-## 現行：カジノ入場移動の極端なカクつき（2026-12-23・調査のみ）
+## 現行：カジノ移動の履歴検査・描画待機の改修（2026-12-23）
 
-本人声の確認は本人希望で一旦保留。新ルール試遊前、「カジノに入って」は成功したが移動が1FPS程度に見えると相談。最新c8f66da8原2入力／3理解・返答・enter受理を実読し、該当store／runtime／island_uiのsource hashは43a367dと一致。active本人保存をreadonlyで読み、別Nodeのメモリ内複製＋記録済み返答で再現。元保存hash不変、認証情報・本人設定非操作、実モデル／TTS0。
+本人声の確認は本人希望で一旦保留。主作業は履歴蓄積時のカジノ移動性能。runtime.packetの全過去cloneを除き、全履歴・全供給・人物根拠の完全な依存値が同じ時だけstore内一件の静的検査を再利用する。current gameと動的証拠の横断検査は毎回維持。単独core.validStateは全検査。読込／変更key／失敗／再開で失効し、JSON衝突候補は再利用しない。island_uiはpulse応答待ち中も最後に保存されたstateを描画、IPCは一件まで。詳細と検査の同等性は[正本](../specs/core/word_memory_card_game.md#casino-movement-performance)。
 
-3.86MB／398turn／casino203commandsで、移動なしpulse約76〜88ms、移動中約4.1〜5.3秒。毎更新の全保存履歴検証が約4.0〜5.2秒、ディスク書込を除いても再現。frameがpulse IPC完了後に次のrequestAnimationFrameを登録するため描画も止まる。調査時空きRAM約0.4GiBだが、症状発生時の全負荷・実renderer FPSは未採取。[正本](../specs/core/word_memory_card_game.md#casino-movement-performance)／PLAYER_GUIDEに既知問題を記載。製品コード未修正、今回全回帰は再実行していない。私用工具／CPU profile／集計と文書検証・commit／pushはCURRENT。
+同じ本人保存3.86MB／398turn／203commands・別Nodeメモリ複製／記録済み応答・profilerなしを順番に比較し、最終sourceはtravel3.36〜5.00秒→327〜407ms、保存検証3.28〜4.86秒→184〜249ms、模擬指示10.11秒→2.94秒。5更新の座標／時計・保存7回ずつも一致。全398再構築packet旧コード一致・9改変拒否も同等（歴史原本の供給実績認定ではない）、本人保存hash不変・実モデル／TTS0。合成履歴のWindows非表示Electronは実disk込みtravel86〜730ms、保留中scene0→22draw、模擬指示4.18→1.10秒、七言語二幅・IO失敗非公開／backup／再開停止・全履歴保持を確認。placeholder画像・providerなしの代替環境で、実機FPS／実声質へ拡張しない。IO等のばらつきや、履歴変更・入退場確定／読込の秒単位全検査は残る。全回帰4204pass＋最終依存443pass、開始後runtime／test2filesを最終検証で補完し、単一source全回帰とは呼ばない。関連renderer・失敗run・commit／通常pushはCURRENTで確認する。
 
-改善時は履歴・全カード定義／全枠・当時供給／根拠・保存検査・原子的save／backup・失敗時非公開を保持。検査省略／保存の無断間引き／先行公開を合意済みとしない。AGENTS.mdの開始読取・試遊再discoveryと実読prefixだけのhash ackを守り、未読・e5c9498d欠落本文と%SystemDrive%/非操作を保持。入場の「行って／移動して」語彙不足も別途未修正。過去開始文を一括読了扱いにしない。
+履歴・全カード定義／全枠・当時供給／根拠・文字枠／回数／容量予約・全保留・原子的save／backup・保存頻度・失敗時非公開を保持。元画像・現物ID／水筒・証拠・人物別人格／口調／声と本人設定を維持。AGENTS.mdの開始読取・試遊再discoveryと実読prefixだけのhash ackを守り、未読・e5c9498d欠落本文と%SystemDrive%/非操作を保持。最新c8f66da8原2input/world/casino・3理解／返答／enterだけ再実読、1全文／2他field未読で新ackなし。入場の「行って／移動して」語彙不足は別の未修正事項。過去開始文を一括読了扱いにしない。
 
 ## 先行状態：録音の聞き返し中もBGMをミュートする（2026-12-22）
 
