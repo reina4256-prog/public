@@ -1,6 +1,12 @@
 # 次チャットの開始文
 
-## 現行：カジノ移動の履歴検査・描画待機の改修（2026-12-23）
+## 現行：新ルール依頼の返答形式エラー（2026-12-23・調査のみ／未修正）
+
+本人依頼は理由調査。HEAD7714973、main→origin/main・tracked cleanから開始。「次の内容で」の「次」がpage/layoutの部分一致にもなり、終了済みmatchのある供給がbattle-v1へ切り替わり、非activeでのrulesをtransport検査が拒否した。入力515文字、実提案rules274／500・quote45／300、HP8000／攻守値や文字数が原因ではない。メモリ内でこのガードだけ外すと同じvalidRequestが通過（本番の検査撤去は未採用）。「以下の内容で」へ置換するとrules=true／layout=false、ただし実再送／保存／対戦未確認。コード修正なし、実モデル／TTS呼出し0。正本は[原因調査](../specs/core/word_memory_card_game.md#casino-rule-authoring-misclassification)。性能改修は下記を維持する。
+
+再discovery165sessions／pending55／errors0。最新532d155fの1runtime全hash・2resumeを実読しprefix2だけhash ff40efa1208c6be8152a1fa98466685456d1c9aef2fbee8d8cd5c4a9d0ccbafdでack。3／5原入力、4返答／理解／enter、5casino供給・6不採用提案／理解／返答／理由を範囲実読。3〜6他fieldは未読でackしない。e5c9498d欠落本文と他未読を保持。私用診断docs/.local-history/casino-rule-request-diagnosis-20261223.json。文書のみのため全回帰・renderer／七言語再構築は再実行せず、リンク／diffを確認する。本人声は保留、%SystemDrive%/非操作・本人save／設定・元画像／現物／水筒・全履歴／枠／保存と既存認証同意範囲を保持。過去開始文の一括読了なし。
+
+## 直前：カジノ移動の履歴検査・描画待機の改修（2026-12-23）
 
 本人声の確認は本人希望で一旦保留。主作業は履歴蓄積時のカジノ移動性能。runtime.packetの全過去cloneを除き、全履歴・全供給・人物根拠の完全な依存値が同じ時だけstore内一件の静的検査を再利用する。current gameと動的証拠の横断検査は毎回維持。単独core.validStateは全検査。読込／変更key／失敗／再開で失効し、JSON衝突候補は再利用しない。island_uiはpulse応答待ち中も最後に保存されたstateを描画、IPCは一件まで。詳細と検査の同等性は[正本](../specs/core/word_memory_card_game.md#casino-movement-performance)。
 
