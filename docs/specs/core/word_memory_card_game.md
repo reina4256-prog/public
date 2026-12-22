@@ -2,6 +2,15 @@
 
 ## 現在の実装仕様
 
+<a id="casino-movement-performance"></a>
+### カジノへの移動中の性能問題（2026-12-23・調査済み／未修正）
+
+- 「カジノに入って」は正常受理されるが移動が極端にカクつくと本人報告。該当試遊のstore／runtime／island_uiのsource hashは現行43a367dと一致。入場語彙の受付不足とは別問題。
+- native_store.pulseはカジノtravel中、100ms刻みの各更新でpersist→store.save→core.validStateを通り、全保存履歴を同期検査してから原子的保存する。island_ui.frameはIPC応答をawaitした後に次のrequestAnimationFrameを登録するため、長い検査が描画間隔にも直結する。
+- 本人保存をreadonlyで解析し、別Nodeプロセスのメモリ内複製へ記録済みenter返答を供給して再現。398turn／casino203commands・3,857,187bytesの例で、移動なしpulse3件76〜88ms、移動中pulse5件4,101〜5,337ms。その各保存の全体検証3,983〜5,186ms、JSON直列化18〜28ms。ディスク書込なしでも再現し、CPU profileにも履歴照合・structuredClone反復を確認。元保存は前後SHA256一致、実モデル／TTS0。実ElectronのFPSではなく、この環境のmain処理の計測である。
+- 調査時の実行環境はRAM約3.64GiB・空き約0.40GiB。症状発生時のPC全体負荷・実renderer／GPU・他端末は未測定で、メモリ圧迫の寄与も未確定。本人履歴を削除・短縮して対処しない。
+- 改善案は未実装：全履歴の再構築・再検査の最適化と、更新完了を待つ描画経路の見直し。検査の単純省略、保存頻度の無断変更、原子的保存／backupや失敗時非公開を弱める案を採用したわけではない。私用再現工具／計測receiptはCURRENT参照。
+
 <a id="人物専用デッキと経験による組み替え2026-12-20合意未実装"></a>
 
 ### 人物専用デッキと経験による組み替え（2026-12-20）
