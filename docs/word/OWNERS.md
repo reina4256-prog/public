@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-24：[Native伏せ札・罠卓](../specs/core/word_native_sealed_duel.md)。sealed.jsがv1ルール／双方完全カード・全枠／独立shuffle・公開projection／罠wait・log再検査を所有。sealed_ui／labelsと七catalogが表示、native_store.sealedActionがrevision／原子的save・backup／失敗停止、preload／windowがIPC、casino.validが新履歴、island_uiが保存後表示を所有。旧casino／runtime・store cache・native_electronの版archive・旧renderer／声を依存確認する。新smoke_native_sealedとNode検査、全回帰を実行し、旧一生成裁定の秘密保証や実モデル／TTSの成功と区別する。
+
 2026-12-21ブラウザー電話マイク：[専用正本](../specs/core/word_phone_microphone.md)。phone_mic_uiが受信／録音・再生／見本・同意への割当て・破棄、peerが署名SDP／ICE、native_phone_mic_config／native_electronが提供者PCの固定origin・暗号化設定／env早期除去、native_phone_mic／preload／windowがmain専用認証とIPCを所有。own_voice_uiの共通PCM検査／同意と既存replication／voiceへの引渡しは[本人声owner](../specs/core/word_llm_native_system.md#own-voice-microphone)。録音中pulse・BGM／七言語を依存とする。通常起動QR・実機割当て／模擬生成と、実有料生成／声質／exeを区別する。
 
 2026-12-21本人声：[マイク収録の正本](../specs/core/word_llm_native_system.md#own-voice-microphone)。own_voice_uiがWindows入力選択／収録／試聴、native_voice_replicationが同意・WAV検査／一回作成／私用hash台帳、native_voice_designs／voiceが候補と既存採用／保存済み台詞TTS、native_windowが音声権限を所有。実iPhone／有料API／方言／配布は自動的に検証済みへしない。

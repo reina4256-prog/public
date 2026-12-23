@@ -2,6 +2,8 @@
 
 ## 現在の実装仕様
 
+2026-12-24追加：[Native伏せ札・罠・独立ディーラー卓](word_native_sealed_duel.md)を選択式sealed-v1として実装。HP8000・新カード双方20枠・★合計リリース・ホスト独立shuffle／裁定・公開情報だけのNPCを扱う。旧自由ルールの一生成裁定と旧カード／当時対戦を変更せず、秘密非利用・shuffleを旧方式でも保証済みとしない。操作・制約・未検証は新正本／PLAYER_GUIDE／CURRENTへ分離する。
+
 <a id="casino-rule-authoring-misclassification"></a>
 ### 新ルール依頼を表示操作にも判定する不具合（2026-12-23・調査のみ／未修正）
 

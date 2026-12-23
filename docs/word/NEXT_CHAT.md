@@ -1,5 +1,21 @@
 # 次チャットの開始文
 
+## 現行：Native伏せ札・罠・独立ディーラー卓（2026-12-24・実装／検証済み）
+
+最新依頼は伏せカード・任意罠選択／保存・独立dealer・効果付きモンスター・★合計リリース。正本は[専用卓](../specs/core/word_native_sealed_duel.md)、旧自由ルールの所有は[word_memory_card_game](../specs/core/word_memory_card_game.md)。過去開始文を一括読了扱いにせず、CURRENTとこの現行block／routing／OWNERSの関連だけ読む。
+
+採用は明示的に新カードで開始するsealed-v1別卓。旧の一生成LLMへ秘密保証を仮定せず、ホスト裁定・公開情報だけのNPC方針と画面選択を使う。★1のみリリース不要、★2〜6は自己場の★合計リリース。7定義20枠ずつ・dealer ghost/dragonで冒険家beetle/spirit／建築士machineと分ける。裏側守備・解決前罠待機（設置ターン不可・古い順・一攻撃一枚）・効果の費用／回数／期限と公平なcoinを扱う。旧カード／旧当時対戦を移行しない。新卓の自由自然文操作／自由作成カード／チェーン／発話・TTS追加は未実装で、旧自由ルールや声設定は維持。本人実機の声確認は保留。
+
+`sealed.js` が全定義・effects／全枠／戦略／独立shuffle・初期順序・public view・wait／log・再検査、`sealed_ui/labels` が七言語表示、`casino.sealed[]` が当時snapshot、`native_store.sealedAction` がmatch/log revision照合と保存後公開、preload/windowがIPCを所有。rules500／ability機械定義160／board1000／全定義と最大盤面6000予約・既存6200相当容量予約／16MiB／backupを維持。追加LLM／TTSは0。旧一生成方式にはホストshuffleと秘密非利用の保証がなく、今回改善済みとしない。
+
+開始HEAD6868a5f・main→origin/main。無関係 `%SystemDrive%/` 非操作、本人save／設定・元画像／現物ID／水筒／証拠と全保留維持。discovery167sessions／pending57／errors0。c1d477b9原1全runtime hashを実読しprefix1だけ0f9c6eac1e978167c06a04ec9aafd14dd554319489c3c31ee06d3c9124b625bfでack。3／9／11原入力、4／6／8／10／12の理解・返答／rule／全定義・全枠・boardと11boardを部分実読。新48306bfaは4..42偶数の原入力、5／7／9／11／13／15／17理解・返答／rule・全10定義20枠／board・timeout、10／12／14casino供給を範囲実読。異なる初手でも残山札が主にID昇順、LLMの「shuffleした」宣言を公平性の証明にしない。1..3・他fieldと未抽出区間は未読でprefix0／新ackなし。c1原2と未抽出部分／他既ack・未読、e5c9498d欠落本文を保持。
+
+最終Node11件、依存jFyX1dの6files／454pass・9check全passedを確認。最終renderer bmWFxOは5群/errors0、双方伏せモンスター・複数罠／七言語二幅・遅延IPCと連打・別window/session待機再開・backup／IO失敗時の盤面・disk不変と盤面内通知を通過。LLM/TTS0・専用fixtureだけ。hash全一致とJA広幅／DE狭幅画像を実見。旧renderer HvIdMtは15群/errors0・26模擬生成／42合成WAVで人格台詞／固定声配役・旧自由効果と全11姿・七言語／当時記録と保存再開を確認。本人実機・実モデル／実TTSは別で未実施。i18n15982／7言語、最終JS14構文成功。
+
+途中runはCURRENTの保全先／各summaryを保持する。制限内GPU起動失敗、工具profile選択不備／3分上限、再開busy解除前のlocale／通知操作などを、工具の入力準備待ちと製品ボタンのreadinessガードで修正。前面画像のシート全体表示は既存NativeCasinoArtのcropへ修正。labelsの日本語source対応と既存訳保持で490不足を解消した。過去runを最終source成功へ昇格しない。
+
+全回帰CHwPghは163files／4215pass・39checks全passed、失敗／未完／未実行0。自動分類外10件によるraw incomplete／実exit1とreading:not_recordedは原本保持し、sealed-review-20261224.jsonで手動対応accepted:true。開始後16files差分は最終依存／renderer・hash、i18nとgeneratorの8filesバイト安定性で補完し、単一最終source全回帰とは呼ばない。native_electronの実登録75filesを専用archive Pglw9gへバイト一致保存し、新3files包含／反復同hashを確認。文書9filesの新規linkエラー0、routingの既存18件（旧ROADMAP anchor2種）はHEADにもあるため非変更。関連commit／既存upstream通常pushの結果はCURRENTを参照する。本人save／実モデル／実TTSは使わず、本人実機受入／長期バランスは保留のまま。次は本人が新卓の開始・★1準備／伏せ・罠選択と再開を試す段階で、本人声の保留を自動再開しない。
+
 ## 現行：新ルール依頼の返答形式エラー（2026-12-23・調査のみ／未修正）
 
 本人依頼は理由調査。HEAD7714973、main→origin/main・tracked cleanから開始。「次の内容で」の「次」がpage/layoutの部分一致にもなり、終了済みmatchのある供給がbattle-v1へ切り替わり、非activeでのrulesをtransport検査が拒否した。入力515文字、実提案rules274／500・quote45／300、HP8000／攻守値や文字数が原因ではない。メモリ内でこのガードだけ外すと同じvalidRequestが通過（本番の検査撤去は未採用）。「以下の内容で」へ置換するとrules=true／layout=false、ただし実再送／保存／対戦未確認。コード修正なし、実モデル／TTS呼出し0。正本は[原因調査](../specs/core/word_memory_card_game.md#casino-rule-authoring-misclassification)。性能改修は下記を維持する。

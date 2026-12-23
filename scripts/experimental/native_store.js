@@ -2,6 +2,7 @@
 const fs = require('node:fs'), path = require('node:path');
 const base = require('../../experimental_word_llm_native');
 const core = require('../../experimental_word_llm_native_runtime');
+const sealed = require('../../experimental_word_llm_native_sealed');
 const MAX_BYTES = 16*1024*1024;
 const CURRENT_SAVE_GENERATION='native-storage-v1';
 function rejectedResult(result,packet){
@@ -204,6 +205,8 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         const started=performance.now();
         if(practicePending){practiceCancel();introOwner=null;busy=false;}
         load();if (blocked || !state || busy) return {ok:false,error:blocked?'save':'input'};
+        // The free-rule generator must never receive or decide a sealed table.
+        if(state.game?.casino?.sealed?.at(-1)&&!state.game.casino.sealed.at(-1).b.result)return {ok:false,error:'input'};
         resumeTicket++;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();
         if(state.game?.absence&&mainActive){absence.advance(state.game,wallClock());state.game.absence.lastActivity=state.game.absence.now;}
         let next;
@@ -287,7 +290,21 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
     function practiceLine(id,slot){const p=practice.current(state?.game),line=p?.lines.at(-1);return practiceArmed&&!p.suspended&&p.id===id&&line?.slot===slot?{...line,locale:state.locale}:null;}
     function storageRotate(id){load();if(blocked||busy||practicePending||typeof id!=='string'||!state?.game?.storage||state.game.storage.locations[id]?.where!=='hand')return {ok:false,error:'input'};
         const next=copy();if(!practice.storage.rotate(next.game,id))return {ok:false,error:'input'};next.revision++;const saved=persist(next,'hand-rotate');if(!saved.ok)return saved;state=next;return {ok:true,state:copy()};}
-    return {load,create,prepare,characters,selectCharacter,createCharacter,calendarSettings,warmup,pulse,submit,enter,leave,resumeReport,resumeLine,mentorIntro,mentorStart,mentorNext,mentorStop,mentorLine:talk.line,practiceNext,practiceLine,storageRotate,cancel:()=>{resumeTicket++;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();practiceCancel();mentorStop();responder.cancel();},dispose:()=>{
+    function sealedAction(request){load();const c=state?.game?.casino,last=c?.sealed?.at(-1);
+        if(blocked||busy||practicePending||!mainActive||!c?.inside||!c.build||c.now<c.build.readyAt||state.game.mode!=='idle'||practice.active(state.game)||core.game.casino.library(c).match&&!core.game.casino.library(c).match.finished)return {ok:false,error:blocked?'save':'input'};
+        if(!request||Object.keys(request).sort().join(',')!=='action,match,revision'||request.match!==(last?.id||0)||request.revision!==(last?.log.length||0))return {ok:false,error:'input'};
+        try{const a=request.action,next=copy(),list=next.game.casino.sealed||(next.game.casino.sealed=[]),randomInt=require('node:crypto').randomInt;
+            // Reserve the existing complete-board budget and room for a receipt
+            // before drawing entropy. No truncated definitions or partial writes.
+            if(Buffer.byteLength(JSON.stringify(next))+6200>MAX_BYTES)return {ok:false,error:'save',reason:'size'};
+            if(a?.kind==='start'&&Object.keys(a).length===1){if(last&&!last.b.result)return {ok:false,error:'input'};list.push(sealed.create((last?.id||0)+1,randomInt));}
+            else {if(!last||last.b.result)return {ok:false,error:'input'};const actor=last.b.wait?(last.b.wait.action.id[0]==='c'?'n':'c'):last.b.side;
+                const move=a?.kind==='ai'&&Object.keys(a).length===1?sealed.ai(last):a;
+                if(move?.kind!=='stop'&&(actor==='n'&&a?.kind!=='ai'||actor==='c'&&a?.kind==='ai'||!sealed.legal(last).some(v=>JSON.stringify(v)===JSON.stringify(move))))return {ok:false,error:'input'};
+                const coin=sealed.needsCoin(last,move)?randomInt(2):null;list[list.length-1]=sealed.apply(last,move,coin);}
+            next.revision++;if(!persist(next,'sealed-action').ok){blocked=true;return {ok:false,error:'save'};}state=next;return {ok:true,state:copy()};
+        }catch(_){return {ok:false,error:'input'};}}
+    return {sealedAction,load,create,prepare,characters,selectCharacter,createCharacter,calendarSettings,warmup,pulse,submit,enter,leave,resumeReport,resumeLine,mentorIntro,mentorStart,mentorNext,mentorStop,mentorLine:talk.line,practiceNext,practiceLine,storageRotate,cancel:()=>{resumeTicket++;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();practiceCancel();mentorStop();responder.cancel();},dispose:()=>{
         leave();resumeResponder?.dispose();
         practiceCancel();practiceResponder?.dispose();
         mentorStop();

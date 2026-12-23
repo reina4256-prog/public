@@ -1,5 +1,7 @@
 # 維持条件と保留の入口
 
+2026-12-24：[伏せ札・罠の専用卓](../specs/core/word_native_sealed_duel.md)をsealed-v1で接続。旧自由ルール／旧カード・進行中と過去の当時定義を保持。新卓は新定義・画面選択・ホスト裁定で、自由作成効果／自然文指示／追加LLM・音声・チェーンは未実装。旧一生成の秘密非利用／shuffle保証は未達のまま。本人save・設定／声、画像／水筒・証拠と全保留を保持。本人実機／長期バランスはCURRENTの自動検証と分ける。
+
 2026-12-21電話マイク：[専用正本](../specs/core/word_phone_microphone.md)。試験公開と実iPhone録音／小音量再生に加え、提供者PCの通常起動へ暗号化接続設定を追加し、本人が「はじめから」のQRと見本／同意文の二本割当てを確認。[本人声作成](../specs/core/word_llm_native_system.md#own-voice-microphone)へ明示同意後の一回送信を接続し、合成WebRTC／模擬Voices・TTSで採用保存まで検証。実有料生成・声質／方言、複数実機音声、会社LAN／ESET一般・CPU／quota／eviction、試遊者認可・clean Windows／exe、遠隔TURN／仮想入力は未確認／未実装。既存声・人格／口調、全枠・全保留と本人保存を維持。
 
 2026-12-21 Windows配布：[正本](../specs/core/word_windows_playtest_distribution.md)。無料構成検証と検証キー1個新設は本人承認済み。API成功・人物別声継続／無料quota、公開CPU／本番認証と実HTTP同時利用、Native exe・クリーンWindows／障害表示／秘密非混入が未解決。最新の拒否結果・理由欠落・工具修正と次の明示modeは正本／CURRENTを優先。原reportを消した再試行、未知完了の再送、追加キー／課金、個人CLI共有で進めない。ローカル合成並行／実D1逐次保存や旧build:demoを配布可能の根拠にしない。

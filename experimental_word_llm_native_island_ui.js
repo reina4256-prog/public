@@ -60,7 +60,7 @@
     $('signature-clear').onclick=()=>{if(busy||blocked)return;strokes=[];pointer=null;drawSignature();};
     $('question-retry').onclick=()=>{if(busy||blocked)return;answers=[];question=0;strokes=[];pointer=null;showQuestion();};
     async function showTitle(){if(busy)return;passage.cancel();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();api.cancel();const left=await api.leave();if(!left.ok){blocked=true;status(errors.save);return;}void api.pulse(true);screen='title';startingNew=false;
-        window.NativeCasinoUI?.reset();document.body.classList.add('entry-active');$('entry').hidden=false;for(const id of ['questions','setup','play','character-picker'])$(id).hidden=true;
+        window.NativeSealedUI?.reset();window.NativeCasinoUI?.reset();document.body.classList.add('entry-active');$('entry').hidden=false;for(const id of ['questions','setup','play','character-picker'])$(id).hidden=true;
         $('logo').hidden=true;$('title-menu').hidden=false;$('continue-game').hidden=!state;$('new-game').hidden=false;status('');$(state?'continue-game':'new-game').focus();}
     $('logo').onclick=showTitle;
     $('new-game').onclick=()=>{if(blocked||busy)return;startingNew=true;answers=[];question=0;strokes=[];pointer=null;for(const id of ['name','self','player']){$(id).value='';$(id).readOnly=false;}showQuestion();};
@@ -95,6 +95,9 @@
         const skin=ExperimentalWordStartQuestions.resolve(answers).appearance,source=images[skin],frame=aiConfigs[skin].actions.idle[0],c=$('appearance').getContext('2d');c.clearRect(0,0,200,180);
         if(source?.complete&&source.naturalWidth){const ratio=Math.min(150/frame.sw,150/frame.sh);c.drawImage(source,frame.sx,frame.sy,frame.sw,frame.sh,100-frame.sw*ratio/2,165-frame.sh*ratio,frame.sw*ratio,frame.sh*ratio);}else setTimeout(preview,100);
     }
+    async function sealedAction(request){if(busy||blocked)return;busy=true;window.NativeVoiceUI.stop();window.NativeCasinoUI?.finish();
+        try{const r=await api.sealedAction(request),message=r.ok?'sealed.saved':r.error==='save'?'sealed.saveFailed':'sealed.stale';if(r.ok)state=r.state;window.NativeSealedUI.notice(message);status(window.NativeSealedUI.text(message));}
+        catch(_){window.NativeSealedUI.notice('sealed.stale');status(window.NativeSealedUI.text('sealed.stale'));}finally{busy=false;window.NativeSealedUI?.reset();meters();window.NativeCasinoUI?.showRoom();}}
     function render(){
         if(!state?.game){showQuestion();return;}
         screen='play';$('entry').hidden=true;document.body.classList.remove('entry-active');
@@ -185,7 +188,7 @@
     const searchNotice=el('p',$('world-stage'));searchNotice.id='search-notice';searchNotice.setAttribute('role','status');searchNotice.hidden=true;
     const searchLabels={active:'{{0}}を探しています。',found:'{{0}}に会えました。',exhausted:'今回見て回れた範囲では、{{0}}に会えませんでした。',stopped:'{{0}}を探すのを中断しました。'};
     const invitationNotice=el('div',$('chat-view'));invitationNotice.id='invitation-notice';invitationNotice.setAttribute('role','status');invitationNotice.hidden=true;$('conversation').before(invitationNotice);
-    function meters(){if(!state?.game)return;const g=state.game,p=NativePractice.current(g);renderTask(g);renderAffinity(g);window.NativeCasinoUI?.render(g);let label=activity[g.mode];
+    function meters(){if(!state?.game)return;const g=state.game,p=NativePractice.current(g);renderTask(g);renderAffinity(g);window.NativeCasinoUI?.render(g);window.NativeSealedUI?.render(g,sealedAction,!busy&&!blocked);let label=activity[g.mode];
         const visits=NativeWalk.invitationVisits(g),notice=visits.map(v=>t(v.status==='moving'?'{{0}}はカジノへ移動中です。':'{{0}}がカジノに到着しました。',t(NativeCasino.PEOPLE[v.npc].name))).join(' · ');invitationNotice.hidden=!visits.length;if(invitationNotice.textContent!==notice)invitationNotice.textContent=notice;
         searchNotice.hidden=!g.walk?.search;searchNotice.textContent=g.walk?.search?t(searchLabels[g.walk.search.phase],t(NativeWalk.searchLabel(g))):'';
         const bag=NativePractice.possessions(g,false),key=JSON.stringify([bag,g.storage])+'|'+$('locale').value;

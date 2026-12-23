@@ -1,5 +1,7 @@
 # ゲーム仕様書インデックス
 
+2026-12-24：[Native伏せ札・罠・独立ディーラー卓](core/word_native_sealed_duel.md)が選択式sealed-v1の進行・公開境界・★／能力・乱数／待機保存を所有。旧自由ルール・旧カード／当時試合は[word_memory_card_game](core/word_memory_card_game.md)を維持。新方式はホスト進行の画面選択で、旧一生成裁定の秘密保証や自由効果への対応へ拡張しない。
+
 2026-12-21：[iPhoneブラウザーマイク](core/word_phone_microphone.md)が接続・録音／再生・破棄と提供者PCの暗号化設定を所有。本人は通常起動QRと見本／同意文への割当てを実iPhoneで確認済み。[本人声作成](core/word_llm_native_system.md#own-voice-microphone)がPCM検査・有料送信同意／一回作成・候補の明示採用を所有し、模擬通し検証と実有料生成／声質を区別する。試遊者認可・配布exeは未完成。
 
 2026-12-21 Windows試遊配布：[接続・exe配布の正本](core/word_windows_playtest_distribution.md)が無料構成の同意・公式調査・実Cloudflare／API試験・未実装と判断条件を所有。提供者用検証工具をゲームの本番認証・HTTP同時利用／公開CPU・Native exeの完成へ昇格しない。個人CLI枠共有は不採用、既存ゲーム・保存を保持する。最新試行・原因欠落・次の単独診断と発行結果は正本／CURRENTを参照する。
