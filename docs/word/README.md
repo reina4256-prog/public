@@ -1,6 +1,6 @@
 # 新方式：普段読む入口
 
-2026-12-24：[伏せ札・罠のNative専用卓](../specs/core/word_native_sealed_duel.md)を追加。旧自由ルールと別に選ぶsealed-v1が、独立ディーラー／ホストshuffle・公開情報AI／★合計リリース・罠選択保存を所有。新カード専用の画面操作であり旧カードの自動更新ではない。検証はCURRENT、操作はPLAYER_GUIDE。
+2026-12-24本人訂正：[伏せ札・罠のNative対戦](../specs/core/word_native_sealed_duel.md)は普段の「新しく対戦をはじめて」から開始し、伏せ・罠の発動／見送りまで会話で操作する。専用開始／行動メニューは撤去。一生成の意図理解とホスト裁定／独立shuffle・NPC／保存を分離。明示旧／自作ルール・人物指定と進行中旧対戦は維持。検証はCURRENT、操作はPLAYER_GUIDE。
 
 2026-12-21：[iPhoneブラウザーマイク](../specs/core/word_phone_microphone.md)が直接受信・録音／再生・通常起動のmain専用暗号化設定を所有。本人は普段の「はじめから」のQRと二本の割当てを確認済み。[本人声作成](../specs/core/word_llm_native_system.md#own-voice-microphone)へ明示割当て・同意後の送信を接続した。模擬APIの候補作成／採用と実有料生成・声質を区別し、配布exeの完成扱いにしない。最終検証・発行はCURRENT。
 

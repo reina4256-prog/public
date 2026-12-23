@@ -16246,5 +16246,11 @@
   "設置ターン後、相手の攻撃時に任意で消費。公平な1/2抽選で成功は攻撃無効と相手HP-1000、失敗は自分HP-1000後に元の攻撃を解決（HP0なら終了）。": "Nach dem Setzzug optional bei Angriff verbrauchen. Fair1/2: annullieren und Gegner-1000 HP; sonst selbst-1000 HP, dann Angriff, falls noch am Leben.",
   "設置ターン後、相手の攻撃時に任意で消費。公平な1/2抽選で成功は攻撃者を破壊、失敗は自分HP-1200後に元の攻撃を解決（HP0なら終了）。": "Nach dem Setzzug optional bei Angriff verbrauchen. Fair1/2: Angreifer zerstören; sonst selbst-1200 HP, dann Angriff, falls noch am Leben.",
   "自ターンに手札から使い、自分のHPを600回復。使用後は捨て札。1枚につき1回。": "Aus der Hand im eigenen Zug: eigene600 HP heilen, dann abwerfen. Einmal pro Exemplar.",
-  "自ターン、HP>500で手札から使い、HP500を払い1枚引く。空なら敗北。使用後は捨て札、1枚につき1回。": "Im eigenen Zug aus der Hand bei HP>500: zahle500 HP, ziehe1; leeres Deck verliert. Abwerfen, einmal pro Exemplar."
+  "自ターン、HP>500で手札から使い、HP500を払い1枚引く。空なら敗北。使用後は捨て札、1枚につき1回。": "Im eigenen Zug aus der Hand bei HP>500: zahle500 HP, ziehe1; leeres Deck verliert. Abwerfen, einmal pro Exemplar.",
+  "sealed.board": "Kartenduell",
+  "カード対戦": "Kartenduell",
+  "sealed.conversation": "Nenne im normalen Chat Karte, Position, Angriffsziel oder Zugende.",
+  "いつもの会話欄で、召喚するカード・表示・攻撃先やターン終了を伝えてください。": "Nenne im normalen Chat Karte, Position, Angriffsziel oder Zugende.",
+  "sealed.respond": "Sage, ob du Falle {{0}} aktivierst oder diesmal verzichtest. Der Angriff ist noch offen.",
+  "{{0}} の罠を発動するか、今回は見送るかを会話で伝えてください。攻撃は未解決です。": "Sage, ob du Falle {{0}} aktivierst oder diesmal verzichtest. Der Angriff ist noch offen."
 }

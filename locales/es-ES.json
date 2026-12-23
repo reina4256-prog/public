@@ -16246,5 +16246,11 @@
   "設置ターン後、相手の攻撃時に任意で消費。公平な1/2抽選で成功は攻撃無効と相手HP-1000、失敗は自分HP-1000後に元の攻撃を解決（HP0なら終了）。": "Tras el turno de colocación, consume al recibir ataque. Azar justo1/2: anula y rival HP-1000; fallo: HP propio-1000 y resuelve ataque si sigues vivo.",
   "設置ターン後、相手の攻撃時に任意で消費。公平な1/2抽選で成功は攻撃者を破壊、失敗は自分HP-1200後に元の攻撃を解決（HP0なら終了）。": "Tras el turno de colocación, consume al recibir ataque. Azar justo1/2: destruye atacante; fallo: HP propio-1200 y resuelve ataque si sigues vivo.",
   "自ターンに手札から使い、自分のHPを600回復。使用後は捨て札。1枚につき1回。": "Desde la mano en turno propio: cura600 HP propios y descarta. Una vez por copia.",
-  "自ターン、HP>500で手札から使い、HP500を払い1枚引く。空なら敗北。使用後は捨て札、1枚につき1回。": "En turno propio, desde mano si HP>500: paga500 HP y roba1; sin cartas pierdes. Descarta, una vez por copia."
+  "自ターン、HP>500で手札から使い、HP500を払い1枚引く。空なら敗北。使用後は捨て札、1枚につき1回。": "En turno propio, desde mano si HP>500: paga500 HP y roba1; sin cartas pierdes. Descarta, una vez por copia.",
+  "sealed.board": "Duelo de cartas",
+  "カード対戦": "Duelo de cartas",
+  "sealed.conversation": "En el chat habitual, indica carta, posición, objetivo o fin de turno.",
+  "いつもの会話欄で、召喚するカード・表示・攻撃先やターン終了を伝えてください。": "En el chat habitual, indica carta, posición, objetivo o fin de turno.",
+  "sealed.respond": "Di si activas la trampa {{0}} o pasas esta vez. El ataque sigue pendiente.",
+  "{{0}} の罠を発動するか、今回は見送るかを会話で伝えてください。攻撃は未解決です。": "Di si activas la trampa {{0}} o pasas esta vez. El ataque sigue pendiente."
 }

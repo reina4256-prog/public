@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld('nativeMemory',Object.freeze({
     warmup:()=>ipcRenderer.invoke('native-warmup'),
     pulse:paused=>ipcRenderer.invoke('native-pulse',paused),
     calendarSettings:(value,locale)=>ipcRenderer.invoke('native-calendar-settings',value,locale),
-    submit:(input,locale)=>ipcRenderer.invoke('native-submit',input,locale),
+    submit:(input,locale,expectation)=>ipcRenderer.invoke('native-submit',input,locale,expectation),
     cancel:()=>ipcRenderer.send('native-cancel'),
     mentorStart:locale=>ipcRenderer.invoke('native-mentor-start',locale),
     mentorIntro:id=>ipcRenderer.invoke('native-mentor-intro',id),

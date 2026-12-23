@@ -16246,5 +16246,11 @@
   "設置ターン後、相手の攻撃時に任意で消費。公平な1/2抽選で成功は攻撃無効と相手HP-1000、失敗は自分HP-1000後に元の攻撃を解決（HP0なら終了）。": "Após o turno de colocação, consuma ao receber ataque. Chance justa1/2: anula e inimigo HP-1000; falha: HP próprio-1000 e resolve ataque se vivo.",
   "設置ターン後、相手の攻撃時に任意で消費。公平な1/2抽選で成功は攻撃者を破壊、失敗は自分HP-1200後に元の攻撃を解決（HP0なら終了）。": "Após o turno de colocação, consuma ao receber ataque. Chance justa1/2: destrói atacante; falha: HP próprio-1200 e resolve ataque se vivo.",
   "自ターンに手札から使い、自分のHPを600回復。使用後は捨て札。1枚につき1回。": "Da mão no turno próprio: cure600 HP próprios e descarte. Uma vez por cópia.",
-  "自ターン、HP>500で手札から使い、HP500を払い1枚引く。空なら敗北。使用後は捨て札、1枚につき1回。": "No turno próprio, da mão se HP>500: pague500 HP e compre1; sem cartas, derrota. Descarte, uma vez por cópia."
+  "自ターン、HP>500で手札から使い、HP500を払い1枚引く。空なら敗北。使用後は捨て札、1枚につき1回。": "No turno próprio, da mão se HP>500: pague500 HP e compre1; sem cartas, derrota. Descarte, uma vez por cópia.",
+  "sealed.board": "Duelo de cartas",
+  "カード対戦": "Duelo de cartas",
+  "sealed.conversation": "No chat habitual, indique carta, posição, alvo ou fim do turno.",
+  "いつもの会話欄で、召喚するカード・表示・攻撃先やターン終了を伝えてください。": "No chat habitual, indique carta, posição, alvo ou fim do turno.",
+  "sealed.respond": "Diga se ativa a armadilha {{0}} ou dispensa desta vez. O ataque está pendente.",
+  "{{0}} の罠を発動するか、今回は見送るかを会話で伝えてください。攻撃は未解決です。": "Diga se ativa a armadilha {{0}} ou dispensa desta vez. O ataque está pendente."
 }

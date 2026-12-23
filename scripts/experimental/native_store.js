@@ -3,6 +3,7 @@ const fs = require('node:fs'), path = require('node:path');
 const base = require('../../experimental_word_llm_native');
 const core = require('../../experimental_word_llm_native_runtime');
 const sealed = require('../../experimental_word_llm_native_sealed');
+const sealedChat = require('./native_sealed_chat');
 const MAX_BYTES = 16*1024*1024;
 const CURRENT_SAVE_GENERATION='native-storage-v1';
 function rejectedResult(result,packet){
@@ -11,6 +12,11 @@ function rejectedResult(result,packet){
         return {reason:packet?.stage?'schema_practice_or_context':core.resultFailure(result.proposal,packet),proposal:text.length<=12000?JSON.parse(text):null,
             ...(text.length>12000?{omitted:'size'}:{})};
     }catch(_){return {reason:'schema',proposal:null};}
+}
+function rejectedSealed(result,cancelled){
+    if(!result.ok)return null;
+    try{const text=JSON.stringify(result.proposal);return {reason:cancelled?'cancelled':'sealed_intent_or_legality',proposal:typeof text==='string'&&text.length<=12000?JSON.parse(text):null,...(text?.length>12000?{omitted:'size'}:{})};}
+    catch(_){return {reason:'sealed_intent_or_legality',proposal:null};}
 }
 // The player retired all pre-storage saves. Production can only enumerate this
 // new generation. Voice preferences and original playtest evidence stay outside.
@@ -201,12 +207,11 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         }
         const {island,...dynamic}=state.game;return {ok:true,game:structuredClone(dynamic)};
     }
-    async function submit(input,locale) {
+    async function submit(input,locale,expectation) {
         const started=performance.now();
         if(practicePending){practiceCancel();introOwner=null;busy=false;}
         load();if (blocked || !state || busy) return {ok:false,error:blocked?'save':'input'};
-        // The free-rule generator must never receive or decide a sealed table.
-        if(state.game?.casino?.sealed?.at(-1)&&!state.game.casino.sealed.at(-1).b.result)return {ok:false,error:'input'};
+        if((expectation||state.game?.casino?.sealed?.at(-1)&&!state.game.casino.sealed.at(-1).b.result)&&sealedChat.routes(state.game,input,core.game.casino))return submitSealed(input,locale,expectation);
         resumeTicket++;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();
         if(state.game?.absence&&mainActive){absence.advance(state.game,wallClock());state.game.absence.lastActivity=state.game.absence.now;}
         let next;
@@ -290,6 +295,34 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
     function practiceLine(id,slot){const p=practice.current(state?.game),line=p?.lines.at(-1);return practiceArmed&&!p.suspended&&p.id===id&&line?.slot===slot?{...line,locale:state.locale}:null;}
     function storageRotate(id){load();if(blocked||busy||practicePending||typeof id!=='string'||!state?.game?.storage||state.game.storage.locations[id]?.where!=='hand')return {ok:false,error:'input'};
         const next=copy();if(!practice.storage.rotate(next.game,id))return {ok:false,error:'input'};next.revision++;const saved=persist(next,'hand-rotate');if(!saved.ok)return saved;state=next;return {ok:true,state:copy()};}
+    async function submitSealed(input,locale,expected){
+        const c=state.game.casino,m=c.sealed?.at(-1),legacy=core.game.casino.library(c).match;
+        if(!mainActive||!c.build||c.now<c.build.readyAt||state.game.mode!=='idle'||practice.active(state.game)||legacy&&!legacy.finished
+            ||!expected||Object.keys(expected).sort().join(',')!=='match,revision,turn'||expected.match!==(m?.id||0)||expected.revision!==(m?.log.length||0)||expected.turn!==state.turns.length)return {ok:false,error:'input'};
+        let next,p;
+        try{next=core.begin(state,input,locale,wallClock());p=sealedChat.packet(next.packet,m);
+            if(Buffer.byteLength(JSON.stringify(next.state))+6200>MAX_BYTES)return {ok:false,error:'save',reason:'size'};
+        }catch(_){return {ok:false,error:'input'};}
+        resumeTicket++;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();
+        if(!persist(next.state,'input',p.id).ok)return {ok:false,error:'save'};
+        state=next.state;busy=true;const ticket=resumeTicket;log('input',{packet:stylePacket(p),revision:state.revision});
+        try{
+            const result=await responder.reply(p),accepted=ticket===resumeTicket&&result.ok&&sealedChat.proposal(result.proposal,m),r=accepted?result.proposal:null;
+            const ordinary=r?{reply:r.reply,interpretation:{kind:r.action?'request':'question',summary:r.summary},memories:[],references:[],terms:[],action:null,focus:null,confirmation:null}:null;
+            const updated=core.finish(state,p.id,state.revision,ordinary);
+            if(r?.action){const match=sealedChat.advance(m,r.action,require('node:crypto').randomInt),list=updated.game.casino.sealed||(updated.game.casino.sealed=[]);
+                if(r.action.kind==='start')list.push(match);else list[list.length-1]=match;}
+            if(!persist(updated,'sealed-completion',p.id).ok){blocked=true;return {ok:false,error:'save',sealed:true};}
+            state=updated;const error=accepted?null:ticket!==resumeTicket?'cancelled':result.ok?'output':result.error||'failed';
+            log('result',{id:p.id,error,result:ordinary,sealedAction:r?.action||null,supplied:[],...(!accepted?{diagnostic:require('./gemini_reply').safeDiagnostic(result.diagnostic),validation:rejectedSealed(result,ticket!==resumeTicket)}:{})});
+            return {ok:!!accepted,error,state:copy(),sealed:true};
+        }catch(_){
+            const updated=core.finish(state,p.id,state.revision,null);
+            if(persist(updated,'sealed-failure',p.id).ok)state=updated;else blocked=true;
+            log('result',{id:p.id,error:blocked?'save':'failed',result:null});
+            return {ok:false,error:blocked?'save':'failed',state:copy(),sealed:true};
+        }finally{busy=false;lastClock=clock();}
+    }
     function sealedAction(request){load();const c=state?.game?.casino,last=c?.sealed?.at(-1);
         if(blocked||busy||practicePending||!mainActive||!c?.inside||!c.build||c.now<c.build.readyAt||state.game.mode!=='idle'||practice.active(state.game)||core.game.casino.library(c).match&&!core.game.casino.library(c).match.finished)return {ok:false,error:blocked?'save':'input'};
         if(!request||Object.keys(request).sort().join(',')!=='action,match,revision'||request.match!==(last?.id||0)||request.revision!==(last?.log.length||0))return {ok:false,error:'input'};

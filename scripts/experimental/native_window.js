@@ -22,7 +22,7 @@ function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null}={}
     ipcMain.handle('native-warmup',event=>allowed(event)?session.warmup():{ok:false,error:'input'});
     ipcMain.handle('native-pulse',(event,paused)=>allowed(event)?session.pulse(paused):{ok:false,error:'input'});
     ipcMain.handle('native-calendar-settings',(event,value,locale)=>allowed(event)?session.calendarSettings(value,locale):{ok:false,error:'input'});
-    ipcMain.handle('native-submit',(event,input,locale)=>allowed(event)?session.submit(input,locale):{ok:false,error:'input'});
+    ipcMain.handle('native-submit',(event,input,locale,expectation)=>allowed(event)?session.submit(input,locale,expectation):{ok:false,error:'input'});
     ipcMain.handle('native-mentor-start',(event,locale)=>allowed(event)?session.mentorStart(locale):{ok:false,error:'input'});
     ipcMain.handle('native-mentor-intro',(event,id)=>allowed(event)?session.mentorIntro(id):{ok:false,error:'input'});
     ipcMain.handle('native-mentor-next',(event,id,round)=>allowed(event)?session.mentorNext(id,round):{ok:false,error:'input'});

@@ -1,6 +1,20 @@
 # 次チャットの開始文
 
-## 現行：Native伏せ札・罠・独立ディーラー卓（2026-12-24・実装／検証済み）
+## 現行：伏せ札・罠の対戦を普段の会話へ修正（2026-12-24）
+
+本人は専用開始／行動選択ボタンを頼んでいないと訂正し、通常会話から新規開始・伏せ・罠発動／見送りを行う修正を依頼した。前回の別卓UIを本人合意済み設計と扱わない。CURRENTとこの先頭block／routing／OWNERSの関連ownerだけ読む。下の前回実績・過去開始文を一括読了扱いにしない。
+
+通常compose→submitはmatch/log revision/turn countを照合。native_sealed_chatのprotocolが一入力一生成で意図だけを読み、sealed.jsが合法性・NPC／乱数／罠待機を裁定する。LLMへはこの子owner＋相手public投影だけを送り、旧casino全供給・秘密の山札／手札・当時全logを送らない。core.begin/finishを使い原入力pendingと了承／理解を既存turnへ保存し、completionと同transactionで新盤面を保存後公開。取消ticket・失敗時非公開とbackup、再開無再演を維持。専用開始／行動メニューは削除し、盤面は読取表示・通常会話欄を残す。
+
+室内の「新しく対戦をはじめて」は新HP8000／新7定義20枠ずつ・独立dealerを開始。「今のルールで」「自作ルールで」と明示する旧自由ルール、冒険家／建築士指定、進行中旧対戦は従来経路。既存保存を移行しない。ターン終了／罠選択後はNPCが次の本人判断まで自動進行し、こちらの罠では攻撃解決前に止まる。一回の見送りは一候補だけ。旧版の相手一手待ちは「続きを進めて」。名前が曖昧ならID／リリース／表示等を確認する。自然文の任意表現理解・LLM自由文の無幻覚は保証しないが、秘密実情報は送らず違法候補は実行しない。
+
+追加のNPC裁定生成は0、本人入力は通常の一生成／reply一音声以内。既存人格／口調／固定声と本人声の実機確認保留を維持。新dealer実況・自由カードのホスト変換・チェーンは未実装。旧一生成自由卓の秘密非利用／shuffle保証を改善済みとしない。正本は[word_native_sealed_duel](../specs/core/word_native_sealed_duel.md)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#伏せ札と罠の専用対戦)。
+
+開始HEAD67fe332／main→origin/main、元%SystemDrive%/非操作、本人save・設定・画像／現物ID・水筒・証拠と全枠／全保留を保持。discovery167sessions／pending57／errors0。今回は48306bfa原4のinputと5理解／reply／rulesを再実読（他field／原4全文を一括既読にしない）。新ackなし。先行c1prefix1 hash、48306bfa prefix0、未読とe5c9498d欠落本文は下の証拠／CURRENT保全先を維持。最終検証・実モデル／模擬の区別とcommit／通常push結果はCURRENTを参照。
+
+最終新wVLaMYは8群／6模擬生成・5合成WAV、旧Om7Yeyは15群／26模擬生成・42合成WAV、共にerrors0。七言語二幅・待機再開・発動／見送り・連打／保存失敗と無追加発声を確認。新renderer全hash一致。Node最終15件（自己使用済みturnUse・不採用提案の私用診断も含む）成功。全回帰XSwQnFは163files／4218pass・38checks全passed、未完／未実行／失敗0。分類外9件のraw incomplete／実exit1とreading:not_recordedは残し、開始後差分は最終Node／renderer・構文／i18n15985・版保存83filesで手動補完、単一最終snapshot全回帰とは呼ばない。原資料・途中timeout／中断を成功へ昇格せずCURRENTを参照する。実モデル／実TTS・本人実機受入は未実施。
+
+## 前回版：Native伏せ札・罠・独立ディーラー卓（2026-12-24・専用UIは上記訂正を優先）
 
 最新依頼は伏せカード・任意罠選択／保存・独立dealer・効果付きモンスター・★合計リリース。正本は[専用卓](../specs/core/word_native_sealed_duel.md)、旧自由ルールの所有は[word_memory_card_game](../specs/core/word_memory_card_game.md)。過去開始文を一括読了扱いにせず、CURRENTとこの現行block／routing／OWNERSの関連だけ読む。
 

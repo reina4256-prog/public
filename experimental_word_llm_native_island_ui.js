@@ -66,7 +66,7 @@
     $('new-game').onclick=()=>{if(blocked||busy)return;startingNew=true;answers=[];question=0;strokes=[];pointer=null;for(const id of ['name','self','player']){$(id).value='';$(id).readOnly=false;}showQuestion();};
     for(const id of ['back-title','picker-back'])$(id).onclick=showTitle;
     const encounters=new Set();
-    function encounter(){const e=state?.game?.walk?.encounter,key=e?.target+'|'+e?.id;if(screen!=='play'||busy||paused||document.hidden||!e||e.phase!=='pending'||encounters.has(key))return;
+    function encounter(){const e=state?.game?.walk?.encounter,key=e?.target+'|'+e?.id,m=state?.game?.casino?.sealed?.at(-1);if(screen!=='play'||busy||paused||document.hidden||m&&!m.b.result||!e||e.phase!=='pending'||encounters.has(key))return;
         encounters.add(key);window.NativeVoiceUI.stop();busy=true;$('play').inert=true;$('locale').disabled=true;
         const animation=passage.current;if(animation?.direction==='enter')void window.NativeMentorUI.open(state.character.name,$('locale').value,state.game,e.id,animation.finished);
         else void window.NativeMentorUI.open(state.character.name,$('locale').value,state.game,e.id);}
@@ -95,9 +95,6 @@
         const skin=ExperimentalWordStartQuestions.resolve(answers).appearance,source=images[skin],frame=aiConfigs[skin].actions.idle[0],c=$('appearance').getContext('2d');c.clearRect(0,0,200,180);
         if(source?.complete&&source.naturalWidth){const ratio=Math.min(150/frame.sw,150/frame.sh);c.drawImage(source,frame.sx,frame.sy,frame.sw,frame.sh,100-frame.sw*ratio/2,165-frame.sh*ratio,frame.sw*ratio,frame.sh*ratio);}else setTimeout(preview,100);
     }
-    async function sealedAction(request){if(busy||blocked)return;busy=true;window.NativeVoiceUI.stop();window.NativeCasinoUI?.finish();
-        try{const r=await api.sealedAction(request),message=r.ok?'sealed.saved':r.error==='save'?'sealed.saveFailed':'sealed.stale';if(r.ok)state=r.state;window.NativeSealedUI.notice(message);status(window.NativeSealedUI.text(message));}
-        catch(_){window.NativeSealedUI.notice('sealed.stale');status(window.NativeSealedUI.text('sealed.stale'));}finally{busy=false;window.NativeSealedUI?.reset();meters();window.NativeCasinoUI?.showRoom();}}
     function render(){
         if(!state?.game){showQuestion();return;}
         screen='play';$('entry').hidden=true;document.body.classList.remove('entry-active');
@@ -188,7 +185,7 @@
     const searchNotice=el('p',$('world-stage'));searchNotice.id='search-notice';searchNotice.setAttribute('role','status');searchNotice.hidden=true;
     const searchLabels={active:'{{0}}を探しています。',found:'{{0}}に会えました。',exhausted:'今回見て回れた範囲では、{{0}}に会えませんでした。',stopped:'{{0}}を探すのを中断しました。'};
     const invitationNotice=el('div',$('chat-view'));invitationNotice.id='invitation-notice';invitationNotice.setAttribute('role','status');invitationNotice.hidden=true;$('conversation').before(invitationNotice);
-    function meters(){if(!state?.game)return;const g=state.game,p=NativePractice.current(g);renderTask(g);renderAffinity(g);window.NativeCasinoUI?.render(g);window.NativeSealedUI?.render(g,sealedAction,!busy&&!blocked);let label=activity[g.mode];
+    function meters(){if(!state?.game)return;const g=state.game,p=NativePractice.current(g);renderTask(g);renderAffinity(g);window.NativeCasinoUI?.render(g);window.NativeSealedUI?.render(g);let label=activity[g.mode];
         const visits=NativeWalk.invitationVisits(g),notice=visits.map(v=>t(v.status==='moving'?'{{0}}はカジノへ移動中です。':'{{0}}がカジノに到着しました。',t(NativeCasino.PEOPLE[v.npc].name))).join(' · ');invitationNotice.hidden=!visits.length;if(invitationNotice.textContent!==notice)invitationNotice.textContent=notice;
         searchNotice.hidden=!g.walk?.search;searchNotice.textContent=g.walk?.search?t(searchLabels[g.walk.search.phase],t(NativeWalk.searchLabel(g))):'';
         const bag=NativePractice.possessions(g,false),key=JSON.stringify([bag,g.storage])+'|'+$('locale').value;
@@ -219,9 +216,10 @@
     $('compose').onsubmit=async event=>{event.preventDefault();if(busy||blocked||!state?.game)return;const input=$('input').value;if(!input.trim())return;passage.cancel();window.NativeCasinoUI?.finish();
         if(window.NativePracticeUI?.interrupt())api.cancel();window.NativeVoiceUI.stop();window.NativeVoiceUI.prime();
         busy=true;$('send').disabled=true;$('back-title').disabled=true;$('locale').disabled=true;$('cancel').hidden=false;status('返答を待っています…');
-        try{const result=await api.submit(input,$('locale').value);if(result.state){state=result.state;if($('input').value===input)$('input').value='';render();if(result.ok)window.NativePracticeUI?.afterChat(state);}
+        const m=state.game.casino?.sealed?.at(-1),expectation={match:m?.id||0,revision:m?.log.length||0,turn:state.turns.length};
+        try{const result=await api.submit(input,$('locale').value,expectation);if(result.state){state=result.state;if($('input').value===input)$('input').value='';render();if(result.ok&&!result.sealed)window.NativePracticeUI?.afterChat(state);}
             if(result.error==='save')blocked=true;status(result.ok?(state.turns.at(-1)?.actionCheck?.accepted===false?'行動案は実行条件を満たさず、実行していません。':''):result.reason==='casino_placement'?'配置フェーズの制約を満たさない返答だったため、盤面は変更していません。基本ユニットだけを配置し、準備ができたら配置完了を指示してください。':errors[result.error]||errors.failed);
-            const allowed=()=>!paused&&!document.hidden&&$('chat-view').hidden===false&&!$('input').value.trim(),handled=result.ok&&await window.NativeCasinoUI.present(state.turns.at(-1).id,allowed);
+            const allowed=()=>!paused&&!document.hidden&&$('chat-view').hidden===false&&!$('input').value.trim(),handled=result.ok&&!result.sealed&&await window.NativeCasinoUI.present(state.turns.at(-1).id,allowed);
             if(result.ok&&!handled&&allowed())window.NativeVoiceUI.reply(state.turns.at(-1).id);
         }catch(_){status(errors.failed);}finally{busy=false;$('send').disabled=blocked;$('back-title').disabled=false;$('locale').disabled=false;$('cancel').hidden=true;if(!blocked&&!document.body.classList.contains('native-table-active'))$('input').focus();warmup();}};
     $('cancel').onclick=()=>{passage.cancel();window.NativeCasinoUI?.finish();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();api.cancel();};$('pause').onclick=()=>{window.NativeCasinoUI?.finish();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();paused=!paused;meters();if(paused&&!busy)api.cancel();else warmup();};

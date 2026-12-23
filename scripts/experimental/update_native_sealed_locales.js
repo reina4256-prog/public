@@ -1,6 +1,9 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const rows=[
+['board','カード対戦','Card duel','卡牌对战','Карточный поединок','Duelo de cartas','Duelo de cartas','Kartenduell'],
+['conversation','いつもの会話欄で、召喚するカード・表示・攻撃先やターン終了を伝えてください。','Use the usual chat to name a card, stance, attack target, or end your turn.','在平常的聊天框中说明卡牌、表示形式、攻击目标或结束回合。','В обычном чате укажите карту, позицию, цель атаки или завершите ход.','En el chat habitual, indica carta, posición, objetivo o fin de turno.','No chat habitual, indique carta, posição, alvo ou fim do turno.','Nenne im normalen Chat Karte, Position, Angriffsziel oder Zugende.'],
+['respond','{{0}} の罠を発動するか、今回は見送るかを会話で伝えてください。攻撃は未解決です。','Say whether to activate trap {{0}} or decline this time. The attack is unresolved.','请在聊天中选择发动陷阱{{0}}或本次放弃。攻击尚未结算。','В чате выберите: активировать ловушку {{0}} или пропустить. Атака ещё не разрешена.','Di si activas la trampa {{0}} o pasas esta vez. El ataque sigue pendiente.','Diga se ativa a armadilha {{0}} ou dispensa desta vez. O ataque está pendente.','Sage, ob du Falle {{0}} aktivierst oder diesmal verzichtest. Der Angriff ist noch offen.'],
 ['record','{{0}}. {{1}} · {{2}} · {{3}}','{{0}}. {{1}} · {{2}} · {{3}}','{{0}}. {{1}} · {{2}} · {{3}}','{{0}}. {{1}} · {{2}} · {{3}}','{{0}}. {{1}} · {{2}} · {{3}}','{{0}}. {{1}} · {{2}} · {{3}}','{{0}}. {{1}} · {{2}} · {{3}}'],
 ['used','発動済み','Activated','已发动','Активировано','Activada','Ativada','Aktiviert'],
 ['passed','見送り済み','Declined','已放弃','Пропущено','Omitida','Dispensada','Ausgelassen'],

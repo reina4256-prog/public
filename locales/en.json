@@ -16246,5 +16246,11 @@
   "設置ターン後、相手の攻撃時に任意で消費。公平な1/2抽選で成功は攻撃無効と相手HP-1000、失敗は自分HP-1000後に元の攻撃を解決（HP0なら終了）。": "After set turn, optionally consume on enemy attack. Fair 1/2: negate and enemy HP-1000; failure: own HP-1000 then resolve attack unless defeated.",
   "設置ターン後、相手の攻撃時に任意で消費。公平な1/2抽選で成功は攻撃者を破壊、失敗は自分HP-1200後に元の攻撃を解決（HP0なら終了）。": "After set turn, optionally consume on enemy attack. Fair 1/2: destroy attacker; failure: own HP-1200 then resolve attack unless defeated.",
   "自ターンに手札から使い、自分のHPを600回復。使用後は捨て札。1枚につき1回。": "Use from hand on own turn: restore600 own HP; discard. Once per copy.",
-  "自ターン、HP>500で手札から使い、HP500を払い1枚引く。空なら敗北。使用後は捨て札、1枚につき1回。": "Own turn, from hand if HP>500: pay500 HP, draw1; empty deck loses. Discard after use; once per copy."
+  "自ターン、HP>500で手札から使い、HP500を払い1枚引く。空なら敗北。使用後は捨て札、1枚につき1回。": "Own turn, from hand if HP>500: pay500 HP, draw1; empty deck loses. Discard after use; once per copy.",
+  "sealed.board": "Card duel",
+  "カード対戦": "Card duel",
+  "sealed.conversation": "Use the usual chat to name a card, stance, attack target, or end your turn.",
+  "いつもの会話欄で、召喚するカード・表示・攻撃先やターン終了を伝えてください。": "Use the usual chat to name a card, stance, attack target, or end your turn.",
+  "sealed.respond": "Say whether to activate trap {{0}} or decline this time. The attack is unresolved.",
+  "{{0}} の罠を発動するか、今回は見送るかを会話で伝えてください。攻撃は未解決です。": "Say whether to activate trap {{0}} or decline this time. The attack is unresolved."
 }
