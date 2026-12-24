@@ -1,5 +1,13 @@
 # 次チャットの開始文
 
+## 現行：建築士戦の返答形式エラー調査（2026-12-25・未修正）
+
+本人の「建築士さんと新しく対戦をはじめて」は正しい開始依頼で、実来客もいた。5種各4枚の20deck作成は採用済み。生成したmachine独立6定義にbasicUnitの明示指定が0枚で、validBlueprintの必須2定義に届かず原提案validRequest=false。メモリ内で先頭2体のタグだけ直すと同じ供給・他提案でtrue。c6..c20は許可された可逆rangeで原因ではない。正本は[word_memory_card_gameの調査節](../specs/core/word_memory_card_game.md#建築士との新規開始が返答形式エラーになる試遊2026-12-25調査のみ)。ゲーム修正／検査緩和・自動補完・失敗返答の再実行はしていない。
+
+新439文字rule／5効果の秘密・罠待機をホストで扱うのはdealer戦。名前指定buildingは旧自由裁定を維持しており、その新人物効果を秘密／待機へ接続済みとしない。PLAYER_GUIDEへ範囲と既知エラーを明記した。本人保存のreadonly確認でcompass所持・adventurer／building連絡先、indoor-turn-458の原提案／承諾・会話完了を確認。セーブは非変更、hash前後照合はCURRENT／私用証拠を参照。呼出は実交換済みなのでカジノ内から既存コンパス招待を使える。
+
+開始HEAD aeebd8d、main→origin/main、元 `%SystemDrive%/` 非操作。discovery169／pending59／errors0。新1c734ebc原1のruntime全84hashだけprefix1 hash 2f00ad88d743931ecc339707f9e9192149411252e6fd941dba1adcd7a39ea16cでack。原3..8入力／結果／5casinoと9／11／13context・recent・previous、10／12／14原返答を部分実読。原2と他未抽出fieldは未読で2..14一括ackしない。旧各prefix／e5c9498d欠落本文と全保留を保持。今回文書のみ、リンク／diff検証と実ログ純粋診断。全回帰／renderer・実モデル／実TTSを新規実行済みとせず、下記は前回実績。過去開始文を一括読了扱いにしない。commit／通常push結果は最終返答を参照。
+
 ## 現行：本人が作成したカードの反転・罠・保存接続（2026-12-24）
 
 本人は前回答案のルールと5枚を実際に作成し、その定義への追加実装を依頼。今回の入口はCURRENTとこの先頭block／routing／OWNERSの関連ownerだけ。以下の過去開始文を一括既読にしない。正本は[word_native_sealed_duelの今回節](../specs/core/word_native_sealed_duel.md#作成済みルールカードへの接続2026-12-24)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#伏せ札と罠の専用対戦)。
