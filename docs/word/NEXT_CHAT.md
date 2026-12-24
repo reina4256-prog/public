@@ -2,6 +2,8 @@
 
 ## 現行：冒険家・建築士の秘密対戦接続後（2026-12-25）
 
+最新本人試遊の追加調査：コンパス招待は現在、室内会話後の通常入力保存で拒否される不具合がある。原因はruntime.beginのindoor時turn.practice省略とpractice.historicalPossessions／validInventorySnapshotの空履歴扱いの不整合。実際の最初の拒否はwater1／bottle:fullをwater0／bottle:noneと再計算する所持照合で、交換済みcompassの照合にも波及する。本人save／水筒／連絡先は正常。最新2sessionsの実読prefixだけhash付きack済み、メモリ複製で冒険家／建築士招待と挨拶の拒否を再現。今回依頼は原因調査のみでコード未修正、実モデル／実TTS・renderer未実行。詳細と次の修正点、未読は[CURRENT先頭](../CURRENT_IMPLEMENTATION.md)／[招待正本](../specs/core/word_llm_native_system.md#コンパスでカジノへ誘う2026-12-19)。以下の実装検証済み記述を、この本人状態での招待成功と読み替えない。
+
 今回の実装は[正本](../specs/core/word_native_sealed_duel.md#native-rival-sealed)を参照。本人作成439文字ruleでは通常の「冒険家さんと新しく対戦をはじめて」「建築士さんと新しく対戦をはじめて」をv3へ接続し、実来客条件・人物別独立設計／全枠／戦略・反転／罠／任意ドロー待機・秘密投影・独立shuffle・保存再開を共用する。初回一生成内designを完全検査し、人物固有の援護／探索・組立て／有限修理を処理。未対応効果の省略・旧秘密裁定への自動代替・失敗原案の再採用はしない。v1/v2／旧自由対戦と当時全履歴・旧経験を維持する。新系列は5正常終了の次戦で末尾最大4枠の見直し。今後も[全登場人物の改修ルール](../specs/core/development_change_policy.md)を守る。
 
 コンパスは両人物とも交換済み。本人セーブ／設定・元画像・証拠／水筒・原保留と `%SystemDrive%/` は非操作。実モデル設計／実TTS・本人実機受入／長期バランスは今回の模擬検証では確認していない。覗き見・召喚時罠・貫通・任意防御補強・自由効果一般は未対応。実際の入力・条件は[PLAYER_GUIDE](PLAYER_GUIDE.md#伏せ札と罠の専用対戦)。
