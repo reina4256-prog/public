@@ -5,28 +5,34 @@
     function node(tag,parent,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;n.dataset.i18nSkip='';parent.append(n);return n;}
     function name(item){return item.card?(item.card.length===9?item.card[2]:t(item.card[2])):t('sealed.hidden');}
     function describe(parent,item){const box=node('article',parent);box.className='sealed-card';box.dataset.instance=item.id;
-        node('h4',box,item.id+' · '+name(item));if(!item.card){box.classList.add('sealed-back');return box;}
+        node('h4',box,item.id+' · '+name(item));if(item.mode){box.dataset.mode=item.mode;node('small',box,t('sealed.mode.'+item.mode));}if(!item.card){box.classList.add('sealed-back');return box;}
         const d=item.card,canvas=node('canvas',box);canvas.width=240;canvas.height=190;canvas.style.cssText='width:120px;height:95px';canvas.setAttribute('aria-hidden','true');let img=pictures.get(d[1]);
         const paint=()=>{if(!img.complete||!img.naturalWidth)return;const a=window.NativeCasinoArt?.[d[1]];if(!a)return;canvas.getContext('2d').drawImage(img,a.sx,a.sy,a.sw,a.sh,0,0,240,190);};
         if(!img){img=new Image();pictures.set(d[1],img);img.src=d[1]+'_card.png';}if(img.complete)paint();else img.addEventListener('load',paint,{once:true});
         node('p',box,d[3]==='unit'?(d[4]?'★'+d[4]+' · ':'')+'ATK '+d[5]+' / DEF '+d[6]:t('sealed.'+d[3]));
-        node('p',box,d.length===9&&!/^r[1-9]\d*$/.test(d[0])?window.NativeCasino.cardDisplay([d[0],'',d[2],'0',d[8]]).effect:t('sealed.effect.'+d[7]));if(item.mode)node('small',box,t('sealed.mode.'+item.mode));if(item.bonus)node('small',box,'ATK '+(item.bonus>0?'+':'')+item.bonus);return box;
+        const detail=node('details',box);node('summary',detail,t('📊 詳細'));node('p',detail,d.length===9&&!/^r[1-9]\d*$/.test(d[0])?window.NativeCasino.cardDisplay([d[0],'',d[2],'0',d[8]]).effect:t('sealed.effect.'+d[7]));if(item.bonus)node('small',box,'ATK '+(item.bonus>0?'+':'')+item.bonus);return box;
     }
-    function render(g){if(!host){host=node('section',document.getElementById('terrarium'));host.id='native-sealed-table';host.style.cssText='position:relative;max-height:75vh;overflow:auto;padding:16px;background:#10232a;color:#fff;border:1px solid #bc9d5e;border-radius:12px;';}
+    // This visual layer receives only the owner's/public projection. It never
+    // joins opaque instances to the saved opponent definitions or deck order.
+    function row(parent,items){const n=node('div',parent);n.className='sealed-row';n.tabIndex=0;for(const item of items)describe(n,item);return n;}
+    function zone(parent,items,label,kind){const n=node('section',parent);n.className='sealed-zone';n.dataset.zone=kind;node('h4',n,label+' · '+items.length);const r=row(n,items);r.setAttribute('aria-label',label);if(!items.length)node('p',r,t('{{0}}は空です。',label));return n;}
+    function render(g){if(!host){host=node('section',document.getElementById('terrarium'));host.id='native-sealed-table';}
         const c=g.casino;host.hidden=!c?.inside||!c?.sealed?.length;document.body.classList.toggle('native-sealed-active',!host.hidden&&!c.sealed.at(-1).b.result);if(host.hidden){key='';return;}
         const list=c.sealed||[],m=list.at(-1);
         const stamp=JSON.stringify([list.length,m?.log.length,document.documentElement.lang]);if(key===stamp)return;key=stamp;host.replaceChildren();
-        node('h3',host,t('sealed.board'));node('p',host,t('sealed.conversation'));if(noticeKey){const notice=node('p',host,t(noticeKey));notice.id='native-sealed-status';notice.setAttribute('role','status');}
-        const help=node('details',host);node('summary',help,t('対戦ルール'));node('p',help,m.version>=2?m.rules:t('sealed.rules'));node('p',help,t(m.version>=2?'sealed.authoredTimings':'sealed.timings'));
+        const heading=node('header',host);heading.className='sealed-heading';node('h3',heading,t('sealed.board'));
+        const help=node('details',heading);node('summary',help,t('対戦ルール'));node('p',help,t('sealed.conversation'));node('p',help,m.version>=2?m.rules:t('sealed.rules'));node('p',help,t(m.version>=2?'sealed.authoredTimings':'sealed.timings'));if(noticeKey){const notice=node('p',host,t(noticeKey));notice.id='native-sealed-status';notice.setAttribute('role','status');}
         if(!m||m.b.result){
             if(m)node('p',host,t('sealed.result',t('sealed.result.'+m.b.result)));
         }
         if(m){const v=NativeSealed.view(m,'c');if(!v.result&&v.wait){const waiting=node('div',host);waiting.className='sealed-pending';waiting.setAttribute('role','status');node('p',waiting,v.wait.kind==='draw'?t('sealed.drawWait',v.wait.candidate):t('sealed.wait',v.wait.action.id,v.wait.action.target));node('p',waiting,v.wait.actor==='c'?t(v.wait.kind==='draw'?'sealed.effectRespond':'sealed.respond',v.wait.candidate):t('sealed.npc'));}node('p',host,t('sealed.turn',v.turn,t(v.side==='c'?'この子のデッキ':'相手のデッキ')));
-            for(const side of ['n','c']){const p=v[side],section=node('section',host);if(side==='n'){const person=m.source?.rival?.person||'dealer',info=NativeCasino.PEOPLE[person],portrait=node('span',section);portrait.className='native-dealer';portrait.setAttribute('role','img');portrait.setAttribute('aria-label',t(info.name));if(person!=='dealer'){portrait.style.backgroundImage='url("'+info.skin+'_battle_enemy.png")';portrait.style.backgroundPosition='center';portrait.style.backgroundSize='contain';portrait.style.backgroundRepeat='no-repeat';}node('p',section,t(info.name));}node('h4',section,t(side==='c'?'この子のデッキ':'相手のデッキ')+' · HP '+p.hp);node('p',section,t('sealed.count',p.deck,Array.isArray(p.hand)?p.hand.length:p.hand));
-                const field=node('div',section);field.className='sealed-row';for(const item of [...p.field,...p.traps])describe(field,item);
-                if(side==='c'){const hand=node('details',section);hand.open=true;node('summary',hand,t('sealed.hand'));const row=node('div',hand);row.className='sealed-row';for(const item of p.hand)describe(row,item);}
-                if(p.grave.length){const grave=node('details',section);node('summary',grave,t('捨て札'));for(const item of p.grave)describe(grave,item);}
-            }
+            const opponent=node('header',host);opponent.className='sealed-hud';
+            const person=m.source?.rival?.person||'dealer',info=NativeCasino.PEOPLE[person],portrait=node('span',opponent);portrait.className='native-dealer';portrait.setAttribute('role','img');portrait.setAttribute('aria-label',t(info.name));if(person!=='dealer'){portrait.style.backgroundImage='url("'+info.skin+'_battle_enemy.png")';portrait.style.backgroundPosition='center';portrait.style.backgroundSize='contain';portrait.style.backgroundRepeat='no-repeat';}node('strong',opponent,t(info.name)+' · HP '+v.n.hp);node('span',opponent,t('sealed.count',v.n.deck,v.n.hand));
+            const backs=node('div',opponent);backs.className='sealed-hidden-hand';backs.setAttribute('aria-label',t('相手の手札は非公開です。'));backs.setAttribute('role','img');for(let i=0;i<Math.min(v.n.hand,8);i++)node('span',backs).className='sealed-hand-back';
+            const surface=node('div',host);surface.className='sealed-table-surface';
+            for(const side of ['n','c']){const p=v[side],section=node('section',surface);section.className='sealed-side';section.dataset.side=side;zone(section,p.field,t(side==='c'?'この子の場':'相手の場'),'field');zone(section,p.traps,t('sealed.trap'),'traps');}
+            const dock=node('section',host);dock.className='sealed-table-dock';const hud=node('header',dock);hud.className='sealed-hud';node('strong',hud,t('この子のデッキ')+' · HP '+v.c.hp);node('span',hud,t('sealed.count',v.c.deck,v.c.hand.length));zone(dock,v.c.hand,t('sealed.hand'),'hand');
+            for(const side of ['n','c']){const grave=node('details',host);node('summary',grave,t(side==='c'?'この子の場':'相手の場')+' · '+t('捨て札')+' · '+v[side].grave.length);row(grave,v[side].grave);}
             const publicHistory=node('details',host);node('summary',publicHistory,t('対戦記録'));for(const [i,event]of m.log.entries()){const a=event.a;
                 // Decisions contain opaque instances only. Never join a saved
                 // hidden action to its private definition for narration/history.
