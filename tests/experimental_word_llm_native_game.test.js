@@ -1514,7 +1514,8 @@ function compassFixture(){let s=gatheringState();const w=runtime.game.walk,pr=ru
     assert.ok(p.linkOffer);assert.equal(pr.compass.received(s.game),false);assert.ok(runtime.validState(s));
     s=directed(s,'Receive the compass',{compass:{kind:'receive',contact:'adventurer',quote:'Receive the compass'}});assert.ok(runtime.validState(s));return s;}
 
-function casinoInvitationFixture(exchange=true){let s=compassFixture();const pr=runtime.game.practice,first=s.game.practices[0];
+function casinoInvitationFixture(exchange=true,water=false){let s=compassFixture();const pr=runtime.game.practice,first=s.game.practices[0];
+    if(water){s=freely(s,'water','Fetch water in the forest');completeCollection(s.game);assert.equal(pr.bottle(s.game),'full');}
     s.game.island.assets.palms_survey={...s.game.island.assets.palms_gift,dx:270};runtime.game.perception.observe(s.game);
     for(let i=0;i<2;i++){s=arrived(s,first.homeTarget);pr.create(s.game,s.game.walk.encounter);finishLine(s.game,'offer');finishLine(s.game,'decision',{text:'Thank you.',choice:'decline',affinity:{delta:1,kind:'conversation',quote:'Thank you.',reason:'Kind direct reply.'}});}
     s=arrived(s,first.homeTarget);pr.create(s.game,s.game.walk.encounter);finishLine(s.game,'offer',{text:'The builder visits that forest.',introduction:{quote:'The builder visits that forest.'}});finishLine(s.game,'decision',{choice:'decline'});
@@ -1541,6 +1542,44 @@ test('indoor conversation opens only for an actual unoccupied visitor and exchan
     const probe=structuredClone(s.game);probe.casino.album=[];probe.casino.baseline={practices:probe.practices.length-1,receipts:probe.receipts.length};c.collect(probe,s.character.name);assert.deepEqual(probe.casino.album,[],'indoor dialogue never becomes a fabricated outdoor encounter card source');
     const bad=structuredClone(s);bad.game.practices.at(-1).indoor.contact='adventurer';assert.equal(runtime.validState(bad),false);
     assert.throws(()=>pr.finish(s.game,'feedback',{text:'Duplicate',choice:null}),/stale/);
+});
+
+test('indoor audit snapshots preserve water and exchanged contacts across normal chat, invitations and casino exit without supplying NPC dialogue',()=>{
+    const c=runtime.game.casino,pr=runtime.game.practice;
+    for(const npc of Object.keys(c.PEOPLE).filter(id=>id!=='dealer')){
+        let s=casinoInvitationFixture(false,true);(npc==='building'?s.game.walk.builder:s.game.walk.roaming).target=c.ID;
+        s=casinoOrder(s,'Talk to the '+(npc==='building'?'builder':'adventurer'),'talk',{opponent:npc});
+        const earlier=[];
+        for(const slot of ['offer','decision','feedback','done']){
+            const b=runtime.begin(s,'Hello','en'),t=b.state.turns.at(-1);assert.ok(runtime.validState(b.state),npc+' '+slot);
+            assert.equal(t.practice.context.goal,'indoor-talk');assert.equal(t.practice.context.phase,slot);assert.equal(t.inventory.water,1);assert.equal(t.inventory.bottle,'full');
+            assert.equal(b.packet.practice,undefined);assert.ok(runtime.validPacket(b.packet));assert.ok(!JSON.stringify(b.packet).includes('Private indoor '+npc));
+            s=runtime.finish(b.state,b.packet.id,b.state.revision,{...response(b.packet),terms:[],focus:null,confirmation:null});earlier.push(s.turns.at(-1).id);
+            assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));
+            if(slot!=='done'){const text='Private indoor '+npc+' '+slot;finishLine(s.game,slot,{text,...(npc==='building'?(slot==='offer'?{linkOffer:{quote:text}}:slot==='decision'?{linkAccept:{quote:text}}:{}):{})});}
+        }
+        assert.ok(runtime.validState(s),'later dialogue does not invalidate earlier prefixes');
+        assert.ok(pr.compass.contacts(s.game).includes(npc));
+        for(const input of ['コンパスで冒険家さんをカジノに誘って','コンパスで建築士さんをカジノに誘って','Start a new match with the dealer']){
+            const b=runtime.begin(s,input,'ja');assert.ok(runtime.validState(b.state));assert.equal(b.packet.practice,undefined);assert.equal(b.packet.inventory.water,1);
+        }
+        for(const mutate of [t=>t.inventory.water=0,t=>t.inventory.bottle='none',t=>t.inventory.compass.contacts=[],t=>t.practice.context.contact=npc==='building'?'adventurer':'building',t=>t.practice.speech.reverse(),t=>t.practice.context.hearts=0]){
+            const bad=structuredClone(s);mutate(bad.turns.at(-1));assert.equal(runtime.validState(bad),false,'changed inventory or audit remains rejected');
+        }
+        const future=structuredClone(s);future.turns.find(t=>t.id===earlier[0]).practice.speech=structuredClone(pr.current(s.game).lines);assert.equal(runtime.validState(future),false,'future lines cannot fill an earlier snapshot');
+        const legacy=structuredClone(s);delete legacy.turns.find(t=>t.id===earlier[0]).practice;assert.equal(runtime.validState(legacy),false,'missing acquisition evidence is not silently accepted');
+        s=casinoOrder(s,'Exit the casino','exit');const outside=runtime.begin(s,'Hello outside','en');assert.equal(outside.packet.practice,undefined);assert.ok(runtime.validState(outside.state));
+    }
+});
+
+test('stopped and failed indoor prefixes keep inventory audit evidence and reject terminal phase forgery',()=>{
+    const pr=runtime.game.practice,c=runtime.game.casino;
+    for(const npc of ['adventurer','building'])for(const failed of [false,true]){
+        let s=casinoInvitationFixture(false);(npc==='building'?s.game.walk.builder:s.game.walk.roaming).target=c.ID;
+        s=casinoOrder(s,'Talk to the '+(npc==='building'?'builder':'adventurer'),'talk',{opponent:npc});finishLine(s.game,'offer');pr.stop(s.game,failed);
+        const b=runtime.begin(s,'Hello','en');assert.ok(runtime.validState(b.state));assert.equal(b.packet.practice,undefined);
+        const bad=structuredClone(b.state);bad.turns.at(-1).practice.context.phase=failed?'stopped':'failed';assert.equal(runtime.validState(bad),false);
+    }
 });
 
 test('indoor dialogue cancels late responses, stops on load and publishes no exchange on failed atomic save',async()=>{

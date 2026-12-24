@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-25室内会話後の保存修正：[コンパス招待正本](../specs/core/word_llm_native_system.md#コンパスでカジノへ誘う2026-12-19)。runtime.begin／validIndoorSnapshotがturn.practiceの当時監査prefix・人物／段階／紹介照合、packetがindoor-talkの通常AI非供給（退出後も）を所有する。practiceのhistoricalPossessions／validInventorySnapshotは既存所持・水筒／連絡先の当時照合、native_storeは従来の原子的保存／backupを維持。game.testとsmoke_native_visitors --talkが両来客・所持改竄拒否／通常入力→招待→保存再開・七言語二幅を確認する。実モデル／実TTSと最終検証はCURRENTを参照。
+
 2026-12-25実装：[人物共通秘密対戦](../specs/core/word_native_sealed_duel.md#native-rival-sealed)。authoredがv3人物設計の全文契約・全枠・plan/seed/revision/basis/cursorと5正常終了見直し／再演、chatが七言語roster入口・初回一生成design／投影・合法性、storeが実在／revision・容量予約と原子的保存、walkが対戦中相手保持、sealed_uiと七catalogが実人物画像・契約効果の表示を所有。旧v1/v2／自由卓と旧voice・practice・runtime／source archiveは下記依存を維持。下の同日「次回／未実装」は依頼時の状態で、現在範囲は新正本を優先する。
 
 2026-12-25本人指示：[全登場人物への適用を必須とする改修ルール](../specs/core/development_change_policy.md)を今後の作業へ適用する。人物別定義／人格・口調・声と条件を保持し、共通処理の一人だけへの接続で完了扱いにしない。次回の冒険家・建築士対戦接続はsealed正本の確定将来仕様、既知の生成デッキ拒否はword_memory_card_gameの12-25調査節が所有する。現在未実装であることを維持する。

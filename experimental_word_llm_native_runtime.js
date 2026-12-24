@@ -61,7 +61,10 @@
         // repeatedly copy the complete history without changing its packet.
         const p=readPacket(historical,t);if(t.world)p.world=clone(t.world);
         if(t.mentorConversation)p.mentorConversation=clone(t.mentorConversation);
-        if(t.practice)p.practice=clone(t.practice);if(t.inventory)p.inventory=clone(t.inventory);if(t.calendar)p.calendar=clone(t.calendar);if(t.casino){p.casino=clone(t.casino);if(t.casino.inside){delete p.practice;delete p.mentorConversation;}}return p;
+        // Indoor dialogue is retained for historical inventory auditing only.
+        // It must not become a normal-chat NPC context, even after leaving.
+        if(t.practice&&t.practice.context.goal!=='indoor-talk')p.practice=clone(t.practice);
+        if(t.inventory)p.inventory=clone(t.inventory);if(t.calendar)p.calendar=clone(t.calendar);if(t.casino){p.casino=clone(t.casino);if(t.casino.inside){delete p.practice;delete p.mentorConversation;}}return p;
     }
     function validPacket(p){if(p?.casino!==undefined){const q={...p};delete q.casino;return game.casino.validSupply(p.casino)&&(!p.casino.transport||(p.casino.transport==='deck-v1'?!p.casino.active&&game.casino.directive(p.input,'deck'):p.casino.active||game.casino.directive(p.input,'start')||game.casino.directive(p.input,'layout'))&&p.practice===undefined&&p.mentorConversation===undefined)&&JSON.stringify({casino:p.casino,practice:p.practice,mentorConversation:p.mentorConversation}).length<=game.casino.combinedLimit(p.casino)&&validPacket(q);}if(p?.speechStyle!==undefined){if(typeof p.speechStyle!=='string'||p.speechStyle.length>300)return false;p={...p};delete p.speechStyle;}if(p.world?.reported&&(p.world.reported.id!==p.inventory?.compass?.last?.target||p.world.reported.at!==p.inventory.compass.last.at))return false;const copy={...p};delete copy.world;delete copy.mentorConversation;
         delete copy.inventory;delete copy.practice;delete copy.calendar;return (p.calendar===undefined||!!p.world&&game.walk.calendar.valid(p.calendar)&&JSON.stringify(p.calendar).length+JSON.stringify(p.world).length<=2000)&&base.validPacket(copy)&&(!p.world||validWorld(p.world))&&(!Object.hasOwn(p,'inventory')||p.world?.perception==='map-chips'&&game.practice.validPossessions(p.inventory))&&(!Object.hasOwn(p,'mentorConversation')||!!p.world&&validConversation(p.mentorConversation))
@@ -167,8 +170,8 @@
         if(s.game.perception===2)turn.inventory=game.practice.possessions(next.game,true,false,game.practice.furniture.relevant(input));
         if(next.game.casino?.inside)delete turn.inventory.targets;
         if(next.game.absence)turn.inventoryEvidence={count:next.game.absence.acquisitions.length,at:next.game.absence.now,...(next.game.storage?{moves:next.game.storage.history.length}:{})};
-        const practice=game.practice.current(next.game)?.indoor?null:game.practice.supply(next.game);if(practice){turn.practice=practice;
-            if(turn.mentorConversation&&JSON.stringify({mentorConversation:turn.mentorConversation,practice}).length>4000)delete turn.mentorConversation;}
+        const practice=game.practice.supply(next.game);if(practice){turn.practice=practice;
+            if(practice.context.goal!=='indoor-talk'&&turn.mentorConversation&&JSON.stringify({mentorConversation:turn.mentorConversation,practice}).length>4000)delete turn.mentorConversation;}
         if(next.game.casino||game.casino.relevant(input)){game.casino.install(next.game);game.casino.refresh(next.game,at,s.character.name);game.casino.collect(next.game,s.character.name);}
         if(next.game.casino?.inside||next.game.casino?.travel||game.casino.relevant(input)){
             turn.casino=game.casino.supply(next.game,input,s.character.name,game.walk,game.practice);
@@ -223,6 +226,17 @@
         return JSON.stringify(s.context.building)===JSON.stringify(game.practice.building(past))
             &&s.context.builderOffer===(seen('offer')&&s.context.phase==='decision'?p.builderOffer?.quote:undefined);}
     function socialOfferSnapshot(p,snapshot){const c=snapshot?.context;return p.socialVisit==='meet'&&typeof p.socialCandidate==='string'&&c?.phase==='offer'&&c.choice===null&&snapshot.speech.length===0&&c.goal==='gather-and-return'&&c.collection?.obtained===0&&c.collection.found.length===0;}
+    function validIndoorSnapshot(g,p,supply){
+        const c=supply.context,n=supply.speech.length,steps={offer:0,decision:1,feedback:2,done:3};
+        if(c.id!==p.id||c.goal!=='indoor-talk'||JSON.stringify(supply.speech)!==JSON.stringify(p.lines.slice(0,n))
+            ||(Object.hasOwn(steps,c.phase)?n!==steps[c.phase]:!['stopped','failed'].includes(c.phase)||n>=3)
+            ||(['done','stopped','failed'].includes(c.phase)&&c.phase!==p.phase))return false;
+        // Rebuild only the recorded prefix. Later NPC lines/contacts must never
+        // supply evidence for an earlier turn's inventory or introduction.
+        const practices=g.practices.slice(0,g.practices.indexOf(p)).concat({...p,phase:c.phase,lines:supply.speech});
+        const historical={...g,practices,walk:{...g.walk,...(g.walk?.builder?{builder:{...g.walk.builder,met:practices.some(q=>q.npc==='building'&&q.lines.some(l=>l.slot==='offer'))}}:{})}};
+        return JSON.stringify(supply)===JSON.stringify(game.practice.supply(historical));
+    }
     function validCasinoHistory(s){const c=s.game.casino;if(!c)return s.turns.every(t=>!t.casino&&!t.result?.casino);
         // These objects are read-only for this invocation. Never retain a
         // validation result or serialization across mutation/load/save calls.
@@ -243,7 +257,7 @@
         if(c.build){const v=source(c.build.source)?.casino;if(!v?.presence.building||c.build.arrival!==v.presence.building.id||c.build.target!==v.presence.building.target||!same(c.site,v.site)||!marked||Number(marked.turn.slice(5))>=Number(c.build.source.slice(5))||c.commands.filter(e=>e.request.kind==='build').length!==1)return false;}
         const movement=c.commands.findLast(e=>['enter','exit'].includes(e.request.kind));if(c.inside&&movement?.request.kind!=='enter'||c.travel&&movement?.turn!==c.travel.turn)return false;
         return s.turns.every(t=>{if(t.result?.casino&&!c.commands.some(e=>e.turn===t.id))return false;if(!t.casino)return true;const v=game.casino.unpackSupply(t.casino);
-            const sent=t.casino.inside?{}:{practice:t.practice||undefined,mentorConversation:t.mentorConversation||undefined};if(!game.casino.validSupply(t.casino)||JSON.stringify({casino:t.casino,practice:sent.practice,mentorConversation:sent.mentorConversation}).length>game.casino.combinedLimit(v))return false;
+            const sent=t.casino.inside?{}:{practice:t.practice?.context.goal==='indoor-talk'?undefined:t.practice||undefined,mentorConversation:t.mentorConversation||undefined};if(!game.casino.validSupply(t.casino)||JSON.stringify({casino:t.casino,practice:sent.practice,mentorConversation:sent.mentorConversation}).length>game.casino.combinedLimit(v))return false;
             const prior={...c,commands:c.commands.filter(e=>Number(e.turn.slice(5))<Number(t.id.slice(5)))},l=game.casino.library(prior);
             const scoped=Object.hasOwn(v,'rule'),scope=scoped?game.casino.ruleLibrary(prior):null,active=!!l.match&&!l.match.finished,deck=scoped&&!active?scope.deck:l.deck,available=scoped&&!active?(scope.current?scope.cards:scope.unknown):l.cards,entry=c.commands.find(e=>e.turn===t.id);
             if(!game.casino.validDuelHistory(c,t,prior))return false;
@@ -308,7 +322,7 @@
         return game.practice.ground.history(s.game).filter(r=>r.slot==='chat'&&!r.kind.startsWith('furniture-')).every(r=>s.turns.some(t=>t.id===r.source&&t.status==='complete'&&t.actionCheck?.accepted&&t.result.handlingChoice?.kind===r.kind&&t.result.handlingChoice.count===game.practice.ground.history(s.game).filter(q=>q.source===t.id&&q.slot==='chat').length&&game.practice.allItems(s.game).find(i=>i.id===r.item)?.type===t.result.handlingChoice.type&&t.result.handlingChoice.quote===r.quote&&t.result.reply.includes(r.quote)))&&(s.game.absence?.jobs||[]).every(j=>s.turns.some(t=>t.id===j.source&&j.id==='away-'+t.id&&t.status==='complete'&&t.actionCheck?.accepted&&t.result.away?.kind==='start'&&t.result.away.quote===j.quote&&t.result.away.type===j.type&&(t.result.away.quantity??null)===j.quantity&&JSON.stringify(t.result.away.targets)===JSON.stringify(j.plans.map(p=>p.target))))&&s.turns.every(t=>(true)
             &&(!t.inventory||game.practice.validInventorySnapshot(s.game,t))
             &&(!t.world?.reported||t.world.reported.id===t.inventory?.compass?.last?.target&&t.world.reported.at===t.inventory.compass.last.at)
-            &&(!t.practice||game.practice.validSupply(t.practice)&&s.game.practices?.some(p=>p.remote?p.id===t.practice.context.id&&t.practice.context.goal==='compass-call'&&validRemoteSnapshot(s.game,p,t.practice)&&t.practice.speech.every(l=>p.lines.some(saved=>JSON.stringify(saved)===JSON.stringify(l))):p.id===t.practice.context.id&&(p.target===t.practice.context.target.id||socialOfferSnapshot(p,t.practice)&&p.socialCandidate===t.practice.context.target.id)&&p.homeTarget===t.practice.context.home&&p.socialVisit===t.practice.context.socialVisit&&p.contactVisit===t.practice.context.contactVisit
+            &&(!t.practice||game.practice.validSupply(t.practice)&&s.game.practices?.some(p=>p.remote?p.id===t.practice.context.id&&t.practice.context.goal==='compass-call'&&validRemoteSnapshot(s.game,p,t.practice)&&t.practice.speech.every(l=>p.lines.some(saved=>JSON.stringify(saved)===JSON.stringify(l))):p.indoor?validIndoorSnapshot(s.game,p,t.practice):p.id===t.practice.context.id&&(p.target===t.practice.context.target.id||socialOfferSnapshot(p,t.practice)&&p.socialCandidate===t.practice.context.target.id)&&p.homeTarget===t.practice.context.home&&p.socialVisit===t.practice.context.socialVisit&&p.contactVisit===t.practice.context.contactVisit
                 &&(p.social?JSON.stringify(t.practice.context.relationship)===JSON.stringify(game.practice.relationship(s.game,p,['done','declined'].includes(t.practice.context.phase))):t.practice.context.relationship===undefined)
                 &&validBuilderSnapshot(s.game,p,t.practice)
                 &&(p.gather||socialOfferSnapshot(p,t.practice)?!!t.practice.context.collection&&t.practice.context.collection.found.length===p.events.filter(e=>e.kind==='observed'&&e.at<=t.gameAt).length
