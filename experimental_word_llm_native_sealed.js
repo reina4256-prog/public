@@ -100,8 +100,8 @@
     }catch(_){return false;}}
     function historyValid(list){return list===undefined||Array.isArray(list)&&list.every((m,i)=>m.id===i+1&&valid(m)&&(i===list.length-1||!!m.b.result));}
     const legacy={RULES,SPECIES,create,apply,valid,historyValid,view,legal,ai,strategy,needsCoin,definition,shuffled,fits},authored=authoredFactory(legacy),api={...legacy,authored};
-    for(const k of ['apply','valid','view','legal','ai','needsCoin','definition','fits'])api[k]=(m,...args)=>(m?.version===2?authored[k]:legacy[k])(m,...args);
-    api.actor=m=>m.version===2?authored.actor(m):m.b.wait?other(owner(m.b.wait.action.id)):m.b.side;
+    for(const k of ['apply','valid','view','legal','ai','needsCoin','definition','fits'])api[k]=(m,...args)=>([2,3].includes(m?.version)?authored[k]:legacy[k])(m,...args);
+    api.actor=m=>[2,3].includes(m.version)?authored.actor(m):m.b.wait?other(owner(m.b.wait.action.id)):m.b.side;
     api.historyValid=list=>list===undefined||Array.isArray(list)&&list.every((m,i)=>m.id===i+1&&api.valid(m)&&(i===list.length-1||!!m.b.result));
     return api;
 });

@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-25実装：[人物共通秘密対戦](../specs/core/word_native_sealed_duel.md#native-rival-sealed)。authoredがv3人物設計の全文契約・全枠・plan/seed/revision/basis/cursorと5正常終了見直し／再演、chatが七言語roster入口・初回一生成design／投影・合法性、storeが実在／revision・容量予約と原子的保存、walkが対戦中相手保持、sealed_uiと七catalogが実人物画像・契約効果の表示を所有。旧v1/v2／自由卓と旧voice・practice・runtime／source archiveは下記依存を維持。下の同日「次回／未実装」は依頼時の状態で、現在範囲は新正本を優先する。
+
 2026-12-25本人指示：[全登場人物への適用を必須とする改修ルール](../specs/core/development_change_policy.md)を今後の作業へ適用する。人物別定義／人格・口調・声と条件を保持し、共通処理の一人だけへの接続で完了扱いにしない。次回の冒険家・建築士対戦接続はsealed正本の確定将来仕様、既知の生成デッキ拒否はword_memory_card_gameの12-25調査節が所有する。現在未実装であることを維持する。
 
 2026-12-24追加：[作成済みカードへの接続](../specs/core/word_native_sealed_duel.md#作成済みルールカードへの接続2026-12-24)はauthored.jsがversion2のrule／原定義・全枠／画像sourceの照合、独立shuffle・反転／破壊時効果・罠／任意ドローwaitとactorを所有。sealed.jsがv1互換のfacade、casino.validが原commands prefix／albumとの一致、chat／storeが通常会話・準備理由と原子的保存、sealed_ui／七catalogが原効果と選択待ち表示。旧casino/runtime・store cache・voice・HTML script順／source archiveと下記sealed依存を確認する。任意自由文を全対応したことにしない。

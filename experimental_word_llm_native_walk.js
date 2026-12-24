@@ -6,7 +6,7 @@
     const stayMs=30*60*1000;
     const facility=(g,id)=>id===casino.ID&&!!g.casino?.build&&g.casino.now>=g.casino.build.readyAt;
     const atFacility=g=>facility(g,casino.ID)&&!!plan(g,casino.ID);
-    const playing=(g,npc)=>{const m=g.casino&&casino.library(g.casino).match;return !!m&&!m.finished&&m.opponent===npc;};
+    const playing=(g,npc)=>{const sealed=g.casino?.sealed?.at(-1);if(sealed&&!sealed.b.result&&sealed.source?.rival?.person===npc)return true;const m=g.casino&&casino.library(g.casino).match;return !!m&&!m.finished&&m.opponent===npc;};
     const resident=(g,npc)=>npc==='building'?g.walk?.builder:g.walk?.roaming;
     const travelling=(g,npc)=>(g.practices||[]).some(p=>p.remote?.npc===npc&&p.remote.trip&&!p.remote.trip.arrived);
     const location=(g,npc)=>travelling(g,npc)?null:resident(g,npc)?.target;

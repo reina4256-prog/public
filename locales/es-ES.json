@@ -16270,5 +16270,13 @@
   "sealed.authoredBarrier": "Trampa. Al declarar ataque el rival, si tienes HP>500, paga500 HP para anularlo. Descarta tras activar. El ataque queda gastado.",
   "罠。相手の攻撃宣言時、自分のHPが500を超えていれば発動できる。HPを500支払い、その攻撃を無効にする。発動後は捨札へ。攻撃回数は使用済みのまま。": "Trampa. Al declarar ataque el rival, si tienes HP>500, paga500 HP para anularlo. Descarta tras activar. El ataque queda gastado.",
   "sealed.authoredPit": "Trampa. Si un monstruo rival con ATK>=2000 declara ataque y tienes HP>1000, paga1000 HP, destrúyelo y termina el ataque. Descarta tras activar.",
-  "罠。攻撃力2000以上の相手モンスターの攻撃宣言時、自分のHPが1000を超えていれば発動できる。HPを1000支払い、その攻撃モンスターを破壊して攻撃を終了する。発動後は捨札へ。": "Trampa. Si un monstruo rival con ATK>=2000 declara ataque y tienes HP>1000, paga1000 HP, destrúyelo y termina el ataque. Descarta tras activar."
+  "罠。攻撃力2000以上の相手モンスターの攻撃宣言時、自分のHPが1000を超えていれば発動できる。HPを1000支払い、その攻撃モンスターを破壊して攻撃を終了する。発動後は捨札へ。": "Trampa. Si un monstruo rival con ATK>=2000 declara ataque y tienes HP>1000, paga1000 HP, destrúyelo y termina el ataque. Descarta tras activar.",
+  "sealed.effect.aid": "Una vez por turno propio, boca arriba antes de atacar: renuncia al ataque de esta unidad; los demás escarabajos aliados boca arriba ganan 400 ATK hasta el final.",
+  "自分のターンに表側で攻撃前に1回、この個体の攻撃を放棄し、他の表側の味方カブトムシ全ての攻撃力をターン終了まで400上げる。": "Una vez por turno propio, boca arriba antes de atacar: renuncia al ataque de esta unidad; los demás escarabajos aliados boca arriba ganan 400 ATK hasta el final.",
+  "sealed.effect.scout": "Una vez por turno propio, boca arriba con HP mayor que 500: paga 500 HP para robar una carta. Si no puedes robar, pierdes.",
+  "自分のターンに表側で1回、自分のHPが500を超えていればHP500を払い山札から1枚引く。引けなければ敗北。": "Una vez por turno propio, boca arriba con HP mayor que 500: paga 500 HP para robar una carta. Si no puedes robar, pierdes.",
+  "sealed.effect.assembly": "Una vez por turno propio, boca arriba con otro mecanismo aliado boca arriba y HP mayor que 500: paga 500 HP; esta unidad gana 600 ATK hasta el final.",
+  "自分のターンに表側で1回、他の表側の味方ぜんまいがいて自分のHPが500を超えていればHP500を払い、この個体の攻撃力をターン終了まで600上げる。": "Una vez por turno propio, boca arriba con otro mecanismo aliado boca arriba y HP mayor que 500: paga 500 HP; esta unidad gana 600 ATK hasta el final.",
+  "sealed.effect.repair": "Una vez por turno propio, boca arriba antes de atacar con HP menor que 8000: renuncia al ataque de esta unidad y recupera 500 HP, hasta 8000 por este efecto.",
+  "自分のターンに表側で攻撃前に1回、自分のHPが8000未満ならこの個体の攻撃を放棄し、自分のHPを500回復する。この効果で8000を超えない。": "Una vez por turno propio, boca arriba antes de atacar con HP menor que 8000: renuncia al ataque de esta unidad y recupera 500 HP, hasta 8000 por este efecto."
 }

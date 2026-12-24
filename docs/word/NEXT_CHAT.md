@@ -1,5 +1,17 @@
 # 次チャットの開始文
 
+## 現行：冒険家・建築士の秘密対戦接続後（2026-12-25）
+
+今回の実装は[正本](../specs/core/word_native_sealed_duel.md#native-rival-sealed)を参照。本人作成439文字ruleでは通常の「冒険家さんと新しく対戦をはじめて」「建築士さんと新しく対戦をはじめて」をv3へ接続し、実来客条件・人物別独立設計／全枠／戦略・反転／罠／任意ドロー待機・秘密投影・独立shuffle・保存再開を共用する。初回一生成内designを完全検査し、人物固有の援護／探索・組立て／有限修理を処理。未対応効果の省略・旧秘密裁定への自動代替・失敗原案の再採用はしない。v1/v2／旧自由対戦と当時全履歴・旧経験を維持する。新系列は5正常終了の次戦で末尾最大4枠の見直し。今後も[全登場人物の改修ルール](../specs/core/development_change_policy.md)を守る。
+
+コンパスは両人物とも交換済み。本人セーブ／設定・元画像・証拠／水筒・原保留と `%SystemDrive%/` は非操作。実モデル設計／実TTS・本人実機受入／長期バランスは今回の模擬検証では確認していない。覗き見・召喚時罠・貫通・任意防御補強・自由効果一般は未対応。実際の入力・条件は[PLAYER_GUIDE](PLAYER_GUIDE.md#伏せ札と罠の専用対戦)。
+
+試遊再discovery169sessions／pending59／errors0。1c734ebc原2全体を実読しprefix2だけhash `302166930b54047dc39a1bb7faae675d5e2b12e4ea8d064fd094f2e6efbe201b` でack。原3/7入力、4/8理解／replyと原命令、5input／全casino供給、6不採用理解／reply／全design・board、10/12/14交換原返答を抽出実読。原3..14の未抽出fieldと9/11/13、既存未読・e5c9498d欠落本文を保持し、一括ackしない。下の過去開始文を読了扱いにしない。
+
+全回帰xq3GY9は163files／4232pass・38checks全passed、fail/cancelled/skipped/todo/pending/unexecuted0。自動分類外4filesのraw incomplete／CLI exit1とreading:not_recordedは残し、実renderer・七言語と生成物byte一致等の手動依存補完をreceiptへ記録。開始後のchat／smoke／test差は最終sealed30・依存281と最終rendererで補完し、単一最終source全回帰とはしない。冒険家mTbNuG／建築士hnRlSaは各11群、dealer4hdBb3（v2）10群／JxOvvv（v1）8群、旧自由4As97eは5群、全てerrors0・全記録source hash差0。七言語二幅・実window/session／専用disk再開とbackup／失敗非公開、旧定義／声／経験・保存を確認。実モデル／実TTS0、模擬応答・合成WAVのみ。正本・manual／routing／OWNERS・CURRENTを更新。最終archive hash・commit／通常push結果と詳細未確認はCURRENTを参照。次の本人試遊は通常再起動後、当該rule／20deckと実在相手を確認して上記の普段の会話から行う。
+
+以下は今回依頼の原文と過去の状態。実装済み範囲はこの現行ブロック／正本／CURRENTを優先する。
+
 ## 現行：全登場人物への適用ルール・冒険家／建築士の対戦接続依頼（2026-12-25）
 
 以下を次チャット冒頭の指示として使う。今回は文書更新のみで、接続・エラー修正は未着手。

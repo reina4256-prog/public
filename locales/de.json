@@ -16270,5 +16270,13 @@
   "sealed.authoredBarrier": "Falle. Bei gegnerischer Angriffserklärung und eigenen HP>500:500 HP zahlen, Angriff negieren, danach abwerfen. Der Angriff bleibt verbraucht.",
   "罠。相手の攻撃宣言時、自分のHPが500を超えていれば発動できる。HPを500支払い、その攻撃を無効にする。発動後は捨札へ。攻撃回数は使用済みのまま。": "Falle. Bei gegnerischer Angriffserklärung und eigenen HP>500:500 HP zahlen, Angriff negieren, danach abwerfen. Der Angriff bleibt verbraucht.",
   "sealed.authoredPit": "Falle. Greift ein gegnerisches Monster mit ATK>=2000 an und hast du HP>1000:1000 HP zahlen, Angreifer zerstören, Angriff beenden. Danach abwerfen.",
-  "罠。攻撃力2000以上の相手モンスターの攻撃宣言時、自分のHPが1000を超えていれば発動できる。HPを1000支払い、その攻撃モンスターを破壊して攻撃を終了する。発動後は捨札へ。": "Falle. Greift ein gegnerisches Monster mit ATK>=2000 an und hast du HP>1000:1000 HP zahlen, Angreifer zerstören, Angriff beenden. Danach abwerfen."
+  "罠。攻撃力2000以上の相手モンスターの攻撃宣言時、自分のHPが1000を超えていれば発動できる。HPを1000支払い、その攻撃モンスターを破壊して攻撃を終了する。発動後は捨札へ。": "Falle. Greift ein gegnerisches Monster mit ATK>=2000 an und hast du HP>1000:1000 HP zahlen, Angreifer zerstören, Angriff beenden. Danach abwerfen.",
+  "sealed.effect.aid": "Einmal pro eigenem Zug, offen vor dem Angriff: eigener Angriff entfällt; andere offene verbündete Käfer erhalten bis Zugende 400 ATK.",
+  "自分のターンに表側で攻撃前に1回、この個体の攻撃を放棄し、他の表側の味方カブトムシ全ての攻撃力をターン終了まで400上げる。": "Einmal pro eigenem Zug, offen vor dem Angriff: eigener Angriff entfällt; andere offene verbündete Käfer erhalten bis Zugende 400 ATK.",
+  "sealed.effect.scout": "Einmal pro eigenem Zug, offen bei mehr als 500 HP: 500 HP zahlen und eine Karte ziehen. Ist Ziehen unmöglich, verlierst du.",
+  "自分のターンに表側で1回、自分のHPが500を超えていればHP500を払い山札から1枚引く。引けなければ敗北。": "Einmal pro eigenem Zug, offen bei mehr als 500 HP: 500 HP zahlen und eine Karte ziehen. Ist Ziehen unmöglich, verlierst du.",
+  "sealed.effect.assembly": "Einmal pro eigenem Zug, offen mit einem anderen offenen verbündeten Uhrwerk und mehr als 500 HP: 500 HP zahlen; eigene ATK bis Zugende +600.",
+  "自分のターンに表側で1回、他の表側の味方ぜんまいがいて自分のHPが500を超えていればHP500を払い、この個体の攻撃力をターン終了まで600上げる。": "Einmal pro eigenem Zug, offen mit einem anderen offenen verbündeten Uhrwerk und mehr als 500 HP: 500 HP zahlen; eigene ATK bis Zugende +600.",
+  "sealed.effect.repair": "Einmal pro eigenem Zug, offen vor dem Angriff bei weniger als 8000 HP: eigener Angriff entfällt, 500 HP heilen; durch diesen Effekt höchstens 8000 HP.",
+  "自分のターンに表側で攻撃前に1回、自分のHPが8000未満ならこの個体の攻撃を放棄し、自分のHPを500回復する。この効果で8000を超えない。": "Einmal pro eigenem Zug, offen vor dem Angriff bei weniger als 8000 HP: eigener Angriff entfällt, 500 HP heilen; durch diesen Effekt höchstens 8000 HP."
 }

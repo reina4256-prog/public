@@ -16270,5 +16270,13 @@
   "sealed.authoredBarrier": "Trap. On an enemy attack declaration, if your HP>500, pay500 HP to negate that attack. Discard after activation. The attack remains spent.",
   "罠。相手の攻撃宣言時、自分のHPが500を超えていれば発動できる。HPを500支払い、その攻撃を無効にする。発動後は捨札へ。攻撃回数は使用済みのまま。": "Trap. On an enemy attack declaration, if your HP>500, pay500 HP to negate that attack. Discard after activation. The attack remains spent.",
   "sealed.authoredPit": "Trap. When an enemy monster with ATK>=2000 declares an attack, if your HP>1000, pay1000 HP, destroy that attacker and end the attack. Discard after activation.",
-  "罠。攻撃力2000以上の相手モンスターの攻撃宣言時、自分のHPが1000を超えていれば発動できる。HPを1000支払い、その攻撃モンスターを破壊して攻撃を終了する。発動後は捨札へ。": "Trap. When an enemy monster with ATK>=2000 declares an attack, if your HP>1000, pay1000 HP, destroy that attacker and end the attack. Discard after activation."
+  "罠。攻撃力2000以上の相手モンスターの攻撃宣言時、自分のHPが1000を超えていれば発動できる。HPを1000支払い、その攻撃モンスターを破壊して攻撃を終了する。発動後は捨札へ。": "Trap. When an enemy monster with ATK>=2000 declares an attack, if your HP>1000, pay1000 HP, destroy that attacker and end the attack. Discard after activation.",
+  "sealed.effect.aid": "Once per own turn, face-up before attacking: forfeit this unit’s attack; other face-up allied beetles gain 400 ATK until turn end.",
+  "自分のターンに表側で攻撃前に1回、この個体の攻撃を放棄し、他の表側の味方カブトムシ全ての攻撃力をターン終了まで400上げる。": "Once per own turn, face-up before attacking: forfeit this unit’s attack; other face-up allied beetles gain 400 ATK until turn end.",
+  "sealed.effect.scout": "Once per own turn, face-up with HP above 500: pay 500 HP to draw one card. If unable to draw, lose.",
+  "自分のターンに表側で1回、自分のHPが500を超えていればHP500を払い山札から1枚引く。引けなければ敗北。": "Once per own turn, face-up with HP above 500: pay 500 HP to draw one card. If unable to draw, lose.",
+  "sealed.effect.assembly": "Once per own turn, face-up with another face-up allied clockwork and HP above 500: pay 500 HP; this unit gains 600 ATK until turn end.",
+  "自分のターンに表側で1回、他の表側の味方ぜんまいがいて自分のHPが500を超えていればHP500を払い、この個体の攻撃力をターン終了まで600上げる。": "Once per own turn, face-up with another face-up allied clockwork and HP above 500: pay 500 HP; this unit gains 600 ATK until turn end.",
+  "sealed.effect.repair": "Once per own turn, face-up before attacking with HP below 8000: forfeit this unit’s attack and recover 500 HP, capped at 8000 for this effect.",
+  "自分のターンに表側で攻撃前に1回、自分のHPが8000未満ならこの個体の攻撃を放棄し、自分のHPを500回復する。この効果で8000を超えない。": "Once per own turn, face-up before attacking with HP below 8000: forfeit this unit’s attack and recover 500 HP, capped at 8000 for this effect."
 }

@@ -16270,5 +16270,13 @@
   "sealed.authoredBarrier": "Armadilha. Na declaração de ataque inimigo, se tiver HP>500, pague500 HP para negar o ataque. Descarte após ativar. O ataque continua gasto.",
   "罠。相手の攻撃宣言時、自分のHPが500を超えていれば発動できる。HPを500支払い、その攻撃を無効にする。発動後は捨札へ。攻撃回数は使用済みのまま。": "Armadilha. Na declaração de ataque inimigo, se tiver HP>500, pague500 HP para negar o ataque. Descarte após ativar. O ataque continua gasto.",
   "sealed.authoredPit": "Armadilha. Se um monstro inimigo com ATK>=2000 declarar ataque e tiver HP>1000, pague1000 HP, destrua o atacante e encerre o ataque. Descarte após ativar.",
-  "罠。攻撃力2000以上の相手モンスターの攻撃宣言時、自分のHPが1000を超えていれば発動できる。HPを1000支払い、その攻撃モンスターを破壊して攻撃を終了する。発動後は捨札へ。": "Armadilha. Se um monstro inimigo com ATK>=2000 declarar ataque e tiver HP>1000, pague1000 HP, destrua o atacante e encerre o ataque. Descarte após ativar."
+  "罠。攻撃力2000以上の相手モンスターの攻撃宣言時、自分のHPが1000を超えていれば発動できる。HPを1000支払い、その攻撃モンスターを破壊して攻撃を終了する。発動後は捨札へ。": "Armadilha. Se um monstro inimigo com ATK>=2000 declarar ataque e tiver HP>1000, pague1000 HP, destrua o atacante e encerre o ataque. Descarte após ativar.",
+  "sealed.effect.aid": "Uma vez por turno próprio, aberta antes de atacar: renuncie ao ataque desta unidade; os outros besouros aliados abertos ganham 400 ATK até o fim.",
+  "自分のターンに表側で攻撃前に1回、この個体の攻撃を放棄し、他の表側の味方カブトムシ全ての攻撃力をターン終了まで400上げる。": "Uma vez por turno próprio, aberta antes de atacar: renuncie ao ataque desta unidade; os outros besouros aliados abertos ganham 400 ATK até o fim.",
+  "sealed.effect.scout": "Uma vez por turno próprio, aberta com HP acima de 500: pague 500 HP para comprar uma carta. Se não puder comprar, perde.",
+  "自分のターンに表側で1回、自分のHPが500を超えていればHP500を払い山札から1枚引く。引けなければ敗北。": "Uma vez por turno próprio, aberta com HP acima de 500: pague 500 HP para comprar uma carta. Se não puder comprar, perde.",
+  "sealed.effect.assembly": "Uma vez por turno próprio, aberta com outro mecanismo aliado aberto e HP acima de 500: pague 500 HP; esta unidade ganha 600 ATK até o fim.",
+  "自分のターンに表側で1回、他の表側の味方ぜんまいがいて自分のHPが500を超えていればHP500を払い、この個体の攻撃力をターン終了まで600上げる。": "Uma vez por turno próprio, aberta com outro mecanismo aliado aberto e HP acima de 500: pague 500 HP; esta unidade ganha 600 ATK até o fim.",
+  "sealed.effect.repair": "Uma vez por turno próprio, aberta antes de atacar com HP abaixo de 8000: renuncie ao ataque desta unidade e recupere 500 HP, até 8000 por este efeito.",
+  "自分のターンに表側で攻撃前に1回、自分のHPが8000未満ならこの個体の攻撃を放棄し、自分のHPを500回復する。この効果で8000を超えない。": "Uma vez por turno próprio, aberta antes de atacar com HP abaixo de 8000: renuncie ao ataque desta unidade e recupere 500 HP, até 8000 por este efeito."
 }

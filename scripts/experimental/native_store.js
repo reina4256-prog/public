@@ -299,9 +299,11 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         const c=state.game.casino,m=c.sealed?.at(-1),legacy=core.game.casino.library(c).match;
         if(!mainActive||!c.build||c.now<c.build.readyAt||state.game.mode!=='idle'||practice.active(state.game)||legacy&&!legacy.finished
             ||!expected||Object.keys(expected).sort().join(',')!=='match,revision,turn'||expected.match!==(m?.id||0)||expected.revision!==(m?.log.length||0)||expected.turn!==state.turns.length)return {ok:false,error:'input'};
-        let next,p;const preparation=!m||m.b.result?sealed.authored.readiness(c):null;
+        const person=core.game.casino.challenged(input);
+        if((!m||m.b.result)&&(!person||person!=='dealer'&&!core.game.casino.visitors(state.game).includes(person)))return {ok:false,error:'input'};
+        let next,p;const preparation=!m||m.b.result?sealed.authored.readiness(c,person):null;
         try{next=core.begin(state,input,locale,wallClock());p=sealedChat.packet(next.packet,m,preparation);
-            if(Buffer.byteLength(JSON.stringify(next.state))+6200+(preparation?.ready?Buffer.byteLength(JSON.stringify(preparation.source)):0)>MAX_BYTES)return {ok:false,error:'save',reason:'size'};
+            if(Buffer.byteLength(JSON.stringify(next.state))+6200+(preparation?.ready?Buffer.byteLength(JSON.stringify(preparation.source)):0)+(preparation?.design?18000:0)>MAX_BYTES)return {ok:false,error:'save',reason:'size'};
         }catch(_){return {ok:false,error:'input'};}
         resumeTicket++;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();
         if(!persist(next.state,'input',p.id).ok)return {ok:false,error:'save'};

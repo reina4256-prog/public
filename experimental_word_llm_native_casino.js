@@ -355,7 +355,7 @@
         if(kind==='rival')return personal&&prepare&&!!PROFILE[challenged(s)];
         if(kind==='talk')return !!personas[challenged(s)]&&/話しかけて|会話して|お話して|話して|連絡先.*交換して|talk to|speak (?:to|with)|exchange.*contacts?|和.*交谈|跟.*说话|交换.*联系|поговори|обменяй.*контакт|habla con|intercambia.*contact|fale com|converse com|troque.*contat|sprich mit|tausche.*kontakt/iu.test(s);
         if(kind==='deck'&&personal&&prepare&&PROFILE[challenged(s)])return true;
-        const topic=/カジノ|カード|デッキ|ルール|対戦|効果|思い出|アルバム|cass?ino|kasino|cards?|deck|rules?|match|effect|album|memory|赌场|卡牌|牌组|规则|对战|相册|казино|карт|колод|правил|матч|альбом|carta|baralho|regra|álbum|mazo|regla|partida|karte|regel|spiel/iu.test(s);
+        const topic=/カジノ|カード|デッキ|ルール|対戦|効果|思い出|アルバム|cass?ino|kasino|cards?|deck|rules?|match|effect|album|memory|赌场|卡牌|牌组|规则|对战|相册|казино|карт|колод|правил|матч|альбом|игр|парт|carta|baralho|regra|álbum|mazo|regla|partida|karte|regel|spiel/iu.test(s);
         const verbs={receive:/もらって|貰って|受け取|受取|receive|collect|get|recibe|receb[ae]|erhalte|получи|领取|拿取/u,site:/場所|用地|丸|印|site|spot|mark|lugar|terreno|platz|мест|位置|空地/u,build:/建てて|建てよう|着工|建設して|build|constru|baue|построй|建造/u,
             enter:/(?:入|はい)って|enter|entr[ae]|betritt|войди|进入/u,exit:/出て|退出|leave|exit|salir|sai|verlass|выйди|出去/u,rules:/決めて|作って|追加して|変えて|設定|define|create|set|add|crea|crie|defin|erstelle|создай|创建|制定/u,
             cards:/作って|生成して|追加して|create|generate|make|add|crea|crie|erstelle|создай|创建|生成/u,deck:/組んで|構築|選んで|build|select|compose|assemble|elige|constru|mont[ae]|wähle|stelle|выбери|собери|组建|选择/u,start:/始めて|はじめて(?:ください|ね)?[。.!！\s]*$|開始|遊んで|start|begin|play|empieza|come[cç][ae]|jog[au]|spiele|starte|начни|开始/u,
