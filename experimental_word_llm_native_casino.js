@@ -505,6 +505,7 @@
             else if(r.arrival!==undefined||r.target!==undefined||r.status==='waiting'&&(c.materials||c.build))return false;}
         if(c.reception&&(!keys(c.reception,['source','status'])||!/^turn-[1-9]\d*$/.test(c.reception.source)||!['waiting','paused','received'].includes(c.reception.status)||c.reception.status==='received'&&c.kit?.source!==c.reception.source))return false;
         if(new Set(c.commands.map(e=>e?.turn)).size!==c.commands.length||!c.commands.every((e,i)=>keys(e,['turn','at','request','rule','duel'])&&/^turn-[1-9]\d*$/.test(e.turn)&&integer(e.at)&&e.at>=0&&e.request&&kinds.includes(e.request.kind)&&(!i||Number(e.turn.slice(5))>Number(c.commands[i-1].turn.slice(5)))))return false;
+        if(c.sealed?.some(m=>!sealed.authored.sourceValid(c,m)))return false;
         let rule=null;for(const e of c.commands){if(e.request.kind==='rules')rule=e.turn;if(e.rule!==undefined&&e.rule!==rule)return false;}
         const l=library(c);if(l.cards.some(a=>!validCard(a)||!c.album.some(m=>m.id===a[1]))||new Set(l.cards.map(a=>a[0])).size!==l.cards.length||l.deck.some(id=>!l.cards.some(a=>a[0]===id)))return false;
         if(!c.album.every((m,i)=>keys(m,['id','kind','source','at','name','skin','snapshot'])&&m.id==='memory-'+(i+1)&&['eat','rest','encounter','material','construction'].includes(m.kind)&&text(m.source,80)&&text(m.name,100)&&m.skin===g.origin.appearance&&Number.isFinite(m.at)&&m.at>=0&&m.at<=g.elapsed&&!!m.snapshot

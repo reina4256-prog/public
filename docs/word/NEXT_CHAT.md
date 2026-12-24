@@ -1,6 +1,20 @@
 # 次チャットの開始文
 
-## 現行：伏せ札・罠の対戦を普段の会話へ修正（2026-12-24）
+## 現行：本人が作成したカードの反転・罠・保存接続（2026-12-24）
+
+本人は前回答案のルールと5枚を実際に作成し、その定義への追加実装を依頼。今回の入口はCURRENTとこの先頭block／routing／OWNERSの関連ownerだけ。以下の過去開始文を一括既読にしない。正本は[word_native_sealed_duelの今回節](../specs/core/word_native_sealed_duel.md#作成済みルールカードへの接続2026-12-24)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#伏せ札と罠の専用対戦)。
+
+authored.jsをsealed facadeへ接続。選択中の当該439文字ruleと作成済み全定義／全deckを、通常の「新しく対戦をはじめて」からversion2へsnapshotする。新ボタンなし。原card-ID/memory-ID／効果全文・画像／commands prefixと全shuffle順序・logを保存し、casino.validで照合。旧v1／旧自由卓の過去・進行中は変換しない。未対応効果／deck未準備／容量不足で固定deckや旧LLM秘密裁定へfallbackしない。原自由作成機能全体を有限一覧へ縮小した合意でもない。
+
+今回の5効果は反転時500回復、表側通常召喚時の任意ドロー、破壊時500、HP500の攻撃無効、HP1000と攻撃者ATK>=2000の破壊。罠は `[support]罠。` も認識。wait.kindはtrap/drawでactorが異なり、元行動／候補／見送りprefixとchoose結果を保持。反転→戦闘→破壊効果、攻撃無効なら未公開を維持。現在ruleにない★／5体・罠3枚／初回ドロー免除を強制しない。独立ghost/dragon dealer、既存人格／口調／声・一入力一生成と保存後reply音声、全枠・全保留と原子的backupを維持。
+
+開始HEAD1d3b871／main→origin/main、元 `%SystemDrive%/` 非操作。再discovery168sessions／pending58／errors0。新cefbd125はrule turn-450、card-132..136が全てmemory-1／balloon、ログ末尾deck未準備。3/5入力、6理解／reply／rule、7..16の作成入力／理解／reply／定義・関連album／matchを抽出実読。原1のruntime全体だけprefix1 hash d4e5935fad2b87faa8b88082078dce6ad8dc57500fe06f569fe1c46fe14791c4でack。原2と他field未読、2..16を一括ackしない。旧483prefix0／c1prefix1・既hash、e5c9498d欠落本文と全保留はCURRENTの保全先を維持。
+
+最終Node23件成功。全回帰ttb6fXは163files／4226pass・38checks全passed、fail/cancelled/skipped/todo/pending/unexecuted0。自動分類外6件のraw incomplete／実exit1とreading:not_recordedは保持し、authored-final-review.jsonで手動対応。開始後source6件は最終Node／source hash一致の新renderer・構文／i18nで補完し、単一最終sourceの全回帰と呼ばない。新DfNYl4は10群／7模擬生成・6合成WAV、旧自由XCAJFPは15群／26模擬生成・42合成WAV、共にerrors0。旧固定v1は8群成功。七言語15994／9生成files byte安定・構文12JS、文書新linkエラー0（旧routing18件保持）。実登録84sourceの反復同hash d2e60bd0f13bbb55a45961250fa38b1d98b7c5c4fd716845425aef236ba67517。途中GPU失敗／fixture競合timeoutを成功へ昇格しない。
+
+commit／通常pushの確定結果と詳細な未検証はCURRENTを参照。本人save／実モデル／実TTS・実機の受入と、専用fixture／模擬応答・合成WAVのElectron検証を分ける。今回の認識対象外の自由効果、他言語で新規作成した効果文全般、チェーンは未実装。本人声の実機確認を自動再開しない。
+
+## 前回：伏せ札・罠の対戦を普段の会話へ修正（2026-12-24）
 
 本人は専用開始／行動選択ボタンを頼んでいないと訂正し、通常会話から新規開始・伏せ・罠発動／見送りを行う修正を依頼した。前回の別卓UIを本人合意済み設計と扱わない。CURRENTとこの先頭block／routing／OWNERSの関連ownerだけ読む。下の前回実績・過去開始文を一括読了扱いにしない。
 

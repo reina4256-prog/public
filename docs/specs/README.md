@@ -1,5 +1,7 @@
 # ゲーム仕様書インデックス
 
+2026-12-24追加：[作成済み自作カードの接続](core/word_native_sealed_duel.md#作成済みルールカードへの接続2026-12-24)。本人作成の伏せ・罠rule／5効果／全deckを通常会話の新規開始へ接続。authored.jsがversion2の原sourceと全順序・反転／破壊／罠・召喚時ドロー待機を所有し、sealed facade／chat／store／rendererを共用。未対応効果／未準備／容量不足で固定deckや旧秘密裁定へ代替しない。旧version1／自由卓と当時履歴・全保留を維持。一般の自由効果対応・実モデル／実TTSの検証とは区別しCURRENTを参照。
+
 2026-12-24本人訂正：[Native伏せ札・罠・独立ディーラー戦](core/word_native_sealed_duel.md)を普段の会話から開始・操作する。専用開始／行動選択ボタンは撤去。native_sealed_chatが一生成で意図だけを読む。ホストが公開境界・★／能力・乱数／罠待機とNPC進行・保存を所有。明示旧／自作ルール・人物指定と進行中旧試合は[word_memory_card_game](core/word_memory_card_game.md)を維持し、旧方式の秘密保証や自由効果対応へ拡張しない。
 
 2026-12-21：[iPhoneブラウザーマイク](core/word_phone_microphone.md)が接続・録音／再生・破棄と提供者PCの暗号化設定を所有。本人は通常起動QRと見本／同意文への割当てを実iPhoneで確認済み。[本人声作成](core/word_llm_native_system.md#own-voice-microphone)がPCM検査・有料送信同意／一回作成・候補の明示採用を所有し、模擬通し検証と実有料生成／声質を区別する。試遊者認可・配布exeは未完成。

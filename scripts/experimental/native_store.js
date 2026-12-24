@@ -299,18 +299,18 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         const c=state.game.casino,m=c.sealed?.at(-1),legacy=core.game.casino.library(c).match;
         if(!mainActive||!c.build||c.now<c.build.readyAt||state.game.mode!=='idle'||practice.active(state.game)||legacy&&!legacy.finished
             ||!expected||Object.keys(expected).sort().join(',')!=='match,revision,turn'||expected.match!==(m?.id||0)||expected.revision!==(m?.log.length||0)||expected.turn!==state.turns.length)return {ok:false,error:'input'};
-        let next,p;
-        try{next=core.begin(state,input,locale,wallClock());p=sealedChat.packet(next.packet,m);
-            if(Buffer.byteLength(JSON.stringify(next.state))+6200>MAX_BYTES)return {ok:false,error:'save',reason:'size'};
+        let next,p;const preparation=!m||m.b.result?sealed.authored.readiness(c):null;
+        try{next=core.begin(state,input,locale,wallClock());p=sealedChat.packet(next.packet,m,preparation);
+            if(Buffer.byteLength(JSON.stringify(next.state))+6200+(preparation?.ready?Buffer.byteLength(JSON.stringify(preparation.source)):0)>MAX_BYTES)return {ok:false,error:'save',reason:'size'};
         }catch(_){return {ok:false,error:'input'};}
         resumeTicket++;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();
         if(!persist(next.state,'input',p.id).ok)return {ok:false,error:'save'};
         state=next.state;busy=true;const ticket=resumeTicket;log('input',{packet:stylePacket(p),revision:state.revision});
         try{
-            const result=await responder.reply(p),accepted=ticket===resumeTicket&&result.ok&&sealedChat.proposal(result.proposal,m),r=accepted?result.proposal:null;
+            const result=await responder.reply(p),accepted=ticket===resumeTicket&&result.ok&&sealedChat.proposal(result.proposal,m,preparation),r=accepted?result.proposal:null;
             const ordinary=r?{reply:r.reply,interpretation:{kind:r.action?'request':'question',summary:r.summary},memories:[],references:[],terms:[],action:null,focus:null,confirmation:null}:null;
             const updated=core.finish(state,p.id,state.revision,ordinary);
-            if(r?.action){const match=sealedChat.advance(m,r.action,require('node:crypto').randomInt),list=updated.game.casino.sealed||(updated.game.casino.sealed=[]);
+            if(r?.action){const match=sealedChat.advance(m,r.action,require('node:crypto').randomInt,preparation),list=updated.game.casino.sealed||(updated.game.casino.sealed=[]);
                 if(r.action.kind==='start')list.push(match);else list[list.length-1]=match;}
             if(!persist(updated,'sealed-completion',p.id).ok){blocked=true;return {ok:false,error:'save',sealed:true};}
             state=updated;const error=accepted?null:ticket!==resumeTicket?'cancelled':result.ok?'output':result.error||'failed';
@@ -326,12 +326,12 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
     function sealedAction(request){load();const c=state?.game?.casino,last=c?.sealed?.at(-1);
         if(blocked||busy||practicePending||!mainActive||!c?.inside||!c.build||c.now<c.build.readyAt||state.game.mode!=='idle'||practice.active(state.game)||core.game.casino.library(c).match&&!core.game.casino.library(c).match.finished)return {ok:false,error:blocked?'save':'input'};
         if(!request||Object.keys(request).sort().join(',')!=='action,match,revision'||request.match!==(last?.id||0)||request.revision!==(last?.log.length||0))return {ok:false,error:'input'};
-        try{const a=request.action,next=copy(),list=next.game.casino.sealed||(next.game.casino.sealed=[]),randomInt=require('node:crypto').randomInt;
+        try{const a=request.action,next=copy(),list=next.game.casino.sealed||(next.game.casino.sealed=[]),randomInt=require('node:crypto').randomInt,preparation=a?.kind==='start'?sealed.authored.readiness(c):null;
             // Reserve the existing complete-board budget and room for a receipt
             // before drawing entropy. No truncated definitions or partial writes.
-            if(Buffer.byteLength(JSON.stringify(next))+6200>MAX_BYTES)return {ok:false,error:'save',reason:'size'};
-            if(a?.kind==='start'&&Object.keys(a).length===1){if(last&&!last.b.result)return {ok:false,error:'input'};list.push(sealed.create((last?.id||0)+1,randomInt));}
-            else {if(!last||last.b.result)return {ok:false,error:'input'};const actor=last.b.wait?(last.b.wait.action.id[0]==='c'?'n':'c'):last.b.side;
+            if(Buffer.byteLength(JSON.stringify(next))+6200+(preparation?.ready?Buffer.byteLength(JSON.stringify(preparation.source)):0)>MAX_BYTES)return {ok:false,error:'save',reason:'size'};
+            if(a?.kind==='start'&&Object.keys(a).length===1){if(last&&!last.b.result)return {ok:false,error:'input'};if(preparation&&!preparation.ready)return {ok:false,error:'input'};list.push(preparation?sealed.authored.create((last?.id||0)+1,randomInt,preparation.source):sealed.create((last?.id||0)+1,randomInt));}
+            else {if(!last||last.b.result)return {ok:false,error:'input'};const actor=sealed.actor(last);
                 const move=a?.kind==='ai'&&Object.keys(a).length===1?sealed.ai(last):a;
                 if(move?.kind!=='stop'&&(actor==='n'&&a?.kind!=='ai'||actor==='c'&&a?.kind==='ai'||!sealed.legal(last).some(v=>JSON.stringify(v)===JSON.stringify(move))))return {ok:false,error:'input'};
                 const coin=sealed.needsCoin(last,move)?randomInt(2):null;list[list.length-1]=sealed.apply(last,move,coin);}

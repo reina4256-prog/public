@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-24追加：[作成済みカードへの接続](../specs/core/word_native_sealed_duel.md#作成済みルールカードへの接続2026-12-24)はauthored.jsがversion2のrule／原定義・全枠／画像sourceの照合、独立shuffle・反転／破壊時効果・罠／任意ドローwaitとactorを所有。sealed.jsがv1互換のfacade、casino.validが原commands prefix／albumとの一致、chat／storeが通常会話・準備理由と原子的保存、sealed_ui／七catalogが原効果と選択待ち表示。旧casino/runtime・store cache・voice・HTML script順／source archiveと下記sealed依存を確認する。任意自由文を全対応したことにしない。
+
 2026-12-24：[Native伏せ札・罠対戦](../specs/core/word_native_sealed_duel.md)。native_sealed_chatが通常会話一生成の意図protocol／秘密除去・合法性照合／自動NPC、native_store.submitSealedがtoken／取消ticket／原子的completionを所有。sealed.jsがv1ルール／双方完全カード・全枠／独立shuffle・公開projection／罠wait・log再検査、sealed_ui／labelsと七catalogが読み取り盤面、preload／windowがIPC、casino.validが新履歴、island_uiが保存後会話表示／通常reply音声を所有。旧casino／runtime・store cache・native_electronのprotocol接続と版archive・旧renderer／声を依存確認する。smoke_native_sealedとNode検査、全回帰を実行し、旧一生成裁定の秘密保証や実モデル／TTSの成功と区別する。
 
 2026-12-21ブラウザー電話マイク：[専用正本](../specs/core/word_phone_microphone.md)。phone_mic_uiが受信／録音・再生／見本・同意への割当て・破棄、peerが署名SDP／ICE、native_phone_mic_config／native_electronが提供者PCの固定origin・暗号化設定／env早期除去、native_phone_mic／preload／windowがmain専用認証とIPCを所有。own_voice_uiの共通PCM検査／同意と既存replication／voiceへの引渡しは[本人声owner](../specs/core/word_llm_native_system.md#own-voice-microphone)。録音中pulse・BGM／七言語を依存とする。通常起動QR・実機割当て／模擬生成と、実有料生成／声質／exeを区別する。

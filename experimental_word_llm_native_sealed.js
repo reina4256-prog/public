@@ -1,4 +1,4 @@
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.NativeSealed=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./experimental_word_llm_native_authored'):root.NativeAuthoredFactory);if(typeof module==='object'&&module.exports)module.exports=api;else root.NativeSealed=api;})(typeof globalThis!=='undefined'?globalThis:this,function(authoredFactory){
     'use strict';
     const clone=v=>structuredClone(v),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
     const RULES='sealed-v1: HP8000;20 cards;5 opening;draw1 each turn after first;empty draw loses. Stars1..6: star1 free, otherwise release own monsters totalling target stars or more. One summon/turn;5 monsters,3 traps. Attack/defence/face-down defence. First turn no attack. Defence: no player damage. Traps only after set turn; oldest first;one response per attack. Decline each candidate or activate one. No chains. Effects once per own turn;bonuses expire at end. See sealed-v1 manual.';
@@ -99,5 +99,9 @@
         let b=initial(m.order);for(const e of m.log){requireOK(Object.keys(e).sort().join(',')==='a,coin');b=step(m,b,e.a,e.coin);}return same(b,m.b)&&fits(m);
     }catch(_){return false;}}
     function historyValid(list){return list===undefined||Array.isArray(list)&&list.every((m,i)=>m.id===i+1&&valid(m)&&(i===list.length-1||!!m.b.result));}
-    return {RULES,SPECIES,create,apply,valid,historyValid,view,legal,ai,strategy,needsCoin,definition,shuffled,fits};
+    const legacy={RULES,SPECIES,create,apply,valid,historyValid,view,legal,ai,strategy,needsCoin,definition,shuffled,fits},authored=authoredFactory(legacy),api={...legacy,authored};
+    for(const k of ['apply','valid','view','legal','ai','needsCoin','definition','fits'])api[k]=(m,...args)=>(m?.version===2?authored[k]:legacy[k])(m,...args);
+    api.actor=m=>m.version===2?authored.actor(m):m.b.wait?other(owner(m.b.wait.action.id)):m.b.side;
+    api.historyValid=list=>list===undefined||Array.isArray(list)&&list.every((m,i)=>m.id===i+1&&api.valid(m)&&(i===list.length-1||!!m.b.result));
+    return api;
 });
