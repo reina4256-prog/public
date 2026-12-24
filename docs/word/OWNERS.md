@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-25本人指示：[全登場人物への適用を必須とする改修ルール](../specs/core/development_change_policy.md)を今後の作業へ適用する。人物別定義／人格・口調・声と条件を保持し、共通処理の一人だけへの接続で完了扱いにしない。次回の冒険家・建築士対戦接続はsealed正本の確定将来仕様、既知の生成デッキ拒否はword_memory_card_gameの12-25調査節が所有する。現在未実装であることを維持する。
+
 2026-12-24追加：[作成済みカードへの接続](../specs/core/word_native_sealed_duel.md#作成済みルールカードへの接続2026-12-24)はauthored.jsがversion2のrule／原定義・全枠／画像sourceの照合、独立shuffle・反転／破壊時効果・罠／任意ドローwaitとactorを所有。sealed.jsがv1互換のfacade、casino.validが原commands prefix／albumとの一致、chat／storeが通常会話・準備理由と原子的保存、sealed_ui／七catalogが原効果と選択待ち表示。旧casino/runtime・store cache・voice・HTML script順／source archiveと下記sealed依存を確認する。任意自由文を全対応したことにしない。
 
 2026-12-24：[Native伏せ札・罠対戦](../specs/core/word_native_sealed_duel.md)。native_sealed_chatが通常会話一生成の意図protocol／秘密除去・合法性照合／自動NPC、native_store.submitSealedがtoken／取消ticket／原子的completionを所有。sealed.jsがv1ルール／双方完全カード・全枠／独立shuffle・公開projection／罠wait・log再検査、sealed_ui／labelsと七catalogが読み取り盤面、preload／windowがIPC、casino.validが新履歴、island_uiが保存後会話表示／通常reply音声を所有。旧casino／runtime・store cache・native_electronのprotocol接続と版archive・旧renderer／声を依存確認する。smoke_native_sealedとNode検査、全回帰を実行し、旧一生成裁定の秘密保証や実モデル／TTSの成功と区別する。
