@@ -66,6 +66,8 @@
     }
     function needsCoin(m,a){if(a.kind==='ability')return ['wager','dragon'].includes(definition(m,a.id)?.[7]);if(a.kind==='choose'&&a.use)return ['mirror','fall'].includes(definition(m,a.id)?.[7]);return false;}
     function apply(m,a,coin=null){const b=step(m,m.b,a,coin);requireOK(JSON.stringify(b).length<=1000);const next=clone(m);next.log.push({a:clone(a),coin});next.b=b;requireOK(fits(next));return next;}
+    function at(m,through){requireOK(Number.isSafeInteger(through)&&through>=0&&through<=m.log.length);let b=initial(m.order);for(const e of m.log.slice(0,through))b=step(m,b,e.a,e.coin);return {...clone(m),b,log:clone(m.log.slice(0,through))};}
+    function trace(m,a,coin){return step(m,m.b,a,coin);}
     // Explicit allowlist projection: no deck order, enemy hand identities, hidden
     // definitions/stats/notes, release choices or referee history reach the AI/UI.
     function view(m,s){const b=m.b,project=side=>{const p=b[side],own=side===s;return {hp:p.h,deck:p.d.length,hand:own?p.a.map(id=>({id,card:clone(definition(m,id))})):p.a.length,
@@ -99,8 +101,8 @@
         let b=initial(m.order);for(const e of m.log){requireOK(Object.keys(e).sort().join(',')==='a,coin');b=step(m,b,e.a,e.coin);}return same(b,m.b)&&fits(m);
     }catch(_){return false;}}
     function historyValid(list){return list===undefined||Array.isArray(list)&&list.every((m,i)=>m.id===i+1&&valid(m)&&(i===list.length-1||!!m.b.result));}
-    const legacy={RULES,SPECIES,create,apply,valid,historyValid,view,legal,ai,strategy,needsCoin,definition,shuffled,fits},authored=authoredFactory(legacy),api={...legacy,authored};
-    for(const k of ['apply','valid','view','legal','ai','needsCoin','definition','fits'])api[k]=(m,...args)=>([2,3].includes(m?.version)?authored[k]:legacy[k])(m,...args);
+    const legacy={RULES,SPECIES,create,apply,at,trace,valid,historyValid,view,legal,ai,strategy,needsCoin,definition,shuffled,fits},authored=authoredFactory(legacy),api={...legacy,authored};
+    for(const k of ['apply','at','trace','valid','view','legal','ai','needsCoin','definition','fits'])api[k]=(m,...args)=>([2,3].includes(m?.version)?authored[k]:legacy[k])(m,...args);
     api.actor=m=>[2,3].includes(m.version)?authored.actor(m):m.b.wait?other(owner(m.b.wait.action.id)):m.b.side;
     api.historyValid=list=>list===undefined||Array.isArray(list)&&list.every((m,i)=>m.id===i+1&&api.valid(m)&&(i===list.length-1||!!m.b.result));
     return api;

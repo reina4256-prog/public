@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-25対戦音声：[公開行動演出正本](../specs/core/word_native_sealed_duel.md#native-sealed-presentation)。sealed/authored.at/traceは保存coinの純粋再演、native_sealed_presentationは時点ごとの公開popup／所有者盤面、native_storeは保存後だけの一時planとsealedLineの最新turn/revision/locale/ticket照合を所有。native_voice／voice_uiは既存配役・TTS制御と音声終了待ち、sealed_ui／island_ui／casino_uiとCSSは専用演出・中断／確定盤面・旧卓との排他を所有。七catalog／生成labels・catalog、native_electron archive、既存legacy voice／runtime／保存／HTML読込を依存確認。sealed.test／native.testとsmoke_native_sealedの3人物v1/v2/v3・七言語二幅を検証し、実TTS／実モデルと模擬を区別する。
+
 2026-12-25盤面表示修正：[秘密対戦表示正本](../specs/core/word_native_sealed_duel.md#native-sealed-board-layout-investigation)。sealed_uiのrow／zone／renderとisland CSSが所有者／公開投影から実人物HUD・常設の場／罠・背景・手札dock／詳細展開を所有。sealed.viewとauthored.viewを表示境界に保ち、casino_ui.switchView／island_ui.meters・reset、HTML読込順・native_electronのsource archive、七catalog既存ラベルを依存確認する。smoke_native_sealedは全3人物・v1/v2/v3の空場geometry／大量表示fixture・七言語二幅と秘密／wait／保存再開を検証する。全回帰の静的未分類とrenderer手動依存レビューを混同せずCURRENTへ記録する。
 
 2026-12-25室内会話後の保存修正：[コンパス招待正本](../specs/core/word_llm_native_system.md#コンパスでカジノへ誘う2026-12-19)。runtime.begin／validIndoorSnapshotがturn.practiceの当時監査prefix・人物／段階／紹介照合、packetがindoor-talkの通常AI非供給（退出後も）を所有する。practiceのhistoricalPossessions／validInventorySnapshotは既存所持・水筒／連絡先の当時照合、native_storeは従来の原子的保存／backupを維持。game.testとsmoke_native_visitors --talkが両来客・所持改竄拒否／通常入力→招待→保存再開・七言語二幅を確認する。実モデル／実TTSと最終検証はCURRENTを参照。

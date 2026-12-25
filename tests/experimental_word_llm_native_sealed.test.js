@@ -4,6 +4,45 @@ const sealed=require('../experimental_word_llm_native_sealed'),core=require('../
 const {createSession,createStore}=require('../scripts/experimental/native_store');
 const chat=require('../scripts/experimental/native_sealed_chat');
 const authored=sealed.authored;
+const presentation=require('../scripts/experimental/native_sealed_presentation');
+const stage=(m,from=0,locale='ja')=>presentation.build(m,from,{turnId:'test-turn',locale,character:{name:'Companion'},opponentName:core.game.casino.PEOPLE[m.source?.rival?.person||'dealer'].name});
+
+test('public presentation replays saved outcomes for every rival/version and all locales without mutating source',()=>{
+    for(const initial of [fresh(),authoredMatch(),rivalMatch('adventurer'),rivalMatch('building')]){
+        let m=initial;
+        for(let i=0;i<75&&!m.b.result;i++){
+            const moves=sealed.legal(m),a=sealed.actor(m)==='n'?sealed.ai(m):m.b.wait?moves.at(-1):moves.find(a=>a.kind==='set')||moves.find(a=>a.kind==='summon'&&a.mode==='h')||moves.find(a=>a.kind==='mode'&&a.mode==='a')||moves.find(a=>a.kind==='attack')||moves.find(a=>a.kind==='end');
+            const previous=JSON.stringify(m),coin=sealed.needsCoin(m,a)?i%2:null,next=sealed.apply(m,a,coin),points=[];
+            assert.deepEqual(sealed.trace(m,a,coin,(kind,b,data)=>points.push({kind,b,data})),next.b);
+            assert.equal(JSON.stringify(m),previous);assert.deepEqual(sealed.at(next,m.log.length),m);
+            for(const locale of core.locales){const p=stage(next,m.log.length,locale);assert.deepEqual(p.initial,sealed.view(m,'c'));assert.deepEqual(p.final,sealed.view(next,'c'));assert.deepEqual(p.frames.at(-1).after,p.final);assert.ok(!p.frames.some(f=>f.speech&&/sealed\./.test(f.speech.text)));for(const f of p.frames){if(f.card?.card)assert.ok([...f.before.c.field,...f.before.n.field,...f.after.c.field,...f.after.n.field,...f.after.c.grave,...f.after.n.grave,...p.final.c.grave,...p.final.n.grave].some(c=>c.id===f.card.id&&c.card)||f.kind==='declaration');}}
+            m=next;
+        }
+    }
+});
+
+test('trap declaration and reaction precede destruction; hidden defender stays concealed and flip-heal follows all declines',()=>{
+    for(const m of [authoredWaiting(),rivalWaiting('adventurer'),rivalWaiting('building')]){
+        const first=sealed.apply(m,{kind:'choose',id:m.b.wait.ids[0],use:false}),next=sealed.apply(first,{kind:'choose',id:first.b.wait.ids[1],use:true},sealed.needsCoin(first,{kind:'choose',id:first.b.wait.ids[1],use:true})?1:null),p=stage(next,first.log.length);
+        assert.equal(p.frames[0].kind,'declaration');assert.ok(p.frames[0].speech.text.includes('発動'));assert.ok(p.frames[0].card.card);
+        const dead=p.frames.findIndex(f=>f.kind==='destroy');assert.ok(dead>0);assert.ok(p.frames[dead].before.n.field.some(f=>f.id==='n0'));assert.ok(!p.frames[dead].after.n.field.some(f=>f.id==='n0'));assert.equal(p.frames[dead].speech.side,'n');assert.equal(p.frames[dead].card.id,'n0');assert.ok(!p.frames.some(f=>f.kind==='reveal'));
+        const decline=sealed.apply(first,{kind:'choose',id:first.b.wait.ids[1],use:false}),d=stage(decline,first.log.length),reveal=d.frames.findIndex(f=>f.kind==='reveal'),heal=d.frames.findIndex(f=>f.kind==='hp'&&f.amount===500);
+        assert.ok(reveal>0&&heal>reveal);assert.ok(d.frames[reveal].before.c.field.some(f=>f.mode==='h'));assert.ok(d.frames[reveal].card.card);
+        const altered=copy(next),hidden=altered.b.n.f.find(f=>f[1]==='h');if(hidden){const id=Number(hidden[0].slice(1));altered.decks.n[id]=altered.decks.n[(id+1)%20];const q=stage(altered,first.log.length);assert.deepEqual(q.frames,p.frames);}
+    }
+});
+
+test('committed session presentation owns speech, survives no restart/cancel and cannot publish after save failure',async()=>{
+    for(const person of ['dealer','adventurer','building']){
+        let state=person==='dealer'?authoredState():visitorState(person),m=person==='dealer'?authoredWaiting():rivalWaiting(person),fail=false,calls=0;
+        state.game.casino.sealed=[m];const action={kind:'choose',id:m.b.wait.ids[0],use:true};
+        const options={store:{load:()=>({ok:true,value:copy(state)}),save:s=>{if(fail)return {ok:false,error:'save'};state=copy(s);return {ok:true};}},responder:{cancel(){},dispose(){},async reply(){calls++;return intent(action);}}};
+        let session=createSession(options);session.enter();let r=await session.submit('その罠を発動して','ja',expected(state));assert.ok(r.ok);assert.ok(r.presentation.frames.length);const id=r.state.turns.at(-1).id;
+        assert.ok(session.hasSealedPresentation(id));assert.equal(session.sealedLine(id,0).text,r.presentation.frames[0].speech.text);assert.equal(session.sealedLine(id,999),null);assert.equal(session.sealedLine(id,-1),null);assert.equal(session.sealedLine('stale',0),null);assert.ok(!JSON.stringify(state).includes('presentation'));assert.equal(calls,1);
+        session.cancel();assert.equal(session.sealedLine(id,0),null);session.dispose();session=createSession(options);session.enter();assert.equal(session.hasSealedPresentation(id),false);assert.equal(session.sealedLine(id,0),null);session.dispose();
+        state.game.casino.sealed=[m];session=createSession(options);session.enter();fail=true;r=await session.submit('その罠を発動して','ja',expected(state));assert.equal(r.ok,false);assert.equal(r.presentation,undefined);assert.equal(session.hasSealedPresentation(id),false);assert.deepEqual(state.game.casino.sealed,[m]);session.dispose();
+    }
+});
 const fresh=()=>sealed.create(1,n=>n-1),copy=v=>structuredClone(v);
 function put(m,s,definition,zone,mode='a',turn=1){const id=Object.entries(m.decks[s]).find(([i,d])=>d===definition&&!m.b[s].f.some(f=>f[0]===s+i)&&!m.b[s].t.some(t=>t[0]===s+i))?.[0];assert.notEqual(id,undefined);const token=s+id,p=m.b[s];for(const z of ['a','d','g'])p[z]=p[z].filter(x=>x!==token);if(zone==='f')p.f.push([token,mode,turn,0,0,0,0]);else if(zone==='t')p.t.push([token,turn]);else p[zone].push(token);return token;}
 function attackFixture(two=false){const m=fresh();m.b.turn=4;m.b.side='n';const attacker=put(m,'n','wager','f'),defender=put(m,'c','wall','f','h'),trap=put(m,'c','shield','t'),second=two?put(m,'c','mirror','t'):null;return {m,attacker,defender,trap,second};}

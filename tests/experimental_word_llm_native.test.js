@@ -3,6 +3,16 @@ require('./phone_mic.test');
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const core=require('../experimental_word_llm_native'),{createStore,createSession}=require('../scripts/experimental/native_store');
 const character={name:'A',self:'I',player:'you'};
+test('sealed audio accepts only current main-owned events, routes all cast voices and suppresses duplicate acknowledgement',async t=>{
+    const state={locale:'ja',game:{origin:{appearance:'robot'}},turns:[{id:'battle-turn',status:'complete',world:{},result:{reply:'Acknowledgement'}}]},calls=[];
+    const lines=[{subject:'robot',text:'Public companion line',locale:'ja'},{subject:'mentor-adventurer',text:'Public adventurer line',locale:'ja'},{subject:'mentor-builder',text:'Public builder line',locale:'ja'},{subject:'dealer',text:'Public dealer line',locale:'ja'}];let active=true;
+    const session={load:()=>({ok:true,state}),hasSealedPresentation:id=>active&&id==='battle-turn',sealedLine:(id,index)=>active&&id==='battle-turn'?lines[index]||null:null};
+    const service=nativeVoice.createVoice({directory:directory(t),session,key:()=> 'fixture',fetcher:async(_u,o)=>{calls.push(JSON.parse(o.body));return voiceResponse();}});t.after(()=>service.dispose());
+    assert.ok(service.save({version:1,enabled:true,voices:{robot:'Puck',dealer:'Orus','mentor-builder':'Schedar','mentor-adventurer':'Leda'}}).ok);
+    const req={kind:'sealed',turnId:'battle-turn',index:0};assert.equal((await service.generate({...req,text:'Secret injection'})).ok,false);assert.equal((await service.generate({...req,index:100})).ok,false);assert.equal((await service.generate({kind:'reply',turnId:req.turnId})).ok,false);assert.equal(calls.length,0);
+    for(let i=0;i<4;i++){assert.ok((await service.generate({...req,index:i})).ok);assert.equal(calls.at(-1).generation_config.speech_config[0].voice,['Puck','Leda','Schedar','Kore'][i]);assert.equal(calls.at(-1).input[0].content[0].text,lines[i].text);assert.ok((await service.generate({...req,index:i})).ok);assert.equal(calls.length,i+1);}
+    assert.equal((await service.generate(req)).ok,false);active=false;assert.equal((await service.generate({...req,index:3})).ok,false);assert.equal(calls.length,4);
+});
 test('rejected decoded replies remain bounded local evidence and never enter saves, renderer results or later memories',async t=>{
     const events=[],dir=directory(t),store=createStore(dir);let proposal={reply:'Invalid proposal.',interpretation:{kind:'request',summary:'Request.'},memories:[],references:['turn-999'],terms:[],action:null,focus:null,confirmation:null};
     const session=createSession({store,record:e=>events.push(e),responder:{cancel(){},dispose(){},async reply(){return {ok:true,proposal};}}});

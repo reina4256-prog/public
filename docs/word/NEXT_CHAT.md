@@ -1,8 +1,10 @@
 # 次チャットの開始文
 
-## 現行：冒険家・建築士の秘密対戦接続後（2026-12-25）
+## 現行：秘密対戦の公開音声・専用演出接続後（2026-12-25）
 
-最新の「冒険家の召喚や罠の対戦台詞が出ない」は[台詞不足の調査正本](../specs/core/word_native_sealed_duel.md#native-sealed-speech-investigation)。e93233ceの原1..21を範囲実読しprefix21 hash付きack。turn468でNPC召喚／伏せ／攻撃、turn469で本人罠の発動・HP支払／破壊／次手番は正常保存。一方、新sealedは短いcompanion了承だけを生成・保存し、旧talk／tableSpeech・人物別casino声→演出を接続していない。全3人物の共通不足だが、今回の実試遊は冒険家だけ。今回は原因調査／文書更新のみで未修正。現状の実況0を本人合意の不要仕様にしない。秘密・全予算／生成音声回数・人物別独立定義／人格・保存／waitを維持し、方式や費用を勝手に追加しない。173sessions／pending60→59・errors0、未読と全保留は維持。今回の詳細・検証／commit／pushは[CURRENT](../CURRENT_IMPLEMENTATION.md)を参照。
+今回の検証は全Node163files／4240pass・42checks全passed、最終sealed renderer4経路56群＋旧自由卓15群errors0／source hash差0。静的未分類9件によるraw incomplete／reading:not_recordedは残し、手動依存確認をCURRENTのreceiptへ別記。ゲーム本体は全回帰開始後hash差0、撮影用工具と文書だけの後差分を最終renderer／構文・文書検査で補完した。実intentは模擬、音声は無音WAVであり、実TTS／本人実機再生の成功にはしない。本人saveは読み取りのみ、469turns／v3冒険家log12の演出構築が成功し、前回と同じhash cd0ac198…5d5を保持。commit／通常pushの最終結果はCURRENTを参照する。
+
+最新本人依頼に従い、[公開行動の音声・専用対戦演出](../specs/core/word_native_sealed_duel.md#native-sealed-presentation)を全3人物のsealed v1/v2/v3へ接続。保存済みcoinと当時logから一時的な公開フレームを組み、保存成功後だけ、召喚・伏せ／攻撃／罠発動・破壊反応を既存人物声→演出の順に再生する。裏側内容や将来公開名を早出しせず、反転→回復→戦闘→破壊時効果を保持。通常了承との二重音声を抑え、追加文章生成・新save field／再抽選なし。入力／一時停止／言語／画面変更は確定盤面へ戻し、再起動で演出を再演しない。人物別独立定義／全枠・声／人格・旧試合／履歴・全文字枠／容量予約と過去回数を維持。台詞不足のe93233ce原1..21・prefix21 hash付きackは修正前証拠であり、新しい実TTS成功の証拠ではない。今回再discovery173sessions／pending59／errors0、新ログ／ack追加なし。最終検証・commit／通常push・未確認は[CURRENT](../CURRENT_IMPLEMENTATION.md)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#伏せ札と罠の専用対戦)。実モデル／実TTS・本人実機受入は模擬検証と区別する。旧未読／欠落と全保留を維持する。
 
 本人依頼の盤面表示修正は[sealed表示正本](../specs/core/word_native_sealed_duel.md#native-sealed-board-layout-investigation)へ反映。sealed_ui／island CSSで公開／所有者投影から実人物HUD・背景と双方の場／罠の常設枠・下部手札dockを描き、空場も表示する。効果全文は詳細展開、各列は全件横スクロール、狭幅では盤面内も縦スクロール。旧raw盤面／秘密裁定へ戻さず、独立定義／全枠・wait・通常会話・生成／音声回数・原子的保存を保持。smoke_native_sealedへ空場geometry・背景・全件到達と大量projection fixtureを追加し、3人物／七言語二幅と保存再開を確認する。最終検証・commit／通常push・未確認は[CURRENT先頭](../CURRENT_IMPLEMENTATION.md)。本人save／試合／deckを再作成しない。再discovery172sessions／pending59／errors0、最新b7fbe73cの実読prefix11 hash付きackは前回のままで、新たな未読のackはない。古い未読／欠落原本と全保留を維持する。
 
@@ -14,7 +16,7 @@
 
 試遊再discovery169sessions／pending59／errors0。1c734ebc原2全体を実読しprefix2だけhash `302166930b54047dc39a1bb7faae675d5e2b12e4ea8d064fd094f2e6efbe201b` でack。原3/7入力、4/8理解／replyと原命令、5input／全casino供給、6不採用理解／reply／全design・board、10/12/14交換原返答を抽出実読。原3..14の未抽出fieldと9/11/13、既存未読・e5c9498d欠落本文を保持し、一括ackしない。下の過去開始文を読了扱いにしない。
 
-全回帰xq3GY9は163files／4232pass・38checks全passed、fail/cancelled/skipped/todo/pending/unexecuted0。自動分類外4filesのraw incomplete／CLI exit1とreading:not_recordedは残し、実renderer・七言語と生成物byte一致等の手動依存補完をreceiptへ記録。開始後のchat／smoke／test差は最終sealed30・依存281と最終rendererで補完し、単一最終source全回帰とはしない。冒険家mTbNuG／建築士hnRlSaは各11群、dealer4hdBb3（v2）10群／JxOvvv（v1）8群、旧自由4As97eは5群、全てerrors0・全記録source hash差0。七言語二幅・実window/session／専用disk再開とbackup／失敗非公開、旧定義／声／経験・保存を確認。実モデル／実TTS0、模擬応答・合成WAVのみ。正本・manual／routing／OWNERS・CURRENTを更新。最終archive hash・commit／通常push結果と詳細未確認はCURRENTを参照。次の本人試遊は通常再起動後、当該rule／20deckと実在相手を確認して上記の普段の会話から行う。
+人物接続初回の過去検証（今回の再実行ではない）：全回帰xq3GY9は163files／4232pass・38checks全passed、fail/cancelled/skipped/todo/pending/unexecuted0。自動分類外4filesのraw incomplete／CLI exit1とreading:not_recordedは残し、実renderer・七言語と生成物byte一致等の手動依存補完をreceiptへ記録。開始後のchat／smoke／test差は最終sealed30・依存281と最終rendererで補完し、単一最終source全回帰とはしない。冒険家mTbNuG／建築士hnRlSaは各11群、dealer4hdBb3（v2）10群／JxOvvv（v1）8群、旧自由4As97eは5群、全てerrors0・全記録source hash差0。七言語二幅・実window/session／専用disk再開とbackup／失敗非公開、旧定義／声／経験・保存を確認。実モデル／実TTS0、模擬応答・合成WAVのみ。正本・manual／routing／OWNERS・CURRENTを更新。最終archive hash・commit／通常push結果と詳細未確認はCURRENTを参照。次の本人試遊は通常再起動後、当該rule／20deckと実在相手を確認して上記の普段の会話から行う。
 
 以下は今回依頼の原文と過去の状態。実装済み範囲はこの現行ブロック／正本／CURRENTを優先する。
 

@@ -6,6 +6,7 @@
     let resuming=false;
     const passage=window.NativePassageUI=NativePassage.create();let lastFrame=0;
     function interruptResume(){if(resuming){resuming=false;api.cancel();}}
+    function finishBattle(){window.NativeSealedUI?.finish();window.NativeCasinoUI?.finish();}
     const calendarZone=$('calendar-zone'),calendarHemisphere=$('calendar-hemisphere');
     for(const zone of ['UTC',...(Intl.supportedValuesOf?.('timeZone')||[])]){const o=document.createElement('option');o.value=zone;o.textContent=zone;o.dataset.i18nSkip='';calendarZone.append(o);}
     function renderCalendar(){const settings=state?.game?.calendarSettings||NativeCalendar.defaults();
@@ -213,19 +214,19 @@
             if(result.ok){state=result.state;startingNew=false;paused=false;status('');render();$('input').focus();}else status(errors[result.error]||errors.failed);
             if(result.error==='save')blocked=true;
         }catch(_){status(errors.failed);}finally{busy=false;window.NativeVoiceUI.lock(false);$('setup').classList.remove('signed');$('question-retry').disabled=blocked;for(const id of ['name','self','player'])$(id).readOnly=!!state&&!startingNew;drawSignature();warmup();}};
-    $('compose').onsubmit=async event=>{event.preventDefault();if(busy||blocked||!state?.game)return;const input=$('input').value;if(!input.trim())return;passage.cancel();window.NativeCasinoUI?.finish();
+    $('compose').onsubmit=async event=>{event.preventDefault();if(busy||blocked||!state?.game)return;const input=$('input').value;if(!input.trim())return;passage.cancel();finishBattle();
         if(window.NativePracticeUI?.interrupt())api.cancel();window.NativeVoiceUI.stop();window.NativeVoiceUI.prime();
         busy=true;$('send').disabled=true;$('back-title').disabled=true;$('locale').disabled=true;$('cancel').hidden=false;status('返答を待っています…');
         const m=state.game.casino?.sealed?.at(-1),expectation={match:m?.id||0,revision:m?.log.length||0,turn:state.turns.length};
-        try{const result=await api.submit(input,$('locale').value,expectation);if(result.state){state=result.state;if($('input').value===input)$('input').value='';render();if(result.ok&&!result.sealed)window.NativePracticeUI?.afterChat(state);}
+        try{const result=await api.submit(input,$('locale').value,expectation);if(result.state){window.NativeSealedUI?.prepare(result.ok?result.presentation:null);state=result.state;if($('input').value===input)$('input').value='';render();if(result.ok&&!result.sealed)window.NativePracticeUI?.afterChat(state);}
             if(result.error==='save')blocked=true;status(result.ok?(state.turns.at(-1)?.actionCheck?.accepted===false?'行動案は実行条件を満たさず、実行していません。':''):result.reason==='casino_placement'?'配置フェーズの制約を満たさない返答だったため、盤面は変更していません。基本ユニットだけを配置し、準備ができたら配置完了を指示してください。':errors[result.error]||errors.failed);
-            const allowed=()=>!paused&&!document.hidden&&$('chat-view').hidden===false&&!$('input').value.trim(),handled=result.ok&&!result.sealed&&await window.NativeCasinoUI.present(state.turns.at(-1).id,allowed);
+            const allowed=()=>!paused&&!document.hidden&&$('chat-view').hidden===false&&!$('input').value.trim(),handled=result.ok&&(result.sealed?await window.NativeSealedUI.present(state.turns.at(-1).id,allowed):await window.NativeCasinoUI.present(state.turns.at(-1).id,allowed));
             if(result.ok&&!handled&&allowed())window.NativeVoiceUI.reply(state.turns.at(-1).id);
         }catch(_){status(errors.failed);}finally{busy=false;$('send').disabled=blocked;$('back-title').disabled=false;$('locale').disabled=false;$('cancel').hidden=true;if(!blocked&&!document.body.classList.contains('native-table-active'))$('input').focus();warmup();}};
-    $('cancel').onclick=()=>{passage.cancel();window.NativeCasinoUI?.finish();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();api.cancel();};$('pause').onclick=()=>{window.NativeCasinoUI?.finish();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();paused=!paused;meters();if(paused&&!busy)api.cancel();else warmup();};
-    for(const tab of ['chat','diary','stars'])$('tab-'+tab).onclick=()=>{window.NativeCasinoUI?.finish();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();for(const name of ['chat','diary','stars']){$(name+'-view').hidden=name!==tab;$('tab-'+name).setAttribute('aria-pressed',String(name===tab));}$('workspace').classList.toggle('reading',tab!=='chat');renderPanels();if(tab!=='chat'&&!busy)api.cancel();else warmup();};
-    $('input').addEventListener('focus',warmup);$('input').addEventListener('input',()=>{interruptResume();window.NativeCasinoUI?.finish();window.NativeVoiceUI.stop();warmup();});
-    $('locale').value=window.GameI18n.language;$('locale').onchange=()=>{window.NativeCasinoUI?.finish();window.NativeVoiceUI.stop();window.GameI18n.setLanguage($('locale').value);if(screen==='play'&&state?.game){render();void saveCalendar();}else if(!$('questions').hidden)showQuestion();else if(screen==='setup')window.NativeVoiceUI.mount($('setup-voice'),ExperimentalWordStartQuestions.resolve(answers).appearance,$('locale').value);};
+    $('cancel').onclick=()=>{passage.cancel();finishBattle();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();api.cancel();};$('pause').onclick=()=>{finishBattle();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();paused=!paused;meters();if(paused&&!busy)api.cancel();else warmup();};
+    for(const tab of ['chat','diary','stars'])$('tab-'+tab).onclick=()=>{finishBattle();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();for(const name of ['chat','diary','stars']){$(name+'-view').hidden=name!==tab;$('tab-'+name).setAttribute('aria-pressed',String(name===tab));}$('workspace').classList.toggle('reading',tab!=='chat');renderPanels();if(tab!=='chat'&&!busy)api.cancel();else warmup();};
+    $('input').addEventListener('focus',warmup);$('input').addEventListener('input',()=>{interruptResume();finishBattle();window.NativeVoiceUI.stop();warmup();});
+    $('locale').value=window.GameI18n.language;$('locale').onchange=()=>{finishBattle();window.NativeVoiceUI.stop();window.GameI18n.setLanguage($('locale').value);if(screen==='play'&&state?.game){render();void saveCalendar();}else if(!$('questions').hidden)showQuestion();else if(screen==='setup')window.NativeVoiceUI.mount($('setup-voice'),ExperimentalWordStartQuestions.resolve(answers).appearance,$('locale').value);};
     window.NativeScene.load();const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     $('bgm-volume').value=window.GameSettings.getBgmVolume();$('bgm-volume').oninput=()=>window.audioManager.setVolume($('bgm-volume').value);
     async function frame(time){
@@ -245,7 +246,7 @@
                     window.NativePracticeUI?.poll(state.game,(!stop&&!passage.active||prepare)&&!document.hidden);}if(!r.ok&&r.error==='save'){passage.cancel();blocked=true;$('send').disabled=true;status(errors.save);}}}catch(_){passage.cancel();status(errors.failed);}finally{pulsing=false;}}
         }
     }
-    requestAnimationFrame(frame);window.addEventListener('pagehide',()=>{passage.cancel();window.NativeCasinoUI?.finish();window.NativeVoiceUI.stop();api.cancel();});document.addEventListener('visibilitychange',()=>{if(document.hidden){window.NativeCasinoUI?.finish();window.NativeVoiceUI.stop();void api.pulse(true);api.cancel();}else warmup();});
+    requestAnimationFrame(frame);window.addEventListener('pagehide',()=>{passage.cancel();finishBattle();window.NativeVoiceUI.stop();api.cancel();});document.addEventListener('visibilitychange',()=>{if(document.hidden){finishBattle();window.NativeVoiceUI.stop();void api.pulse(true);api.cancel();}else warmup();});
     let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(()=>state?.game&&renderPanels(),160);});
     void api.load().then(async result=>{await window.NativeVoiceUI.ready;if(!result.ok){blocked=true;$('questions').hidden=$('setup').hidden=true;status(errors.save);return;}state=result.state;if(state){$('locale').value=state.locale;window.GameI18n.setLanguage(state.locale);}$('entry').hidden=false;}).catch(()=>{blocked=true;status(errors.failed);});
 })();

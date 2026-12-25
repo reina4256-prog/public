@@ -168,10 +168,18 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
             }else {if(!plan.say)return {ok:false,error:'input'};text=plan.say;const subject=casino.PEOPLE[supplied.match?.opponent||'dealer'].subject;voice=subject==='dealer'?rules.defaults.dealer:resolveVoice(p.value.voices[subject]||rules.defaults[subject]);}
             cacheId=JSON.stringify(['casino',turn.id,request.index??null,text,locale,voice]);if(replyCache?.id===cacheId){diagnostic.stage='cache';return {ok:true,audio:new Uint8Array(replyCache.audio)};}
             if(actionKey&&spokenActions.has(actionKey))return {ok:false,error:'input'};
+        }else if(request.kind==='sealed'&&Object.keys(request).sort().join(',')==='index,kind,turnId'){
+            const s=session.load(),p=load(),line=session.sealedLine?.(request.turnId,request.index);
+            if(!s.ok||!p.ok)return {ok:false,error:'save'};
+            if(!p.value.enabled||!line)return {ok:false,error:'input'};
+            text=line.text;locale=line.locale;voice=line.subject==='dealer'?rules.defaults.dealer:resolveVoice(p.value.voices[line.subject]||rules.defaults[line.subject]);
+            const batch='sealed:'+request.turnId;actionKey=batch+':'+request.index;if(actionTurn!==batch){actionTurn=batch;spokenActions.clear();}
+            cacheId=JSON.stringify(['sealed',request.turnId,request.index,text,locale,voice]);if(replyCache?.id===cacheId){diagnostic.stage='cache';return {ok:true,audio:new Uint8Array(replyCache.audio)};}
+            if(spokenActions.has(actionKey))return {ok:false,error:'input'};
         }else if(request.kind==='reply'&&Object.keys(request).sort().join(',')==='kind,turnId'){
             const s=session.load(),p=load(),state=s.state,turn=state?.turns.at(-1);
             if(!s.ok||!p.ok)return {ok:false,error:'save'};
-            if(!p.value.enabled||!state?.game||turn?.status!=='complete'||turn.id!==request.turnId||!turn.world)return {ok:false,error:'input'};
+            if(!p.value.enabled||!state?.game||turn?.status!=='complete'||turn.id!==request.turnId||!turn.world||session.hasSealedPresentation?.(turn.id))return {ok:false,error:'input'};
             const species=state.game.origin.appearance;
             text=turn.result.reply;locale=state.locale;voice=resolveVoice(p.value.voices[species]||rules.defaults[species]);
             cacheId=JSON.stringify([turn.id,text,locale,voice]);if(replyCache?.id===cacheId){diagnostic.stage='cache';return {ok:true,audio:new Uint8Array(replyCache.audio)};}

@@ -4,6 +4,7 @@ const base = require('../../experimental_word_llm_native');
 const core = require('../../experimental_word_llm_native_runtime');
 const sealed = require('../../experimental_word_llm_native_sealed');
 const sealedChat = require('./native_sealed_chat');
+const sealedPresentation = require('./native_sealed_presentation');
 const MAX_BYTES = 16*1024*1024;
 const CURRENT_SAVE_GENERATION='native-storage-v1';
 function rejectedResult(result,packet){
@@ -88,7 +89,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
     const practice=core.game.practice,practiceProtocol=require('./native_practice');
     let practiceArmed=false,practicePending=false,practiceTicket=0;
     let introOwner=null,freshArrival=null,freshWalkCause=null;
-    let state=null,loaded=false,blocked=false,busy=false;
+    let state=null,loaded=false,blocked=false,busy=false,sealedPlayback=null;
     let lastClock=clock(),lastSave=lastClock;
     const absence=core.game.practice.absence;
     let mainActive=false,resumeTicket=0,resumeReady=null,resumeAudio=null;
@@ -311,13 +312,13 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         try{
             const result=await responder.reply(p),accepted=ticket===resumeTicket&&result.ok&&sealedChat.proposal(result.proposal,m,preparation),r=accepted?result.proposal:null;
             const ordinary=r?{reply:r.reply,interpretation:{kind:r.action?'request':'question',summary:r.summary},memories:[],references:[],terms:[],action:null,focus:null,confirmation:null}:null;
-            const updated=core.finish(state,p.id,state.revision,ordinary);
+            const updated=core.finish(state,p.id,state.revision,ordinary);let presentation=null;
             if(r?.action){const match=sealedChat.advance(m,r.action,require('node:crypto').randomInt,preparation),list=updated.game.casino.sealed||(updated.game.casino.sealed=[]);
-                if(r.action.kind==='start')list.push(match);else list[list.length-1]=match;}
+                if(r.action.kind==='start')list.push(match);else {list[list.length-1]=match;presentation=sealedPresentation.build(match,m.log.length,{turnId:p.id,locale,character:state.character,style:speechStyle(state.game.origin.appearance),opponentName:require('../../locales/'+locale+'.json')[core.game.casino.PEOPLE[match.source?.rival?.person||'dealer'].name]});}}
             if(!persist(updated,'sealed-completion',p.id).ok){blocked=true;return {ok:false,error:'save',sealed:true};}
-            state=updated;const error=accepted?null:ticket!==resumeTicket?'cancelled':result.ok?'output':result.error||'failed';
+            state=updated;sealedPlayback=presentation?{ticket,plan:presentation}:null;const error=accepted?null:ticket!==resumeTicket?'cancelled':result.ok?'output':result.error||'failed';
             log('result',{id:p.id,error,result:ordinary,sealedAction:r?.action||null,supplied:[],...(!accepted?{diagnostic:require('./gemini_reply').safeDiagnostic(result.diagnostic),validation:rejectedSealed(result,ticket!==resumeTicket)}:{})});
-            return {ok:!!accepted,error,state:copy(),sealed:true};
+            return {ok:!!accepted,error,state:copy(),sealed:true,presentation:presentation?structuredClone(presentation):null};
         }catch(_){
             const updated=core.finish(state,p.id,state.revision,null);
             if(persist(updated,'sealed-failure',p.id).ok)state=updated;else blocked=true;
@@ -325,6 +326,8 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             return {ok:false,error:blocked?'save':'failed',state:copy(),sealed:true};
         }finally{busy=false;lastClock=clock();}
     }
+    function hasSealedPresentation(turnId){const plan=sealedPlayback?.plan,last=state?.turns.at(-1),match=state?.game?.casino?.sealed?.at(-1);return !!plan&&!blocked&&!busy&&sealedPlayback.ticket===resumeTicket&&last?.id===turnId&&last.status==='complete'&&state.game.casino.inside&&plan.turnId===turnId&&plan.locale===state.locale&&match?.id===plan.match&&match.log.length===plan.to;}
+    function sealedLine(turnId,index){if(!hasSealedPresentation(turnId)||!Number.isSafeInteger(index)||index<0)return null;const plan=sealedPlayback.plan,line=plan.frames[index]?.speech;if(!line)return null;const person=state.game.casino.sealed.at(-1).source?.rival?.person||'dealer';return {text:line.text,locale:plan.locale,side:line.side,subject:line.side==='n'?core.game.casino.PEOPLE[person].subject:state.game.origin.appearance};}
     function sealedAction(request){load();const c=state?.game?.casino,last=c?.sealed?.at(-1);
         if(blocked||busy||practicePending||!mainActive||!c?.inside||!c.build||c.now<c.build.readyAt||state.game.mode!=='idle'||practice.active(state.game)||core.game.casino.library(c).match&&!core.game.casino.library(c).match.finished)return {ok:false,error:blocked?'save':'input'};
         if(!request||Object.keys(request).sort().join(',')!=='action,match,revision'||request.match!==(last?.id||0)||request.revision!==(last?.log.length||0))return {ok:false,error:'input'};
@@ -339,7 +342,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
                 const coin=sealed.needsCoin(last,move)?randomInt(2):null;list[list.length-1]=sealed.apply(last,move,coin);}
             next.revision++;if(!persist(next,'sealed-action').ok){blocked=true;return {ok:false,error:'save'};}state=next;return {ok:true,state:copy()};
         }catch(_){return {ok:false,error:'input'};}}
-    return {sealedAction,load,create,prepare,characters,selectCharacter,createCharacter,calendarSettings,warmup,pulse,submit,enter,leave,resumeReport,resumeLine,mentorIntro,mentorStart,mentorNext,mentorStop,mentorLine:talk.line,practiceNext,practiceLine,storageRotate,cancel:()=>{resumeTicket++;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();practiceCancel();mentorStop();responder.cancel();},dispose:()=>{
+    return {sealedAction,sealedLine,hasSealedPresentation,load,create,prepare,characters,selectCharacter,createCharacter,calendarSettings,warmup,pulse,submit,enter,leave,resumeReport,resumeLine,mentorIntro,mentorStart,mentorNext,mentorStop,mentorLine:talk.line,practiceNext,practiceLine,storageRotate,cancel:()=>{resumeTicket++;sealedPlayback=null;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();practiceCancel();mentorStop();responder.cancel();},dispose:()=>{
         leave();resumeResponder?.dispose();
         practiceCancel();practiceResponder?.dispose();
         mentorStop();

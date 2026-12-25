@@ -1,0 +1,55 @@
+'use strict';
+// A read-only projection of a committed batch. Never pass referee snapshots to
+// the renderer/voice API, and never recover a hidden name from the card dictionary.
+const sealed=require('../../experimental_word_llm_native_sealed');
+const copy=v=>structuredClone(v),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const items=(v,s)=>[...v[s].field,...v[s].traps,...v[s].grave];
+const visible=(v,id)=>id&&items(v,id[0]).find(i=>i.id===id&&i.card);
+function build(match,from,{turnId,locale,character,style='',opponentName}){
+    if(!Number.isSafeInteger(from)||from<0||from>match.log.length)throw Error('presentation_range');
+    const catalog=require('../../locales/'+locale+'.json'),t=(key,...args)=>{const text=catalog[key];if(typeof text!=='string')throw Error('presentation_locale:'+key);return text.replace(/\{\{(\d+)\}\}/g,(_,i)=>String(args[Number(i)]??''));};
+    const person=match.source?.rival?.person||'dealer';
+    const profile=side=>side==='n'?person:locale==='ja'&&/関西|kansai/iu.test(style)?'ck':'c';
+    const speaker=side=>side==='n'?opponentName:character.name;
+    const cardName=item=>!item?.card?t('sealed.hidden'):item.card.length===9?item.card[2]:t(item.card[2]);
+    const frames=[];let current=sealed.at(match,from),view=sealed.view(current,'c');const initial=copy(view);
+    function add(kind,after,data={},speech=null,card=null){const frame={kind,before:view,after,revision:after.revision,...data,card:card?copy(card):null,speech:speech?{side:speech.side,text:speech.text,speaker:speaker(speech.side)}:null};frames.push(frame);view=after;}
+    function declaration(a,before,after){const side=a.id?.[0]||before.side,pubBefore=sealed.view({...current,b:before},null),pubAfter=sealed.view({...current,b:after},null);
+        let item=visible(pubAfter,a.id)||visible(pubBefore,a.id),kind=a.kind;
+        if(kind==='end'||kind==='stop'||kind==='choose'&&!a.use&&side==='n')return;
+        if(kind==='summon'&&a.mode==='h'){kind='hiddenSummon';item=null;}
+        if(kind==='set'){item=null;}
+        if(kind==='choose')kind=!a.use?'decline':before.wait?.kind==='draw'?'drawEffect':'trap';
+        const target=a.target==='c'||a.target==='n'?t('sealed.say.player'):cardName(visible(pubBefore,a.target));
+        const body=t('sealed.say.'+kind,cardName(item),target);
+        add('declaration',view,{move:a.kind,id:a.id||null,target:a.target||null,side}, {side,text:t('sealed.say.wrap.'+profile(side),body)},item||a.id?item||{id:a.id,...(a.mode?{mode:a.mode}:{})}:null);
+    }
+    // V1 has no flip/death triggers. Stage its public differences without
+    // guessing identities from a private pre-action board.
+    function legacyPoints(before,after,a,publicAfter){let stage=copy(before);const points=[];
+        for(const side of ['c','n']){
+            for(const item of stage[side].field){const next=visible(publicAfter,item.id);if(item.mode==='h'&&next){Object.assign(item,copy(next),{mode:'d'});points.push({kind:'reveal',view:copy(stage),data:{id:item.id,side}});}}
+            if(stage[side].hp!==after[side].hp){const amount=after[side].hp-stage[side].hp;stage[side].hp=after[side].hp;points.push({kind:'hp',view:copy(stage),data:{side,amount}});}
+            for(const zone of ['field','traps'])for(const item of [...stage[side][zone]])if(!after[side][zone].some(i=>i.id===item.id)&&after[side].grave.some(i=>i.id===item.id)){
+                stage[side][zone]=stage[side][zone].filter(i=>i.id!==item.id);stage[side].grave.push(copy(after[side].grave.find(i=>i.id===item.id)));
+                points.push({kind:zone==='field'&&!a.release?.includes(item.id)?'destroy':'leave',view:copy(stage),data:{id:item.id,side}});
+            }
+        }return points;
+    }
+    for(let index=from;index<match.log.length;index++){
+        const entry=match.log[index],points=[],before=current.b;
+        const after=sealed.trace(current,entry.a,entry.coin,(kind,b,data)=>points.push({kind,view:sealed.view({...current,b},'c'),public:sealed.view({...current,b},null),data}));
+        declaration(entry.a,before,after);
+        const end={...current,b:after,log:match.log.slice(0,index+1)},final=sealed.view(end,'c'),publicFinal=sealed.view(end,null);
+        const stages=match.version===1?legacyPoints(view,final,entry.a,publicFinal):points;
+        for(const point of stages){const pub=point.public||point.view,data=point.data,item=visible(pub,data.id);
+            const speech=point.kind==='destroy'?{side:data.side,text:t('sealed.say.react.'+profile(data.side))}:null;
+            add(point.kind,point.view,data,speech,item);
+        }
+        add('complete',final,{move:entry.a.kind,id:entry.a.id||null,side:entry.a.id?.[0]||before.side});current=end;
+    }
+    if(!same(current.b,match.b))throw Error('presentation_replay');
+    if(frames.some(f=>f.speech&&(f.speech.text.length>1200||!f.speech.text.trim())))throw Error('presentation_text');
+    return {turnId,match:match.id,from,to:match.log.length,locale,initial,final:sealed.view(match,'c'),frames};
+}
+module.exports={build};
