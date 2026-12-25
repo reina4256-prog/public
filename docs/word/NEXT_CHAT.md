@@ -1,6 +1,18 @@
 # 次チャットの開始文
 
-## 現行：守備差分・罠のまとめ選択／効果音声（2026-12-25）
+## 現行：結果確認・罠リスク・明示済み任意ドロー（2026-12-25）
+
+検証完了：全登録163files／4246pass（rawは静的未分類5件でincompleteを保持し手動補完を別記）、依存6files／487pass、最終sealed42pass。全人物／v1-v3の全renderer67群＋最終結果部分23群・旧自由卓3群は全errors0／実code0、最終game hash差0は結果補完runで確認。七言語16049messages、生成9files byte一致、JS11files構文、変更文書の新規リンク不備0。単一最終source全回帰とはせず、開始後差分と途中失敗はCURRENT／receiptへ記録。実モデル／実TTS0・本人実機受入は未確認。最終commit／通常pushの結果はCURRENT／最終返答を参照する。
+
+今回の本人依頼は[正本](../specs/core/word_native_sealed_duel.md#native-sealed-result-and-intent)へ反映。全人物のsealed v1/v2/v3で終了結果を本人確認まで専用画面に保持し、最終HP／理由と既存人物声を接続。保存log／coinから読取導出するためschema・旧裁定／全定義／全枠は非移行。再起動は結果表示だけ、演出／音声・裁定を再実行しない。確認は現在画面内の状態なので再起動では結果を再表示する。
+
+trapDecisionは所有者／公開観測だけで見送り・費用・成功／失敗・戦闘／破壊効果を比較し、dealer／冒険家／建築士の危険許容・既存独立戦略と人格／声を保つ。秘密札／将来coinを参照しない。明示の召喚＋任意ドローだけsummon.followupで実個体・条件・同match／turnのdraw待機へ引継ぎ再検査し、二actionを既存completionへ原子的保存。未指定は待機、罠応答・別ターンや連続命令一般は自動化しない。
+
+再discovery175sessions／pending61／errors0。ce847506の原18／19、50／51をpacket／原入力／理解／reply／受理actionまで全文実読。原4..17／20..49は今回全文未読、前回抽出確認を全文既読へ昇格しない。prefix3 hash803c2c2a…72cのackを保持、新ackなし。他session未読／旧欠落・全保留も維持。本人save564turns／5221050bytes／sha256 cdf2beab…922fを読取のみで確認し、outcomeはc勝利・HP7000／−700・trap-self。原prefix43のコピーで新AIが両罠を見送りHP200／未決着、元save hash不変。
+
+実モデル／実TTS・本人実機受入と模擬検証を区別する。検証工具／rendererの途中失敗は保全、最終結果・未確認・commit／通常pushは[CURRENT](../CURRENT_IMPLEMENTATION.md)先頭を参照。操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#伏せ札罠を使うカード対戦)。両人物compassは交換済み、本人save・設定／元画像・証拠／水筒・全文字枠／生成・声回数／容量予約・原子的backupと全保留、`%SystemDrive%/`非操作を維持。以下は過去の開始文で一括読了扱いにしない。
+
+## 前回：守備差分・罠のまとめ選択／効果音声（2026-12-25）
 
 最終検証：全登録163files／4243passを、同一ゲームsourceのWmeUhj通過160files／4119passと工具補完hroKwHの3files／124passで確認。初回の旧adventure_free_input case4の1failはraw failed/incompleteのまま保全し、単一全回帰成功とはしない。関連21filesは開始HEADと同一で、変更なし直接再実行／工具補完とも通過、無seed地形の影響候補だが正確な原因は保留。静的未分類4件は手動依存確認を別receiptへ記録。最終rendererは冒険家EmtkOU16群／建築士RXbFRQ16群／dealer v2 gfYSef15群／v1 wkkZJP13群、全errors0・実プロセスcode0・source hash差0、七言語二幅と保存再開・罠まとめ選択／後候補、効果音声の模擬payloadを確認。七言語16037messages、生成9files byte一致、変更JS構文成功。実モデル／実TTSと本人の声質受入は未確認。commit／通常pushと詳細はCURRENT。
 

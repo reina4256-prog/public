@@ -7,6 +7,66 @@ const authored=sealed.authored;
 const presentation=require('../scripts/experimental/native_sealed_presentation');
 const stage=(m,from=0,locale='ja')=>presentation.build(m,from,{turnId:'test-turn',locale,character:{name:'Companion'},opponentName:core.game.casino.PEOPLE[m.source?.rival?.person||'dealer'].name});
 
+test('explicit summon followup reaches only its own draw wait, commits two actions and survives disk restart for every person',async()=>{
+    for(const person of ['dealer','adventurer','building']){
+        const m=person==='dealer'?authoredMatch():rivalMatch(person),summon={kind:'summon',id:'c3',mode:'a',release:[]},followup={kind:'choose',id:'c3',use:true},action={...summon,followup};
+        const valid=a=>chat.proposal({action:a,reply:'ok',summary:'ok'},m);
+        assert.ok(valid(action));for(const a of [{...action,mode:'h'},{...action,id:'c0'},{...action,followup:{...followup,id:'c4'}},{...action,followup:{kind:'end'}},{kind:'end',followup}])assert.equal(valid(a),false);
+        const waiting=chat.advance(m,summon,()=>{throw Error('unexpected entropy');});assert.equal(waiting.b.wait.kind,'draw');
+        const done=chat.advance(m,action,()=>{throw Error('unexpected entropy');});assert.ok(sealed.valid(done));assert.equal(done.b.wait,null);assert.equal(done.b.c.a.length,waiting.b.c.a.length+1);assert.deepEqual(done.log.map(e=>e.a.kind),['summon','choose']);assert.deepEqual(sealed.at(done,1),waiting);
+        assert.throws(()=>chat.advance(waiting,action,()=>0));assert.equal(JSON.stringify(m.log),'[]');
+        let state=person==='dealer'?authoredState():visitorState(person);state.game.casino.sealed=[m];const dir=fs.mkdtempSync(path.join(os.tmpdir(),'explicit-draw-')),disk=createStore(dir);assert.ok(disk.save(state).ok);
+        const s=createSession({store:disk,responder:{cancel(){},dispose(){},async reply(){return intent(action);}}});s.enter();const token=expected(state),r=await s.submit('Scoutを表側攻撃で出して効果で1枚引いて','ja',token);assert.ok(r.ok);assert.deepEqual(r.state.game.casino.sealed[0],done);assert.equal((await s.submit('もう一度','ja',token)).ok,false);assert.ok(core.validState(r.state));s.dispose();
+        const resumed=createSession({store:disk,responder:{cancel(){},dispose(){}}});resumed.enter();assert.deepEqual(resumed.load().state.game.casino.sealed[0],done);assert.equal(resumed.hasSealedPresentation(r.state.turns.at(-1).id),false);resumed.dispose();
+    }
+});
+
+test('trap risk compares pass, cost, public battle and both coin branches without a secret oracle or changing person strategy',()=>{
+    const v={n:{hp:500,hand:[],field:[{id:'n12',mode:'a',card:['wager','ghost','','unit',0,1200,900,'wager'],bonus:0}],traps:[{id:'n4',card:['fall','dragon','','trap',0,0,0,'fall']},{id:'n8',card:['mirror','ghost','','trap',0,0,0,'mirror']} ]},c:{hp:7000,field:[{id:'c11',mode:'a',card:['burst','balloon','','unit',0,1500,1500,'death-damage'],bonus:0}]},wait:{kind:'trap',action:{kind:'attack',id:'c11',target:'n12'}}};
+    const moves=[{kind:'choose',id:'n4',use:true},{kind:'choose',id:'n4',use:false},{kind:'choose',id:'n8',use:true}];
+    for(const person of ['dealer','adventurer','building']){assert.equal(sealed.trapDecision(v,moves,person).use,false);const secret=copy(v);secret.c.hand=99;secret.c.deck=1;assert.deepEqual(sealed.trapDecision(secret,moves,person),sealed.trapDecision(v,moves,person));}
+    const high=copy(v);high.n.hp=8000;high.wait.action.target='n';high.c.field[0].card[5]=1000;
+    assert.equal(sealed.trapDecision(high,moves,'dealer').use,true);assert.equal(sealed.trapDecision(high,moves,'building').use,false);
+    high.n.traps[0].card[7]='shield';assert.equal(sealed.trapDecision(high,moves,'building').id,'n4');
+});
+
+test('saved results derive deck exhaustion and stopped reasons without schema changes, and narrate once in every locale',()=>{
+    for(const initial of [fresh(),authoredMatch(),rivalMatch('adventurer'),rivalMatch('building')]){
+        assert.equal(sealed.outcome(initial),null);const stopped=sealed.apply(initial,{kind:'stop'});assert.equal(sealed.outcome(stopped).reason,'stopped');
+        let exhausted=initial;for(let i=0;i<500&&!exhausted.b.result;i++)exhausted=sealed.apply(exhausted,{kind:'end'});assert.ok(sealed.valid(exhausted));assert.equal(sealed.outcome(exhausted).reason,'deck');
+        for(const m of [stopped,exhausted]){const saved=JSON.stringify(m);for(const locale of core.locales){const p=stage(m,m.log.length-1,locale),events=p.frames.filter(f=>f.kind==='result');assert.equal(events.length,1);assert.ok(events[0].speech.text.includes(String(m.b.c.h)));assert.ok(!events[0].speech.text.includes('sealed.'));assert.equal(stage(m,m.log.length,locale).frames.length,0);}assert.equal(JSON.stringify(m),saved);assert.deepEqual(sealed.outcome(copy(m)),sealed.outcome(m));}
+    }
+});
+
+test('saved terminal HP distinguishes battle, destruction effect and failed self trap without changing old adjudication',()=>{
+    const make=(trap=false)=>{let m=authoredMatch();[m.decks.n[0],m.decks.n[8]]=[m.decks.n[8],m.decks.n[0]];[m.decks.n[1],m.decks.n[15]]=[m.decks.n[15],m.decks.n[1]];assert.ok(sealed.valid(m));m=sealed.apply(m,{kind:'summon',id:'c4',mode:'a',release:[]});m=sealed.apply(m,{kind:'end'});if(trap)m=sealed.apply(m,{kind:'set',id:'n1'});m=sealed.apply(m,{kind:'end'});
+        for(let i=0;i<5;i++){m=sealed.apply(m,{kind:'attack',id:'c4',target:'n'});if(m.b.wait)m=sealed.apply(m,{kind:'choose',id:'n1',use:false});if(i<4){m=sealed.apply(m,{kind:'end'});m=sealed.apply(m,{kind:'end'});}}
+        assert.equal(m.b.n.h,500);return m;};
+    let m=make(),battle=sealed.apply(sealed.apply(m,{kind:'end'}),{kind:'end'});battle=sealed.apply(battle,{kind:'attack',id:'c4',target:'n'});assert.equal(sealed.outcome(battle).reason,'battle');
+    m=sealed.apply(m,{kind:'end'});m=sealed.apply(m,{kind:'summon',id:'n0',mode:'a',release:[]});const effect=sealed.apply(m,{kind:'attack',id:'n0',target:'c4'});assert.equal(sealed.outcome(effect).reason,'effect');
+    m=make(true);m=sealed.apply(sealed.apply(m,{kind:'end'}),{kind:'end'});m=sealed.apply(m,{kind:'attack',id:'c4',target:'n'});const self=sealed.apply(m,{kind:'choose',id:'n1',use:true},0);assert.equal(self.b.n.h,-700);assert.equal(sealed.outcome(self).reason,'trap-self');
+    assert.equal(sealed.ai(m).use,false);
+    for(const ended of [battle,effect,self]){assert.ok(sealed.valid(ended));for(const locale of core.locales){const p=stage(ended,ended.log.length-1,locale);assert.equal(p.frames.filter(f=>f.kind==='result').length,1);assert.deepEqual(p.frames.at(-1).after,sealed.view(ended,'c'));}}
+});
+
+test('v1 saved mirror victory is effect damage even without authored trace events',()=>{
+    let m=fresh();m=sealed.apply(m,{kind:'end'});m=sealed.apply(m,{kind:'summon',id:'n0',mode:'a',release:[]});
+    for(let i=0;i<6;i++){m=sealed.apply(m,{kind:'attack',id:'n0',target:'c'});m=sealed.apply(m,{kind:'end'});if(i<5)m=sealed.apply(m,{kind:'end'});}
+    assert.equal(m.b.c.h,800);for(let i=0;i<3;i++)m=sealed.apply(m,{kind:'end'});assert.equal(m.b.side,'n');m=sealed.apply(m,{kind:'set',id:'n12'});m=sealed.apply(m,{kind:'end'});m=sealed.apply(m,{kind:'summon',id:'c0',mode:'a',release:[]});m=sealed.apply(m,{kind:'attack',id:'c0',target:'n0'});m=sealed.apply(m,{kind:'choose',id:'n12',use:true},1);
+    assert.ok(sealed.valid(m));assert.equal(m.b.result,'n');assert.equal(sealed.outcome(m).reason,'effect');assert.equal(sealed.outcome(m).c,-200);
+});
+
+test('simultaneous battle and destruction damage persists a draw and its exact final HP',()=>{
+    let m=authoredMatch();[m.decks.n[0],m.decks.n[8]]=[m.decks.n[8],m.decks.n[0]];[m.decks.n[1],m.decks.n[18]]=[m.decks.n[18],m.decks.n[1]];assert.ok(sealed.valid(m));
+    const go=(a,coin=null)=>{m=sealed.apply(m,a,coin);};go({kind:'end'});go({kind:'summon',id:'n0',mode:'a',release:[]});
+    for(let i=0;i<3;i++){go({kind:'attack',id:'n0',target:'c'});if(i<2){go({kind:'end'});go({kind:'end'});}}
+    assert.equal(m.b.c.h,800);go({kind:'ability',id:'n0'},0);go({kind:'end'});go({kind:'summon',id:'c4',mode:'a',release:[]});
+    for(let i=0;i<4;i++){go({kind:'attack',id:'c4',target:'n'});go({kind:'end'});if(i<3)go({kind:'end'});}
+    assert.equal(m.b.n.h,1000);go({kind:'cast',id:'n1'});go({kind:'summon',id:'n9',mode:'a',release:[]});go({kind:'attack',id:'n9',target:'c4'});
+    assert.ok(sealed.valid(m));assert.deepEqual(sealed.outcome(m),{result:'draw',reason:'simultaneous',c:-100,n:0});assert.deepEqual(sealed.at(m,m.log.length).b,m.b);
+    for(const locale of core.locales){const p=stage(m,m.log.length-1,locale);assert.equal(p.frames.filter(f=>f.kind==='result').length,1);assert.ok(p.frames.at(-1).speech.text.includes('-100'));}
+});
+
 test('defence difference damages attacker after flip healing, including buffs, equality, victory and both owners',()=>{
     for(const make of [()=>waiting(),authoredWaiting,()=>rivalWaiting('adventurer'),()=>rivalWaiting('building')])for(const owner of ['c','n'])for(const mode of ['h','d'])for(const difference of [800,400,0,-400]){
         const m=copy(make()),original=m.b.wait.action,attacker=m.b[original.id[0]].f.find(f=>f[0]===original.id),defender=m.b[original.target[0]].f.find(f=>f[0]===original.target);

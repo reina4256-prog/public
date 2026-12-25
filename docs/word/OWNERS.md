@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-25：[結果／罠判断／明示効果正本](../specs/core/word_native_sealed_duel.md#native-sealed-result-and-intent)。sealed.outcomeが旧log／coinから理由を導出、trapDecisionが所有者／公開情報だけの人物別リスクを所有。authored.ai／rivalStrategyを接続。chat.proposal／advanceがsummon.followupの実個体／条件・match／turn／draw待機再検査、既存store completionが二actionの原子的保存を所有。sealed_uiの結果確認／中断復帰、casino_uiの旧卓排他・music投影、presentation result／既存voice・七catalogが結果台詞を所有。旧v1/v2/v3・casino.valid/source／runtime・全人物入口・保存予約／backup・preload／window／archiveを依存確認し、sealed.test・全回帰・smoke全人物／七言語と実disk再開を検証する。
+
 2026-12-25守備／罠訂正：[守備差分と複数選択正本](../specs/core/word_native_sealed_duel.md#native-sealed-defence-and-choices)。sealed/authoredのstep・apply・at/traceがbattle actionタグによる旧再演互換、守備差分／勝敗とwait prefixを所有。legal/viewとnative_sealed_chatがowner候補／一括見送り・後候補の意図・合法性、presentationが公開費用・HP変化音声、sealed_uiが訂正／候補／履歴、七catalog工具が翻訳を所有。native_storeの原子的保存／backup・容量／全字枠、voiceの人物配役／上限／中断、旧runtime/source/rendererと全人物を依存確認する。sealed.test、全回帰・smokeのv1/v2/v3全人物／七言語・実disk再開を検証し、実TTS／実モデルと区別する。
 
 2026-12-25対戦音声：[公開行動演出正本](../specs/core/word_native_sealed_duel.md#native-sealed-presentation)。sealed/authored.at/traceは保存coinの純粋再演、native_sealed_presentationは時点ごとの公開popup／所有者盤面、native_storeは保存後だけの一時planとsealedLineの最新turn/revision/locale/ticket照合を所有。native_voice／voice_uiは既存配役・TTS制御と音声終了待ち、sealed_ui／island_ui／casino_uiとCSSは専用演出・中断／確定盤面・旧卓との排他を所有。七catalog／生成labels・catalog、native_electron archive、既存legacy voice／runtime／保存／HTML読込を依存確認。sealed.test／native.testとsmoke_native_sealedの3人物v1/v2/v3・七言語二幅を検証し、実TTS／実モデルと模擬を区別する。

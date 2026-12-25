@@ -88,7 +88,7 @@
         a.push({kind:'end'});return a.filter(move=>{try{step(m,b,move,needsCoin(m,move)?1:null);return true;}catch(_){return false;}});
     }
     function strategy(observation,moves){const me=observation.n,enemy=observation.c,byId=id=>[...me.hand,...me.field,...me.traps].find(i=>i.id===id),find=k=>moves.find(a=>a.kind===k);
-        if(observation.wait)return moves.find(a=>a.use===true);
+        if(observation.wait)return trapDecision(observation,moves,'dealer');
         const summon=moves.filter(a=>a.kind==='summon'&&a.mode===(enemy.field.length&&byId(a.id).card[4]===1?'h':'a')).sort((a,b)=>byId(b.id).card[4]-byId(a.id).card[4]||a.release.length-b.release.length)[0];if(summon)return summon;
         if(find('set'))return find('set');if(find('cast'))return find('cast');
         const ability=moves.find(a=>a.kind==='ability'&&me.hp>2200);if(ability)return ability;
@@ -104,9 +104,56 @@
         let b=initial(m.order);for(const e of m.log){requireOK(Object.keys(e).sort().join(',')==='a,coin');b=step(m,b,e.a,e.coin);}return same(b,m.b)&&fits(m);
     }catch(_){return false;}}
     function historyValid(list){return list===undefined||Array.isArray(list)&&list.every((m,i)=>m.id===i+1&&valid(m)&&(i===list.length-1||!!m.b.result));}
-    const legacy={RULES,SPECIES,create,apply,at,trace,valid,historyValid,view,legal,ai,strategy,needsCoin,definition,shuffled,fits},authored=authoredFactory(legacy),api={...legacy,authored};
+    // Only owner/public observations enter this policy. No referee simulation,
+    // hidden definitions, deck order or prospective coin is available here.
+    function trapDecision(v,moves,person){
+        if(v.wait.kind==='draw')return moves.find(a=>a.use===true);
+        const me=v.n,enemy=v.c,a=v.wait.action,attacker=enemy.field.find(f=>f.id===a.id),target=me.field.find(f=>f.id===a.target);
+        const atk=attacker?.card?Math.max(0,attacker.card[5]+(attacker.bonus||0)):0;
+        const power=target?(target.mode==='a'?Math.max(0,target.card[5]+(target.bonus||0)):target.card[6]):0;
+        const incoming=!target?atk:target.mode==='a'?Math.max(0,atk-power):0;
+        const destroyed=!!target&&atk>power,death=attacker?.card?.[7]==='death-damage'?500:0;
+        const loss=damage=>damage+(damage>=me.hp?12000:0),pass=loss(incoming)-(destroyed&&target.card[7]==='death-damage'?150:0)+(destroyed?Math.min(800,power/3):0);
+        const aversion=person==='dealer'?0.5:person==='building'?0.75:0.65;
+        let best=moves.find(a=>a.kind==='choose'&&a.use===false),score=pass;
+        for(const move of moves.filter(a=>a.kind==='choose'&&a.use)){
+            const effect=me.traps.find(t=>t.id===move.id)?.card?.[7];let risk;
+            if(effect==='barrier')risk=loss(500);
+            else if(effect==='pit')risk=loss(1000+death);
+            else if(effect==='shield')risk=0;
+            else if(effect==='fall'||effect==='mirror'){
+                const failure=effect==='fall'?1200:1000,success=effect==='fall'?loss(death):-Math.min(500,enemy.hp);
+                risk=(1-aversion)*success+aversion*loss(failure+incoming);
+            }else continue;
+            // Keep a consumable when taking the attack is equally safe.
+            if(risk+40<score){best=move;score=risk+40;}
+        }return best;
+    }
+    const legacy={RULES,SPECIES,create,apply,at,trace,valid,historyValid,view,legal,ai,strategy,trapDecision,needsCoin,definition,shuffled,fits},authored=authoredFactory(legacy),api={...legacy,authored};
     for(const k of ['apply','at','trace','valid','view','legal','ai','needsCoin','definition','fits'])api[k]=(m,...args)=>([2,3].includes(m?.version)?authored[k]:legacy[k])(m,...args);
     api.actor=m=>[2,3].includes(m.version)?authored.actor(m):m.b.wait?other(owner(m.b.wait.action.id)):m.b.side;
+    // Derived from the saved final action and its saved coin, never persisted or
+    // adjudicated again. Works for old saves without adding board/save fields.
+    api.outcome=m=>{
+        if(!m.b.result)return null;
+        const result=m.b.result,entry=m.log.at(-1);let reason='battle';
+        if(result==='stopped')reason='stopped';
+        else if(m.b.c.h<=0&&m.b.n.h<=0)reason='simultaneous';
+        else if(result==='c'||result==='n'){
+            const loser=other(result);
+            if(m.b[loser].h>0)reason='deck';
+            else if(entry){
+                const previous=api.at(m,m.log.length-1),points=[],destroyed=new Set();
+                api.trace(previous,entry.a,entry.coin,(kind,b,data)=>{if(kind==='destroy')destroyed.add(data.id);if(kind==='hp'&&data.side===loser&&b[loser].h<=0)points.push({...data,trigger:destroyed.has(data.source)});},true);
+                const cause=points.at(-1),effect=cause?.source&&api.definition(m,cause.source)?.[7];
+                if(cause&&(['fall','mirror'].includes(effect)||effect==='death-damage'&&cause.trigger))reason=cause.source[0]===loser?'trap-self':'effect';
+                else if(cause&&['cast','ability'].includes(entry.a.kind))reason=cause.source?.[0]===loser?'effect-self':'effect';
+                else if(m.version===1&&entry.a.kind==='choose'&&entry.a.use&&entry.coin===0&&previous.b[loser].h<= (api.definition(m,entry.a.id)[7]==='fall'?1200:1000))reason='trap-self';
+                else if(m.version===1&&entry.a.kind==='choose'&&entry.a.use&&entry.coin===1&&api.definition(m,entry.a.id)[7]==='mirror')reason='effect';
+            }
+        }
+        return {result,reason,c:m.b.c.h,n:m.b.n.h};
+    };
     api.historyValid=list=>list===undefined||Array.isArray(list)&&list.every((m,i)=>m.id===i+1&&api.valid(m)&&(i===list.length-1||!!m.b.result));
     return api;
 });

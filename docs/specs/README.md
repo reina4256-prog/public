@@ -1,5 +1,7 @@
 # ゲーム仕様書インデックス
 
+2026-12-25修正：[結果確認・罠リスク・明示任意効果](core/word_native_sealed_duel.md#native-sealed-result-and-intent)。全人物のsealed結果を確認まで保持し、最終HP／理由と既存声を接続。所有者／公開情報だけの罠判断、同一個体の明示召喚ドローを待機後に再検査する。保存形式／旧裁定は維持。検証・未確認はCURRENT、操作はPLAYER_GUIDE。
+
 2026-12-25本人訂正：[守備差分・罠のまとめ選択と効果音声](core/word_native_sealed_duel.md#native-sealed-defence-and-choices)。全3人物のsealedへ低攻撃対守備の差分HP、今回だけの複数見送り／後候補発動、公開費用・回復等の読み上げを共通接続。原rule・旧logは当時裁定を保持し、新actionのbattleタグで訂正を区別する。実読／検証状態はCURRENT、操作例はPLAYER_GUIDE参照。
 
 2026-12-25音声接続：[秘密対戦の公開行動と専用演出](core/word_native_sealed_duel.md#native-sealed-presentation)。全3人物の召喚・罠発動・破壊反応を、保存成功後の投影と既存人物声から順番に再生する。追加文章生成・保存形式変更なし、公開イベントごと音声・通常了承との重複なし。中断／再開・秘密境界と検証は正本／CURRENT、操作はPLAYER_GUIDEを参照する。

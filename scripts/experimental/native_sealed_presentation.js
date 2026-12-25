@@ -53,6 +53,11 @@ function build(match,from,{turnId,locale,character,style='',opponentName}){
             add(point.kind,point.view,data,speech,item);
         }
         add('complete',final,{move:entry.a.kind,id:entry.a.id||null,side:entry.a.id?.[0]||before.side});current=end;
+        if(!before.result&&after.result){const outcome=sealed.outcome(end),side=after.result==='n'?'n':'c';
+            const result=['c','n'].includes(outcome.result)?t('sealed.say.resultWin',speaker(outcome.result)):t('sealed.result',t('sealed.result.'+outcome.result));
+            const body=result+' '+t('sealed.say.resultHp',character.name,outcome.c,opponentName,outcome.n)+' '+t('sealed.reason.'+outcome.reason);
+            add('result',final,{side},{side,text:t('sealed.say.wrap.'+profile(side),body)});
+        }
     }
     if(!same(current.b,match.b))throw Error('presentation_replay');
     if(frames.some(f=>f.speech&&(f.speech.text.length>1200||!f.speech.text.trim())))throw Error('presentation_text');

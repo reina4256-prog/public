@@ -1,5 +1,7 @@
 # 新方式：普段読む入口
 
+2026-12-25：[結果保持・罠リスク・明示任意効果](../specs/core/word_native_sealed_duel.md#native-sealed-result-and-intent)。全人物共通の終了確認画面と最終HP／理由、既存声、秘密情報を使わない罠判断、明示召喚ドローの同一個体待機後処理を接続。操作はPLAYER_GUIDE、今回検証と実モデル／実TTSの未確認はCURRENTを参照。
+
 2026-12-25修正：[守備差分と罠の選択・効果音声](../specs/core/word_native_sealed_duel.md#native-sealed-defence-and-choices)。全人物の秘密対戦で守備差分HP、複数／全部見送りと後の罠の発動、公開効果説明を接続。旧履歴は書き換えず、新しい操作から適用する。操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#伏せ札と罠の専用対戦)、検証と未確認はCURRENT。
 
 2026-12-25実装：[冒険家・建築士の秘密対戦](../specs/core/word_native_sealed_duel.md#native-rival-sealed)。本人作成439文字ルールの人物指定開始を通常会話から接続。初回一生成の独立設計と全枠・人物別効果／戦略・5試合後の見直し、秘密／罠・任意効果待機と保存／再開を扱う。下の依頼時／以前の「人物指定は旧経路」はこのルールでは更新済み。一般自由ルール・旧対戦・全保留を維持。操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#伏せ札と罠の専用対戦)、検証／未確認はCURRENT。
