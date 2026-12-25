@@ -27,6 +27,22 @@
         repair:'自分のターンに表側で攻撃前に1回、自分のHPが8000未満ならこの個体の攻撃を放棄し、自分のHPを500回復する。この効果で8000を超えない。'
     };
     const PROFILES={adventurer:{species:['beetle','spirit'],effects:['aid','scout']},building:{species:['machine'],effects:['assembly','repair']}};
+    // Explicit execution contract approved for the six authored comeback cards.
+    // The original source prose remains immutable; these exact aliases do not
+    // make arbitrary prose executable or change any previous match dictionary.
+    const COMEBACK_TEXT={
+        knight:'相手の場のモンスターが自分より多い時、1ターンに1回HP500を払ってそのターン攻撃力2600にできる。直接攻撃不可。',
+        tailwind:'相手の場のモンスターが自分より2体以上多い時、味方モンスター2体までそのターンATK+1000。このターン直接攻撃は不可。発動後捨札へ。',
+        gust:'罠。相手モンスターが自分より2体以上多い時、相手の攻撃宣言に自分のHPを1000払い発動可。攻撃モンスターともう1体まで相手の手札へ戻し、攻撃を終了する。発動後は捨札へ。',
+        jack:'反転時、相手の場のモンスター数が自分より多ければ、ATK1800以下の表側モンスター1体を破壊できる。',
+        needle:'相手の罠が2枚以上ある時、自分のHPを1000払って発動。相手の罠を2枚まで選び破壊し捨札へ送る。伏せた内容は確認しない。',
+        patch:'捨て札のモンスター3枚を山札の底へ戻す。対戦中1回限定。発動後は捨札へ。'
+    };
+    const COMEBACK_PROGRAMS={
+        knight:{v:1,op:'knight'},tailwind:{v:1,op:'tailwind'},gust:{v:1,op:'gust'},
+        jack:{v:1,op:'jack'},needle:{v:1,op:'needle'},patch:{v:1,op:'patch'}
+    };
+    const comeback=id=>Object.hasOwn(COMEBACK_PROGRAMS,id);
     function designContract(person){const p=PROFILES[person];if(!p)return null;return {person,species:copy(p.species),requiredEffects:copy(p.effects),effects:{none:'',...Object.fromEntries(TEMPLATES),...Object.fromEntries(p.effects.map(id=>[id,RIVAL_TEXT[id]]))}};}
     function rivalPlan(c,person,rule,before=Infinity){const history=(c.sealed||[]).filter(m=>m.id<before&&m.version===3&&m.source.rule[0]===rule&&m.source.rival.person===person),last=history.at(-1);if(!last)return null;
         const rival=copy(last.source.rival),plan=rival.plan,completed=history.filter(m=>m.source.rival.plan.seed===plan.seed&&m.id>(plan.cursor||0)&&['c','n','draw'].includes(m.b.result));
@@ -46,8 +62,8 @@
         const species=art.find(a=>a[0]===d[1])?.[1];ok(legacy.SPECIES.includes(species));
         const text=normalize(d[4]).replace(/^\[(unit(?::basic)?|support|trap)\]/u,''),stat=/^攻撃力(\d+)[/・]防御力(\d+)。/u.exec(text);
         let kind='unit',atk=0,def=0,effect='none';
-        if(stat){atk=Number(stat[1]);def=Number(stat[2]);ok(atk<=4000&&def<=4000);const body=text.slice(stat[0].length);if(body){effect=TEMPLATES.find(a=>normalize(a[1])===body)?.[0]||(rival?Object.entries(RIVAL_TEXT).find(a=>normalize(a[1])===body)?.[0]:null);ok(['flip-heal','entry-draw','death-damage',...(rival?Object.keys(RIVAL_TEXT):[])].includes(effect));}}
-        else {kind='trap';effect=TEMPLATES.find(a=>normalize(a[1])===text)?.[0];ok(['barrier','pit'].includes(effect));}
+        if(stat){atk=Number(stat[1]);def=Number(stat[2]);ok(atk<=4000&&def<=4000);const body=text.slice(stat[0].length);if(body){effect=TEMPLATES.find(a=>normalize(a[1])===body)?.[0]||Object.entries(COMEBACK_TEXT).find(([id,t])=>['knight','jack'].includes(id)&&normalize(t)===body)?.[0]||(rival?Object.entries(RIVAL_TEXT).find(a=>normalize(a[1])===body)?.[0]:null);ok(['flip-heal','entry-draw','death-damage','knight','jack',...(rival?Object.keys(RIVAL_TEXT):[])].includes(effect));if(effect==='knight')ok(atk===1600);}}
+        else {effect=TEMPLATES.find(a=>normalize(a[1])===text)?.[0]||Object.entries(COMEBACK_TEXT).find(([id,t])=>!['knight','jack'].includes(id)&&normalize(t)===text)?.[0];ok(['barrier','pit','tailwind','gust','needle','patch'].includes(effect));kind=['tailwind','needle','patch'].includes(effect)?'support':'trap';}
         return [d[0],species,d[2],kind,0,atk,def,effect,d[4]];
     }
     function compile(src){
@@ -61,9 +77,11 @@
             ok(r.ids.every(id=>npc.some(d=>d[0]===id))&&npc.every(d=>r.ids.includes(d[0]))&&npc.filter(d=>d[3]==='unit').length>=2&&p.species.every(s=>npc.some(d=>d[1]===s))&&p.effects.every(e=>npc.some(d=>d[7]===e)));
             ok(npc.every(d=>!Object.keys(RIVAL_TEXT).includes(d[7])||p.effects.includes(d[7]))&&npc.every(d=>d[7]!=='aid'||d[1]==='spirit'));
             const effects={...copy(PROGRAMS),...Object.fromEntries(p.effects.map(id=>[id,copy(RIVAL_PROGRAMS[id])]))};
+            for(const d of [...cards,...npc])if(comeback(d[7]))effects[d[7]]=copy(COMEBACK_PROGRAMS[d[7]]);
             return {cards:{c:cards,n:npc},effects,n:copy(r.ids),strategy:r.text};}
         const base=legacy.create(1,n=>n-1),effects=copy(PROGRAMS);
         for(const d of base.cards.n)effects[d[7]]=base.effects[d[7]];
+        for(const d of cards)if(comeback(d[7]))effects[d[7]]=copy(COMEBACK_PROGRAMS[d[7]]);
         return {cards:{c:cards,n:base.cards.n.map(d=>[...d.slice(0,4),0,...d.slice(5)])},effects,n:base.decks.n,strategy:'Use own cards and public board. Summon strongest legal attacker, set traps, gamble only above2200 HP. Attack hidden targets without inspecting them; conserve attacks against stronger public defence.'};
     }
     function readiness(c,person='dealer'){const src=source(c);if(!matchesRule(src.rule?.[1]))return null;
@@ -74,43 +92,62 @@
     }
     function designedSource(preparation,design){ok(preparation?.ready&&preparation.design&&design&&Object.keys(design).sort().join(',')==='cards,ids,text');const src={...copy(preparation.source),rival:{person:preparation.design.person,...copy(design),plan:{seed:preparation.seed,revision:1,basis:[],cursor:null}}};create(1,n=>n-1,src);return src;}
     function shuffle(n,rng){const a=Array.from({length:n},(_,i)=>i);for(let i=n-1;i>0;i--){const j=rng(i+1);ok(Number.isSafeInteger(j)&&j>=0&&j<=i);[a[i],a[j]]=[a[j],a[i]];}return a;}
-    function initial(order){const p=s=>({h:8000,d:order[s].slice(5).map(i=>s+i),a:order[s].slice(0,5).map(i=>s+i),f:[],t:[],g:[],u:0});const b={turn:1,side:'c',c:p('c'),n:p('n'),wait:null,result:null};draw(b,'c');return b;}
+    function initial(order,extended=false){const p=s=>({h:8000,d:order[s].slice(5).map(i=>s+i),a:order[s].slice(0,5).map(i=>s+i),f:[],t:[],g:[],u:0});const b={turn:1,side:'c',c:p('c'),n:p('n'),wait:null,result:null};if(extended)b.x={t:[],g:[]};draw(b,'c');return b;}
     function create(id,rng,src){const spec=compile(src),decks={c:shuffle(src.deck.length,rng).map(i=>src.deck[i]),n:shuffle(spec.n.length,rng).map(i=>spec.n[i])},order={c:shuffle(decks.c.length,rng),n:shuffle(decks.n.length,rng)};
-        const m={version:src.rival?3:2,id,rules:src.rule[1],source:copy(src),effects:spec.effects,cards:spec.cards,decks,strategy:spec.strategy,order,log:[],b:initial(order)};ok(fits(m));return m;}
+        const m={version:src.rival?3:2,id,rules:src.rule[1],source:copy(src),effects:spec.effects,cards:spec.cards,decks,strategy:spec.strategy,order,log:[],b:initial(order,Object.keys(spec.effects).some(comeback))};ok(fits(m));return m;}
     function definition(m,id){if(typeof id!=='string'||!/^([cn])(0|[1-9]\d*)$/.test(id))return undefined;return m.cards[side(id)]?.find(d=>d[0]===m.decks[side(id)]?.[Number(id.slice(1))]);}
     const field=(b,id)=>typeof id==='string'?b[side(id)]?.f.find(f=>f[0]===id):null;
+    const extended=m=>Object.keys(m.effects).some(comeback);
+    function targets(m,b,w=b.wait){const s=side(w.action.id),o=other(s),e=w.mode;
+        if(e==='tailwind')return b[s].f.filter(f=>f[1]!=='h').map(f=>f[0]);
+        if(e==='needle')return b[o].t.map(t=>t[0]);
+        if(e==='patch')return b[s].g.filter(id=>definition(m,id)[3]==='unit');
+        return b[o].f.filter(f=>f[1]!=='h'&&(e!=='jack'||definition(m,f[0])[5]+f[6]<=1800)).map(f=>f[0]);
+    }
+    const bounds=e=>e==='patch'?[3,3]:e==='tailwind'||e==='needle'?[1,2]:[0,1];
+    function targetWait(b,id,mode,back){b.wait={kind:'target',action:{kind:'ability',id},ids:[id],at:0,no:[],mode,...(back?{back:copy(back)}:{})};}
+    function used(m,b,id,match=false){return (match?b.x.g:b.x.t).some(old=>side(old)===side(id)&&definition(m,old)[2]===definition(m,id)[2]);}
+    function returnHand(m,b,id,trace){const p=b[side(id)],at=p.f.findIndex(f=>f[0]===id);ok(at>=0);p.f.splice(at,1);p.a.push(id);notify(trace,'leave',b,{id,side:side(id)});}
+    function select(m,b,a,trace){const w=b.wait,s=side(w.action.id),e=w.mode,[min,max]=bounds(e),choices=targets(m,b,w);ok(a.id===w.action.id&&Array.isArray(a.ids)&&a.ids.length>=min&&a.ids.length<=max&&new Set(a.ids).size===a.ids.length&&a.ids.every(id=>choices.includes(id)));
+        b.wait=null;for(const id of a.ids){if(e==='tailwind'){const f=field(b,id);f[6]+=1000;f[7]=b.turn;notify(trace,'boost',b,{id,source:a.id,side:s,amount:1000});}
+            else if(e==='gust')returnHand(m,b,id,trace);else if(e==='patch'){b[s].g.splice(b[s].g.indexOf(id),1);b[s].d.push(id);notify(trace,'recycle',b,{id,source:a.id,side:s});}else remove(m,b,id,true,trace);}
+        victory(b);if(w.back&&!b.result)damage(m,b,w.back,trace);
+    }
     function notify(trace,kind,b,data={}){if(trace)trace(kind,copy(b),data);}
     function draw(b,s,trace){if(b[s].d.length)b[s].a.push(b[s].d.shift());else b.result=other(s);notify(trace,'draw',b,{side:s});}
     function victory(b){if(b.c.h<=0||b.n.h<=0)b.result=b.c.h<=0?(b.n.h<=0?'draw':'n'):'c';if(b.result)b.wait=null;}
     // Destruction has one exit point. Releases never call this function.
     function remove(m,b,id,destroyed=false,trace){const p=b[side(id)];for(const zone of ['f','t']){const at=p[zone].findIndex(f=>f[0]===id);if(at>=0){p[zone].splice(at,1);p.g.push(id);notify(trace,destroyed?'destroy':'leave',b,{id,side:side(id)});if(destroyed&&definition(m,id)[7]==='death-damage'){b[other(side(id))].h-=500;notify(trace,'hp',b,{side:other(side(id)),amount:-500,source:id});}return;}}throw Error('missing');}
-    function reveal(m,b,f,trace){if(f[1]!=='h')return;f[1]='d';notify(trace,'reveal',b,{id:f[0],side:side(f[0])});if(definition(m,f[0])[7]==='flip-heal'&&f[5]!==b.turn){f[5]=b.turn;b[side(f[0])].h+=500;notify(trace,'hp',b,{side:side(f[0]),amount:500,source:f[0]});}}
+    function reveal(m,b,f,trace,back){if(f[1]!=='h')return;f[1]='d';notify(trace,'reveal',b,{id:f[0],side:side(f[0])});if(definition(m,f[0])[7]==='flip-heal'&&f[5]!==b.turn){f[5]=b.turn;b[side(f[0])].h+=500;notify(trace,'hp',b,{side:side(f[0]),amount:500,source:f[0]});}
+        if(definition(m,f[0])[7]==='jack'&&f[5]!==b.turn){f[5]=b.turn;const s=side(f[0]);if(b[other(s)].f.length>b[s].f.length){const w={action:{id:f[0]},mode:'jack'};if(targets(m,b,w).length)targetWait(b,f[0],'jack',back);}}}
     function damage(m,b,a,trace){const f=field(b,a.id);if(!f)return;const s=side(a.id),o=other(s),atk=Math.max(0,definition(m,a.id)[5]+f[6]);
         if(a.target===o){b[o].h-=atk;notify(trace,'hp',b,{side:o,amount:-atk,source:a.id});victory(b);return;}
-        const target=field(b,a.target);if(!target)return;reveal(m,b,target,trace);const d=definition(m,a.target),defence=target[1]!=='a',power=defence?d[6]:Math.max(0,d[5]+target[6]);
+        const target=field(b,a.target);if(!target)return;reveal(m,b,target,trace,a);if(b.wait)return;const d=definition(m,a.target),defence=target[1]!=='a',power=defence?d[6]:Math.max(0,d[5]+target[6]);
         // Determine battle damage and simultaneous destruction before triggers.
         const dead=[];if(atk>power){dead.push(a.target);if(!defence){b[o].h-=atk-power;notify(trace,'hp',b,{side:o,amount:power-atk,source:a.id});}}else if(atk<power&&(!defence||a.battle===1)){if(!defence)dead.push(a.id);b[s].h-=power-atk;notify(trace,'hp',b,{side:s,amount:atk-power,source:a.target});}else if(atk===power&&!defence)dead.push(a.id,a.target);
         for(const id of dead)remove(m,b,id,true,trace);victory(b);
     }
-    function trapCost(m,id){return {barrier:500,pit:1000}[definition(m,id)?.[7]]||0;}
-    function eligible(m,b,id,a){const effect=definition(m,id)[7],t=b[side(id)].t.find(t=>t[0]===id),f=field(b,a.id);return t&&t[1]<b.turn&&b[side(id)].h>trapCost(m,id)&&(effect!=='pit'||f&&definition(m,a.id)[5]+f[6]>=2000);}
+    function trapCost(m,id){return {barrier:500,pit:1000,gust:1000}[definition(m,id)?.[7]]||0;}
+    function eligible(m,b,id,a){const effect=definition(m,id)[7],t=b[side(id)].t.find(t=>t[0]===id),f=field(b,a.id);return t&&t[1]<b.turn&&b[side(id)].h>trapCost(m,id)&&(effect!=='pit'||f&&definition(m,a.id)[5]+f[6]>=2000)&&(effect!=='gust'||b[side(a.id)].f.length>=b[side(id)].f.length+2);}
     function resolve(m,b,a,id,coin,trace){const s=side(a.id),o=other(s),effect=definition(m,id)[7];ok(eligible(m,b,id,a));b[o].h-=trapCost(m,id);notify(trace,'hp',b,{side:o,amount:-trapCost(m,id),source:id,cost:true});remove(m,b,id,false,trace);
         if(effect==='barrier'||effect==='shield'){ok(coin===null);return;}
         if(effect==='pit'){ok(coin===null);if(field(b,a.id))remove(m,b,a.id,true,trace);victory(b);return;}
+        if(effect==='gust'){ok(coin===null);returnHand(m,b,a.id,trace);if(targets(m,b,{action:{id},mode:'gust'}).length)targetWait(b,id,'gust');return;}
         ok(['mirror','fall'].includes(effect)&&(coin===0||coin===1));if(coin){if(effect==='fall'){if(field(b,a.id))remove(m,b,a.id,true,trace);}else {b[s].h-=1000;notify(trace,'hp',b,{side:s,amount:-1000,source:id});}}else {const amount=effect==='fall'?1200:1000;b[o].h-=amount;notify(trace,'hp',b,{side:o,amount:-amount,source:id});if(b[o].h>0)damage(m,b,a,trace);}victory(b);
     }
-    function actor(m){return m.b.wait?(m.b.wait.kind==='draw'?side(m.b.wait.ids[0]):other(side(m.b.wait.action.id))):m.b.side;}
+    function actor(m){return m.b.wait?(['draw','target'].includes(m.b.wait.kind)?side(m.b.wait.ids[0]):other(side(m.b.wait.action.id))):m.b.side;}
     // Per-action rule discriminator preserves every historical replay byte-for-byte.
     const currentAction=a=>['attack','choose','pass'].includes(a.kind)?{...a,battle:1}:a;
-    function step(m,board,a,coin=null,trace){const b=copy(board);ok(!b.result&&a&&typeof a==='object'&&!Array.isArray(a));const keys={summon:['kind','id','mode','release'],set:['kind','id'],mode:['kind','id','mode'],ability:['kind','id'],cast:['kind','id'],attack:['kind','id','target'],choose:['kind','id','use'],pass:['kind','ids'],end:['kind'],stop:['kind']}[a.kind];const tagged=Object.hasOwn(a,'battle');ok(!tagged||['attack','choose','pass'].includes(a.kind)&&a.battle===1);ok(keys&&Object.keys(a).length===keys.length+Number(tagged)&&keys.every(k=>Object.hasOwn(a,k)));
+    function step(m,board,a,coin=null,trace){const b=copy(board);ok(!b.result&&a&&typeof a==='object'&&!Array.isArray(a));const keys={summon:['kind','id','mode','release'],set:['kind','id'],mode:['kind','id','mode'],ability:['kind','id'],cast:['kind','id'],attack:['kind','id','target'],choose:['kind','id','use'],select:['kind','id','ids'],pass:['kind','ids'],end:['kind'],stop:['kind']}[a.kind];const tagged=Object.hasOwn(a,'battle');ok(!tagged||['attack','choose','pass'].includes(a.kind)&&a.battle===1);ok(keys&&Object.keys(a).length===keys.length+Number(tagged)&&keys.every(k=>Object.hasOwn(a,k)));
         if(a.kind==='stop'){ok(coin===null);b.result='stopped';b.wait=null;return b;}
         if(b.wait){const w=b.wait;let id=w.ids[w.at];
+            if(w.kind==='target'){ok(a.kind==='select'&&coin===null);select(m,b,a,trace);return b;}
             if(w.kind==='trap'&&a.kind==='pass'){ok(coin===null&&Array.isArray(a.ids)&&a.ids.length>=2&&same(a.ids,w.ids.slice(w.at,w.at+a.ids.length)));if(a.battle===1)w.action.battle=1;w.no.push(...a.ids);w.at+=a.ids.length;if(w.at===w.ids.length){b.wait=null;damage(m,b,w.action,trace);}victory(b);return b;}
             ok(a.kind==='choose'&&typeof a.use==='boolean');
             if(w.kind==='trap'&&a.use&&a.battle===1){const at=w.ids.indexOf(a.id,w.at);ok(at>=w.at);w.no.push(...w.ids.slice(w.at,at));w.at=at;id=w.ids[at];}
             ok(a.id===id);if(w.kind==='trap'&&a.battle===1)w.action.battle=1;
             if(w.kind==='draw'){ok(coin===null);b.wait=null;if(a.use)draw(b,side(id),trace);}
-            else if(a.use){resolve(m,b,w.action,id,coin,trace);b.wait=null;}else {ok(coin===null);w.no.push(id);w.at++;if(w.at===w.ids.length){b.wait=null;damage(m,b,w.action,trace);}}
+            else if(a.use){b.wait=null;resolve(m,b,w.action,id,coin,trace);}else {ok(coin===null);w.no.push(id);w.at++;if(w.at===w.ids.length){b.wait=null;damage(m,b,w.action,trace);}}
             victory(b);return b;
         }
         const s=b.side,p=b[s],d=definition(m,a.id),f=field(b,a.id),has=p.a.includes(a.id);ok(a.kind!=='choose');
@@ -118,13 +155,17 @@
             if(a.mode!=='h'&&d[7]==='entry-draw'){p.f.at(-1)[5]=b.turn;b.wait={kind:'draw',action:copy(a),ids:[a.id],at:0,no:[]};}
         }else if(a.kind==='set'){ok(has&&d[3]==='trap');p.a.splice(p.a.indexOf(a.id),1);p.t.push([a.id,b.turn]);
         }else if(a.kind==='mode'){ok(f&&side(a.id)===s&&f[3]!==b.turn&&f[4]!==b.turn&&['a','d'].includes(a.mode)&&f[1]!==a.mode&&(f[1]!=='h'||f[2]<b.turn));reveal(m,b,f,trace);f[1]=a.mode;f[3]=b.turn;
-        }else if(a.kind==='attack'){ok(coin===null&&f&&side(a.id)===s&&f[1]==='a'&&f[4]!==b.turn&&b.turn>1);const o=other(s),target=field(b,a.target);ok(target?side(a.target)===o:a.target===o&&!b[o].f.length);f[4]=b.turn;const ids=b[o].t.map(t=>t[0]).filter(id=>eligible(m,b,id,a));if(ids.length)b.wait={kind:'trap',action:copy(a),ids,at:0,no:[]};else damage(m,b,a,trace);
+        }else if(a.kind==='attack'){ok(coin===null&&f&&side(a.id)===s&&f[1]==='a'&&f[4]!==b.turn&&b.turn>1);const o=other(s),target=field(b,a.target);ok(target?side(a.target)===o:a.target===o&&!b[o].f.length&&f[7]!==b.turn);f[4]=b.turn;const ids=b[o].t.map(t=>t[0]).filter(id=>eligible(m,b,id,a));if(ids.length)b.wait={kind:'trap',action:copy(a),ids,at:0,no:[]};else damage(m,b,a,trace);
+        }else if(a.kind==='cast'&&['tailwind','needle','patch'].includes(d?.[7])){ok(has&&coin===null&&b.x);const e=d[7],o=other(s),w={action:a,mode:e};ok(!used(m,b,a.id,e==='patch')&&targets(m,b,w).length>=bounds(e)[0]);
+            if(e==='tailwind')ok(b[o].f.length>=p.f.length+2);if(e==='needle'){ok(b[o].t.length>=2&&p.h>1000);p.h-=1000;notify(trace,'hp',b,{side:s,amount:-1000,source:a.id,cost:true});}
+            (e==='patch'?b.x.g:b.x.t).push(a.id);p.a.splice(p.a.indexOf(a.id),1);p.g.push(a.id);targetWait(b,a.id,e);
         }else if(a.kind==='cast'){ok(has&&d[3]==='support'&&d[7]==='stake'&&p.h>500);p.h-=500;notify(trace,'hp',b,{side:s,amount:-500,source:a.id,cost:true});p.a.splice(p.a.indexOf(a.id),1);p.g.push(a.id);draw(b,s,trace);
+        }else if(a.kind==='ability'&&d?.[7]==='knight'){ok(f&&side(a.id)===s&&f[1]!=='h'&&f[5]!==b.turn&&f[4]!==b.turn&&coin===null&&p.h>500&&b[other(s)].f.length>p.f.length);p.h-=500;f[5]=b.turn;f[6]+=1000;f[7]=b.turn;notify(trace,'hp',b,{side:s,amount:-500,source:a.id,cost:true});notify(trace,'boost',b,{id:a.id,source:a.id,side:s,amount:1000});
         }else if(a.kind==='ability'&&m.version===3&&Object.hasOwn(RIVAL_PROGRAMS,d?.[7])){ok(f&&side(a.id)===s&&f[1]!=='h'&&f[5]!==b.turn&&coin===null);const e=d[7];
             if(e==='aid'||e==='repair'){ok(f[4]!==b.turn);if(e==='repair'){ok(p.h<8000);const previous=p.h;p.h=Math.min(8000,p.h+500);notify(trace,'hp',b,{side:s,amount:p.h-previous,source:a.id});}else {const targets=p.f.filter(v=>v!==f&&v[1]!=='h'&&definition(m,v[0])[1]==='beetle');ok(targets.length);for(const v of targets)v[6]+=400;}f[4]=b.turn;}
             else {ok(p.h>500);if(e==='assembly'){ok(p.f.some(v=>v!==f&&v[1]!=='h'&&definition(m,v[0])[1]==='machine'));f[6]+=600;}p.h-=500;notify(trace,'hp',b,{side:s,amount:-500,source:a.id,cost:true});if(e==='scout')draw(b,s,trace);}f[5]=b.turn;
         }else if(a.kind==='ability'){ok(f&&side(a.id)===s&&f[1]!=='h'&&f[5]!==b.turn&&['wager','dragon'].includes(d[7])&&(coin===0||coin===1));const cost=d[7]==='dragon'?1000:500;ok(p.h>cost);p.h-=cost;notify(trace,'hp',b,{side:s,amount:-cost,source:a.id,cost:true});f[5]=b.turn;if(coin)f[6]+=d[7]==='dragon'?1400:1200;else if(d[7]==='dragon')remove(m,b,a.id,true,trace);else f[6]=-d[5];
-        }else if(a.kind==='end'){ok(coin===null);for(const f of [...b.c.f,...b.n.f])f[6]=0;b.side=other(s);b.turn++;notify(trace,'turn',b,{side:b.side});draw(b,b.side,trace);
+        }else if(a.kind==='end'){ok(coin===null);for(const f of [...b.c.f,...b.n.f]){f[6]=0;if(f.length>7)f.length=7;}if(b.x)b.x.t=[];b.side=other(s);b.turn++;notify(trace,'turn',b,{side:b.side});draw(b,b.side,trace);
         }else throw Error('authored_action');
         if(a.kind!=='ability')ok(coin===null);victory(b);return b;
     }
@@ -132,29 +173,33 @@
     function needsCoin(m,a){return a.kind==='ability'&&['wager','dragon'].includes(definition(m,a.id)?.[7])||a.kind==='choose'&&a.use&&['mirror','fall'].includes(definition(m,a.id)?.[7]);}
     function apply(m,a,coin=null){a=currentAction(a);const next=copy(m);next.b=step(m,m.b,a,coin);next.log.push({a:copy(a),coin});ok(fits(next));return next;}
     // Read-only replay of already committed coins. No entropy or gameplay write.
-    function at(m,through){ok(Number.isSafeInteger(through)&&through>=0&&through<=m.log.length);let b=initial(m.order);for(const e of m.log.slice(0,through))b=step(m,b,e.a,e.coin);return {...copy(m),b,log:copy(m.log.slice(0,through))};}
+    function at(m,through){ok(Number.isSafeInteger(through)&&through>=0&&through<=m.log.length);let b=initial(m.order,extended(m));for(const e of m.log.slice(0,through))b=step(m,b,e.a,e.coin);return {...copy(m),b,log:copy(m.log.slice(0,through))};}
     function trace(m,a,coin,visit,replay=false){return step(m,m.b,replay?a:currentAction(a),coin,visit);}
-    function legal(m){if(m.b.result)return [];const b=m.b,s=actor(m),p=b[s];if(b.wait){const ids=b.wait.ids.slice(b.wait.at),id=ids[0],moves=[{kind:'choose',id,use:true},{kind:'choose',id,use:false}];if(b.wait.kind==='trap'){for(const id of ids.slice(1))moves.push({kind:'choose',id,use:true});for(let n=2;n<=ids.length;n++)moves.push({kind:'pass',ids:ids.slice(0,n)});}return moves;}const moves=[];
+    function accepts(m,a){try{if(m.b.result||m.b.wait?.kind!=='target'||a?.kind!=='select')return false;step(m,m.b,a,null);return true;}catch(_){return false;}}
+    function legal(m){if(m.b.result)return [];const b=m.b,s=actor(m),p=b[s];if(b.wait){if(b.wait.kind==='target'){const w=b.wait,ids=targets(m,b,w),[min]=bounds(w.mode);return (min===3?[ids.slice(0,3)]:[...(min===0?[[]]:[]),...ids.map(id=>[id])]).map(ids=>({kind:'select',id:w.action.id,ids})).filter(a=>accepts(m,a));}const ids=b.wait.ids.slice(b.wait.at),id=ids[0],moves=[{kind:'choose',id,use:true},{kind:'choose',id,use:false}];if(b.wait.kind==='trap'){for(const id of ids.slice(1))moves.push({kind:'choose',id,use:true});for(let n=2;n<=ids.length;n++)moves.push({kind:'pass',ids:ids.slice(0,n)});}return moves;}const moves=[];
         for(const id of p.a){const d=definition(m,id);if(d[3]==='unit')for(const mode of ['a','d','h'])moves.push({kind:'summon',id,mode,release:[]});else moves.push({kind:d[3]==='trap'?'set':'cast',id});}
         for(const f of p.f){for(const mode of ['a','d'])moves.push({kind:'mode',id:f[0],mode});moves.push({kind:'ability',id:f[0]});for(const target of b[other(s)].f.length?b[other(s)].f.map(f=>f[0]):[other(s)])moves.push({kind:'attack',id:f[0],target});}moves.push({kind:'end'});
         // Do not filter on future secret effects or capacity: that would give a
         // strategy a hidden-information oracle through the available move list.
         return moves.filter(a=>{try{step(m,b,a,needsCoin(m,a)?1:null);return true;}catch(_){return false;}});
     }
-    function view(m,s){const b=m.b,project=o=>{const p=b[o],own=o===s;return {hp:p.h,deck:p.d.length,hand:own?p.a.map(id=>({id,card:copy(definition(m,id))})):p.a.length,field:p.f.map(f=>({id:f[0],mode:f[1],...(own||f[1]!=='h'?{card:copy(definition(m,f[0])),bonus:f[6]}:{})})),traps:p.t.map(t=>({id:t[0],...(own?{card:copy(definition(m,t[0]))}:{})})),grave:p.g.map(id=>({id,card:copy(definition(m,id))}))};};
-        return {id:m.id,revision:m.log.length,turn:b.turn,side:b.side,result:b.result,c:project('c'),n:project('n'),wait:b.wait?{kind:b.wait.kind,actor:actor(m),action:copy(b.wait.action),candidate:actor(m)===s?b.wait.ids[b.wait.at]:null,...(actor(m)===s?{choices:b.wait.ids.slice(b.wait.at)}:{})}:null};}
+    function view(m,s){const b=m.b,project=o=>{const p=b[o],own=o===s;return {hp:p.h,deck:p.d.length,hand:own?p.a.map(id=>({id,card:copy(definition(m,id))})):p.a.length,field:p.f.map(f=>({id:f[0],mode:f[1],...(own||f[1]!=='h'?{card:copy(definition(m,f[0])),bonus:f[6],...(f[7]===b.turn?{noDirect:true}:{})}:{})})),traps:p.t.map(t=>({id:t[0],...(own?{card:copy(definition(m,t[0]))}:{})})),grave:p.g.map(id=>({id,card:copy(definition(m,id))}))};};
+        const w=b.wait,own=w&&actor(m)===s;
+        return {id:m.id,revision:m.log.length,turn:b.turn,side:b.side,result:b.result,c:project('c'),n:project('n'),...(b.x&&s?{limits:{turn:b.x.t.filter(id=>side(id)===s),match:b.x.g.filter(id=>side(id)===s),noDirect:b[s].f.filter(f=>f[7]===b.turn).map(f=>f[0])}}:{}),wait:w?{kind:w.kind,actor:actor(m),action:copy(w.action),candidate:own?w.ids[w.at]:null,...(own?{choices:w.kind==='target'?targets(m,b,w):w.ids.slice(w.at),...(w.kind==='target'?{effect:w.mode,min:bounds(w.mode)[0],max:bounds(w.mode)[1]}:{})}:{})}:null};}
+    function targetDecision(observation){const w=observation.wait,me=observation[w.actor],enemy=observation[other(w.actor)],rank=id=>{const i=[...me.field,...enemy.field,...me.grave].find(i=>i.id===id);return i?.card?(i.card[5]||0)+(i.bonus||0):0;};
+        const choices=[...w.choices].sort((a,b)=>rank(b)-rank(a));return {kind:'select',id:w.candidate,ids:choices.slice(0,w.max)};}
     function rivalStrategy(person,observation,moves){const me=observation.n,enemy=observation.c,byId=id=>[...me.hand,...me.field,...me.traps].find(i=>i.id===id),find=k=>moves.find(a=>a.kind===k);
-        if(observation.wait)return legacy.trapDecision(observation,moves,person);
+        if(observation.wait)return observation.wait.kind==='target'?targetDecision(observation):legacy.trapDecision(observation,moves,person);
         const summon=moves.filter(a=>a.kind==='summon'&&a.mode==='a').sort((a,b)=>{
             const rank=a=>{const d=byId(a.id).card;return d[5]+(person==='adventurer'&&d[7]==='aid'&&me.field.some(f=>f.card[1]==='beetle')?2000:0)+(person==='building'&&d[7]==='repair'&&me.hp<7000?2200:0);};return rank(b)-rank(a);})[0];
         if(summon)return summon;if(find('set'))return find('set');
         const ability=moves.find(a=>a.kind==='ability'&&(byId(a.id).card[7]!=='scout'||me.hp>2200&&me.deck>0));if(ability)return ability;
         return legacy.strategy(observation,moves.filter(a=>a.kind!=='ability'));}
-    function ai(m){ok(actor(m)==='n');const observation=view(m,'n'),moves=legal(m);if(m.version===3)return rivalStrategy(m.source.rival.person,observation,moves);if(observation.wait)return legacy.trapDecision(observation,moves,'dealer');const summon=moves.filter(a=>a.kind==='summon'&&a.mode==='a').sort((a,b)=>definition(m,b.id)[5]-definition(m,a.id)[5])[0];if(summon)return summon;return legacy.strategy(observation,moves);}
+    function ai(m){ok(actor(m)==='n');const observation=view(m,'n'),moves=legal(m);if(m.version===3)return rivalStrategy(m.source.rival.person,observation,moves);if(observation.wait)return observation.wait.kind==='target'?targetDecision(observation):legacy.trapDecision(observation,moves,'dealer');const summon=moves.filter(a=>a.kind==='summon'&&a.mode==='a').sort((a,b)=>definition(m,b.id)[5]-definition(m,a.id)[5])[0];if(summon)return summon;return legacy.strategy(observation,moves);}
     function valid(m){try{ok(m&&Object.keys(m).sort().join(',')==='b,cards,decks,effects,id,log,order,rules,source,strategy,version'&&m.version===(m.source.rival?3:2)&&Number.isSafeInteger(m.id)&&m.id>0&&m.rules===m.source.rule[1]);const spec=compile(m.source);ok(same(m.cards,spec.cards)&&same(m.effects,spec.effects)&&m.strategy===spec.strategy);
         for(const s of ['c','n']){const slots=s==='c'?m.source.deck:spec.n;ok(Array.isArray(m.decks[s])&&same([...m.decks[s]].sort(),[...slots].sort())&&same([...m.order[s]].sort((a,b)=>a-b),Array.from({length:slots.length},(_,i)=>i)));}
-        let b=initial(m.order);for(const e of m.log){ok(Object.keys(e).sort().join(',')==='a,coin');b=step(m,b,e.a,e.coin);}return same(b,m.b)&&fits(m);
+        let b=initial(m.order,extended(m));for(const e of m.log){ok(Object.keys(e).sort().join(',')==='a,coin');b=step(m,b,e.a,e.coin);}return same(b,m.b)&&fits(m);
     }catch(_){return false;}}
     function sourceValid(c,m){try{if(![2,3].includes(m.version))return true;const {rival,...base}=m.source;if(m.source.through>c.commands.length||!same(source(c,m.source.through),base))return false;if(m.version!==3)return !rival;const previous=rivalPlan(c,rival.person,base.rule[0],m.id);return previous?same(previous,rival):same(rival.plan,{seed:m.id,revision:1,basis:[],cursor:null});}catch(_){return false;}}
-    return {RULES,matchesRule,source,readiness,designContract,designedSource,create,apply,at,trace,valid,view,legal,ai,rivalStrategy,needsCoin,definition,fits,actor,sourceValid};
+    return {RULES,matchesRule,source,readiness,designContract,designedSource,create,apply,at,trace,valid,view,legal,accepts,ai,rivalStrategy,needsCoin,definition,fits,actor,sourceValid,COMEBACK_TEXT};
 });

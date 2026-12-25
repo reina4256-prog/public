@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-25逆転札：[6効果の正本](../specs/core/word_native_sealed_duel.md#native-sealed-comeback)。authoredの厳密alias／v1 opcode・compile／step／target wait／select／actor／view／legal／AI・再演が実行を所有。chatは対象意図・同source実waitのfollowup再検査と可逆tuple投影、sealedは人物別gustリスク、sealed_ui／presentation／七catalogは適用効果・待機／期限・音声を所有。storeの原子的completion／予約・backup、casino.sourceValid／runtime・過去全履歴、preload／window／archive・旧voiceを依存確認。sealed.testの新旧／全人物・容量／非公開・保存失敗と、smoke_native_sealedの--comeback（全3人物）／既存v1/v2/v3・七言語二幅／実diskを検証し、実モデル／実TTSと分ける。
+
 2026-12-25：[結果／罠判断／明示効果正本](../specs/core/word_native_sealed_duel.md#native-sealed-result-and-intent)。sealed.outcomeが旧log／coinから理由を導出、trapDecisionが所有者／公開情報だけの人物別リスクを所有。authored.ai／rivalStrategyを接続。chat.proposal／advanceがsummon.followupの実個体／条件・match／turn／draw待機再検査、既存store completionが二actionの原子的保存を所有。sealed_uiの結果確認／中断復帰、casino_uiの旧卓排他・music投影、presentation result／既存voice・七catalogが結果台詞を所有。旧v1/v2/v3・casino.valid/source／runtime・全人物入口・保存予約／backup・preload／window／archiveを依存確認し、sealed.test・全回帰・smoke全人物／七言語と実disk再開を検証する。
 
 2026-12-25守備／罠訂正：[守備差分と複数選択正本](../specs/core/word_native_sealed_duel.md#native-sealed-defence-and-choices)。sealed/authoredのstep・apply・at/traceがbattle actionタグによる旧再演互換、守備差分／勝敗とwait prefixを所有。legal/viewとnative_sealed_chatがowner候補／一括見送り・後候補の意図・合法性、presentationが公開費用・HP変化音声、sealed_uiが訂正／候補／履歴、七catalog工具が翻訳を所有。native_storeの原子的保存／backup・容量／全字枠、voiceの人物配役／上限／中断、旧runtime/source/rendererと全人物を依存確認する。sealed.test、全回帰・smokeのv1/v2/v3全人物／七言語・実disk再開を検証し、実TTS／実モデルと区別する。

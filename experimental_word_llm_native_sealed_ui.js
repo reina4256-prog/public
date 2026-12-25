@@ -13,7 +13,7 @@
         const paint=()=>{if(!img.complete||!img.naturalWidth)return;const a=window.NativeCasinoArt?.[d[1]];if(!a)return;canvas.getContext('2d').drawImage(img,a.sx,a.sy,a.sw,a.sh,0,0,240,190);};
         if(!img){img=new Image();pictures.set(d[1],img);img.src=d[1]+'_card.png';}if(img.complete)paint();else img.addEventListener('load',paint,{once:true});
         node('p',box,d[3]==='unit'?(d[4]?'★'+d[4]+' · ':'')+'ATK '+d[5]+' / DEF '+d[6]:t('sealed.'+d[3]));
-        const detail=node('details',box);node('summary',detail,t('📊 詳細'));node('p',detail,d.length===9&&!/^r[1-9]\d*$/.test(d[0])?window.NativeCasino.cardDisplay([d[0],'',d[2],'0',d[8]]).effect:t('sealed.effect.'+d[7]));if(item.bonus)node('small',box,'ATK '+(item.bonus>0?'+':'')+item.bonus);return box;
+        const detail=node('details',box);node('summary',detail,t('📊 詳細'));node('p',detail,d.length===9&&!/^r[1-9]\d*$/.test(d[0])?window.NativeCasino.cardDisplay([d[0],'',d[2],'0',d[8]]).effect:t('sealed.effect.'+d[7]));if(NativeSealed.authored.COMEBACK_TEXT[d[7]])node('p',detail,t('sealed.appliedEffect',t('sealed.effect.'+d[7])));if(item.bonus)node('small',box,'ATK '+(item.bonus>0?'+':'')+item.bonus);if(item.noDirect)node('small',box,t('sealed.noDirect'));return box;
     }
     // This visual layer receives only the owner's/public projection. It never
     // joins opaque instances to the saved opponent definitions or deck order.
@@ -28,13 +28,13 @@
         const heading=node('header',host);heading.className='sealed-heading';node('h3',heading,t('sealed.board'));
         const help=node('details',heading);node('summary',help,t('対戦ルール'));node('p',help,t('sealed.conversation'));node('p',help,m.version>=2?m.rules:t('sealed.rules'));node('p',help,t(m.version>=2?'sealed.authoredTimings':'sealed.timings'));if(noticeKey){const notice=node('p',host,t(noticeKey));notice.id='native-sealed-status';notice.setAttribute('role','status');}
         node('p',help,t('sealed.battleCorrection'));
-        if(!playback&&!v.result&&v.wait&&v.wait.actor==='c'&&v.wait.kind!=='draw')node('p',host,t('sealed.choices',v.wait.choices.join(' / ')));
+        if(!playback&&!v.result&&v.wait&&v.wait.actor==='c'&&v.wait.kind==='trap')node('p',host,t('sealed.choices',v.wait.choices.join(' / ')));
         if(!playback&&v.result){
             const outcome=NativeSealed.outcome(m),result=node('section',host);result.id='native-sealed-result';result.setAttribute('role','status');
             node('h2',result,t('sealed.result',resultText(m)));node('p',result,t('sealed.finalHp',outcome.c,outcome.n));node('p',result,t('sealed.reason.'+outcome.reason));
             const back=node('button',result,t('sealed.resultConfirm'));back.type='button';back.onclick=()=>{dismissed=resultKey(m);key='';render(game);window.NativeCasinoUI.showRoom();};
         }
-        if(m){if(!playback&&!v.result&&v.wait){const waiting=node('div',host);waiting.className='sealed-pending';waiting.setAttribute('role','status');node('p',waiting,v.wait.kind==='draw'?t('sealed.drawWait',v.wait.candidate):t('sealed.wait',v.wait.action.id,v.wait.action.target));node('p',waiting,v.wait.actor==='c'?t(v.wait.kind==='draw'?'sealed.effectRespond':'sealed.respond',v.wait.candidate):t('sealed.npc'));}node('p',host,t('sealed.turn',v.turn,t(v.side==='c'?'この子のデッキ':'相手のデッキ')));
+        if(m){if(!playback&&!v.result&&v.wait){const waiting=node('div',host);waiting.className='sealed-pending';waiting.setAttribute('role','status');if(v.wait.kind==='target')node('p',waiting,v.wait.actor==='c'?t('sealed.targetWait',v.wait.candidate,v.wait.min,v.wait.max,v.wait.choices.join(' / ')):t('sealed.npc'));else {node('p',waiting,v.wait.kind==='draw'?t('sealed.drawWait',v.wait.candidate):t('sealed.wait',v.wait.action.id,v.wait.action.target));node('p',waiting,v.wait.actor==='c'?t(v.wait.kind==='draw'?'sealed.effectRespond':'sealed.respond',v.wait.candidate):t('sealed.npc'));}}node('p',host,t('sealed.turn',v.turn,t(v.side==='c'?'この子のデッキ':'相手のデッキ')));
             const opponent=node('header',host);opponent.className='sealed-hud';opponent.dataset.side='n';
             const person=m.source?.rival?.person||'dealer',info=NativeCasino.PEOPLE[person],portrait=node('span',opponent);portrait.className='native-dealer';portrait.setAttribute('role','img');portrait.setAttribute('aria-label',t(info.name));if(person!=='dealer'){portrait.style.backgroundImage='url("'+info.skin+'_battle_enemy.png")';portrait.style.backgroundPosition='center';portrait.style.backgroundSize='contain';portrait.style.backgroundRepeat='no-repeat';}node('strong',opponent,t(info.name)+' · HP '+v.n.hp);node('span',opponent,t('sealed.count',v.n.deck,v.n.hand));
             const backs=node('div',opponent);backs.className='sealed-hidden-hand';backs.setAttribute('aria-label',t('相手の手札は非公開です。'));backs.setAttribute('role','img');for(let i=0;i<Math.min(v.n.hand,8);i++)node('span',backs).className='sealed-hand-back';

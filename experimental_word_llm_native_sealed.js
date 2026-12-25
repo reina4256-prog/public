@@ -120,6 +120,7 @@
             const effect=me.traps.find(t=>t.id===move.id)?.card?.[7];let risk;
             if(effect==='barrier')risk=loss(500);
             else if(effect==='pit')risk=loss(1000+death);
+            else if(effect==='gust')risk=loss(1000)-(1-aversion)*Math.min(800,atk/2);
             else if(effect==='shield')risk=0;
             else if(effect==='fall'||effect==='mirror'){
                 const failure=effect==='fall'?1200:1000,success=effect==='fall'?loss(death):-Math.min(500,enemy.hp);

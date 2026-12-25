@@ -1,5 +1,7 @@
 # 新方式：普段読む入口
 
+2026-12-25：[本人作成の逆転札6枚](../specs/core/word_native_sealed_duel.md#native-sealed-comeback)へホスト実行・対象選択待ちを接続。作成／deck保存は成功していたが対戦adapterが未対応だったため、本人原文を変えず明示承認の詳細解釈で扱う。操作はPLAYER_GUIDE、検証・残項目はCURRENT。
+
 2026-12-25：[結果保持・罠リスク・明示任意効果](../specs/core/word_native_sealed_duel.md#native-sealed-result-and-intent)。全人物共通の終了確認画面と最終HP／理由、既存声、秘密情報を使わない罠判断、明示召喚ドローの同一個体待機後処理を接続。操作はPLAYER_GUIDE、今回検証と実モデル／実TTSの未確認はCURRENTを参照。
 
 2026-12-25修正：[守備差分と罠の選択・効果音声](../specs/core/word_native_sealed_duel.md#native-sealed-defence-and-choices)。全人物の秘密対戦で守備差分HP、複数／全部見送りと後の罠の発動、公開効果説明を接続。旧履歴は書き換えず、新しい操作から適用する。操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#伏せ札と罠の専用対戦)、検証と未確認はCURRENT。
