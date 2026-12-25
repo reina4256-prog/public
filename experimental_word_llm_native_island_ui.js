@@ -3,10 +3,20 @@
     const $=id=>document.getElementById(id),api=window.nativeMemory,t=(s,...a)=>window.GameI18n.translate(s).replace(/\{\{(\d+)\}\}/g,(_,n)=>String(a[Number(n)]??''));
     let state=null,busy=false,blocked=false,paused=false,answers=[],question=0,lastPulse=0,pulsing=false,screen='logo',startingNew=false;
     let strokes=[],pointer=null;
-    let resuming=false;
+    let resuming=false,watchEpoch=0;
     const passage=window.NativePassageUI=NativePassage.create();let lastFrame=0;
     function interruptResume(){if(resuming){resuming=false;api.cancel();}}
-    function finishBattle(){window.NativeSealedUI?.finish();window.NativeCasinoUI?.finish();}
+    function finishBattle(){watchEpoch++;window.NativeSealedUI?.notice(null);window.NativeSealedUI?.finish();window.NativeCasinoUI?.finish();}
+    async function watchBattle(token,allowed,epoch){
+        window.NativeSealedUI.notice('sealed.watching');meters();
+        try{while(token&&epoch===watchEpoch&&allowed()){
+            const m=state.game.casino.sealed.at(-1),r=await api.sealedNext({token,match:m.id,revision:m.log.length,turn:state.turns.length});
+            if(!r.ok){if(r.error==='save')blocked=true;if(r.error==='save'||epoch===watchEpoch&&allowed())status(errors[r.error]||errors.failed);break;}
+            window.NativeSealedUI.prepare(epoch===watchEpoch&&allowed()?r.presentation:null);state=r.state;render();
+            if(epoch!==watchEpoch||!allowed())break;
+            await window.NativeSealedUI.present(state.turns.at(-1).id,()=>epoch===watchEpoch&&allowed());token=r.autoplay;
+        }}finally{api.cancel();window.NativeSealedUI.notice(null);meters();}
+    }
     const calendarZone=$('calendar-zone'),calendarHemisphere=$('calendar-hemisphere');
     for(const zone of ['UTC',...(Intl.supportedValuesOf?.('timeZone')||[])]){const o=document.createElement('option');o.value=zone;o.textContent=zone;o.dataset.i18nSkip='';calendarZone.append(o);}
     function renderCalendar(){const settings=state?.game?.calendarSettings||NativeCalendar.defaults();
@@ -217,11 +227,12 @@
     $('compose').onsubmit=async event=>{event.preventDefault();if(busy||blocked||!state?.game)return;const input=$('input').value;if(!input.trim())return;passage.cancel();finishBattle();
         if(window.NativePracticeUI?.interrupt())api.cancel();window.NativeVoiceUI.stop();window.NativeVoiceUI.prime();
         busy=true;$('send').disabled=true;$('back-title').disabled=true;$('locale').disabled=true;$('cancel').hidden=false;status('返答を待っています…');
-        const m=state.game.casino?.sealed?.at(-1),expectation={match:m?.id||0,revision:m?.log.length||0,turn:state.turns.length};
+        const epoch=watchEpoch,m=state.game.casino?.sealed?.at(-1),expectation={match:m?.id||0,revision:m?.log.length||0,turn:state.turns.length};
         try{const result=await api.submit(input,$('locale').value,expectation);if(result.state){window.NativeSealedUI?.prepare(result.ok?result.presentation:null);state=result.state;if($('input').value===input)$('input').value='';render();if(result.ok&&!result.sealed)window.NativePracticeUI?.afterChat(state);}
             if(result.error==='save')blocked=true;status(result.ok?(state.turns.at(-1)?.actionCheck?.accepted===false?'行動案は実行条件を満たさず、実行していません。':''):result.reason==='casino_placement'?'配置フェーズの制約を満たさない返答だったため、盤面は変更していません。基本ユニットだけを配置し、準備ができたら配置完了を指示してください。':errors[result.error]||errors.failed);
             const allowed=()=>!paused&&!document.hidden&&$('chat-view').hidden===false&&!$('input').value.trim(),handled=result.ok&&(result.sealed?await window.NativeSealedUI.present(state.turns.at(-1).id,allowed):await window.NativeCasinoUI.present(state.turns.at(-1).id,allowed));
-            if(result.ok&&!handled&&allowed())window.NativeVoiceUI.reply(state.turns.at(-1).id);
+            if(result.ok&&!handled&&allowed())await window.NativeVoiceUI.reply(state.turns.at(-1).id,!!result.autoplay);
+            if(result.ok&&result.autoplay&&epoch===watchEpoch&&allowed())await watchBattle(result.autoplay,allowed,epoch);
         }catch(_){status(errors.failed);}finally{busy=false;$('send').disabled=blocked;$('back-title').disabled=false;$('locale').disabled=false;$('cancel').hidden=true;if(!blocked&&!document.body.classList.contains('native-table-active'))$('input').focus();warmup();}};
     $('cancel').onclick=()=>{passage.cancel();finishBattle();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();api.cancel();};$('pause').onclick=()=>{finishBattle();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();paused=!paused;meters();if(paused&&!busy)api.cancel();else warmup();};
     for(const tab of ['chat','diary','stars'])$('tab-'+tab).onclick=()=>{finishBattle();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();for(const name of ['chat','diary','stars']){$(name+'-view').hidden=name!==tab;$('tab-'+name).setAttribute('aria-pressed',String(name===tab));}$('workspace').classList.toggle('reading',tab!=='chat');renderPanels();if(tab!=='chat'&&!busy)api.cancel();else warmup();};

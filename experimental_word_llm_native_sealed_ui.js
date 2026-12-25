@@ -28,6 +28,7 @@
         const heading=node('header',host);heading.className='sealed-heading';node('h3',heading,t('sealed.board'));
         const help=node('details',heading);node('summary',help,t('対戦ルール'));node('p',help,t('sealed.conversation'));node('p',help,m.version>=2?m.rules:t('sealed.rules'));node('p',help,t(m.version>=2?'sealed.authoredTimings':'sealed.timings'));if(noticeKey){const notice=node('p',host,t(noticeKey));notice.id='native-sealed-status';notice.setAttribute('role','status');}
         node('p',help,t('sealed.battleCorrection'));
+        if(noticeKey==='sealed.watching'){const stop=node('button',heading,t('sealed.watchStop'));stop.type='button';stop.onclick=()=>document.getElementById('cancel').click();}
         if(!playback&&!v.result&&v.wait&&v.wait.actor==='c'&&v.wait.kind==='trap')node('p',host,t('sealed.choices',v.wait.choices.join(' / ')));
         if(!playback&&v.result){
             const outcome=NativeSealed.outcome(m),result=node('section',host);result.id='native-sealed-result';result.setAttribute('role','status');
@@ -67,7 +68,7 @@
                     if(frame.speech){node('strong',cutin,frame.speech.speaker);node('p',cutin,frame.speech.text);}
                     if(frame.card)describe(cutin,frame.card);
                     if(frame.kind==='hp'){const pop=node('strong',cutin,(frame.amount>0?'+':'')+frame.amount+' HP');pop.className='sealed-hp-pop';pop.dataset.heal=frame.amount>0;}
-                    let spoken=false;if(frame.speech&&allowed()){p.voice=true;try{spoken=await window.NativeVoiceUI.sealed(turnId,index);}finally{p.voice=false;}}
+                    let spoken=false;if(frame.speech&&allowed()){p.voice=true;try{spoken=await window.NativeVoiceUI.sealed(turnId,index,p.plan.to);}finally{p.voice=false;}}
                     if(p.controller.signal.aborted)break;
                     if(frame.speech&&!spoken)await wait(p,reduced?100:700);
                     overlay.dataset.phase='effect';

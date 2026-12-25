@@ -1,5 +1,7 @@
 # 新方式：普段読む入口
 
+2026-12-26：[おまかせ観戦対戦](../specs/core/word_native_sealed_duel.md#native-sealed-watch)。最初の明示依頼でこの子が終局まで一手ずつ判断し、既存音声と演出を待つ。全人物・停止／保存再開と結果確認を共用。操作はPLAYER_GUIDE、検証／未確認はCURRENT。
+
 2026-12-25：[本人作成の逆転札6枚](../specs/core/word_native_sealed_duel.md#native-sealed-comeback)へホスト実行・対象選択待ちを接続。作成／deck保存は成功していたが対戦adapterが未対応だったため、本人原文を変えず明示承認の詳細解釈で扱う。操作はPLAYER_GUIDE、検証・残項目はCURRENT。
 
 2026-12-25：[結果保持・罠リスク・明示任意効果](../specs/core/word_native_sealed_duel.md#native-sealed-result-and-intent)。全人物共通の終了確認画面と最終HP／理由、既存声、秘密情報を使わない罠判断、明示召喚ドローの同一個体待機後処理を接続。操作はPLAYER_GUIDE、今回検証と実モデル／実TTSの未確認はCURRENTを参照。

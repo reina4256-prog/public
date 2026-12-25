@@ -16428,5 +16428,9 @@
   "sealed.authored-needle": "No seu turno, se o oponente tiver pelo menos duas armadilhas baixadas e seu HP superar 1000, pague 1000 HP e destrua uma ou duas delas pelo ID, sem ver o conteúdo oculto. Uma vez por nome por turno.",
   "相手の罠が2枚以上ある時、自分のHPを1000払って発動。相手の罠を2枚まで選び破壊し捨札へ送る。伏せた内容は確認しない。": "No seu turno, se o oponente tiver pelo menos duas armadilhas baixadas e seu HP superar 1000, pague 1000 HP e destrua uma ou duas delas pelo ID, sem ver o conteúdo oculto. Uma vez por nome por turno.",
   "sealed.authored-patch": "No seu turno escolha exatamente três monstros do descarte e devolva-os ao fundo do baralho na ordem indicada. Não compre nem embaralhe. Uma vez por nome por partida. O suporte usado vai para o descarte.",
-  "捨て札のモンスター3枚を山札の底へ戻す。対戦中1回限定。発動後は捨札へ。": "No seu turno escolha exatamente três monstros do descarte e devolva-os ao fundo do baralho na ordem indicada. Não compre nem embaralhe. Uma vez por nome por partida. O suporte usado vai para o descarte."
+  "捨て札のモンスター3枚を山札の底へ戻す。対戦中1回限定。発動後は捨札へ。": "No seu turno escolha exatamente três monstros do descarte e devolva-os ao fundo do baralho na ordem indicada. Não compre nem embaralhe. Uma vez por nome por partida. O suporte usado vai para o descarte.",
+  "sealed.watching": "Combate automático: cada ação aguarda a voz e a animação. Cancele ou pause para parar. Peça “pense e lute por mim” para continuar.",
+  "おまかせ対戦中。各動作の声と演出を待って進みます。「中止」または一時停止で操作を止められます。再開は「考えて戦って」と頼んでください。": "Combate automático: cada ação aguarda a voz e a animação. Cancele ou pause para parar. Peça “pense e lute por mim” para continuar.",
+  "sealed.watchStop": "Parar combate automático",
+  "おまかせ操作を止める": "Parar combate automático"
 }

@@ -16428,5 +16428,9 @@
   "sealed.authored-needle": "In deinem Zug, wenn der Gegner mindestens zwei gesetzte Fallen hat und du über 1000 HP hast: Zahle 1000 HP und zerstöre ein oder zwei Fallen anhand ihrer IDs, ohne verdeckte Inhalte anzusehen. Einmal pro Kartenname und Zug.",
   "相手の罠が2枚以上ある時、自分のHPを1000払って発動。相手の罠を2枚まで選び破壊し捨札へ送る。伏せた内容は確認しない。": "In deinem Zug, wenn der Gegner mindestens zwei gesetzte Fallen hat und du über 1000 HP hast: Zahle 1000 HP und zerstöre ein oder zwei Fallen anhand ihrer IDs, ohne verdeckte Inhalte anzusehen. Einmal pro Kartenname und Zug.",
   "sealed.authored-patch": "Wähle in deinem Zug genau drei Monster aus deinem Ablagestapel und lege sie in der angegebenen Reihenfolge unter dein Deck. Kein Ziehen oder Mischen. Einmal pro Kartenname und Partie. Die verwendete Unterstützung wird abgelegt.",
-  "捨て札のモンスター3枚を山札の底へ戻す。対戦中1回限定。発動後は捨札へ。": "Wähle in deinem Zug genau drei Monster aus deinem Ablagestapel und lege sie in der angegebenen Reihenfolge unter dein Deck. Kein Ziehen oder Mischen. Einmal pro Kartenname und Partie. Die verwendete Unterstützung wird abgelegt."
+  "捨て札のモンスター3枚を山札の底へ戻す。対戦中1回限定。発動後は捨札へ。": "Wähle in deinem Zug genau drei Monster aus deinem Ablagestapel und lege sie in der angegebenen Reihenfolge unter dein Deck. Kein Ziehen oder Mischen. Einmal pro Kartenname und Partie. Die verwendete Unterstützung wird abgelegt.",
+  "sealed.watching": "Automatischer Kampf: Jeder Zug wartet auf Stimme und Darstellung. Abbrechen oder pausieren stoppt die Automatik. Zum Fortsetzen „Denk nach und kämpfe für mich“ sagen.",
+  "おまかせ対戦中。各動作の声と演出を待って進みます。「中止」または一時停止で操作を止められます。再開は「考えて戦って」と頼んでください。": "Automatischer Kampf: Jeder Zug wartet auf Stimme und Darstellung. Abbrechen oder pausieren stoppt die Automatik. Zum Fortsetzen „Denk nach und kämpfe für mich“ sagen.",
+  "sealed.watchStop": "Automatik stoppen",
+  "おまかせ操作を止める": "Automatik stoppen"
 }

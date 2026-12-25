@@ -29,6 +29,7 @@ function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null}={}
     ipcMain.handle('native-practice-next',(event,id)=>allowed(event)?session.practiceNext(id):{ok:false,error:'input'});
     ipcMain.handle('native-storage-rotate',(event,id)=>allowed(event)?session.storageRotate(id):{ok:false,error:'input'});
     ipcMain.handle('native-sealed-action',(event,request)=>allowed(event)?session.sealedAction(request):{ok:false,error:'input'});
+    ipcMain.handle('native-sealed-next',(event,request)=>allowed(event)?session.sealedNext(request):{ok:false,error:'input'});
     const mentorStop=event=>{if(allowed(event)){session.mentorStop();voice?.cancel();}};
     ipcMain.on('native-mentor-stop',mentorStop);
     ipcMain.handle('native-voice-load',event=>allowed(event)&&voice?voice.load():{ok:false,error:'missing'});
@@ -54,6 +55,7 @@ function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null}={}
         ipcMain.removeHandler('native-practice-next');
         ipcMain.removeHandler('native-storage-rotate');
         ipcMain.removeHandler('native-sealed-action');
+        ipcMain.removeHandler('native-sealed-next');
         ipcMain.removeHandler('native-calendar-settings');
         for(const name of ['native-enter','native-leave','native-resume-report'])ipcMain.removeHandler(name);
     });

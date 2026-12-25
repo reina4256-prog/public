@@ -4,8 +4,51 @@ const sealed=require('../experimental_word_llm_native_sealed'),core=require('../
 const {createSession,createStore}=require('../scripts/experimental/native_store');
 const chat=require('../scripts/experimental/native_sealed_chat');
 const authored=sealed.authored;
+const companion=require('../scripts/experimental/native_sealed_companion');
 const presentation=require('../scripts/experimental/native_sealed_presentation');
 const stage=(m,from=0,locale='ja')=>presentation.build(m,from,{turnId:'test-turn',locale,character:{name:'Companion'},opponentName:core.game.casino.PEOPLE[m.source?.rival?.person||'dealer'].name});
+
+test('watch start routing accepts combined instructions in seven locales while retaining negation and quotation guards',()=>{
+    const g=comebackState('adventurer').game,c=core.game.casino;
+    for(const input of ['冒険家さんと新しく対戦をはじめて、バールくんが考えて戦って','Start a new match with the adventurer, think and fight for me','和冒险家开始新的对战，自己思考并战斗','Начни матч с искателем приключений, думай и сражайся за меня','Empieza una partida con la aventurera, piensa y lucha por mí','Comece uma partida com a aventureira, pense e lute por mim','Starte ein Spiel mit der Abenteurerin, denk nach und kämpfe für mich'])assert.ok(chat.routes(g,input,c),input);
+    for(const input of ['冒険家さんと新しく対戦をはじめて、考えて戦ってとはどういう意味？','「冒険家さんと新しく対戦をはじめて、考えて戦って」と言いました','冒険家さんと新しく対戦をはじめて、考えて戦わないで'])assert.equal(chat.routes(g,input,c),false,input);
+});
+
+test('companion policy also completes saved fixed v1 without changing its rules',()=>{
+    let m=sealed.create(1,n=>n-1);for(let i=0;!m.b.result;i++){assert.ok(i<500);const a=sealed.actor(m)==='n'?sealed.ai(m):companion.decide(sealed.view(m,'c'),sealed.legal(m),sealed.trapDecision);m=sealed.apply(m,a,sealed.needsCoin(m,a)?i%2:null);assert.ok(sealed.valid(m));}assert.ok(sealed.outcome(m));
+});
+
+test('delegated battles take one saved step at a time for every person, preserve secrets and finish without more model requests',async()=>{
+    for(const person of ['dealer','adventurer','building']){
+        let state=comebackState(person),calls=0;
+        const prep=authored.readiness(state.game.casino,person),source=JSON.stringify(state.game.casino.commands);
+        const options={store:{load:()=>({ok:true,value:copy(state)}),save:s=>(state=copy(s),{ok:true})},responder:{cancel(){},dispose(){},async reply(){calls++;return intent({kind:'start',autoplay:true,...(prep.design?{design:rivalDesign(person)}:{})});}}};
+        const s=createSession(options);s.enter();let r=await s.submit(core.game.casino.PEOPLE[person].name+'さんと新しく対戦をはじめて、考えて戦って','ja',expected(state));
+        assert.ok(r.ok,JSON.stringify(r));assert.ok(r.autoplay);assert.equal(state.game.casino.sealed[0].log.length,0);
+        let steps=0;while(r.autoplay){const m=state.game.casino.sealed[0],request={...expected(state),token:r.autoplay};
+            if(sealed.actor(m)==='c'){const hidden=copy(m);hidden.b.n.d.reverse();hidden.b.n.a.reverse();assert.deepEqual(companion.decide(sealed.view(m,'c'),sealed.legal(m),sealed.trapDecision),companion.decide(sealed.view(hidden,'c'),sealed.legal(hidden),sealed.trapDecision));}
+            r=s.sealedNext(request);assert.ok(r.ok,JSON.stringify({person,steps,r}));assert.equal(state.game.casino.sealed[0].log.length,m.log.length+1);assert.equal(s.sealedNext(request).ok,false);
+            assert.ok(sealed.valid(state.game.casino.sealed[0]));assert.ok(core.validState(state));assert.ok(r.presentation.frames.length);assert.equal(r.presentation.from,m.log.length);
+            const index=r.presentation.frames.findIndex(f=>f.speech);if(index>=0){assert.ok(s.sealedLine(state.turns.at(-1).id,index,r.presentation.to));assert.equal(s.sealedLine(state.turns.at(-1).id,index,r.presentation.to-1),null);assert.equal(s.sealedLine(state.turns.at(-1).id,index),null);}
+            assert.ok(++steps<500);
+        }
+        assert.ok(state.game.casino.sealed[0].b.result);assert.equal(calls,1);assert.equal(JSON.stringify(state.game.casino.commands),source);s.dispose();
+    }
+});
+
+test('delegation cancels on interruption and never restarts or speaks from saved progress; failed writes publish no step',async()=>{
+    let state=comebackState(),fail=false,action={kind:'start',autoplay:true};
+    const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sealed-watch-')),disk=createStore(dir);assert.ok(disk.save(state).ok);
+    const options={store:{load:()=>disk.load(),save:s=>fail?{ok:false,error:'save'}:disk.save(s)},responder:{cancel(){},dispose(){},async reply(){return intent(action);}}};
+    let s=createSession(options);s.enter();let r=await s.submit('新しく対戦をはじめて、考えて戦って','ja',expected(s.load().state));
+    const request={...expected(r.state),token:r.autoplay};s.cancel();assert.equal(s.sealedNext(request).ok,false);s.dispose();
+    s=createSession(options);s.enter();assert.equal(s.sealedNext(request).ok,false);assert.equal(s.hasSealedPresentation(r.state.turns.at(-1).id),false);
+    action={kind:'watch'};r=await s.submit('考えて戦って','ja',expected(s.load().state));const before=JSON.stringify(disk.load().value.game.casino.sealed);fail=true;
+    const failed=s.sealedNext({...expected(r.state),token:r.autoplay});assert.equal(failed.error,'save');assert.equal(failed.presentation,undefined);assert.equal(JSON.stringify(disk.load().value.game.casino.sealed),before);fail=false;s.dispose();
+    s=createSession(options);s.enter();r=await s.submit('考えて戦って','ja',expected(s.load().state));assert.ok(s.sealedNext({...expected(r.state),token:r.autoplay}).ok);assert.ok(fs.existsSync(disk.file+'.backup'));s.dispose();
+    for(const locale of core.locales){const catalog=require('../locales/'+locale+'.json');assert.ok(catalog['sealed.watching']);assert.ok(catalog['sealed.watchStop']);const p=chat.packet({id:'turn-900',locale,input:'watch',character:{name:'C'}},comebackMatch());assert.ok(chat.protocol(core.protocol).prompt(p).includes('AUTOPLAY'));}
+    assert.equal(chat.proposal(intent({kind:'watch'}).proposal,null),false);assert.equal(chat.proposal(intent({kind:'start',autoplay:false}).proposal,null),false);
+});
 
 function comebackState(person='dealer'){
     const file=path.resolve(__dirname,'experimental_word_llm_native_game.test.js'),req=require('node:module').createRequire(file),mod={exports:{}};new Function('require','module',fs.readFileSync(file,'utf8')+'\nmodule.exports={casinoOrder};')(n=>n==='node:test'?{test(){}}:req(n),mod);

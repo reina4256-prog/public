@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('nativeMemory',Object.freeze({
     practiceNext:id=>ipcRenderer.invoke('native-practice-next',id),
     storageRotate:id=>ipcRenderer.invoke('native-storage-rotate',id),
     sealedAction:request=>ipcRenderer.invoke('native-sealed-action',request),
+    sealedNext:request=>ipcRenderer.invoke('native-sealed-next',request),
     mentorStop:()=>ipcRenderer.send('native-mentor-stop'),
     voiceLoad:()=>ipcRenderer.invoke('native-voice-load'),
     voiceSave:value=>ipcRenderer.invoke('native-voice-save',value),

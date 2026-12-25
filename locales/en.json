@@ -16428,5 +16428,9 @@
   "sealed.authored-needle": "On your turn, if the opponent has at least two set traps and your HP exceeds 1000, pay 1000 HP and destroy one or two enemy traps by ID without inspecting their hidden contents. Once per name per turn.",
   "相手の罠が2枚以上ある時、自分のHPを1000払って発動。相手の罠を2枚まで選び破壊し捨札へ送る。伏せた内容は確認しない。": "On your turn, if the opponent has at least two set traps and your HP exceeds 1000, pay 1000 HP and destroy one or two enemy traps by ID without inspecting their hidden contents. Once per name per turn.",
   "sealed.authored-patch": "On your turn choose exactly three monsters from your grave and return them to the bottom of your deck in the specified order. No draw or shuffle. Once per name per match. The used support goes to the grave.",
-  "捨て札のモンスター3枚を山札の底へ戻す。対戦中1回限定。発動後は捨札へ。": "On your turn choose exactly three monsters from your grave and return them to the bottom of your deck in the specified order. No draw or shuffle. Once per name per match. The used support goes to the grave."
+  "捨て札のモンスター3枚を山札の底へ戻す。対戦中1回限定。発動後は捨札へ。": "On your turn choose exactly three monsters from your grave and return them to the bottom of your deck in the specified order. No draw or shuffle. Once per name per match. The used support goes to the grave.",
+  "sealed.watching": "Autoplay: each move waits for its voice and presentation. Cancel or pause to stop playing automatically. Ask “think and fight for me” to resume.",
+  "おまかせ対戦中。各動作の声と演出を待って進みます。「中止」または一時停止で操作を止められます。再開は「考えて戦って」と頼んでください。": "Autoplay: each move waits for its voice and presentation. Cancel or pause to stop playing automatically. Ask “think and fight for me” to resume.",
+  "sealed.watchStop": "Stop autoplay",
+  "おまかせ操作を止める": "Stop autoplay"
 }

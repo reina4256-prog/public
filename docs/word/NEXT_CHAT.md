@@ -1,6 +1,16 @@
 # 次チャットの開始文
 
-## 現行：冒険家戦の敗因と改善案の分析（2026-12-26・文書のみ）
+## 現行：おまかせ観戦対戦（2026-12-26）
+
+本人依頼は「冒険家さんと新しく対戦をはじめて、バールくんが考えて戦って」の最初の依頼から終局まで観戦すること。[正本](../specs/core/word_native_sealed_duel.md#native-sealed-watch)／PLAYER_GUIDEを参照。start.autoplay／途中watchを一生成で読み、session限定ticket/tokenでsealedNextの一手保存→既存人物音声／演出完了→次手を繰り返す。companionはowner/publicと合法手だけで判断。全3人物の相手方針／独立定義・全deck／人格／声、旧v1/v2/v3・秘密／独立shuffle／全枠・原子的save／backupは保持。追加文章生成・保存schema／本人カード／deck変更なし。ひらがな開始＋委任の入口も接続。
+
+操作停止・pause／画面変更／非表示・終了で以後を止め、再起動では盤面だけ復元。明示「考えて戦って」で続ける。voiceは同turn内のlog revision別消費・古いbatch照合を追加。勝敗は本人が結果を確認して帰室。未保証の旧自由裁定へ代替しない。
+
+開始HEAD76a66a6。全Node回帰は163files／4261pass、41checks全pass（rawは未分類8依存／reading未記録によりincomplete・CLI1、依存の範囲読取／点検は別receipt）。最終sourceのsealed全56＋Electron9＝65/65、音声限定2/2pass。旧start記法を残す案内の整合も再確認。現行3人物＋旧v1の分割watch renderer各4groups、旧手動v2は18groups、最終取消／音声guardも4groups／native exit0。長い全試合renderer2件は15分上限で未完走、分割fixtureと区別する。七言語16072messages、生成物9件不変、JS17構文を確認。発行結果と失敗／中断の原証拠はCURRENT。実モデル／実TTS・本人実機受入は未実施。
+
+再discovery180sessions、最新ec4e4a12=77／e79731e1=50／d253ca34=48で追加行なし。前回の原文実読／抽出確認／未読・旧ackを保持し、一括読了／新ackなし。本人save・設定・水筒／画像／証拠、compass交換済み、全保留、`%SystemDrive%/`非操作を維持。
+
+## 前回：冒険家戦の敗因と改善案の分析（2026-12-26・文書のみ）
 
 最新依頼は逆転札追加後の冒険家戦を調べ、立ち回り／カード構成それぞれの改善点を挙げること。[分析資料](NATIVE_DUEL_REVIEW_2026-12-26.md)とPLAYER_GUIDEへ反映。ゲームコード・原rule／カード／全deck・セーブ／旧試合・人物別定義／声は変更しない。新カード作成・デッキ変更は未実行の提案であり、本人の採用承認と混同しない。
 

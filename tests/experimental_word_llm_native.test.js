@@ -3,6 +3,14 @@ require('./phone_mic.test');
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const core=require('../experimental_word_llm_native'),{createStore,createSession}=require('../scripts/experimental/native_store');
 const character={name:'A',self:'I',player:'you'};
+test('sealed watch voices separate revisions within one turn and reject stale requests before cache reuse',async t=>{
+    let revision=1,now=Date.now(),calls=0;
+    const session={load:()=>({ok:true,state:{}}),sealedLine:(turn,index,r)=>turn==='turn-1'&&index===0&&(r===undefined||r===revision)?{subject:'robot',text:'Same public line',locale:'en',revision}:null};
+    const service=nativeVoice.createVoice({directory:directory(t),session,key:()=> 'fixture',clock:{now:()=>now,sleep:async ms=>{now+=ms;}},fetcher:async()=>{calls++;return voiceResponse();}});t.after(()=>service.dispose());
+    assert.ok(service.save({version:1,enabled:true,voices:{robot:'Puck'}}).ok);
+    const request={kind:'sealed',turnId:'turn-1',index:0,revision:1};assert.ok((await service.generate(request)).ok);assert.ok((await service.generate(request)).ok);assert.equal(calls,1);
+    revision=2;assert.equal((await service.generate(request)).ok,false);assert.equal(calls,1);assert.ok((await service.generate({...request,revision})).ok);assert.equal(calls,2);
+});
 test('sealed audio accepts only current main-owned events, routes all cast voices and suppresses duplicate acknowledgement',async t=>{
     const state={locale:'ja',game:{origin:{appearance:'robot'}},turns:[{id:'battle-turn',status:'complete',world:{},result:{reply:'Acknowledgement'}}]},calls=[];
     const lines=[{subject:'robot',text:'Public companion line',locale:'ja'},{subject:'mentor-adventurer',text:'Public adventurer line',locale:'ja'},{subject:'mentor-builder',text:'Public builder line',locale:'ja'},{subject:'dealer',text:'Public dealer line',locale:'ja'}];let active=true;

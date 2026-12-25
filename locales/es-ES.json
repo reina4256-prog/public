@@ -16428,5 +16428,9 @@
   "sealed.authored-needle": "En tu turno, si el rival tiene al menos dos trampas colocadas y tienes más de 1000 HP, paga 1000 HP y destruye una o dos trampas enemigas por ID sin ver su contenido oculto. Una vez por nombre y turno.",
   "相手の罠が2枚以上ある時、自分のHPを1000払って発動。相手の罠を2枚まで選び破壊し捨札へ送る。伏せた内容は確認しない。": "En tu turno, si el rival tiene al menos dos trampas colocadas y tienes más de 1000 HP, paga 1000 HP y destruye una o dos trampas enemigas por ID sin ver su contenido oculto. Una vez por nombre y turno.",
   "sealed.authored-patch": "En tu turno elige exactamente tres monstruos de tu descarte y devuélvelos al fondo del mazo en el orden indicado. No robas ni barajas. Una vez por nombre y partida. El apoyo usado va al descarte.",
-  "捨て札のモンスター3枚を山札の底へ戻す。対戦中1回限定。発動後は捨札へ。": "En tu turno elige exactamente tres monstruos de tu descarte y devuélvelos al fondo del mazo en el orden indicado. No robas ni barajas. Una vez por nombre y partida. El apoyo usado va al descarte."
+  "捨て札のモンスター3枚を山札の底へ戻す。対戦中1回限定。発動後は捨札へ。": "En tu turno elige exactamente tres monstruos de tu descarte y devuélvelos al fondo del mazo en el orden indicado. No robas ni barajas. Una vez por nombre y partida. El apoyo usado va al descarte.",
+  "sealed.watching": "Combate automático: cada acción espera su voz y animación. Cancela o pausa para detenerlo. Pide «piensa y lucha por mí» para continuar.",
+  "おまかせ対戦中。各動作の声と演出を待って進みます。「中止」または一時停止で操作を止められます。再開は「考えて戦って」と頼んでください。": "Combate automático: cada acción espera su voz y animación. Cancela o pausa para detenerlo. Pide «piensa y lucha por mí» para continuar.",
+  "sealed.watchStop": "Detener combate automático",
+  "おまかせ操作を止める": "Detener combate automático"
 }

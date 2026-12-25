@@ -89,7 +89,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
     const practice=core.game.practice,practiceProtocol=require('./native_practice');
     let practiceArmed=false,practicePending=false,practiceTicket=0;
     let introOwner=null,freshArrival=null,freshWalkCause=null;
-    let state=null,loaded=false,blocked=false,busy=false,sealedPlayback=null;
+    let state=null,loaded=false,blocked=false,busy=false,sealedPlayback=null,sealedWatch=null;
     let lastClock=clock(),lastSave=lastClock;
     const absence=core.game.practice.absence;
     let mainActive=false,resumeTicket=0,resumeReady=null,resumeAudio=null;
@@ -313,12 +313,12 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             const result=await responder.reply(p),accepted=ticket===resumeTicket&&result.ok&&sealedChat.proposal(result.proposal,m,preparation),r=accepted?result.proposal:null;
             const ordinary=r?{reply:r.reply,interpretation:{kind:r.action?'request':'question',summary:r.summary},memories:[],references:[],terms:[],action:null,focus:null,confirmation:null}:null;
             const updated=core.finish(state,p.id,state.revision,ordinary);let presentation=null;
-            if(r?.action){const match=sealedChat.advance(m,r.action,require('node:crypto').randomInt,preparation),list=updated.game.casino.sealed||(updated.game.casino.sealed=[]);
+            if(r?.action&&r.action.kind!=='watch'){const match=sealedChat.advance(m,r.action,require('node:crypto').randomInt,preparation),list=updated.game.casino.sealed||(updated.game.casino.sealed=[]);
                 if(r.action.kind==='start')list.push(match);else {list[list.length-1]=match;presentation=sealedPresentation.build(match,m.log.length,{turnId:p.id,locale,character:state.character,style:speechStyle(state.game.origin.appearance),opponentName:require('../../locales/'+locale+'.json')[core.game.casino.PEOPLE[match.source?.rival?.person||'dealer'].name]});}}
             if(!persist(updated,'sealed-completion',p.id).ok){blocked=true;return {ok:false,error:'save',sealed:true};}
-            state=updated;sealedPlayback=presentation?{ticket,plan:presentation}:null;const error=accepted?null:ticket!==resumeTicket?'cancelled':result.ok?'output':result.error||'failed';
+            state=updated;sealedPlayback=presentation?{ticket,plan:presentation}:null;sealedWatch=r?.action&&(r.action.kind==='watch'||r.action.autoplay===true)?{ticket,match:state.game.casino.sealed.at(-1).id,token:require('node:crypto').randomUUID()}:null;const error=accepted?null:ticket!==resumeTicket?'cancelled':result.ok?'output':result.error||'failed';
             log('result',{id:p.id,error,result:ordinary,sealedAction:r?.action||null,supplied:[],...(!accepted?{diagnostic:require('./gemini_reply').safeDiagnostic(result.diagnostic),validation:rejectedSealed(result,ticket!==resumeTicket)}:{})});
-            return {ok:!!accepted,error,state:copy(),sealed:true,presentation:presentation?structuredClone(presentation):null};
+            return {ok:!!accepted,error,state:copy(),sealed:true,presentation:presentation?structuredClone(presentation):null,autoplay:sealedWatch?.token||null};
         }catch(_){
             const updated=core.finish(state,p.id,state.revision,null);
             if(persist(updated,'sealed-failure',p.id).ok)state=updated;else blocked=true;
@@ -327,7 +327,23 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         }finally{busy=false;lastClock=clock();}
     }
     function hasSealedPresentation(turnId){const plan=sealedPlayback?.plan,last=state?.turns.at(-1),match=state?.game?.casino?.sealed?.at(-1);return !!plan&&!blocked&&!busy&&sealedPlayback.ticket===resumeTicket&&last?.id===turnId&&last.status==='complete'&&state.game.casino.inside&&plan.turnId===turnId&&plan.locale===state.locale&&match?.id===plan.match&&match.log.length===plan.to;}
-    function sealedLine(turnId,index){if(!hasSealedPresentation(turnId)||!Number.isSafeInteger(index)||index<0)return null;const plan=sealedPlayback.plan,line=plan.frames[index]?.speech;if(!line)return null;const person=state.game.casino.sealed.at(-1).source?.rival?.person||'dealer';return {text:line.text,locale:plan.locale,side:line.side,subject:line.side==='n'?core.game.casino.PEOPLE[person].subject:state.game.origin.appearance};}
+    function sealedLine(turnId,index,revision){if(!hasSealedPresentation(turnId)||!Number.isSafeInteger(index)||index<0)return null;const plan=sealedPlayback.plan,line=plan.frames[index]?.speech;if(!line||sealedPlayback.watch&&revision===undefined||revision!==undefined&&revision!==plan.to)return null;const person=state.game.casino.sealed.at(-1).source?.rival?.person||'dealer';return {text:line.text,locale:plan.locale,revision:plan.to,side:line.side,subject:line.side==='n'?core.game.casino.PEOPLE[person].subject:state.game.origin.appearance};}
+    // Delegation is session-only. Saved progress never auto-resumes on reopen.
+    function sealedNext(request){load();const m=state?.game?.casino?.sealed?.at(-1),c=state?.game?.casino,w=sealedWatch;
+        if(blocked||busy||practicePending||!mainActive||!c?.inside||state.game.mode!=='idle'||practice.active(state.game)||!w||w.ticket!==resumeTicket||!m||m.b.result||w.match!==m.id
+            ||!request||Object.keys(request).sort().join(',')!=='match,revision,token,turn'||request.token!==w.token||request.match!==m.id||request.revision!==m.log.length||request.turn!==state.turns.length)return {ok:false,error:blocked?'save':'input'};
+        busy=true;
+        try{const next=copy();if(Buffer.byteLength(JSON.stringify(next))+6200>MAX_BYTES){sealedWatch=null;return {ok:false,error:'save',reason:'size'};}
+            const move=sealed.actor(m)==='n'?sealed.ai(m):require('./native_sealed_companion').decide(sealed.view(m,'c'),sealed.legal(m),sealed.trapDecision);
+            if(!move||!sealed.legal(m).some(a=>JSON.stringify(a)===JSON.stringify(move)))throw Error('companion_action');
+            const match=sealed.apply(m,move,sealed.needsCoin(m,move)?require('node:crypto').randomInt(2):null),turnId=state.turns.at(-1).id,locale=state.locale;
+            const plan=sealedPresentation.build(match,m.log.length,{turnId,locale,character:state.character,style:speechStyle(state.game.origin.appearance),opponentName:require('../../locales/'+locale+'.json')[core.game.casino.PEOPLE[match.source?.rival?.person||'dealer'].name]});
+            next.game.casino.sealed[next.game.casino.sealed.length-1]=match;next.revision++;
+            if(!persist(next,'sealed-watch-step',turnId).ok){blocked=true;sealedWatch=null;return {ok:false,error:'save'};}
+            state=next;sealedPlayback={ticket:resumeTicket,plan,watch:true};if(match.b.result)sealedWatch=null;
+            return {ok:true,state:copy(),sealed:true,presentation:structuredClone(plan),autoplay:sealedWatch?.token||null};
+        }catch(_){sealedWatch=null;return {ok:false,error:'input'};}finally{busy=false;lastClock=clock();}
+    }
     function sealedAction(request){load();const c=state?.game?.casino,last=c?.sealed?.at(-1);
         if(blocked||busy||practicePending||!mainActive||!c?.inside||!c.build||c.now<c.build.readyAt||state.game.mode!=='idle'||practice.active(state.game)||core.game.casino.library(c).match&&!core.game.casino.library(c).match.finished)return {ok:false,error:blocked?'save':'input'};
         if(!request||Object.keys(request).sort().join(',')!=='action,match,revision'||request.match!==(last?.id||0)||request.revision!==(last?.log.length||0))return {ok:false,error:'input'};
@@ -342,7 +358,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
                 const coin=sealed.needsCoin(last,move)?randomInt(2):null;list[list.length-1]=sealed.apply(last,move,coin);}
             next.revision++;if(!persist(next,'sealed-action').ok){blocked=true;return {ok:false,error:'save'};}state=next;return {ok:true,state:copy()};
         }catch(_){return {ok:false,error:'input'};}}
-    return {sealedAction,sealedLine,hasSealedPresentation,load,create,prepare,characters,selectCharacter,createCharacter,calendarSettings,warmup,pulse,submit,enter,leave,resumeReport,resumeLine,mentorIntro,mentorStart,mentorNext,mentorStop,mentorLine:talk.line,practiceNext,practiceLine,storageRotate,cancel:()=>{resumeTicket++;sealedPlayback=null;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();practiceCancel();mentorStop();responder.cancel();},dispose:()=>{
+    return {sealedNext,sealedAction,sealedLine,hasSealedPresentation,load,create,prepare,characters,selectCharacter,createCharacter,calendarSettings,warmup,pulse,submit,enter,leave,resumeReport,resumeLine,mentorIntro,mentorStart,mentorNext,mentorStop,mentorLine:talk.line,practiceNext,practiceLine,storageRotate,cancel:()=>{resumeTicket++;sealedWatch=null;sealedPlayback=null;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();practiceCancel();mentorStop();responder.cancel();},dispose:()=>{
         leave();resumeResponder?.dispose();
         practiceCancel();practiceResponder?.dispose();
         mentorStop();
