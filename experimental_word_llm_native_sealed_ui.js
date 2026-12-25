@@ -3,6 +3,7 @@
     const t=(s,...a)=>(window.GAME_I18N_CATALOGS?.[window.GameI18n.language]?.[s]||window.NativeSealedLabels?.[s]||window.GameI18n.translate(s)).replace(/\{\{(\d+)\}\}/g,(_,i)=>String(a[Number(i)]??''));
     let host,key='',noticeKey='',game=null,playback=null,dismissed='';const pictures=new Map();
     const resultKey=m=>m.id+':'+m.log.length;
+    const resultText=m=>m.b.result==='n'?t('sealed.say.resultWin',t(NativeCasino.PEOPLE[m.source?.rival?.person||'dealer'].name)):t('sealed.result.'+m.b.result);
     function visible(g=game){const m=g?.casino?.sealed?.at(-1);return !!g?.casino?.inside&&!!m&&(!!playback||!m.b.result||dismissed!==resultKey(m));}
     function node(tag,parent,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;n.dataset.i18nSkip='';parent.append(n);return n;}
     function name(item){return item.card?(item.card.length===9?item.card[2]:t(item.card[2])):t('sealed.hidden');}
@@ -30,7 +31,7 @@
         if(!playback&&!v.result&&v.wait&&v.wait.actor==='c'&&v.wait.kind!=='draw')node('p',host,t('sealed.choices',v.wait.choices.join(' / ')));
         if(!playback&&v.result){
             const outcome=NativeSealed.outcome(m),result=node('section',host);result.id='native-sealed-result';result.setAttribute('role','status');
-            node('h2',result,t('sealed.result',t('sealed.result.'+v.result)));node('p',result,t('sealed.finalHp',outcome.c,outcome.n));node('p',result,t('sealed.reason.'+outcome.reason));
+            node('h2',result,t('sealed.result',resultText(m)));node('p',result,t('sealed.finalHp',outcome.c,outcome.n));node('p',result,t('sealed.reason.'+outcome.reason));
             const back=node('button',result,t('sealed.resultConfirm'));back.type='button';back.onclick=()=>{dismissed=resultKey(m);key='';render(game);window.NativeCasinoUI.showRoom();};
         }
         if(m){if(!playback&&!v.result&&v.wait){const waiting=node('div',host);waiting.className='sealed-pending';waiting.setAttribute('role','status');node('p',waiting,v.wait.kind==='draw'?t('sealed.drawWait',v.wait.candidate):t('sealed.wait',v.wait.action.id,v.wait.action.target));node('p',waiting,v.wait.actor==='c'?t(v.wait.kind==='draw'?'sealed.effectRespond':'sealed.respond',v.wait.candidate):t('sealed.npc'));}node('p',host,t('sealed.turn',v.turn,t(v.side==='c'?'この子のデッキ':'相手のデッキ')));
@@ -49,7 +50,7 @@
         const history=node('details',host);node('summary',history,t('sealed.history'));
         // Full slots, order, definitions, decisions and random outcomes are
         // available only after that match has ended. Active referee logs stay out.
-        for(const old of list.filter(a=>a.b.result&&!(playback&&a.id===playback.plan.match))){const row=node('details',history);node('summary',row,'#'+old.id+' · '+t('sealed.result.'+old.b.result));node('pre',row,JSON.stringify(old,null,2));}
+        for(const old of list.filter(a=>a.b.result&&!(playback&&a.id===playback.plan.match))){const row=node('details',history);node('summary',row,'#'+old.id+' · '+resultText(old));node('pre',row,JSON.stringify(old,null,2));}
         if(!playback&&v.result)host.scrollTop=0;
     }
     function finish(draw=true){const p=playback;if(!p)return;p.controller.abort();if(p.voice)window.NativeVoiceUI.stop();p.overlay?.remove();playback=null;key='';if(draw&&game)render(game);}

@@ -1,16 +1,16 @@
 # 次チャットの開始文
 
-## 現行：結果確認・罠リスク・明示済み任意ドロー（2026-12-25）
+## 現行：建築士戦の勝者名・逆転札の相談（2026-12-25）
 
-検証完了：全登録163files／4246pass（rawは静的未分類5件でincompleteを保持し手動補完を別記）、依存6files／487pass、最終sealed42pass。全人物／v1-v3の全renderer67群＋最終結果部分23群・旧自由卓3群は全errors0／実code0、最終game hash差0は結果補完runで確認。七言語16049messages、生成9files byte一致、JS11files構文、変更文書の新規リンク不備0。単一最終source全回帰とはせず、開始後差分と途中失敗はCURRENT／receiptへ記録。実モデル／実TTS0・本人実機受入は未確認。最終commit／通常pushの結果はCURRENT／最終返答を参照する。
+最新依頼は建築士戦の結果がdealer勝利と表示される原因調査と、バールの逆転札の案。sealed_uiのresultTextが各試合のsource.rival.personから結果見出し・終了履歴の勝者名を表示するよう修正した。既存七言語の勝者名文型を使い、save／裁定・音声、本人の原rule／5種各4枚・全人物の独立定義／全deck／戦略・声は変更しない。[正本](../specs/core/word_native_sealed_duel.md#native-sealed-result-and-intent)とPLAYER_GUIDEへ反映。
 
-今回の本人依頼は[正本](../specs/core/word_native_sealed_duel.md#native-sealed-result-and-intent)へ反映。全人物のsealed v1/v2/v3で終了結果を本人確認まで専用画面に保持し、最終HP／理由と既存人物声を接続。保存log／coinから読取導出するためschema・旧裁定／全定義／全枠は非移行。再起動は結果表示だけ、演出／音声・裁定を再実行しない。確認は現在画面内の状態なので再起動では結果を再表示する。
+再discovery176sessions／pending62／errors0。01d26c37原1..3・10/11・116..121を全文実読し、prefix3だけhash `9c799eadd04f38b818bf76acec08964ced04d50e7da51ab14a4319df09aec94d`でack。原4..9／12..115は入力／kind等の抽出だけで全文未読。ce847506の既存prefix3 ackと原18/19・50/51実読、その他未読／旧欠落・全保留は継続。過去開始文を一括既読にしない。
 
-trapDecisionは所有者／公開観測だけで見送り・費用・成功／失敗・戦闘／破壊効果を比較し、dealer／冒険家／建築士の危険許容・既存独立戦略と人格／声を保つ。秘密札／将来coinを参照しない。明示の召喚＋任意ドローだけsummon.followupで実個体・条件・同match／turnのdraw待機へ引継ぎ再検査し、二actionを既存completionへ原子的保存。未指定は待機、罠応答・別ターンや連続命令一般は自動化しない。
+本人save621turns／5647423bytes／SHA256 b67d90e5…b0c41aを読取だけで確認。v3／building／match3／turn621／log103、25ターンc山札切れでn勝利、HP5900対2600、core.validState／sealed.valid=true。本人画像と一致し、勝者名の固定表示が原因。追加drawはc3/n1。最大ATK1500と相手1600/1700、pitの2000条件が攻め手不足を生むが、全手順の勝利不可能性や勝率は未検証。
 
-再discovery175sessions／pending61／errors0。ce847506の原18／19、50／51をpacket／原入力／理解／reply／受理actionまで全文実読。原4..17／20..49は今回全文未読、前回抽出確認を全文既読へ昇格しない。prefix3 hash803c2c2a…72cのackを保持、新ackなし。他session未読／旧欠落・全保留も維持。本人save564turns／5221050bytes／sha256 cdf2beab…922fを読取のみで確認し、outcomeはc勝利・HP7000／−700・trap-self。原prefix43のコピーで新AIが両罠を見送りHP200／未決着、元save hash不変。
+[逆転札の6案](../specs/core/word_native_sealed_duel.md#native-sealed-comeback-proposals)は未採用／未実装。騎士／号令／嵐返し／反転除去／罠除去／有限山札回収を提案した段階で、カード作成・deck置換はしていない。本人が採用した時は新効果契約・対象／待機・保存／AI・全人物／全容量内で実装検証し、未対応を旧秘密裁定へ代替しない。
 
-実モデル／実TTS・本人実機受入と模擬検証を区別する。検証工具／rendererの途中失敗は保全、最終結果・未確認・commit／通常pushは[CURRENT](../CURRENT_IMPLEMENTATION.md)先頭を参照。操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#伏せ札罠を使うカード対戦)。両人物compassは交換済み、本人save・設定／元画像・証拠／水筒・全文字枠／生成・声回数／容量予約・原子的backupと全保留、`%SystemDrive%/`非操作を維持。以下は過去の開始文で一括読了扱いにしない。
+検証完了：全Node BwUP8dは163files／4249pass・28checks全passed、fail等／未実行0。分類外2件のraw incomplete／reading:not_recordedは保ち手動レビューを別記。結果scopeの実renderer4経路27群は全errors0／実code0、七言語・保存再開・結果／履歴名、生成9files byte一致・JS2構文／文書4filesリンク不備0。v1初回fixtureの勝者期待誤りは旧ドロー規則を保持して工具だけ訂正し別runで通過、途中失敗を保全。3人物／全Node開始後の差分は工具期待値と文書だけでgame hash差0、単一最終工具版全runではない。詳細・最終commit／通常pushは[CURRENT](../CURRENT_IMPLEMENTATION.md)先頭へ記録する。実モデル／実TTS0、模擬intent／無音WAVを本人実機受入へ読み替えない。前回417b329の結果保持・trapDecisionと同一個体の明示draw引継ぎを保持。両人物compassは交換済み、本人save・設定／元画像・証拠／水筒・全文字枠／生成・声回数／容量予約・原子的backupと全保留、`%SystemDrive%/`非操作を維持。操作は[PLAYER_GUIDE](PLAYER_GUIDE.md#伏せ札罠を使うカード対戦)。以下は過去の開始文で一括読了扱いにしない。
 
 ## 前回：守備差分・罠のまとめ選択／効果音声（2026-12-25）
 
