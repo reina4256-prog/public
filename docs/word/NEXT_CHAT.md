@@ -2,6 +2,8 @@
 
 ## 現行：冒険家・建築士の秘密対戦接続後（2026-12-25）
 
+最新の「冒険家の召喚や罠の対戦台詞が出ない」は[台詞不足の調査正本](../specs/core/word_native_sealed_duel.md#native-sealed-speech-investigation)。e93233ceの原1..21を範囲実読しprefix21 hash付きack。turn468でNPC召喚／伏せ／攻撃、turn469で本人罠の発動・HP支払／破壊／次手番は正常保存。一方、新sealedは短いcompanion了承だけを生成・保存し、旧talk／tableSpeech・人物別casino声→演出を接続していない。全3人物の共通不足だが、今回の実試遊は冒険家だけ。今回は原因調査／文書更新のみで未修正。現状の実況0を本人合意の不要仕様にしない。秘密・全予算／生成音声回数・人物別独立定義／人格・保存／waitを維持し、方式や費用を勝手に追加しない。173sessions／pending60→59・errors0、未読と全保留は維持。今回の詳細・検証／commit／pushは[CURRENT](../CURRENT_IMPLEMENTATION.md)を参照。
+
 本人依頼の盤面表示修正は[sealed表示正本](../specs/core/word_native_sealed_duel.md#native-sealed-board-layout-investigation)へ反映。sealed_ui／island CSSで公開／所有者投影から実人物HUD・背景と双方の場／罠の常設枠・下部手札dockを描き、空場も表示する。効果全文は詳細展開、各列は全件横スクロール、狭幅では盤面内も縦スクロール。旧raw盤面／秘密裁定へ戻さず、独立定義／全枠・wait・通常会話・生成／音声回数・原子的保存を保持。smoke_native_sealedへ空場geometry・背景・全件到達と大量projection fixtureを追加し、3人物／七言語二幅と保存再開を確認する。最終検証・commit／通常push・未確認は[CURRENT先頭](../CURRENT_IMPLEMENTATION.md)。本人save／試合／deckを再作成しない。再discovery172sessions／pending59／errors0、最新b7fbe73cの実読prefix11 hash付きackは前回のままで、新たな未読のackはない。古い未読／欠落原本と全保留を維持する。
 
 最新本人試遊で発見した室内会話後の保存拒否を修正。runtime.beginはturn.practiceを監査用に保持し、通常AIにはindoor-talkを供給しない（退出後も同じ）。validIndoorSnapshotが実人物・当時原発話prefix／段階・紹介を照合し、既存の所持履歴検査を通す。空履歴扱いによるwater1／bottle:fullと交換済みcompassの誤拒否を解消し、所持／人物／会話の改竄は拒否する。本人save／水筒／連絡先・旧履歴を移行せず維持し、実データは読み取りのみ。模擬応答・専用一時profile検証と実モデル／実TTS・本人実機受入を区別する。再discovery171sessions／pending59／errors0、新規試遊なしでack追加なし。最終検証・commit／通常push結果、既存未読は[CURRENT先頭](../CURRENT_IMPLEMENTATION.md)／[招待正本](../specs/core/word_llm_native_system.md#コンパスでカジノへ誘う2026-12-19)。通常再起動後に続きから試遊する。
