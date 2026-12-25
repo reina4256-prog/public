@@ -24,6 +24,8 @@
         const stamp=JSON.stringify([list.length,m?.log.length,document.documentElement.lang,playback?.step]);if(key===stamp)return;key=stamp;host.replaceChildren();
         const heading=node('header',host);heading.className='sealed-heading';node('h3',heading,t('sealed.board'));
         const help=node('details',heading);node('summary',help,t('対戦ルール'));node('p',help,t('sealed.conversation'));node('p',help,m.version>=2?m.rules:t('sealed.rules'));node('p',help,t(m.version>=2?'sealed.authoredTimings':'sealed.timings'));if(noticeKey){const notice=node('p',host,t(noticeKey));notice.id='native-sealed-status';notice.setAttribute('role','status');}
+        node('p',help,t('sealed.battleCorrection'));
+        if(!playback&&!v.result&&v.wait&&v.wait.actor==='c'&&v.wait.kind!=='draw')node('p',host,t('sealed.choices',v.wait.choices.join(' / ')));
         if(!playback&&v.result){
             node('p',host,t('sealed.result',t('sealed.result.'+v.result)));
         }
@@ -38,7 +40,7 @@
             const publicHistory=node('details',host);node('summary',publicHistory,t('対戦記録'));for(const [i,event]of m.log.slice(0,playback?v.revision:m.log.length).entries()){const a=event.a;
                 // Decisions contain opaque instances only. Never join a saved
                 // hidden action to its private definition for narration/history.
-                node('p',publicHistory,t('sealed.record',i+1,t('sealed.move.'+a.kind),[a.id,a.target,...(a.release||[])].filter(Boolean).join(' → '),event.coin===null?(a.kind==='choose'?t(a.use?'sealed.used':'sealed.passed'):'—'):t(event.coin?'sealed.success':'sealed.failure')));}
+                node('p',publicHistory,t('sealed.record',i+1,t('sealed.move.'+a.kind),[a.id,a.target,...(a.release||[]),...(a.ids||[])].filter(Boolean).join(' → '),event.coin===null?(['choose','pass'].includes(a.kind)?t(a.use?'sealed.used':'sealed.passed'):'—'):t(event.coin?'sealed.success':'sealed.failure')));}
         }
         const history=node('details',host);node('summary',history,t('sealed.history'));
         // Full slots, order, definitions, decisions and random outcomes are

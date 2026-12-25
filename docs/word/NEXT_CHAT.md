@@ -1,5 +1,15 @@
 # 次チャットの開始文
 
+## 現行：守備差分・罠のまとめ選択／効果音声（2026-12-25）
+
+最終検証：全登録163files／4243passを、同一ゲームsourceのWmeUhj通過160files／4119passと工具補完hroKwHの3files／124passで確認。初回の旧adventure_free_input case4の1failはraw failed/incompleteのまま保全し、単一全回帰成功とはしない。関連21filesは開始HEADと同一で、変更なし直接再実行／工具補完とも通過、無seed地形の影響候補だが正確な原因は保留。静的未分類4件は手動依存確認を別receiptへ記録。最終rendererは冒険家EmtkOU16群／建築士RXbFRQ16群／dealer v2 gfYSef15群／v1 wkkZJP13群、全errors0・実プロセスcode0・source hash差0、七言語二幅と保存再開・罠まとめ選択／後候補、効果音声の模擬payloadを確認。七言語16037messages、生成9files byte一致、変更JS構文成功。実モデル／実TTSと本人の声質受入は未確認。commit／通常pushと詳細はCURRENT。
+
+最新本人依頼を[正本](../specs/core/word_native_sealed_duel.md#native-sealed-defence-and-choices)へ反映。全3人物のsealed v1/v2/v3でATK<DEFの差分HPを攻撃側へ与え、両unitを残す。新attack/choose/passのbattle:1と旧タグなしlogを区別し、原439文字rule／全カード・全枠／当時HP・履歴は変更しない。途中旧waitも新しい選択から訂正適用。罠は現在から連続prefixの複数／全部見送りと後候補直接発動を受理し、先の候補は今回だけ見送り、設置札を保持。任意ドローは単独。ownerだけ残りchoicesを供給し、別人／条件外／選択済みや不正prefixを拒否する。
+
+罠宣言へ費用／効果・保存coin結果を加え、公開済みsourceから反転回復やHP変化を人物別既存声で順に読む。非公開名や将来名は先出ししない。原子的保存後だけ演出・音声、既存上限／字幕代替／中断／再開非再演と全保留を維持。正本・PLAYER_GUIDE／routing・OWNERSを更新。最終検証・commit／通常pushと未確認は[CURRENT](../CURRENT_IMPLEMENTATION.md)先頭を参照。実モデル／実TTS・本人実機受入と模擬を混同しない。
+
+最新f0b2dd77原1..3、38..39、126..130を全体実読。prefix3だけhash `25c4c3bf893579eefaf37ceca4d2536cd55c33395465e79a2b7d10315a822d8f` でack。残りは入力／replyの一部・HP／field／waitの抽出のみで、途中切れと未抽出fieldを未読のまま保持。原126..130は基本ATK1400に援護400、DEF2200への差分は400（補正なしなら800）。本人save540turns／v3冒険家log131を読み取りのみで照合し全131prefixが旧engineと同一。原115後の見送りをコピーで新解決すると回復後cHP4500／nHP2900、旧nHP3300。実saveはsha256 d2ad84e7…730aa6のまま非変更。下の旧開始文は過去基準で今回再実行／一括読了ではない。交換済みコンパス、元画像／設定／水筒・全保留と `%SystemDrive%/` 非操作を維持する。
+
 ## 現行：秘密対戦の公開音声・専用演出接続後（2026-12-25）
 
 今回の検証は全Node163files／4240pass・42checks全passed、最終sealed renderer4経路56群＋旧自由卓15群errors0／source hash差0。静的未分類9件によるraw incomplete／reading:not_recordedは残し、手動依存確認をCURRENTのreceiptへ別記。ゲーム本体は全回帰開始後hash差0、撮影用工具と文書だけの後差分を最終renderer／構文・文書検査で補完した。実intentは模擬、音声は無音WAVであり、実TTS／本人実機再生の成功にはしない。本人saveは読み取りのみ、469turns／v3冒険家log12の演出構築が成功し、前回と同じhash cd0ac198…5d5を保持。commit／通常pushの最終結果はCURRENTを参照する。

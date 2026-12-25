@@ -29,7 +29,7 @@
         const target=field(b,a.target);if(!target)return;const d=definition(m,a.target);if(target[1]==='h')target[1]='d';
         const defence=target[1]!=='a',power=defence?d[6]:Math.max(0,d[5]+target[6]);
         if(atk>power){remove(b,a.target);if(!defence)b[o].h-=atk-power;}
-        else if(atk<power&&!defence){remove(b,a.id);b[s].h-=power-atk;}
+        else if(atk<power&&(!defence||a.battle===1)){if(!defence)remove(b,a.id);b[s].h-=power-atk;}
         else if(atk===power&&!defence){remove(b,a.id);remove(b,a.target);}victory(b);
     }
     function resolve(m,b,a,trap,coin){const s=owner(a.id),o=other(s),f=field(b,a.id);if(f)f[4]=b.turn;
@@ -41,10 +41,12 @@
         else {b[o].h-=effect==='fall'?1200:1000;if(b[o].h>0)damage(m,b,a);}victory(b);
     }
     function step(m,b,a,coin=null){requireOK(a&&typeof a==='object'&&!Array.isArray(a));b=clone(b);requireOK(!b.result);
-        const allowed={summon:['kind','id','mode','release'],set:['kind','id'],cast:['kind','id'],mode:['kind','id','mode'],ability:['kind','id'],attack:['kind','id','target'],choose:['kind','id','use'],end:['kind'],stop:['kind']}[a.kind];
-        requireOK(allowed&&Object.keys(a).every(k=>allowed.includes(k)));
+        const allowed={summon:['kind','id','mode','release'],set:['kind','id'],cast:['kind','id'],mode:['kind','id','mode'],ability:['kind','id'],attack:['kind','id','target'],choose:['kind','id','use'],pass:['kind','ids'],end:['kind'],stop:['kind']}[a.kind];
+        requireOK(!Object.hasOwn(a,'battle')||['attack','choose','pass'].includes(a.kind)&&a.battle===1);requireOK(allowed&&Object.keys(a).every(k=>allowed.includes(k)||k==='battle'));
         if(a.kind==='stop'){requireOK(coin===null);b.result='stopped';b.wait=null;return b;}
-        if(b.wait){requireOK(a.kind==='choose');const w=b.wait,id=w.ids[w.at];requireOK(a.id===id&&typeof a.use==='boolean');
+        if(b.wait){const w=b.wait;let id=w.ids[w.at];
+            if(a.kind==='pass'){requireOK(coin===null&&Array.isArray(a.ids)&&a.ids.length>=2&&JSON.stringify(a.ids)===JSON.stringify(w.ids.slice(w.at,w.at+a.ids.length)));if(a.battle===1)w.action.battle=1;w.no.push(...a.ids);w.at+=a.ids.length;if(w.at===w.ids.length){b.wait=null;damage(m,b,w.action);}return b;}
+            requireOK(a.kind==='choose'&&typeof a.use==='boolean');if(a.use&&a.battle===1){const at=w.ids.indexOf(a.id,w.at);requireOK(at>=w.at);w.no.push(...w.ids.slice(w.at,at));w.at=at;id=w.ids[at];}requireOK(a.id===id);if(a.battle===1)w.action.battle=1;
             if(a.use){resolve(m,b,w.action,id,coin);b.wait=null;}
             else {requireOK(coin===null);w.no.push(id);w.at++;if(w.at===w.ids.length){const action=w.action;b.wait=null;damage(m,b,action);}}
             return b;}
@@ -65,18 +67,19 @@
         if(!['ability','attack','end'].includes(a.kind))requireOK(coin===null);victory(b);return b;
     }
     function needsCoin(m,a){if(a.kind==='ability')return ['wager','dragon'].includes(definition(m,a.id)?.[7]);if(a.kind==='choose'&&a.use)return ['mirror','fall'].includes(definition(m,a.id)?.[7]);return false;}
-    function apply(m,a,coin=null){const b=step(m,m.b,a,coin);requireOK(JSON.stringify(b).length<=1000);const next=clone(m);next.log.push({a:clone(a),coin});next.b=b;requireOK(fits(next));return next;}
+    const currentAction=a=>['attack','choose','pass'].includes(a.kind)?{...a,battle:1}:a;
+    function apply(m,a,coin=null){a=currentAction(a);const b=step(m,m.b,a,coin);requireOK(JSON.stringify(b).length<=1000);const next=clone(m);next.log.push({a:clone(a),coin});next.b=b;requireOK(fits(next));return next;}
     function at(m,through){requireOK(Number.isSafeInteger(through)&&through>=0&&through<=m.log.length);let b=initial(m.order);for(const e of m.log.slice(0,through))b=step(m,b,e.a,e.coin);return {...clone(m),b,log:clone(m.log.slice(0,through))};}
-    function trace(m,a,coin){return step(m,m.b,a,coin);}
+    function trace(m,a,coin,_visit,replay=false){return step(m,m.b,replay?a:currentAction(a),coin);}
     // Explicit allowlist projection: no deck order, enemy hand identities, hidden
     // definitions/stats/notes, release choices or referee history reach the AI/UI.
     function view(m,s){const b=m.b,project=side=>{const p=b[side],own=side===s;return {hp:p.h,deck:p.d.length,hand:own?p.a.map(id=>({id,card:clone(definition(m,id))})):p.a.length,
             field:p.f.map(f=>({id:f[0],mode:f[1],...(own||f[1]!=='h'?{card:clone(definition(m,f[0])),bonus:f[6]}:{})})),traps:p.t.map(t=>({id:t[0],...(own?{card:clone(definition(m,t[0]))}:{})})),grave:p.g.map(id=>({id,card:clone(definition(m,id))}))};};
-        return {id:m.id,revision:m.log.length,turn:b.turn,side:b.side,result:b.result,c:project('c'),n:project('n'),wait:b.wait?{actor:other(owner(b.wait.action.id)),action:{...b.wait.action},candidate:other(owner(b.wait.action.id))===s?b.wait.ids[b.wait.at]:null}:null};}
+        return {id:m.id,revision:m.log.length,turn:b.turn,side:b.side,result:b.result,c:project('c'),n:project('n'),wait:b.wait?{actor:other(owner(b.wait.action.id)),action:{...b.wait.action},candidate:other(owner(b.wait.action.id))===s?b.wait.ids[b.wait.at]:null,...(other(owner(b.wait.action.id))===s?{choices:b.wait.ids.slice(b.wait.at)}:{})}:null};}
     // Enumerate using private data only for the acting side. Legality filtering
     // uses the referee, while strategy receives only its observation + legal moves.
     function legal(m){const b=m.b,s=b.wait?other(owner(b.wait.action.id)):b.side,p=b[s],a=[];
-        if(b.result)return [];if(b.wait){const id=b.wait.ids[b.wait.at];return [{kind:'choose',id,use:true},{kind:'choose',id,use:false}];}
+        if(b.result)return [];if(b.wait){const ids=b.wait.ids.slice(b.wait.at),id=ids[0],moves=[{kind:'choose',id,use:true},{kind:'choose',id,use:false}];for(const id of ids.slice(1))moves.push({kind:'choose',id,use:true});for(let n=2;n<=ids.length;n++)moves.push({kind:'pass',ids:ids.slice(0,n)});return moves;}
         for(const id of p.a){const d=definition(m,id);if(d[3]==='unit'){
             const options=d[4]===1?[[]]:Array.from({length:1<<p.f.length},(_,mask)=>p.f.filter((_,i)=>mask&(1<<i)).map(f=>f[0]));
             for(const release of options)for(const mode of ['a','d','h'])a.push({kind:'summon',id,mode,release});

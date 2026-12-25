@@ -14,14 +14,16 @@ function build(match,from,{turnId,locale,character,style='',opponentName}){
     const cardName=item=>!item?.card?t('sealed.hidden'):item.card.length===9?item.card[2]:t(item.card[2]);
     const frames=[];let current=sealed.at(match,from),view=sealed.view(current,'c');const initial=copy(view);
     function add(kind,after,data={},speech=null,card=null){const frame={kind,before:view,after,revision:after.revision,...data,card:card?copy(card):null,speech:speech?{side:speech.side,text:speech.text,speaker:speaker(speech.side)}:null};frames.push(frame);view=after;}
-    function declaration(a,before,after){const side=a.id?.[0]||before.side,pubBefore=sealed.view({...current,b:before},null),pubAfter=sealed.view({...current,b:after},null);
+    function declaration(a,before,after,coin){const side=a.id?.[0]||a.ids?.[0]?.[0]||before.side,pubBefore=sealed.view({...current,b:before},null),pubAfter=sealed.view({...current,b:after},null);
         let item=visible(pubAfter,a.id)||visible(pubBefore,a.id),kind=a.kind;
         if(kind==='end'||kind==='stop'||kind==='choose'&&!a.use&&side==='n')return;
         if(kind==='summon'&&a.mode==='h'){kind='hiddenSummon';item=null;}
         if(kind==='set'){item=null;}
         if(kind==='choose')kind=!a.use?'decline':before.wait?.kind==='draw'?'drawEffect':'trap';
+        if(kind==='pass')kind='decline';
         const target=a.target==='c'||a.target==='n'?t('sealed.say.player'):cardName(visible(pubBefore,a.target));
-        const body=t('sealed.say.'+kind,cardName(item),target);
+        let body=t('sealed.say.'+kind,cardName(item),target);
+        if(kind==='trap'){const effect=item?.card?.[7],key=['mirror','fall'].includes(effect)?effect+coin:effect;if(['barrier','pit','shield','mirror0','mirror1','fall0','fall1'].includes(key))body+=' '+t('sealed.say.effect.'+key);}
         add('declaration',view,{move:a.kind,id:a.id||null,target:a.target||null,side}, {side,text:t('sealed.say.wrap.'+profile(side),body)},item||a.id?item||{id:a.id,...(a.mode?{mode:a.mode}:{})}:null);
     }
     // V1 has no flip/death triggers. Stage its public differences without
@@ -38,12 +40,16 @@ function build(match,from,{turnId,locale,character,style='',opponentName}){
     }
     for(let index=from;index<match.log.length;index++){
         const entry=match.log[index],points=[],before=current.b;
-        const after=sealed.trace(current,entry.a,entry.coin,(kind,b,data)=>points.push({kind,view:sealed.view({...current,b},'c'),public:sealed.view({...current,b},null),data}));
-        declaration(entry.a,before,after);
+        const after=sealed.trace(current,entry.a,entry.coin,(kind,b,data)=>points.push({kind,view:sealed.view({...current,b},'c'),public:sealed.view({...current,b},null),data}),true);
+        declaration(entry.a,before,after,entry.coin);
         const end={...current,b:after,log:match.log.slice(0,index+1)},final=sealed.view(end,'c'),publicFinal=sealed.view(end,null);
         const stages=match.version===1?legacyPoints(view,final,entry.a,publicFinal):points;
         for(const point of stages){const pub=point.public||point.view,data=point.data,item=visible(pub,data.id);
-            const speech=point.kind==='destroy'?{side:data.side,text:t('sealed.say.react.'+profile(data.side))}:null;
+            let speech=point.kind==='destroy'?{side:data.side,text:t('sealed.say.react.'+profile(data.side))}:null;
+            // Only names public at this exact event may be spoken, including
+            // forced flip healing. Trap costs are already in the declaration.
+            const source=visible(pub,data.source);
+            if(point.kind==='hp'&&source&&data.amount!==0&&!(entry.a.kind==='choose'&&entry.a.use&&before.wait?.kind!=='draw'&&data.source===entry.a.id)){const side=data.source[0],key=data.cost?'cost':data.amount>0?'heal':side===data.side?'selfDamage':'damage';speech={side,text:t('sealed.say.wrap.'+profile(side),t('sealed.say.'+key,cardName(source),Math.abs(data.amount)))};}
             add(point.kind,point.view,data,speech,item);
         }
         add('complete',final,{move:entry.a.kind,id:entry.a.id||null,side:entry.a.id?.[0]||before.side});current=end;

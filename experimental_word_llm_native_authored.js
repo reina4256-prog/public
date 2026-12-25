@@ -89,7 +89,7 @@
         if(a.target===o){b[o].h-=atk;notify(trace,'hp',b,{side:o,amount:-atk,source:a.id});victory(b);return;}
         const target=field(b,a.target);if(!target)return;reveal(m,b,target,trace);const d=definition(m,a.target),defence=target[1]!=='a',power=defence?d[6]:Math.max(0,d[5]+target[6]);
         // Determine battle damage and simultaneous destruction before triggers.
-        const dead=[];if(atk>power){dead.push(a.target);if(!defence){b[o].h-=atk-power;notify(trace,'hp',b,{side:o,amount:power-atk,source:a.id});}}else if(atk<power&&!defence){dead.push(a.id);b[s].h-=power-atk;notify(trace,'hp',b,{side:s,amount:atk-power,source:a.target});}else if(atk===power&&!defence)dead.push(a.id,a.target);
+        const dead=[];if(atk>power){dead.push(a.target);if(!defence){b[o].h-=atk-power;notify(trace,'hp',b,{side:o,amount:power-atk,source:a.id});}}else if(atk<power&&(!defence||a.battle===1)){if(!defence)dead.push(a.id);b[s].h-=power-atk;notify(trace,'hp',b,{side:s,amount:atk-power,source:a.target});}else if(atk===power&&!defence)dead.push(a.id,a.target);
         for(const id of dead)remove(m,b,id,true,trace);victory(b);
     }
     function trapCost(m,id){return {barrier:500,pit:1000}[definition(m,id)?.[7]]||0;}
@@ -100,9 +100,15 @@
         ok(['mirror','fall'].includes(effect)&&(coin===0||coin===1));if(coin){if(effect==='fall'){if(field(b,a.id))remove(m,b,a.id,true,trace);}else {b[s].h-=1000;notify(trace,'hp',b,{side:s,amount:-1000,source:id});}}else {const amount=effect==='fall'?1200:1000;b[o].h-=amount;notify(trace,'hp',b,{side:o,amount:-amount,source:id});if(b[o].h>0)damage(m,b,a,trace);}victory(b);
     }
     function actor(m){return m.b.wait?(m.b.wait.kind==='draw'?side(m.b.wait.ids[0]):other(side(m.b.wait.action.id))):m.b.side;}
-    function step(m,board,a,coin=null,trace){const b=copy(board);ok(!b.result&&a&&typeof a==='object'&&!Array.isArray(a));const keys={summon:['kind','id','mode','release'],set:['kind','id'],mode:['kind','id','mode'],ability:['kind','id'],cast:['kind','id'],attack:['kind','id','target'],choose:['kind','id','use'],end:['kind'],stop:['kind']}[a.kind];ok(keys&&Object.keys(a).length===keys.length&&keys.every(k=>Object.hasOwn(a,k)));
+    // Per-action rule discriminator preserves every historical replay byte-for-byte.
+    const currentAction=a=>['attack','choose','pass'].includes(a.kind)?{...a,battle:1}:a;
+    function step(m,board,a,coin=null,trace){const b=copy(board);ok(!b.result&&a&&typeof a==='object'&&!Array.isArray(a));const keys={summon:['kind','id','mode','release'],set:['kind','id'],mode:['kind','id','mode'],ability:['kind','id'],cast:['kind','id'],attack:['kind','id','target'],choose:['kind','id','use'],pass:['kind','ids'],end:['kind'],stop:['kind']}[a.kind];const tagged=Object.hasOwn(a,'battle');ok(!tagged||['attack','choose','pass'].includes(a.kind)&&a.battle===1);ok(keys&&Object.keys(a).length===keys.length+Number(tagged)&&keys.every(k=>Object.hasOwn(a,k)));
         if(a.kind==='stop'){ok(coin===null);b.result='stopped';b.wait=null;return b;}
-        if(b.wait){const w=b.wait,id=w.ids[w.at];ok(a.kind==='choose'&&a.id===id&&typeof a.use==='boolean');
+        if(b.wait){const w=b.wait;let id=w.ids[w.at];
+            if(w.kind==='trap'&&a.kind==='pass'){ok(coin===null&&Array.isArray(a.ids)&&a.ids.length>=2&&same(a.ids,w.ids.slice(w.at,w.at+a.ids.length)));if(a.battle===1)w.action.battle=1;w.no.push(...a.ids);w.at+=a.ids.length;if(w.at===w.ids.length){b.wait=null;damage(m,b,w.action,trace);}victory(b);return b;}
+            ok(a.kind==='choose'&&typeof a.use==='boolean');
+            if(w.kind==='trap'&&a.use&&a.battle===1){const at=w.ids.indexOf(a.id,w.at);ok(at>=w.at);w.no.push(...w.ids.slice(w.at,at));w.at=at;id=w.ids[at];}
+            ok(a.id===id);if(w.kind==='trap'&&a.battle===1)w.action.battle=1;
             if(w.kind==='draw'){ok(coin===null);b.wait=null;if(a.use)draw(b,side(id),trace);}
             else if(a.use){resolve(m,b,w.action,id,coin,trace);b.wait=null;}else {ok(coin===null);w.no.push(id);w.at++;if(w.at===w.ids.length){b.wait=null;damage(m,b,w.action,trace);}}
             victory(b);return b;
@@ -124,11 +130,11 @@
     }
     function fits(m){return m.rules.length<=500&&m.strategy.length<=200&&Object.values(m.effects).every(e=>JSON.stringify(e).length<=160)&&JSON.stringify(m.b).length<=1000&&JSON.stringify({rules:m.rules,effects:m.effects,cards:m.cards,decks:m.decks,strategy:m.strategy,board:'x'.repeat(1000)}).length<=6000;}
     function needsCoin(m,a){return a.kind==='ability'&&['wager','dragon'].includes(definition(m,a.id)?.[7])||a.kind==='choose'&&a.use&&['mirror','fall'].includes(definition(m,a.id)?.[7]);}
-    function apply(m,a,coin=null){const next=copy(m);next.b=step(m,m.b,a,coin);next.log.push({a:copy(a),coin});ok(fits(next));return next;}
+    function apply(m,a,coin=null){a=currentAction(a);const next=copy(m);next.b=step(m,m.b,a,coin);next.log.push({a:copy(a),coin});ok(fits(next));return next;}
     // Read-only replay of already committed coins. No entropy or gameplay write.
     function at(m,through){ok(Number.isSafeInteger(through)&&through>=0&&through<=m.log.length);let b=initial(m.order);for(const e of m.log.slice(0,through))b=step(m,b,e.a,e.coin);return {...copy(m),b,log:copy(m.log.slice(0,through))};}
-    function trace(m,a,coin,visit){return step(m,m.b,a,coin,visit);}
-    function legal(m){if(m.b.result)return [];const b=m.b,s=actor(m),p=b[s];if(b.wait){const id=b.wait.ids[b.wait.at];return [{kind:'choose',id,use:true},{kind:'choose',id,use:false}];}const moves=[];
+    function trace(m,a,coin,visit,replay=false){return step(m,m.b,replay?a:currentAction(a),coin,visit);}
+    function legal(m){if(m.b.result)return [];const b=m.b,s=actor(m),p=b[s];if(b.wait){const ids=b.wait.ids.slice(b.wait.at),id=ids[0],moves=[{kind:'choose',id,use:true},{kind:'choose',id,use:false}];if(b.wait.kind==='trap'){for(const id of ids.slice(1))moves.push({kind:'choose',id,use:true});for(let n=2;n<=ids.length;n++)moves.push({kind:'pass',ids:ids.slice(0,n)});}return moves;}const moves=[];
         for(const id of p.a){const d=definition(m,id);if(d[3]==='unit')for(const mode of ['a','d','h'])moves.push({kind:'summon',id,mode,release:[]});else moves.push({kind:d[3]==='trap'?'set':'cast',id});}
         for(const f of p.f){for(const mode of ['a','d'])moves.push({kind:'mode',id:f[0],mode});moves.push({kind:'ability',id:f[0]});for(const target of b[other(s)].f.length?b[other(s)].f.map(f=>f[0]):[other(s)])moves.push({kind:'attack',id:f[0],target});}moves.push({kind:'end'});
         // Do not filter on future secret effects or capacity: that would give a
@@ -136,7 +142,7 @@
         return moves.filter(a=>{try{step(m,b,a,needsCoin(m,a)?1:null);return true;}catch(_){return false;}});
     }
     function view(m,s){const b=m.b,project=o=>{const p=b[o],own=o===s;return {hp:p.h,deck:p.d.length,hand:own?p.a.map(id=>({id,card:copy(definition(m,id))})):p.a.length,field:p.f.map(f=>({id:f[0],mode:f[1],...(own||f[1]!=='h'?{card:copy(definition(m,f[0])),bonus:f[6]}:{})})),traps:p.t.map(t=>({id:t[0],...(own?{card:copy(definition(m,t[0]))}:{})})),grave:p.g.map(id=>({id,card:copy(definition(m,id))}))};};
-        return {id:m.id,revision:m.log.length,turn:b.turn,side:b.side,result:b.result,c:project('c'),n:project('n'),wait:b.wait?{kind:b.wait.kind,actor:actor(m),action:copy(b.wait.action),candidate:actor(m)===s?b.wait.ids[b.wait.at]:null}:null};}
+        return {id:m.id,revision:m.log.length,turn:b.turn,side:b.side,result:b.result,c:project('c'),n:project('n'),wait:b.wait?{kind:b.wait.kind,actor:actor(m),action:copy(b.wait.action),candidate:actor(m)===s?b.wait.ids[b.wait.at]:null,...(actor(m)===s?{choices:b.wait.ids.slice(b.wait.at)}:{})}:null};}
     function rivalStrategy(person,observation,moves){const me=observation.n,enemy=observation.c,byId=id=>[...me.hand,...me.field,...me.traps].find(i=>i.id===id),find=k=>moves.find(a=>a.kind===k);
         if(observation.wait)return moves.find(a=>a.use===true);
         const summon=moves.filter(a=>a.kind==='summon'&&a.mode==='a').sort((a,b)=>{

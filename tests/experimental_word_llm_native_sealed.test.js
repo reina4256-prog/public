@@ -7,6 +7,42 @@ const authored=sealed.authored;
 const presentation=require('../scripts/experimental/native_sealed_presentation');
 const stage=(m,from=0,locale='ja')=>presentation.build(m,from,{turnId:'test-turn',locale,character:{name:'Companion'},opponentName:core.game.casino.PEOPLE[m.source?.rival?.person||'dealer'].name});
 
+test('defence difference damages attacker after flip healing, including buffs, equality, victory and both owners',()=>{
+    for(const make of [()=>waiting(),authoredWaiting,()=>rivalWaiting('adventurer'),()=>rivalWaiting('building')])for(const owner of ['c','n'])for(const mode of ['h','d'])for(const difference of [800,400,0,-400]){
+        const m=copy(make()),original=m.b.wait.action,attacker=m.b[original.id[0]].f.find(f=>f[0]===original.id),defender=m.b[original.target[0]].f.find(f=>f[0]===original.target);
+        // Local board fixture; independently verify legal replay/save below.
+        const targetPower=sealed.definition(m,defender[0])[6];attacker[6]=targetPower-difference-sealed.definition(m,attacker[0])[5];defender[1]=mode;
+        m.b.wait=null;m.b.side=attacker[0][0];attacker[4]=0;m.b.c.t=[];m.b.n.t=[];
+        if(owner!==attacker[0][0]){const flip=id=>(id[0]==='c'?'n':'c')+id.slice(1);for(const dict of [m.cards,m.decks,m.order,m.b])[dict.c,dict.n]=[dict.n,dict.c];for(const s of ['c','n']){for(const zone of ['a','d','g'])m.b[s][zone]=m.b[s][zone].map(flip);for(const zone of ['f','t'])for(const row of m.b[s][zone])row[0]=flip(row[0]);}original.id=flip(original.id);original.target=flip(original.target);m.b.side=owner;}
+        const side=original.id[0],enemy=original.target[0],before=m.b[side].h,next=sealed.apply(m,{kind:'attack',id:original.id,target:original.target});
+        assert.equal(next.b[side].h,before-Math.max(0,difference));assert.ok(next.b[side].f.some(f=>f[0]===original.id));assert.equal(next.b[enemy].f.some(f=>f[0]===original.target),difference>=0);
+        if(difference>0){m.b[side].h=difference;assert.equal(sealed.apply(m,{kind:'attack',id:original.id,target:original.target}).b.result,enemy);}
+    }
+});
+
+test('bulk trap pass and direct later selection preserve ordered waits, secrecy, replay and restart for all routes',()=>{
+    for(const m of [waiting(),authoredWaiting(),rivalWaiting('adventurer'),rivalWaiting('building')]){
+        const ids=m.b.wait.ids.slice(m.b.wait.at),saved=JSON.stringify(m),pass={kind:'pass',ids};assert.ok(ids.length>=2);
+        assert.ok(chat.proposal({action:pass,reply:'Pass these traps.',summary:'Pass these traps.'},m));
+        assert.ok(!chat.proposal({action:{kind:'pass',ids:[ids[1],ids[0]]},reply:'Pass.',summary:'Pass.'},m));
+        assert.throws(()=>sealed.apply(m,{kind:'pass',ids:[...ids,'c999']}));assert.throws(()=>sealed.apply(m,{kind:'pass',ids:[ids[0],ids[0]]}));
+        const next=sealed.apply(m,pass);assert.equal(next.b.wait,null);assert.equal(next.b.c.t.length,m.b.c.t.length);assert.ok(sealed.valid(JSON.parse(JSON.stringify(next))));assert.equal(JSON.stringify(m),saved);
+        const later={kind:'choose',id:ids.at(-1),use:true};assert.ok(chat.proposal({action:later,reply:'Use the later trap.',summary:'Use the later trap.'},m));const chosen=sealed.apply(m,later,sealed.needsCoin(m,later)?1:null);assert.ok(sealed.valid(chosen));assert.ok(chosen.b.c.g.includes(later.id));assert.ok(chosen.b.c.t.some(t=>t[0]===ids[0]));assert.ok(!stage(chosen,m.log.length).frames.some(f=>f.kind==='reveal'));
+        assert.deepEqual(sealed.view(m,'c').wait.choices,ids);assert.equal(sealed.view(m,'n').wait.choices,undefined);assert.equal(sealed.view(m,null).wait.choices,undefined);
+        // Construct an actual old-style replay, then append a new choice. No
+        // migration of the saved source, rule, deck, historical board or log.
+        let old=sealed.at(m,0);for(const entry of m.log){const a=copy(entry.a);delete a.battle;const b=sealed.trace(old,a,entry.coin,null,true);old={...old,b,log:[...old.log,{a,coin:entry.coin}]};}assert.ok(sealed.valid(old));const prefix=JSON.stringify(old.log),updated=sealed.apply(old,{kind:'pass',ids:old.b.wait.ids.slice(old.b.wait.at)});assert.ok(sealed.valid(updated));assert.equal(JSON.stringify(updated.log.slice(0,old.log.length)),prefix);assert.deepEqual(sealed.at(updated,old.log.length),old);
+    }
+    const m=authoredMatch();let x=m;const a=sealed.legal(x).find(a=>a.kind==='summon'&&a.mode==='a'&&sealed.definition(x,a.id)[7]==='entry-draw');if(a){x=sealed.apply(x,a);assert.throws(()=>sealed.apply(x,{kind:'pass',ids:[a.id,a.id]}));}
+});
+
+test('public effect narration describes trap cost/outcome and forced healing in all locales and rival voices',()=>{
+    for(const m of [authoredWaiting(),rivalWaiting('adventurer'),rivalWaiting('building')])for(const locale of core.locales){
+        const ids=m.b.wait.ids,next=sealed.apply(m,{kind:'choose',id:ids[0],use:true}),p=stage(next,m.log.length,locale);assert.ok(p.frames[0].speech.text.includes('500'));assert.ok(!p.frames.some(f=>f.kind==='reveal'));
+        const decline=sealed.apply(m,{kind:'pass',ids}),d=stage(decline,m.log.length,locale),reveal=d.frames.findIndex(f=>f.kind==='reveal'),heal=d.frames.findIndex(f=>f.kind==='hp'&&f.amount===500);assert.ok(reveal>=0&&heal>reveal);assert.ok(d.frames[heal].speech.text.includes('500'));assert.equal(d.frames[heal].speech.side,'c');assert.ok(!d.frames.some(f=>f.speech&&/sealed\./.test(f.speech.text)));
+    }
+});
+
 test('public presentation replays saved outcomes for every rival/version and all locales without mutating source',()=>{
     for(const initial of [fresh(),authoredMatch(),rivalMatch('adventurer'),rivalMatch('building')]){
         let m=initial;
