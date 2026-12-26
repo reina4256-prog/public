@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-27設計：[★・リリース／判断改善](../specs/core/word_native_sealed_duel.md#native-sealed-tribute-design)。合意待ち・未実装。authoredのcompile/step/legal/view/valid/sourceValidと新召喚契約・人物別plan系列、sealed固定v1の互換、companionの公開盤面探索／人物別AI、chatのrule override／契約供給、store.sealedNextと既存watch音声順・保存／容量、renderer／七catalogを関連所有として点検。全定義／全枠と原証拠は[調査](NATIVE_DUEL_SUMMON_DESIGN_2026-12-27.md)、検証状態と継続点はCURRENT。数値案を現行実装としない。
+
 2026-12-26：[おまかせ観戦](../specs/core/word_native_sealed_duel.md#native-sealed-watch)。companionがowner/public判断、chatが明示委任意図、store／window／preloadがsession限定一手保存、island_uiが演出完了後の次手要求／停止、sealed_ui／voiceがrevision別音声・七言語案内を所有。全人物／旧v1/v2/v3・秘密／保存再開・予算と既存人格を依存検証。結果はCURRENT、操作はPLAYER_GUIDE。
 
 2026-12-25逆転札：[6効果の正本](../specs/core/word_native_sealed_duel.md#native-sealed-comeback)。authoredの厳密alias／v1 opcode・compile／step／target wait／select／actor／view／legal／AI・再演が実行を所有。chatは対象意図・同source実waitのfollowup再検査と可逆tuple投影、sealedは人物別gustリスク、sealed_ui／presentation／七catalogは適用効果・待機／期限・音声を所有。storeの原子的completion／予約・backup、casino.sourceValid／runtime・過去全履歴、preload／window／archive・旧voiceを依存確認。sealed.testの新旧／全人物・容量／非公開・保存失敗と、smoke_native_sealedの--comeback（全3人物）／既存v1/v2/v3・七言語二幅／実diskを検証し、実モデル／実TTSと分ける。

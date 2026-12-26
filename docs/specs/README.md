@@ -1,5 +1,7 @@
 # ゲーム仕様書インデックス
 
+2026-12-27調査・設計：[高攻撃力・★／リリースとおまかせ改善](core/word_native_sealed_duel.md#native-sealed-tribute-design)。無条件ATK2400追加は本人不採用。全3人物の全定義／全枠と固定v1／本人作成v2/v3の違いを確認し、新規対戦だけの版付き契約・公開判断を設計。具体★／方式の合意待ちで未実装。操作の現状はPLAYER_GUIDE、原証拠／未検証はCURRENTと調査表。
+
 2026-12-26追加：[おまかせ観戦対戦](core/word_native_sealed_duel.md#native-sealed-watch)。全人物のsealedへ、明示開始／途中委任・この子の公開観測判断・一手保存→音声／演出完了待ち→次手を接続。停止／保存再開と旧schema・全予算を保持。操作はPLAYER_GUIDE、実検証／未確認はCURRENT。
 
 2026-12-25本人採用：[作成済み逆転札6枚の実行接続](core/word_native_sealed_duel.md#native-sealed-comeback)。原カード／20枚deckを保持し、確認済みの有限効果・対象待ち／再開・明示対象followup・同名回数／期限を全人物戦へ接続。旧試合／秘密／全予算は保持。検証状況と操作はCURRENT／PLAYER_GUIDE。
