@@ -16432,5 +16432,9 @@
   "sealed.watching": "Automatischer Kampf: Jeder Zug wartet auf Stimme und Darstellung. Abbrechen oder pausieren stoppt die Automatik. Zum Fortsetzen „Denk nach und kämpfe für mich“ sagen.",
   "おまかせ対戦中。各動作の声と演出を待って進みます。「中止」または一時停止で操作を止められます。再開は「考えて戦って」と頼んでください。": "Automatischer Kampf: Jeder Zug wartet auf Stimme und Darstellung. Abbrechen oder pausieren stoppt die Automatik. Zum Fortsetzen „Denk nach und kämpfe für mich“ sagen.",
   "sealed.watchStop": "Automatik stoppen",
-  "おまかせ操作を止める": "Automatik stoppen"
+  "おまかせ操作を止める": "Automatik stoppen",
+  "sealed.starRule": "★1 braucht kein Tribut. Für ★2–6 opfere eigene Feldmonster, deren Sternsumme mindestens den Sternen des beschworenen Monsters entspricht.",
+  "★1はリリース不要、★2〜6は自分の場のモンスターの★合計が召喚対象以上になるようリリース。": "★1 braucht kein Tribut. Für ★2–6 opfere eigene Feldmonster, deren Sternsumme mindestens den Sternen des beschworenen Monsters entspricht.",
+  "sealed.say.release": "Ich opfere {{0}}!",
+  "{{0}}をリリース！": "Ich opfere {{0}}!"
 }

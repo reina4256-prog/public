@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-27：[専用新規廃止／保存rule明示★](../specs/core/word_native_sealed_duel.md#native-saved-star-rule)。authoredのstarRule/parse/compile/step/legal/accepts/valid/sourceValid・全人物の独立designとplan、sealedのv4 dispatch、chatの新規入口／packet／proposal／advance・明示条件prompt、storeの互換IPC開始／原子的保存、presentation／sealed_uiと七catalogのリリース声・案内が所有。旧v1/v2/v3・runtime/casino履歴・voice／watch停止再開・window/preload/archive・容量予約を依存確認。smoke --stars全3人物／デフォルトの廃止入口＋保存v1、従来--authored／人物別--watchが関連renderer。全回帰・検証範囲はCURRENT。
+
 2026-12-27設計：[★・リリース／判断改善](../specs/core/word_native_sealed_duel.md#native-sealed-tribute-design)。合意待ち・未実装。authoredのcompile/step/legal/view/valid/sourceValidと新召喚契約・人物別plan系列、sealed固定v1の互換、companionの公開盤面探索／人物別AI、chatのrule override／契約供給、store.sealedNextと既存watch音声順・保存／容量、renderer／七catalogを関連所有として点検。全定義／全枠と原証拠は[調査](NATIVE_DUEL_SUMMON_DESIGN_2026-12-27.md)、検証状態と継続点はCURRENT。数値案を現行実装としない。
 
 2026-12-26：[おまかせ観戦](../specs/core/word_native_sealed_duel.md#native-sealed-watch)。companionがowner/public判断、chatが明示委任意図、store／window／preloadがsession限定一手保存、island_uiが演出完了後の次手要求／停止、sealed_ui／voiceがrevision別音声・七言語案内を所有。全人物／旧v1/v2/v3・秘密／保存再開・予算と既存人格を依存検証。結果はCURRENT、操作はPLAYER_GUIDE。

@@ -351,10 +351,10 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             // Reserve the existing complete-board budget and room for a receipt
             // before drawing entropy. No truncated definitions or partial writes.
             if(Buffer.byteLength(JSON.stringify(next))+6200+(preparation?.ready?Buffer.byteLength(JSON.stringify(preparation.source)):0)>MAX_BYTES)return {ok:false,error:'save',reason:'size'};
-            if(a?.kind==='start'&&Object.keys(a).length===1){if(last&&!last.b.result)return {ok:false,error:'input'};if(preparation&&!preparation.ready)return {ok:false,error:'input'};list.push(preparation?sealed.authored.create((last?.id||0)+1,randomInt,preparation.source):sealed.create((last?.id||0)+1,randomInt));}
+            if(a?.kind==='start'&&Object.keys(a).length===1){if(last&&!last.b.result||!preparation?.ready||preparation.design)return {ok:false,error:'input'};list.push(sealed.authored.create((last?.id||0)+1,randomInt,preparation.source));}
             else {if(!last||last.b.result)return {ok:false,error:'input'};const actor=sealed.actor(last);
                 const move=a?.kind==='ai'&&Object.keys(a).length===1?sealed.ai(last):a;
-                if(move?.kind!=='stop'&&(actor==='n'&&a?.kind!=='ai'||actor==='c'&&a?.kind==='ai'||!sealed.legal(last).some(v=>JSON.stringify(v)===JSON.stringify(move))))return {ok:false,error:'input'};
+                if(move?.kind!=='stop'&&(actor==='n'&&a?.kind!=='ai'||actor==='c'&&a?.kind==='ai'||!(last.version===4&&move?.kind==='summon'?sealed.authored.accepts(last,move):sealed.legal(last).some(v=>JSON.stringify(v)===JSON.stringify(move)))))return {ok:false,error:'input'};
                 const coin=sealed.needsCoin(last,move)?randomInt(2):null;list[list.length-1]=sealed.apply(last,move,coin);}
             next.revision++;if(!persist(next,'sealed-action').ok){blocked=true;return {ok:false,error:'save'};}state=next;return {ok:true,state:copy()};
         }catch(_){return {ok:false,error:'input'};}}

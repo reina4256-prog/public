@@ -48,6 +48,7 @@ function build(match,from,{turnId,locale,character,style='',opponentName}){
         for(const point of stages){const pub=point.public||point.view,data=point.data,item=visible(pub,data.id)||(['recycle','leave'].includes(point.kind)?visible(view,data.id):null);
             let speech=point.kind==='destroy'?{side:data.side,text:t('sealed.say.react.'+profile(data.side))}:null;
             if(['boost','recycle'].includes(point.kind)&&item)speech={side:data.side,text:t('sealed.say.wrap.'+profile(data.side),t('sealed.say.'+point.kind,cardName(item),data.amount||0))};
+            if(point.kind==='leave'&&entry.a.release?.includes(data.id)&&item)speech={side:data.side,text:t('sealed.say.wrap.'+profile(data.side),t('sealed.say.release',cardName(item)))};
             // Only names public at this exact event may be spoken, including
             // forced flip healing. Trap costs are already in the declaration.
             const source=visible(pub,data.source);

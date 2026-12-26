@@ -16432,5 +16432,9 @@
   "sealed.watching": "Combate automático: cada ação aguarda a voz e a animação. Cancele ou pause para parar. Peça “pense e lute por mim” para continuar.",
   "おまかせ対戦中。各動作の声と演出を待って進みます。「中止」または一時停止で操作を止められます。再開は「考えて戦って」と頼んでください。": "Combate automático: cada ação aguarda a voz e a animação. Cancele ou pause para parar. Peça “pense e lute por mim” para continuar.",
   "sealed.watchStop": "Parar combate automático",
-  "おまかせ操作を止める": "Parar combate automático"
+  "おまかせ操作を止める": "Parar combate automático",
+  "sealed.starRule": "★1 não exige tributos. Para ★2–6, tribute monstros do seu campo cuja soma de estrelas seja igual ou maior que a do invocado.",
+  "★1はリリース不要、★2〜6は自分の場のモンスターの★合計が召喚対象以上になるようリリース。": "★1 não exige tributos. Para ★2–6, tribute monstros do seu campo cuja soma de estrelas seja igual ou maior que a do invocado.",
+  "sealed.say.release": "Tributo {{0}}!",
+  "{{0}}をリリース！": "Tributo {{0}}!"
 }

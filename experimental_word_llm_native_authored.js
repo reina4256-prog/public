@@ -5,6 +5,9 @@
     // A versioned adapter for the rule actually authored by the player. This is
     // deliberately not a claim that arbitrary prose can be executed privately.
     const RULES='双方HP8000、0以下で敗北。各20枚以上、開始前に双方別々にシャッフルし上から5枚引く。以後、効果以外で順序を変えない。各自ターン開始に1枚引き、引けなければ敗北。通常召喚は毎自ターン1体、表側攻撃・表側守備・裏側守備を選ぶ。攻守の基本範囲0～4000。各体の表示変更は毎自ターン攻撃前に1回。伏せたターンは反転不可、通常操作で裏には戻せない。攻撃表示のみ各自ターン1回攻撃、先攻初回は不可。攻撃同士は低い方を破壊し差をその持ち主へ与え、同値は両方破壊。守備へは攻撃が守備を超えた時だけ守備側を破壊しHP損失なし。相手モンスター不在なら攻撃力分の直接攻撃。破壊は捨札へ。伏せ内容は所有者のみ確認。罠は裏で設置し翌ターン以降に条件成立時、所有者が発動か見送りを選ぶ。罠は古い順に確認し一行動一枚、応酬なし。選択完了前に元行動を解決しない。攻撃無効なら伏せは公開せず、続行なら守備側を公開し反転効果、戦闘、破壊時効果の順に処理。自発反転も反転効果を処理。マナ・進化・勝利点なし。';
+    // Optional saved-rule clause, never appended to a player's source.
+    const STAR_RULE='★1はリリース不要、★2〜6は自分の場のモンスターの★合計が召喚対象以上になるようリリース。';
+    const starRule=r=>typeof r==='string'&&normalize(r)===normalize(RULES+STAR_RULE);
     const TEMPLATES=[
         ['flip-heal','裏側から表側になった時、自分のHPを500回復する。同じ個体では1ターンに1回。戦闘で公開された場合、回復後に戦闘を処理する。'],
         ['entry-draw','表側で通常召喚に成功した時、山札から1枚引くか選べる。同じ個体では1ターンに1回。裏側で出した時や反転時には発動しない。'],
@@ -26,7 +29,8 @@
         assembly:'自分のターンに表側で1回、他の表側の味方ぜんまいがいて自分のHPが500を超えていればHP500を払い、この個体の攻撃力をターン終了まで600上げる。',
         repair:'自分のターンに表側で攻撃前に1回、自分のHPが8000未満ならこの個体の攻撃を放棄し、自分のHPを500回復する。この効果で8000を超えない。'
     };
-    const PROFILES={adventurer:{species:['beetle','spirit'],effects:['aid','scout']},building:{species:['machine'],effects:['assembly','repair']}};
+    const DEALER_TEXT={wager:'表側・自ターンに1回、HP>500で500払う。公平な1/2抽選で成功は自分の攻撃力+1200、失敗は攻撃力0。どちらもターン終了まで。',dragon:'表側・自ターンに1回、HP>1000で1000払う。公平な1/2抽選で成功は自分の攻撃力+1400をターン終了まで、失敗は自分を破壊。'};
+    const PROFILES={dealer:{species:['ghost','dragon'],effects:['wager','dragon']},adventurer:{species:['beetle','spirit'],effects:['aid','scout']},building:{species:['machine'],effects:['assembly','repair']}};
     // Explicit execution contract approved for the six authored comeback cards.
     // The original source prose remains immutable; these exact aliases do not
     // make arbitrary prose executable or change any previous match dictionary.
@@ -43,58 +47,62 @@
         jack:{v:1,op:'jack'},needle:{v:1,op:'needle'},patch:{v:1,op:'patch'}
     };
     const comeback=id=>Object.hasOwn(COMEBACK_PROGRAMS,id);
-    function designContract(person){const p=PROFILES[person];if(!p)return null;return {person,species:copy(p.species),requiredEffects:copy(p.effects),effects:{none:'',...Object.fromEntries(TEMPLATES),...Object.fromEntries(p.effects.map(id=>[id,RIVAL_TEXT[id]]))}};}
-    function rivalPlan(c,person,rule,before=Infinity){const history=(c.sealed||[]).filter(m=>m.id<before&&m.version===3&&m.source.rule[0]===rule&&m.source.rival.person===person),last=history.at(-1);if(!last)return null;
+    function designContract(person,stars=false){const p=PROFILES[person];if(!p)return null;return {person,species:copy(p.species),requiredEffects:copy(p.effects),effects:{none:'',...Object.fromEntries(TEMPLATES),...Object.fromEntries(p.effects.map(id=>[id,RIVAL_TEXT[id]||DEALER_TEXT[id]]))},...(stars?{summoning:'stars-1-6-sum',unitCost:'★1..★6'}:{})};}
+    function rivalPlan(c,person,rule,before=Infinity){const history=(c.sealed||[]).filter(m=>m.id<before&&[3,4].includes(m.version)&&m.source.rival&&m.source.rule[0]===rule&&m.source.rival.person===person),last=history.at(-1);if(!last)return null;
         const rival=copy(last.source.rival),plan=rival.plan,completed=history.filter(m=>m.source.rival.plan.seed===plan.seed&&m.id>(plan.cursor||0)&&['c','n','draw'].includes(m.b.result));
         if(completed.length<5)return rival;
-        const basis=completed.slice(0,5),preferUnit=basis.filter(m=>m.b.result==='c').length*2>=5,candidates=rival.cards.filter(d=>(parse(['card-'+d[0].slice(1),'memory-1',...d.slice(2)],[['memory-1',d[1]]],true)[3]==='unit')===preferUnit);
+        const basis=completed.slice(0,5),preferUnit=basis.filter(m=>m.b.result==='c').length*2>=5,candidates=rival.cards.filter(d=>(parse(['card-'+d[0].slice(1),'memory-1',...d.slice(2)],[['memory-1',d[1]]],true,starRule(last.source.rule[1]))[3]==='unit')===preferUnit);
         for(let i=Math.max(0,rival.ids.length-4);i<rival.ids.length;i++){if(rival.ids.filter(id=>id===rival.ids[i]).length<=4||!candidates.length)continue;rival.ids[i]=candidates[(i+plan.revision)%candidates.length][0];}
         plan.revision++;plan.basis=basis.map(m=>m.id);plan.cursor=basis.at(-1).id;return rival;
     }
-    function matchesRule(r){return typeof r==='string'&&r.length<=500&&normalize(r)===normalize(RULES);}
+    function matchesRule(r){return typeof r==='string'&&r.length<=500&&(normalize(r)===normalize(RULES)||starRule(r));}
     function source(c,through=c.commands.length){
         const commands=c.commands.slice(0,through);let rule=null,cards=[],deck=[];
         for(const e of commands){const r=e.request;if(r.kind==='rules'){rule=[e.turn,r.text];cards=[];deck=[];}else if(r.kind==='cards')cards.push(...r.cards);else if(r.kind==='deck')deck=copy(r.ids);}
         return {through,rule,cards:copy(cards),deck,art:c.album.filter(m=>cards.some(d=>d[1]===m.id)).map(m=>[m.id,m.skin])};
     }
-    function parse(d,art,rival=false){
-        ok(Array.isArray(d)&&d.length===5&&/^card-[1-9]\d*$/.test(d[0])&&/^memory-[1-9]\d*$/.test(d[1])&&typeof d[2]==='string'&&d[2].trim()&&d[2].length<=40&&normalize(d[3])==='0'&&typeof d[4]==='string'&&d[4].length<=160);
+    function parse(d,art,rival=false,stars=false){
+        ok(Array.isArray(d)&&d.length===5&&/^card-[1-9]\d*$/.test(d[0])&&/^memory-[1-9]\d*$/.test(d[1])&&typeof d[2]==='string'&&d[2].trim()&&d[2].length<=40&&typeof d[3]==='string'&&d[3].length<=40&&typeof d[4]==='string'&&d[4].length<=160);
         const species=art.find(a=>a[0]===d[1])?.[1];ok(legacy.SPECIES.includes(species));
         const text=normalize(d[4]).replace(/^\[(unit(?::basic)?|support|trap)\]/u,''),stat=/^攻撃力(\d+)[/・]防御力(\d+)。/u.exec(text);
         let kind='unit',atk=0,def=0,effect='none';
-        if(stat){atk=Number(stat[1]);def=Number(stat[2]);ok(atk<=4000&&def<=4000);const body=text.slice(stat[0].length);if(body){effect=TEMPLATES.find(a=>normalize(a[1])===body)?.[0]||Object.entries(COMEBACK_TEXT).find(([id,t])=>['knight','jack'].includes(id)&&normalize(t)===body)?.[0]||(rival?Object.entries(RIVAL_TEXT).find(a=>normalize(a[1])===body)?.[0]:null);ok(['flip-heal','entry-draw','death-damage','knight','jack',...(rival?Object.keys(RIVAL_TEXT):[])].includes(effect));if(effect==='knight')ok(atk===1600);}}
+        if(stat){atk=Number(stat[1]);def=Number(stat[2]);ok(atk<=4000&&def<=4000);const body=text.slice(stat[0].length);if(body){effect=TEMPLATES.find(a=>normalize(a[1])===body)?.[0]||Object.entries(COMEBACK_TEXT).find(([id,t])=>['knight','jack'].includes(id)&&normalize(t)===body)?.[0]||(rival?Object.entries({...RIVAL_TEXT,...(stars?DEALER_TEXT:{})}).find(a=>normalize(a[1])===body)?.[0]:null);ok(['flip-heal','entry-draw','death-damage','knight','jack',...(rival?Object.keys(RIVAL_TEXT):[]),...(rival&&stars?Object.keys(DEALER_TEXT):[])].includes(effect));if(effect==='knight')ok(atk===1600);}}
         else {effect=TEMPLATES.find(a=>normalize(a[1])===text)?.[0]||Object.entries(COMEBACK_TEXT).find(([id,t])=>!['knight','jack'].includes(id)&&normalize(t)===text)?.[0];ok(['barrier','pit','tailwind','gust','needle','patch'].includes(effect));kind=['tailwind','needle','patch'].includes(effect)?'support':'trap';}
-        return [d[0],species,d[2],kind,0,atk,def,effect,d[4]];
+        const level=stars&&kind==='unit'?/^★([1-6])$/.exec(normalize(d[3])):null;ok(stars&&kind==='unit'?!!level:normalize(d[3])==='0');
+        return [d[0],species,d[2],kind,level?Number(level[1]):0,atk,def,effect,d[4]];
     }
     function compile(src){
         ok(src&&Object.keys(src).sort().join(',')===(src.rival?'art,cards,deck,rival,rule,through':'art,cards,deck,rule,through')&&Number.isSafeInteger(src.through)&&src.through>0&&Array.isArray(src.rule)&&src.rule.length===2&&/^turn-[1-9]\d*$/.test(src.rule[0])&&matchesRule(src.rule[1]));
         ok(Array.isArray(src.cards)&&src.cards.length>0&&new Set(src.cards.map(d=>d[0])).size===src.cards.length&&Array.isArray(src.art)&&src.art.every(a=>Array.isArray(a)&&a.length===2)&&new Set(src.art.map(a=>a[0])).size===src.art.length);
         ok(Array.isArray(src.deck)&&src.deck.length>=20&&src.deck.length<=200&&src.deck.every(id=>src.cards.some(d=>d[0]===id)));
-        const cards=src.cards.filter(d=>src.deck.includes(d[0])).map(d=>parse(d,src.art));ok(cards.some(d=>d[3]==='unit'));
+        const stars=starRule(src.rule[1]),cards=src.cards.filter(d=>src.deck.includes(d[0])).map(d=>parse(d,src.art,false,stars));ok(cards.some(d=>d[3]==='unit'));
         if(src.rival){const r=src.rival,p=PROFILES[r.person];ok(p&&Object.keys(r).sort().join(',')==='cards,ids,person,plan,text'&&typeof r.text==='string'&&r.text.trim()&&r.text.length<=200&&Array.isArray(r.cards)&&r.cards.length>=6&&r.cards.length<=12&&Array.isArray(r.ids)&&r.ids.length>=20&&r.ids.length<=200);
             const plan=r.plan;ok(plan&&Object.keys(plan).sort().join(',')==='basis,cursor,revision,seed'&&Number.isSafeInteger(plan.seed)&&plan.seed>0&&Number.isSafeInteger(plan.revision)&&plan.revision>0&&Array.isArray(plan.basis)&&plan.basis.length<=5&&plan.basis.every(Number.isSafeInteger)&&(plan.cursor===null||Number.isSafeInteger(plan.cursor)&&plan.cursor>0));
-            const npc=r.cards.map((d,i)=>{ok(Array.isArray(d)&&d.length===5&&d[0]==='r'+(i+1)&&p.species.includes(d[1]));const out=parse(['card-'+(i+1),'memory-1',...d.slice(2)],[['memory-1',d[1]]],true);out[0]=d[0];return out;});
+            const npc=r.cards.map((d,i)=>{ok(Array.isArray(d)&&d.length===5&&d[0]==='r'+(i+1)&&p.species.includes(d[1]));const out=parse(['card-'+(i+1),'memory-1',...d.slice(2)],[['memory-1',d[1]]],true,stars);out[0]=d[0];return out;});
             ok(r.ids.every(id=>npc.some(d=>d[0]===id))&&npc.every(d=>r.ids.includes(d[0]))&&npc.filter(d=>d[3]==='unit').length>=2&&p.species.every(s=>npc.some(d=>d[1]===s))&&p.effects.every(e=>npc.some(d=>d[7]===e)));
-            ok(npc.every(d=>!Object.keys(RIVAL_TEXT).includes(d[7])||p.effects.includes(d[7]))&&npc.every(d=>d[7]!=='aid'||d[1]==='spirit'));
-            const effects={...copy(PROGRAMS),...Object.fromEntries(p.effects.map(id=>[id,copy(RIVAL_PROGRAMS[id])]))};
+            ok(npc.every(d=>!Object.keys({...RIVAL_TEXT,...DEALER_TEXT}).includes(d[7])||p.effects.includes(d[7]))&&npc.every(d=>d[7]!=='aid'||d[1]==='spirit'));
+            ok(stars||r.person!=='dealer');const dealer=stars&&r.person==='dealer'?legacy.create(1,n=>n-1):null;
+            const effects={...copy(PROGRAMS),...Object.fromEntries(p.effects.map(id=>[id,copy(RIVAL_PROGRAMS[id]||dealer?.effects[id])]))};
             for(const d of [...cards,...npc])if(comeback(d[7]))effects[d[7]]=copy(COMEBACK_PROGRAMS[d[7]]);
             return {cards:{c:cards,n:npc},effects,n:copy(r.ids),strategy:r.text};}
-        const base=legacy.create(1,n=>n-1),effects=copy(PROGRAMS);
+        ok(!stars);const base=legacy.create(1,n=>n-1),effects=copy(PROGRAMS);
         for(const d of base.cards.n)effects[d[7]]=base.effects[d[7]];
         for(const d of cards)if(comeback(d[7]))effects[d[7]]=copy(COMEBACK_PROGRAMS[d[7]]);
         return {cards:{c:cards,n:base.cards.n.map(d=>[...d.slice(0,4),0,...d.slice(5)])},effects,n:base.decks.n,strategy:'Use own cards and public board. Summon strongest legal attacker, set traps, gamble only above2200 HP. Attack hidden targets without inspecting them; conserve attacks against stronger public defence.'};
     }
-    function readiness(c,person='dealer'){const src=source(c);if(!matchesRule(src.rule?.[1]))return null;
+    function readiness(c,person='dealer'){const src=source(c);if(!matchesRule(src.rule?.[1]))return /★/u.test(src.rule?.[1]||'')?{ready:false,reason:'unsupported-rule',rule:src.rule[1]}:null;
         if(src.deck.length<20)return {ready:false,reason:'deck-required',rule:src.rule[1]};
-        const unsupported=[];for(const d of src.cards.filter(d=>src.deck.includes(d[0])))try{parse(d,src.art);}catch(_){unsupported.push(d[0]);}
+        const stars=starRule(src.rule[1]),unsupported=[];for(const d of src.cards.filter(d=>src.deck.includes(d[0])))try{parse(d,src.art,false,stars);}catch(_){unsupported.push(d[0]);}
         if(unsupported.length)return {ready:false,reason:'unsupported-card',ids:unsupported,rule:src.rule[1]};
-        try{if(person!=='dealer'){ok(PROFILES[person]);const previous=rivalPlan(c,person,src.rule[0]);if(previous)src.rival=previous;}compile(src);const m=create(1,n=>n-1,src);ok(fits(m));return {ready:true,source:src,rule:src.rule[1],...(person!=='dealer'&&!src.rival?{design:designContract(person),seed:(c.sealed?.at(-1)?.id||0)+1}:{})};}catch(_){return {ready:false,reason:'capacity-or-deck',rule:src.rule[1]};}
+        try{if(person!=='dealer'||stars){ok(PROFILES[person]);const previous=rivalPlan(c,person,src.rule[0]);if(previous)src.rival=previous;}
+            if(stars&&!src.rival){ok(JSON.stringify({rules:src.rule[1],cards:{c:src.cards.filter(d=>src.deck.includes(d[0])).map(d=>parse(d,src.art,false,true))},decks:{c:src.deck},effects:PROGRAMS,board:'x'.repeat(1000)}).length<=6000);return {ready:true,source:src,rule:src.rule[1],design:designContract(person,true),seed:(c.sealed?.at(-1)?.id||0)+1};}
+            compile(src);const m=create(1,n=>n-1,src);ok(fits(m));return {ready:true,source:src,rule:src.rule[1],...(person!=='dealer'&&!src.rival?{design:designContract(person),seed:(c.sealed?.at(-1)?.id||0)+1}:{})};}catch(_){return {ready:false,reason:'capacity-or-deck',rule:src.rule[1]};}
     }
     function designedSource(preparation,design){ok(preparation?.ready&&preparation.design&&design&&Object.keys(design).sort().join(',')==='cards,ids,text');const src={...copy(preparation.source),rival:{person:preparation.design.person,...copy(design),plan:{seed:preparation.seed,revision:1,basis:[],cursor:null}}};create(1,n=>n-1,src);return src;}
     function shuffle(n,rng){const a=Array.from({length:n},(_,i)=>i);for(let i=n-1;i>0;i--){const j=rng(i+1);ok(Number.isSafeInteger(j)&&j>=0&&j<=i);[a[i],a[j]]=[a[j],a[i]];}return a;}
     function initial(order,extended=false){const p=s=>({h:8000,d:order[s].slice(5).map(i=>s+i),a:order[s].slice(0,5).map(i=>s+i),f:[],t:[],g:[],u:0});const b={turn:1,side:'c',c:p('c'),n:p('n'),wait:null,result:null};if(extended)b.x={t:[],g:[]};draw(b,'c');return b;}
     function create(id,rng,src){const spec=compile(src),decks={c:shuffle(src.deck.length,rng).map(i=>src.deck[i]),n:shuffle(spec.n.length,rng).map(i=>spec.n[i])},order={c:shuffle(decks.c.length,rng),n:shuffle(decks.n.length,rng)};
-        const m={version:src.rival?3:2,id,rules:src.rule[1],source:copy(src),effects:spec.effects,cards:spec.cards,decks,strategy:spec.strategy,order,log:[],b:initial(order,Object.keys(spec.effects).some(comeback))};ok(fits(m));return m;}
+        const m={version:starRule(src.rule[1])?4:src.rival?3:2,id,rules:src.rule[1],source:copy(src),effects:spec.effects,cards:spec.cards,decks,strategy:spec.strategy,order,log:[],b:initial(order,Object.keys(spec.effects).some(comeback))};ok(fits(m));return m;}
     function definition(m,id){if(typeof id!=='string'||!/^([cn])(0|[1-9]\d*)$/.test(id))return undefined;return m.cards[side(id)]?.find(d=>d[0]===m.decks[side(id)]?.[Number(id.slice(1))]);}
     const field=(b,id)=>typeof id==='string'?b[side(id)]?.f.find(f=>f[0]===id):null;
     const extended=m=>Object.keys(m.effects).some(comeback);
@@ -151,7 +159,10 @@
             victory(b);return b;
         }
         const s=b.side,p=b[s],d=definition(m,a.id),f=field(b,a.id),has=p.a.includes(a.id);ok(a.kind!=='choose');
-        if(a.kind==='summon'){ok(has&&d[3]==='unit'&&p.u!==b.turn&&['a','d','h'].includes(a.mode)&&Array.isArray(a.release)&&a.release.length===0);p.a.splice(p.a.indexOf(a.id),1);p.f.push([a.id,a.mode,b.turn,0,0,0,0]);p.u=b.turn;
+        if(a.kind==='summon'){ok(has&&d[3]==='unit'&&p.u!==b.turn&&['a','d','h'].includes(a.mode)&&Array.isArray(a.release));
+            if(m.version===4){ok(new Set(a.release).size===a.release.length&&a.release.every(id=>side(id)===s&&field(b,id)));ok(d[4]===1?a.release.length===0:a.release.reduce((n,id)=>n+definition(m,id)[4],0)>=d[4]);for(const id of a.release)remove(m,b,id,false,trace);}
+            else ok(a.release.length===0);
+            p.a.splice(p.a.indexOf(a.id),1);p.f.push([a.id,a.mode,b.turn,0,0,0,0]);p.u=b.turn;
             if(a.mode!=='h'&&d[7]==='entry-draw'){p.f.at(-1)[5]=b.turn;b.wait={kind:'draw',action:copy(a),ids:[a.id],at:0,no:[]};}
         }else if(a.kind==='set'){ok(has&&d[3]==='trap');p.a.splice(p.a.indexOf(a.id),1);p.t.push([a.id,b.turn]);
         }else if(a.kind==='mode'){ok(f&&side(a.id)===s&&f[3]!==b.turn&&f[4]!==b.turn&&['a','d'].includes(a.mode)&&f[1]!==a.mode&&(f[1]!=='h'||f[2]<b.turn));reveal(m,b,f,trace);f[1]=a.mode;f[3]=b.turn;
@@ -161,7 +172,7 @@
             (e==='patch'?b.x.g:b.x.t).push(a.id);p.a.splice(p.a.indexOf(a.id),1);p.g.push(a.id);targetWait(b,a.id,e);
         }else if(a.kind==='cast'){ok(has&&d[3]==='support'&&d[7]==='stake'&&p.h>500);p.h-=500;notify(trace,'hp',b,{side:s,amount:-500,source:a.id,cost:true});p.a.splice(p.a.indexOf(a.id),1);p.g.push(a.id);draw(b,s,trace);
         }else if(a.kind==='ability'&&d?.[7]==='knight'){ok(f&&side(a.id)===s&&f[1]!=='h'&&f[5]!==b.turn&&f[4]!==b.turn&&coin===null&&p.h>500&&b[other(s)].f.length>p.f.length);p.h-=500;f[5]=b.turn;f[6]+=1000;f[7]=b.turn;notify(trace,'hp',b,{side:s,amount:-500,source:a.id,cost:true});notify(trace,'boost',b,{id:a.id,source:a.id,side:s,amount:1000});
-        }else if(a.kind==='ability'&&m.version===3&&Object.hasOwn(RIVAL_PROGRAMS,d?.[7])){ok(f&&side(a.id)===s&&f[1]!=='h'&&f[5]!==b.turn&&coin===null);const e=d[7];
+        }else if(a.kind==='ability'&&m.source.rival&&Object.hasOwn(RIVAL_PROGRAMS,d?.[7])){ok(f&&side(a.id)===s&&f[1]!=='h'&&f[5]!==b.turn&&coin===null);const e=d[7];
             if(e==='aid'||e==='repair'){ok(f[4]!==b.turn);if(e==='repair'){ok(p.h<8000);const previous=p.h;p.h=Math.min(8000,p.h+500);notify(trace,'hp',b,{side:s,amount:p.h-previous,source:a.id});}else {const targets=p.f.filter(v=>v!==f&&v[1]!=='h'&&definition(m,v[0])[1]==='beetle');ok(targets.length);for(const v of targets)v[6]+=400;}f[4]=b.turn;}
             else {ok(p.h>500);if(e==='assembly'){ok(p.f.some(v=>v!==f&&v[1]!=='h'&&definition(m,v[0])[1]==='machine'));f[6]+=600;}p.h-=500;notify(trace,'hp',b,{side:s,amount:-500,source:a.id,cost:true});if(e==='scout')draw(b,s,trace);}f[5]=b.turn;
         }else if(a.kind==='ability'){ok(f&&side(a.id)===s&&f[1]!=='h'&&f[5]!==b.turn&&['wager','dragon'].includes(d[7])&&(coin===0||coin===1));const cost=d[7]==='dragon'?1000:500;ok(p.h>cost);p.h-=cost;notify(trace,'hp',b,{side:s,amount:-cost,source:a.id,cost:true});f[5]=b.turn;if(coin)f[6]+=d[7]==='dragon'?1400:1200;else if(d[7]==='dragon')remove(m,b,a.id,true,trace);else f[6]=-d[5];
@@ -175,9 +186,15 @@
     // Read-only replay of already committed coins. No entropy or gameplay write.
     function at(m,through){ok(Number.isSafeInteger(through)&&through>=0&&through<=m.log.length);let b=initial(m.order,extended(m));for(const e of m.log.slice(0,through))b=step(m,b,e.a,e.coin);return {...copy(m),b,log:copy(m.log.slice(0,through))};}
     function trace(m,a,coin,visit,replay=false){return step(m,m.b,replay?a:currentAction(a),coin,visit);}
-    function accepts(m,a){try{if(m.b.result||m.b.wait?.kind!=='target'||a?.kind!=='select')return false;step(m,m.b,a,null);return true;}catch(_){return false;}}
+    function accepts(m,a){try{if(m.b.result||!(m.b.wait?.kind==='target'&&a?.kind==='select'||m.version===4&&!m.b.wait&&a?.kind==='summon'))return false;step(m,m.b,a,null);return true;}catch(_){return false;}}
+    // Bounded owner-only candidate search, not a limit on explicit releases.
+    // No bit masks: the authored rule has no five-monster field limit.
+    function releases(m,p,stars){if(stars===1)return [[]];let options=[{ids:[],sum:0,cost:0}];
+        for(const f of p.f){const d=definition(m,f[0]),more=options.filter(x=>x.sum<stars).map(x=>({ids:[...x.ids,f[0]],sum:x.sum+d[4],cost:x.cost+Math.max(d[5]+f[6],d[6])+600+(d[7]==='none'?0:400)})),buckets=new Map();
+            for(const x of [...options,...more]){const key=Math.min(stars,x.sum),group=buckets.get(key)||[];group.push(x);buckets.set(key,group);}options=[...buckets.values()].flatMap(group=>group.sort((a,b)=>a.cost-b.cost).slice(0,24));}
+        return options.filter(x=>x.sum>=stars).map(x=>x.ids);}
     function legal(m){if(m.b.result)return [];const b=m.b,s=actor(m),p=b[s];if(b.wait){if(b.wait.kind==='target'){const w=b.wait,ids=targets(m,b,w),[min]=bounds(w.mode);return (min===3?[ids.slice(0,3)]:[...(min===0?[[]]:[]),...ids.map(id=>[id])]).map(ids=>({kind:'select',id:w.action.id,ids})).filter(a=>accepts(m,a));}const ids=b.wait.ids.slice(b.wait.at),id=ids[0],moves=[{kind:'choose',id,use:true},{kind:'choose',id,use:false}];if(b.wait.kind==='trap'){for(const id of ids.slice(1))moves.push({kind:'choose',id,use:true});for(let n=2;n<=ids.length;n++)moves.push({kind:'pass',ids:ids.slice(0,n)});}return moves;}const moves=[];
-        for(const id of p.a){const d=definition(m,id);if(d[3]==='unit')for(const mode of ['a','d','h'])moves.push({kind:'summon',id,mode,release:[]});else moves.push({kind:d[3]==='trap'?'set':'cast',id});}
+        for(const id of p.a){const d=definition(m,id);if(d[3]==='unit')for(const release of m.version===4?releases(m,p,d[4]):[[]])for(const mode of ['a','d','h'])moves.push({kind:'summon',id,mode,release});else moves.push({kind:d[3]==='trap'?'set':'cast',id});}
         for(const f of p.f){for(const mode of ['a','d'])moves.push({kind:'mode',id:f[0],mode});moves.push({kind:'ability',id:f[0]});for(const target of b[other(s)].f.length?b[other(s)].f.map(f=>f[0]):[other(s)])moves.push({kind:'attack',id:f[0],target});}moves.push({kind:'end'});
         // Do not filter on future secret effects or capacity: that would give a
         // strategy a hidden-information oracle through the available move list.
@@ -190,16 +207,17 @@
         const choices=[...w.choices].sort((a,b)=>rank(b)-rank(a));return {kind:'select',id:w.candidate,ids:choices.slice(0,w.max)};}
     function rivalStrategy(person,observation,moves){const me=observation.n,enemy=observation.c,byId=id=>[...me.hand,...me.field,...me.traps].find(i=>i.id===id),find=k=>moves.find(a=>a.kind===k);
         if(observation.wait)return observation.wait.kind==='target'?targetDecision(observation):legacy.trapDecision(observation,moves,person);
+        if(person==='dealer')return legacy.strategy(observation,moves);
         const summon=moves.filter(a=>a.kind==='summon'&&a.mode==='a').sort((a,b)=>{
-            const rank=a=>{const d=byId(a.id).card;return d[5]+(person==='adventurer'&&d[7]==='aid'&&me.field.some(f=>f.card[1]==='beetle')?2000:0)+(person==='building'&&d[7]==='repair'&&me.hp<7000?2200:0);};return rank(b)-rank(a);})[0];
+            const rank=a=>{const d=byId(a.id).card;return d[5]+(person==='adventurer'&&d[7]==='aid'&&me.field.some(f=>f.card[1]==='beetle')?2000:0)+(person==='building'&&d[7]==='repair'&&me.hp<7000?2200:0)-a.release.reduce((n,id)=>{const f=byId(id);return n+Math.max(f.card[5]+(f.bonus||0),f.card[6])+600;},0);};return rank(b)-rank(a);})[0];
         if(summon)return summon;if(find('set'))return find('set');
         const ability=moves.find(a=>a.kind==='ability'&&(byId(a.id).card[7]!=='scout'||me.hp>2200&&me.deck>0));if(ability)return ability;
         return legacy.strategy(observation,moves.filter(a=>a.kind!=='ability'));}
-    function ai(m){ok(actor(m)==='n');const observation=view(m,'n'),moves=legal(m);if(m.version===3)return rivalStrategy(m.source.rival.person,observation,moves);if(observation.wait)return observation.wait.kind==='target'?targetDecision(observation):legacy.trapDecision(observation,moves,'dealer');const summon=moves.filter(a=>a.kind==='summon'&&a.mode==='a').sort((a,b)=>definition(m,b.id)[5]-definition(m,a.id)[5])[0];if(summon)return summon;return legacy.strategy(observation,moves);}
-    function valid(m){try{ok(m&&Object.keys(m).sort().join(',')==='b,cards,decks,effects,id,log,order,rules,source,strategy,version'&&m.version===(m.source.rival?3:2)&&Number.isSafeInteger(m.id)&&m.id>0&&m.rules===m.source.rule[1]);const spec=compile(m.source);ok(same(m.cards,spec.cards)&&same(m.effects,spec.effects)&&m.strategy===spec.strategy);
+    function ai(m){ok(actor(m)==='n');const observation=view(m,'n'),moves=legal(m);if(m.source.rival)return rivalStrategy(m.source.rival.person,observation,moves);if(observation.wait)return observation.wait.kind==='target'?targetDecision(observation):legacy.trapDecision(observation,moves,'dealer');const summon=moves.filter(a=>a.kind==='summon'&&a.mode==='a').sort((a,b)=>definition(m,b.id)[5]-definition(m,a.id)[5])[0];if(summon)return summon;return legacy.strategy(observation,moves);}
+    function valid(m){try{ok(m&&Object.keys(m).sort().join(',')==='b,cards,decks,effects,id,log,order,rules,source,strategy,version'&&m.version===(starRule(m.source.rule[1])?4:m.source.rival?3:2)&&Number.isSafeInteger(m.id)&&m.id>0&&m.rules===m.source.rule[1]);const spec=compile(m.source);ok(same(m.cards,spec.cards)&&same(m.effects,spec.effects)&&m.strategy===spec.strategy);
         for(const s of ['c','n']){const slots=s==='c'?m.source.deck:spec.n;ok(Array.isArray(m.decks[s])&&same([...m.decks[s]].sort(),[...slots].sort())&&same([...m.order[s]].sort((a,b)=>a-b),Array.from({length:slots.length},(_,i)=>i)));}
         let b=initial(m.order,extended(m));for(const e of m.log){ok(Object.keys(e).sort().join(',')==='a,coin');b=step(m,b,e.a,e.coin);}return same(b,m.b)&&fits(m);
     }catch(_){return false;}}
-    function sourceValid(c,m){try{if(![2,3].includes(m.version))return true;const {rival,...base}=m.source;if(m.source.through>c.commands.length||!same(source(c,m.source.through),base))return false;if(m.version!==3)return !rival;const previous=rivalPlan(c,rival.person,base.rule[0],m.id);return previous?same(previous,rival):same(rival.plan,{seed:m.id,revision:1,basis:[],cursor:null});}catch(_){return false;}}
-    return {RULES,matchesRule,source,readiness,designContract,designedSource,create,apply,at,trace,valid,view,legal,accepts,ai,rivalStrategy,needsCoin,definition,fits,actor,sourceValid,COMEBACK_TEXT};
+    function sourceValid(c,m){try{if(![2,3,4].includes(m.version))return true;const {rival,...base}=m.source;if(m.source.through>c.commands.length||!same(source(c,m.source.through),base))return false;if(!rival)return m.version===2;const previous=rivalPlan(c,rival.person,base.rule[0],m.id);return previous?same(previous,rival):same(rival.plan,{seed:m.id,revision:1,basis:[],cursor:null});}catch(_){return false;}}
+    return {RULES,STAR_RULE,starRule,matchesRule,source,readiness,designContract,designedSource,create,apply,at,trace,valid,view,legal,accepts,ai,rivalStrategy,needsCoin,definition,fits,actor,sourceValid,COMEBACK_TEXT};
 });

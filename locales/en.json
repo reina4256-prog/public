@@ -16432,5 +16432,9 @@
   "sealed.watching": "Autoplay: each move waits for its voice and presentation. Cancel or pause to stop playing automatically. Ask “think and fight for me” to resume.",
   "おまかせ対戦中。各動作の声と演出を待って進みます。「中止」または一時停止で操作を止められます。再開は「考えて戦って」と頼んでください。": "Autoplay: each move waits for its voice and presentation. Cancel or pause to stop playing automatically. Ask “think and fight for me” to resume.",
   "sealed.watchStop": "Stop autoplay",
-  "おまかせ操作を止める": "Stop autoplay"
+  "おまかせ操作を止める": "Stop autoplay",
+  "sealed.starRule": "Star 1 needs no release. For stars 2–6, release your field monsters with a total star value at least equal to the summoned monster.",
+  "★1はリリース不要、★2〜6は自分の場のモンスターの★合計が召喚対象以上になるようリリース。": "Star 1 needs no release. For stars 2–6, release your field monsters with a total star value at least equal to the summoned monster.",
+  "sealed.say.release": "Release {{0}}!",
+  "{{0}}をリリース！": "Release {{0}}!"
 }

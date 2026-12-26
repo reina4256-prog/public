@@ -1,6 +1,18 @@
 # 次チャットの開始文
 
-## 現行：★・リリース／おまかせ改善（2026-12-27・本人合意待ち）
+## 現行：専用対戦廃止・保存ruleに明示した場合だけ★（2026-12-27）
+
+本人訂正でstandalone専用対戦の新規利用を廃止。希望は保存された作成rule/card側の★機能であり、現在遊んでいる最新439文字ruleへ追加する依頼ではない。追加確認へ「この明示条件に対応する」と回答済み：ruleに★1無料／★2〜6は自己場の★合計が対象以上、全unitカードにも★を明記する。正本は[現行の保存rule明示★](../specs/core/word_native_sealed_duel.md#native-saved-star-rule)。甲虫★3等の自動割当て・既存ruleへの隠れた上乗せ案は撤回、以下の旧案を承認へ読み替えない。
+
+authored.STAR_RULEの46文字を原439文字ruleの末尾に明記した新保存rule（485文字）のみ初回adapterで対応。unit cost欄★1〜★6／非unit0を厳格検査し、v4 sourceへ全原文／全枠／人物別設計を保存。本人rule／card／deckは自動編集しない。新ruleではdealerも同じ1生成内にghost／dragon・wager／dragonの独立全定義を保存、冒険家／建築士の種族・効果／戦略と来客・声条件を保持。chat／互換IPCから固定deckの新規fallbackを撤去、既存v1/v2/v3の続行・結果／当時再演は保持。
+
+リリースは自己場の表裏・攻撃／能力使用済み可、反転／破壊効果なし、同時一手保存。自動候補は★合計別24候補のowner-only探索、明示手動組合せはaccepts/stepで独立検査する。公開音声と案内を七言語化。一手保存→既存人物声／演出待ち→次手、停止／再開・罠複数見送り／後候補と任意待機を維持。包括的なおまかせ探索改善・ATK別★表／例外・deck変更は今回完了としない。
+
+検証の進行・失敗と最終commit／通常pushはCURRENT先頭を参照。再discovery183／pending69／errors0で最新2ec19／e3204に追加なし。前段の原本実読範囲／未読・旧ackはCURRENTを継続、新ackなし。本人save・設定／水筒／画像・証拠／全保留・両コンパス交換済みと%SystemDrive%/非操作を維持。過去の開始文一括読了なし。
+
+最終検証：全回帰ybyhcTの全37checks／4268tests pass、未実行・fail等0。静的未分類4依存・reading未登録でraw incomplete／CLI1を保持し、直接点検はstar-reading-and-dependency-review.jsonへ別記。初期snapshot後の準備容量guard／追加tests・smoke終端は最終sealed61＋追加自動完走1とrendererで補完。新★3人物／現行rule観戦3人物／新規廃止＋保存v1の7経路は各4groups・UI errors0・native exit0。watchは終局直前の合法コピーを使う分割検証で、全試合renderer完走としない。JS11／七言語16074・生成9byte不変、文書の既存18anchor／新規0を確認。実モデル／実TTS・本人実機は未実施。Nativeは再起動して反映する。詳細集計／発行結果はCURRENT。
+
+## 前回：★・リリース／おまかせ改善の初案（2026-12-27・本人訂正で適用案撤回）
 
 最新本人依頼はNativeカジノの全人物へ高ATK召喚条件と公開盤面によるおまかせ改善を調査・設計し、未確定バランスだけ確認して合意後に実装すること。[正本の採用前設計](../specs/core/word_native_sealed_duel.md#native-sealed-tribute-design)／[全カード・全枠と原証拠の調査](NATIVE_DUEL_SUMMON_DESIGN_2026-12-27.md)／PLAYER_GUIDE／CURRENTを更新。無条件ATK2400/DEF1600通常召喚札は本人不採用、card／deckの自動追加・交換禁止。例示のデメリットや1900上限説は採用仕様／公式事実ではない。
 

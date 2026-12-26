@@ -131,8 +131,8 @@
         }return best;
     }
     const legacy={RULES,SPECIES,create,apply,at,trace,valid,historyValid,view,legal,ai,strategy,trapDecision,needsCoin,definition,shuffled,fits},authored=authoredFactory(legacy),api={...legacy,authored};
-    for(const k of ['apply','at','trace','valid','view','legal','ai','needsCoin','definition','fits'])api[k]=(m,...args)=>([2,3].includes(m?.version)?authored[k]:legacy[k])(m,...args);
-    api.actor=m=>[2,3].includes(m.version)?authored.actor(m):m.b.wait?other(owner(m.b.wait.action.id)):m.b.side;
+    for(const k of ['apply','at','trace','valid','view','legal','ai','needsCoin','definition','fits'])api[k]=(m,...args)=>([2,3,4].includes(m?.version)?authored[k]:legacy[k])(m,...args);
+    api.actor=m=>[2,3,4].includes(m.version)?authored.actor(m):m.b.wait?other(owner(m.b.wait.action.id)):m.b.side;
     // Derived from the saved final action and its saved coin, never persisted or
     // adjudicated again. Works for old saves without adding board/save fields.
     api.outcome=m=>{

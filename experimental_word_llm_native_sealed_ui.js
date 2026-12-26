@@ -27,7 +27,7 @@
         const stamp=JSON.stringify([list.length,m?.log.length,document.documentElement.lang,playback?.step,dismissed]);if(key===stamp)return;key=stamp;host.replaceChildren();
         const heading=node('header',host);heading.className='sealed-heading';node('h3',heading,t('sealed.board'));
         const help=node('details',heading);node('summary',help,t('対戦ルール'));node('p',help,t('sealed.conversation'));node('p',help,m.version>=2?m.rules:t('sealed.rules'));node('p',help,t(m.version>=2?'sealed.authoredTimings':'sealed.timings'));if(noticeKey){const notice=node('p',host,t(noticeKey));notice.id='native-sealed-status';notice.setAttribute('role','status');}
-        node('p',help,t('sealed.battleCorrection'));
+        node('p',help,t('sealed.battleCorrection'));if(m.version===4)node('p',help,t('sealed.starRule'));
         if(noticeKey==='sealed.watching'){const stop=node('button',heading,t('sealed.watchStop'));stop.type='button';stop.onclick=()=>document.getElementById('cancel').click();}
         if(!playback&&!v.result&&v.wait&&v.wait.actor==='c'&&v.wait.kind==='trap')node('p',host,t('sealed.choices',v.wait.choices.join(' / ')));
         if(!playback&&v.result){

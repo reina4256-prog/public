@@ -1,5 +1,7 @@
 # ゲーム仕様書インデックス
 
+2026-12-27本人訂正・実装：[専用対戦廃止／保存ルール明示時だけ★](core/word_native_sealed_duel.md#native-saved-star-rule)。standalone新規開始を撤去し、合意した★合計条件を保存ruleへ明記・全unitの★を明記した場合だけv4で実行。最新439文字rule／原card・全枠を変更しない。旧v1は保存済み続行互換、下記の最新ruleへの上乗せ／自動割当て案は撤回。検証と未確認はCURRENT、操作はPLAYER_GUIDE。
+
 2026-12-27調査・設計：[高攻撃力・★／リリースとおまかせ改善](core/word_native_sealed_duel.md#native-sealed-tribute-design)。無条件ATK2400追加は本人不採用。全3人物の全定義／全枠と固定v1／本人作成v2/v3の違いを確認し、新規対戦だけの版付き契約・公開判断を設計。具体★／方式の合意待ちで未実装。操作の現状はPLAYER_GUIDE、原証拠／未検証はCURRENTと調査表。
 
 2026-12-26追加：[おまかせ観戦対戦](core/word_native_sealed_duel.md#native-sealed-watch)。全人物のsealedへ、明示開始／途中委任・この子の公開観測判断・一手保存→音声／演出完了待ち→次手を接続。停止／保存再開と旧schema・全予算を保持。操作はPLAYER_GUIDE、実検証／未確認はCURRENT。

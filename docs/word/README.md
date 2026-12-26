@@ -1,5 +1,7 @@
 # 新方式：普段読む入口
 
+2026-12-27本人訂正：[保存ルールに明示した場合だけ★・リリース](../specs/core/word_native_sealed_duel.md#native-saved-star-rule)。専用対戦の新規利用を廃止。最新のルール・カードへ★を付けず、明示rule＋全unitの★を検査して新v4で実行する。前案の自動割当て／隠れた上乗せは撤回。実検証はCURRENT、操作はPLAYER_GUIDE。
+
 2026-12-27：[★・リリースと判断改善の採用前設計](../specs/core/word_native_sealed_duel.md#native-sealed-tribute-design)。無条件ATK2400追加は不採用、全人物の原定義／全枠・旧履歴は保持。素ATK基準・★合計方式／具体割当てを本人確認してから実装する。[調査表](NATIVE_DUEL_SUMMON_DESIGN_2026-12-27.md)とCURRENTを参照。現行の操作はPLAYER_GUIDE。
 
 2026-12-26：[おまかせ観戦対戦](../specs/core/word_native_sealed_duel.md#native-sealed-watch)。最初の明示依頼でこの子が終局まで一手ずつ判断し、既存音声と演出を待つ。全人物・停止／保存再開と結果確認を共用。操作はPLAYER_GUIDE、検証／未確認はCURRENT。

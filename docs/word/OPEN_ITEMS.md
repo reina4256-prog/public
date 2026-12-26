@@ -1,5 +1,7 @@
 # 維持条件と保留の入口
 
+2026-12-27本人訂正：[専用対戦新規廃止／rule明示時だけ★](../specs/core/word_native_sealed_duel.md#native-saved-star-rule)を実装。最新ruleへの★付与・甲虫★3等の割当て案は撤回。合意した★合計節を保存したruleと全unitの明記★が必要。全人物v4、旧v1/v2/v3互換と全保留を維持。包括的なおまかせ公開探索／例外召喚・ATK別★表／現行deck再調整は未実装・未採用。実モデル／実TTS・本人実機の受入は模擬検証と分ける。
+
 2026-12-27：[★とリリース／おまかせ改善](../specs/core/word_native_sealed_duel.md#native-sealed-tribute-design)は全人物調査・設計まで。素ATK基準・★合計方式・甲虫／dragon★3、crown★6と無料例外なしを本人確認してから実装する。無条件ATK2400追加案は不採用、自動deck交換なし。旧ルール／原カード・全枠／当時履歴と全保留を保持。合意後の全回帰・全人物renderer／七言語、実モデル／実TTS・本人実機は未実施。
 
 2026-12-25本人採用：[逆転札6枚](../specs/core/word_native_sealed_duel.md#native-sealed-comeback)の固定契約へ対応し、本人に原カードの書換えを求める開始不能を解消する。これを任意自由効果・任意言語の効果文全般への対応とせず、本人原文／全deck・旧試合・全容量と全保留を維持する。実モデル／実TTS・本人実機受入と長期バランスは未確認、今回検証の完了／未完はCURRENT。

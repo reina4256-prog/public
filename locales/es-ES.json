@@ -16432,5 +16432,9 @@
   "sealed.watching": "Combate automático: cada acción espera su voz y animación. Cancela o pausa para detenerlo. Pide «piensa y lucha por mí» para continuar.",
   "おまかせ対戦中。各動作の声と演出を待って進みます。「中止」または一時停止で操作を止められます。再開は「考えて戦って」と頼んでください。": "Combate automático: cada acción espera su voz y animación. Cancela o pausa para detenerlo. Pide «piensa y lucha por mí» para continuar.",
   "sealed.watchStop": "Detener combate automático",
-  "おまかせ操作を止める": "Detener combate automático"
+  "おまかせ操作を止める": "Detener combate automático",
+  "sealed.starRule": "★1 no requiere sacrificios. Para ★2–6, sacrifica monstruos de tu campo cuya suma de estrellas iguale o supere las del invocado.",
+  "★1はリリース不要、★2〜6は自分の場のモンスターの★合計が召喚対象以上になるようリリース。": "★1 no requiere sacrificios. Para ★2–6, sacrifica monstruos de tu campo cuya suma de estrellas iguale o supere las del invocado.",
+  "sealed.say.release": "¡Sacrifico a {{0}}!",
+  "{{0}}をリリース！": "¡Sacrifico a {{0}}!"
 }

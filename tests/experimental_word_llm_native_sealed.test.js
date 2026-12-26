@@ -8,6 +8,68 @@ const companion=require('../scripts/experimental/native_sealed_companion');
 const presentation=require('../scripts/experimental/native_sealed_presentation');
 const stage=(m,from=0,locale='ja')=>presentation.build(m,from,{turnId:'test-turn',locale,character:{name:'Companion'},opponentName:core.game.casino.PEOPLE[m.source?.rival?.person||'dealer'].name});
 
+function starState(person='dealer'){
+    const file=path.resolve(__dirname,'experimental_word_llm_native_game.test.js'),req=require('node:module').createRequire(file),mod={exports:{}};
+    new Function('require','module',fs.readFileSync(file,'utf8')+'\nmodule.exports={casinoOrder};')(name=>name==='node:test'?{test(){}}:req(name),mod);
+    let s=inside();if(s.game.walk.encounter)s.game.walk.encounter.phase='done';if(person!=='dealer'){const resident=person==='building'?s.game.walk.builder:s.game.walk.roaming;resident.target=core.game.casino.ID;resident.nextAt=Date.now()+1800000;}
+    const order=mod.exports.casinoOrder,ja=require('../locales/ja.json'),memory=s.game.casino.album[0].id;
+    s=order(s,'Create rules','rules',{text:authored.RULES+authored.STAR_RULE});
+    const cards=[['Guard',500,2200,'★1','authoredFlip'],['Scout',1200,1000,'★1','authoredEntry'],['Burst',1500,1500,'★1','authoredDeath'],['Boss',2400,1800,'★3',null],['Crown',3300,2500,'★6',null],['Pit',0,0,'0','authoredPit']].map(([name,atk,def,cost,key],i)=>['card-'+(i+1),memory,name,cost,(i<5?'[unit]攻撃力'+atk+'／防御力'+def+'。':'[support]')+(key?ja['sealed.'+key]:'')]);
+    s=order(s,'Create cards','cards',{cards});s=order(s,'Build a deck','deck',{ids:[1,3,1,4,1,5,2,2,3,4,2,3,4,1,2,3,4,6,6,6].map(i=>'card-'+i)});assert.ok(core.validState(s));return s;
+}
+function starDesign(person='dealer'){
+    if(person!=='dealer'){const design=rivalDesign(person);for(const d of design.cards)if(d[4].startsWith('[unit]'))d[3]='★1';return design;}
+    const e=authored.designContract('dealer',true).effects,u=(id,species,name,cost,atk,def,effect='')=>[id,species,name,cost,'[unit]攻撃力'+atk+'／防御力'+def+'。'+effect];
+    return {text:'Ghost preparation and dragon wagers; pay only with HP to spare.',cards:[u('r1','ghost','Ghost','★1',1200,900,e.wager),u('r2','ghost','Veil','★1',300,1800),u('r3','dragon','Dragon','★3',2400,1400,e.dragon),u('r4','dragon','Crown','★6',3300,2500),['r5','ghost','Barrier','0','[support]'+e.barrier],['r6','dragon','Pit','0','[support]'+e.pit]],ids:Array(3).fill(['r1','r2','r3','r4','r5','r6']).flat().concat('r1','r2')};
+}
+function starMatch(person='dealer'){const p=authored.readiness(starState(person).game.casino,person);assert.ok(p.ready,JSON.stringify(p));return authored.create(1,n=>n-1,authored.designedSource(p,starDesign(person)));}
+function starReleaseReady(person='dealer'){let m=starMatch(person);for(const id of ['c0','c1','c2']){m=sealed.apply(m,{kind:'summon',id,mode:'h',release:[]});m=sealed.apply(m,{kind:'end'});m=sealed.apply(m,{kind:'end'});}assert.ok(sealed.valid(m));return m;}
+
+test('standalone new starts are retired in chat and compatibility IPC while saved v1 stays readable and playable',()=>{
+    const g=inside(),base={id:'turn-900',locale:'en',input:'Start a new match',character:{name:'C'}};
+    assert.equal(chat.routes(g.game,base.input,core.game.casino),false);assert.equal(chat.packet(base,null).table.start,false);assert.equal(chat.proposal(intent({kind:'start'}).proposal,null),false);
+    let entropy=0;assert.throws(()=>chat.advance(null,{kind:'start'},()=>{entropy++;return 0;}),/saved_rules_required/);assert.equal(entropy,0);
+    let saves=0;const s=createSession({store:{load:()=>({ok:true,value:copy(g)}),save:()=>{saves++;return {ok:true};}},responder:{cancel(){},dispose(){},async reply(){throw Error('must not generate');}}});s.enter();const written=saves;assert.equal(s.sealedAction({match:0,revision:0,action:{kind:'start'}}).ok,false);assert.equal(saves,written);s.dispose();
+    const old=inside();old.game.casino.sealed=[fresh()];assert.ok(chat.routes(old.game,'continue',core.game.casino));assert.ok(sealed.valid(sealed.apply(old.game.casino.sealed[0],{kind:'end'})));
+});
+test('stars require the full saved clause and explicit per-unit costs; current rules, original cards and all slots stay unchanged',()=>{
+    const plain=authoredState(),before=JSON.stringify(plain),old=authoredMatch();assert.equal(old.version,2);assert.ok(old.cards.c.every(d=>d[4]===0));assert.equal(JSON.stringify(plain),before);
+    const c=starState().game.casino;assert.equal(authored.RULES.length+authored.STAR_RULE.length,485);assert.ok(authored.readiness(c).design);
+    const bad=copy(c);bad.commands.find(e=>e.request.kind==='cards').request.cards[0][3]='0';assert.equal(authored.readiness(bad).reason,'unsupported-card');
+    for(const level of ['★0','★7','★3 extra']){const x=copy(c);x.commands.find(e=>e.request.kind==='cards').request.cards[0][3]=level;assert.equal(authored.readiness(x).reason,'unsupported-card');}
+    const incomplete=copy(c);incomplete.commands.find(e=>e.request.kind==='rules').request.text=authored.RULES+'★を使う。';assert.equal(authored.readiness(incomplete).reason,'unsupported-rule');
+    assert.equal(authored.starRule(authored.RULES),false);
+});
+test('explicit stars, all people and all slots use frozen v4 sources with independent shuffle, full replay and seven-language bounded projections',()=>{
+    for(const person of Object.keys(core.game.casino.PEOPLE)){const state=starState(person),before=JSON.stringify(state.game.casino.commands),p=authored.readiness(state.game.casino,person),m=starMatch(person);assert.equal(m.version,4);assert.equal(m.source.rival.person,person);assert.ok(sealed.valid(m));assert.ok(authored.sourceValid(state.game.casino,m));assert.equal(m.decks.c.length,20);assert.equal(m.decks.n.length,20);assert.ok(m.cards.c.filter(d=>d[3]==='unit').every(d=>d[4]>=1&&d[4]<=6));assert.equal(JSON.stringify(state.game.casino.commands),before);
+        for(const locale of core.locales){const base={id:'turn-900',locale,input:'Check',character:{name:'C'}},packet=chat.packet(base,m);assert.ok(chat.validPacket(packet));assert.equal(packet.table.summoning,'stars-1-6-sum');assert.ok(chat.protocol(core.protocol).prompt(packet).includes('EXPLICIT SAVED STAR RULE OVERRIDE'));assert.equal(chat.packet(base,null,p).table.opponent.id,person);}
+        const hidden=copy(m);hidden.b.n.a.reverse();hidden.b.n.d.reverse();assert.deepEqual(sealed.view(hidden,'c'),sealed.view(m,'c'));assert.deepEqual(companion.decide(sealed.view(hidden,'c'),sealed.legal(hidden),sealed.trapDecision),companion.decide(sealed.view(m,'c'),sealed.legal(m),sealed.trapDecision));
+    }
+});
+test('release is atomic and distinct from flip/destruction, handles hidden and used units, and all people resume the committed step from disk',()=>{
+    for(const person of Object.keys(core.game.casino.PEOPLE)){const m=starReleaseReady(person),before=JSON.stringify(m),a={kind:'summon',id:'c3',mode:'a',release:['c0','c1','c2']};
+        for(const release of [[],['c0'],['c0','c0','c1'],['c0','c1','n0'],['c0','c1','c3'],['c0','c1','c5']])assert.throws(()=>sealed.apply(m,{...a,release}));assert.equal(JSON.stringify(m),before);
+        const done=sealed.apply(m,a);assert.ok(sealed.valid(done));assert.equal(done.b.c.h,m.b.c.h);assert.equal(done.b.n.h,m.b.n.h);assert.equal(done.b.c.f.length,1);assert.deepEqual(done.b.c.g,a.release);assert.deepEqual(sealed.at(done,m.log.length),m);
+        for(const locale of core.locales){const plan=stage(done,m.log.length,locale);assert.equal(plan.frames.filter(f=>f.kind==='leave'&&f.speech).length,3);assert.equal(plan.frames.some(f=>['destroy','reveal','hp'].includes(f.kind)),false);}
+        const state=starState(person);state.game.casino.sealed=[done];assert.ok(core.validState(state));const dir=fs.mkdtempSync(path.join(os.tmpdir(),'star-releases-')),disk=createStore(dir);assert.ok(disk.save(state).ok);assert.deepEqual(disk.load().value.game.casino.sealed[0],done);
+        const used=copy(m);used.b.c.f[0][4]=used.b.turn;used.b.c.f[1][5]=used.b.turn;assert.ok(authored.accepts(used,a));
+    }
+});
+test('saved star values, not bodies or temporary ATK, pay the release sum and explicit overpayment is not limited by automatic candidates',()=>{
+    let m=starReleaseReady(),pass=()=>{m=sealed.apply(m,{kind:'end'});m=sealed.apply(m,{kind:'end'});};
+    m=sealed.apply(m,{kind:'summon',id:'c3',mode:'a',release:['c0','c1','c2']});pass();
+    for(const id of ['c4','c6','c7']){m=sealed.apply(m,{kind:'summon',id,mode:'h',release:[]});pass();}
+    m=sealed.apply(m,{kind:'summon',id:'c9',mode:'a',release:['c4','c6','c7']});pass();
+    assert.throws(()=>sealed.apply(m,{kind:'summon',id:'c5',mode:'a',release:['c3']}));
+    m=sealed.apply(m,{kind:'summon',id:'c5',mode:'a',release:['c3','c9']});assert.ok(sealed.valid(m));assert.equal(m.b.c.f.length,1);assert.equal(sealed.definition(m,'c5')[4],6);
+    const ready=starReleaseReady(),src=copy(ready.source);src.cards.find(d=>d[0]==='card-4')[3]='★2';let two=authored.create(1,n=>n-1,src);for(const e of ready.log)two=sealed.apply(two,e.a,e.coin);
+    const extra={kind:'summon',id:'c3',mode:'a',release:['c0','c1','c2']};assert.equal(sealed.legal(two).some(a=>JSON.stringify(a)===JSON.stringify(extra)),false);assert.ok(chat.proposal(intent(extra).proposal,two));assert.ok(sealed.valid(sealed.apply(two,extra)));
+    const boosted=copy(ready);boosted.b.c.f[0][6]=3000;assert.equal(authored.accepts(boosted,{kind:'summon',id:'c3',mode:'a',release:['c0']}),false);
+});
+test('all explicitly starred opponent routes finish delegated legal play with saved replay and unchanged source definitions',()=>{
+    for(const person of Object.keys(core.game.casino.PEOPLE)){let m=starMatch(person);const source=JSON.stringify(m.source);for(let i=0;!m.b.result;i++){assert.ok(i<500,person);const a=sealed.actor(m)==='n'?sealed.ai(m):companion.decide(sealed.view(m,'c'),sealed.legal(m),sealed.trapDecision);assert.ok(a,person);m=sealed.apply(m,a,sealed.needsCoin(m,a)?i%2:null);assert.ok(sealed.valid(m),person);}assert.equal(JSON.stringify(m.source),source);assert.ok(sealed.outcome(m));}
+});
+
 test('watch start routing accepts combined instructions in seven locales while retaining negation and quotation guards',()=>{
     const g=comebackState('adventurer').game,c=core.game.casino;
     for(const input of ['冒険家さんと新しく対戦をはじめて、バールくんが考えて戦って','Start a new match with the adventurer, think and fight for me','和冒险家开始新的对战，自己思考并战斗','Начни матч с искателем приключений, думай и сражайся за меня','Empieza una partida con la aventurera, piensa y lucha por mí','Comece uma partida com a aventureira, pense e lute por mim','Starte ein Spiel mit der Abenteurerin, denk nach und kämpfe für mich'])assert.ok(chat.routes(g,input,c),input);
@@ -273,11 +335,11 @@ function waiting(){for(let seed=1;seed<80;seed++){let x=seed,m=sealed.create(1,n
             const a=actor==='n'?sealed.ai(m):m.b.wait?moves[1]:moves.find(a=>a.kind==='set')||moves.find(a=>a.kind==='summon'&&a.mode==='h')||moves.find(a=>a.kind==='mode'&&a.mode==='a')||moves.find(a=>a.kind==='attack')||moves.find(a=>a.kind==='end');m=sealed.apply(m,a,sealed.needsCoin(m,a)?0:null);}}
     throw Error('waiting fixture not found');}
 function inside(){if(!fixture){const file=path.resolve(__dirname,'experimental_word_llm_native_game.test.js'),req=require('node:module').createRequire(file),mod={exports:{}};new Function('require','module',fs.readFileSync(file,'utf8')+'\nmodule.exports={casinoInsideFixture};')(name=>name==='node:test'?{test(){}}:req(name),mod);fixture=mod.exports.casinoInsideFixture();}return copy(fixture);}
-test('session atomic store, stale/double click, retry, cancel, reload and no model/TTS calls',async()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sealed-test-')),store=createStore(dir),state=inside(),old=JSON.stringify(state.game.casino.commands);assert.ok(store.save(state).ok);let calls=0;
+test('session atomic store, stale/double click, retry, cancel, reload and no model/TTS calls',async()=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sealed-test-')),store=createStore(dir),state=authoredState(),old=JSON.stringify(state.game.casino.commands);assert.ok(store.save(state).ok);let calls=0;
     const options={store,responder:{cancel(){},dispose(){},async reply(){calls++;throw Error('not allowed');}}},session=createSession(options);assert.ok(session.enter().ok);
     const req={match:0,revision:0,action:{kind:'start'}},first=session.sealedAction(req);assert.ok(first.ok);assert.equal(first.state.game.casino.sealed[0].log.length,0);assert.equal(session.sealedAction(req).ok,false);assert.equal((await session.submit('Play a card','en')).ok,false);assert.equal(calls,0);
     let m=first.state.game.casino.sealed[0],a=sealed.legal(m).find(a=>a.kind==='summon')||{kind:'end'},r={match:1,revision:0,action:a};const result=session.sealedAction(r);assert.ok(result.ok);assert.equal(session.sealedAction(r).ok,false);session.cancel();const snapshot=JSON.stringify(session.load().state.game.casino.sealed);session.dispose();const reopened=createSession(options);assert.ok(reopened.enter().ok);assert.equal(JSON.stringify(reopened.load().state.game.casino.sealed),snapshot);assert.equal(JSON.stringify(reopened.load().state.game.casino.commands),old);assert.ok(fs.existsSync(store.file+'.backup'));assert.equal(calls,0);reopened.dispose();});
-test('save failure publishes no next state and blocks retry without reroll',()=>{let state=inside(),fail=false;const session=createSession({store:{load:()=>({ok:true,value:copy(state)}),save:value=>{if(fail)return {ok:false,error:'save'};state=copy(value);return {ok:true};}},responder:{cancel(){},dispose(){},async reply(){throw Error('no');}}});session.enter();assert.ok(session.sealedAction({match:0,revision:0,action:{kind:'start'}}).ok);const before=JSON.stringify(state);fail=true;const r=session.sealedAction({match:1,revision:0,action:{kind:'end'}});assert.equal(r.ok,false);assert.equal(r.error,'save');assert.equal(r.state,undefined);assert.equal(JSON.stringify(state),before);assert.equal(session.sealedAction({match:1,revision:0,action:{kind:'end'}}).ok,false);});
+test('save failure publishes no next state and blocks retry without reroll',()=>{let state=authoredState(),fail=false;const session=createSession({store:{load:()=>({ok:true,value:copy(state)}),save:value=>{if(fail)return {ok:false,error:'save'};state=copy(value);return {ok:true};}},responder:{cancel(){},dispose(){},async reply(){throw Error('no');}}});session.enter();assert.ok(session.sealedAction({match:0,revision:0,action:{kind:'start'}}).ok);const before=JSON.stringify(state);fail=true;const r=session.sealedAction({match:1,revision:0,action:{kind:'end'}});assert.equal(r.ok,false);assert.equal(r.error,'save');assert.equal(r.state,undefined);assert.equal(JSON.stringify(state),before);assert.equal(session.sealedAction({match:1,revision:0,action:{kind:'end'}}).ok,false);});
 test('pending original attack, multiple candidates and declines survive actual disk backup and new session',()=>{const state=inside(),m=waiting();state.game.casino.sealed=[m];assert.ok(core.validState(state));const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sealed-wait-')),store=createStore(dir);assert.ok(store.save(state).ok);let calls=0;const options={store,responder:{cancel(){},dispose(){},async reply(){calls++;throw Error('forbidden');}}};let session=createSession(options);assert.ok(session.enter().ok);assert.deepEqual(session.load().state.game.casino.sealed[0].b,m.b);const id=m.b.wait.ids[0],req={match:1,revision:m.log.length,action:{kind:'choose',id,use:false}},r=session.sealedAction(req);assert.ok(r.ok);assert.equal(r.state.game.casino.sealed[0].b.wait.at,1);const snapshot=JSON.stringify(r.state.game.casino.sealed);session.cancel();session.dispose();session=createSession(options);assert.ok(session.enter().ok);assert.equal(JSON.stringify(session.load().state.game.casino.sealed),snapshot);assert.equal(session.sealedAction(req).ok,false);assert.equal(calls,0);assert.ok(fs.existsSync(store.file+'.backup'));session.dispose();});
 function expected(state){const m=state.game.casino.sealed?.at(-1);return {match:m?.id||0,revision:m?.log.length||0,turn:state.turns.length};}
 function intent(action){return {ok:true,proposal:{action,reply:'I will follow your instruction.',summary:'The player gave a card-game instruction.'}};}
@@ -405,17 +467,17 @@ test('authored compatibility IPC uses the selected source and owner of optional 
     const c=authoredState().game.casino;c.commands.at(-1).request.ids=Array(200).fill('card-1');const before=JSON.stringify(c);assert.equal(authored.readiness(c).reason,'capacity-or-deck');assert.equal(JSON.stringify(c),before);assert.equal(c.commands.at(-1).request.ids.length,200);
 });
 test('seven-language start routing and complete owner/public packets remain bounded and invariant to hidden replacements',()=>{
-    for(const input of ['新しく対戦をはじめて','Start a new match','开始新的卡牌对战','Начни новую партию','Empieza una partida','Comece uma partida','Starte ein neues Spiel'])assert.ok(chat.routes(inside().game,input,core.game.casino),input);
+    for(const input of ['新しく対戦をはじめて','Start a new match','开始新的卡牌对战','Начни новую партию','Empieza una partida','Comece uma partida','Starte ein neues Spiel']){assert.equal(chat.routes(inside().game,input,core.game.casino),false,input);assert.ok(chat.routes(authoredState().game,input,core.game.casino),input);}
     const {m,defender}=attackFixture(),base={id:'turn-20',input:'Which card?',locale:'en',character:{name:'C',self:'I',player:'you'}};let max=0;
     const p=chat.packet(base,m),altered=copy(m);const n=put(altered,'n','veil','f','h');const first=chat.packet(base,altered);altered.decks.n[Number(n.slice(1))]='crown';assert.deepEqual(chat.packet(base,altered),first);assert.ok(p.table.cards['c:wall']);assert.ok(defender);
     let game=fresh();for(let i=0;i<300&&!game.b.result;i++){for(const locale of core.locales){const packet=chat.packet({...base,locale},game);assert.ok(chat.validPacket(packet));max=Math.max(max,JSON.stringify(packet.table).length);}const moves=sealed.legal(game),a=chat.actor(game)==='n'?sealed.ai(game):game.b.wait?moves[1]:moves.find(a=>a.kind==='set')||moves.find(a=>a.kind==='summon'&&a.mode==='h')||moves.find(a=>a.kind==='mode'&&a.mode==='a')||moves.find(a=>a.kind==='attack')||moves.find(a=>a.kind==='end');game=sealed.apply(game,a,sealed.needsCoin(game,a)?0:null);}assert.ok(max<6200);
 });
 test('usual conversation starts and plays, one intent call each, public-only packet, automatic dealer and immutable old history',async()=>{
-    const state=inside(),dir=fs.mkdtempSync(path.join(os.tmpdir(),'sealed-chat-')),store=createStore(dir),old=JSON.stringify(state.game.casino.commands);assert.ok(store.save(state).ok);
+    const state=authoredState(),dir=fs.mkdtempSync(path.join(os.tmpdir(),'sealed-chat-')),store=createStore(dir),old=JSON.stringify(state.game.casino.commands);assert.ok(store.save(state).ok);
     const packets=[];let action={kind:'start'};const responder={cancel(){},dispose(){},async reply(p){packets.push(copy(p));assert.ok(chat.protocol(core.protocol).valid(p));assert.ok(chat.protocol(core.protocol).prompt(p).includes(p.input));return intent(action);}};
     const session=createSession({store,responder});session.enter();let s=session.load().state;
     assert.equal(chat.routes(s.game,'新しく対戦をはじめて',core.game.casino),true);
-    for(const line of ['冒険家と対戦を始めて','今のルールで対戦を始めて','新しいルールを作って、まだ対戦は始めないで'])assert.equal(chat.routes(s.game,line,core.game.casino),false,line);
+    for(const line of ['新しいルールを作って、まだ対戦は始めないで'])assert.equal(chat.routes(s.game,line,core.game.casino),false,line);
     const token=expected(s);let r=await session.submit('新しく対戦をはじめて','ja',token);assert.ok(r.ok,JSON.stringify(r));s=r.state;assert.ok(core.validState(s));assert.equal(packets.length,1);assert.equal((await session.submit('新しく対戦をはじめて','ja',token)).ok,false);assert.equal(packets.length,1);
     let m=s.game.casino.sealed[0];action=sealed.legal(m).find(a=>a.kind==='summon'&&a.mode==='h');if(action){r=await session.submit(action.id+'を裏側守備で出して','ja',expected(s));assert.ok(r.ok);s=r.state;assert.equal(s.game.casino.sealed[0].b.c.f[0][1],'h');}
     action={kind:'end'};r=await session.submit('ターンを終えて','ja',expected(s));assert.ok(r.ok,JSON.stringify(r));s=r.state;m=s.game.casino.sealed[0];assert.ok(m.b.result||chat.actor(m)==='c');assert.ok(m.log.some(e=>e.a.id?.startsWith('n')||e.a.kind==='end'));assert.ok(core.validState(s));
@@ -431,7 +493,7 @@ test('conversation trap decline/activation and ambiguous chat preserve wait acro
     m=state.game.casino.sealed[0];action={kind:'choose',id:m.b.wait.ids[m.b.wait.at],use:true};r=await session.submit('その罠を発動して','ja',expected(state));assert.ok(r.ok);assert.ok(core.validState(r.state));assert.equal(calls,4);session.dispose();
 });
 test('cancelled delayed intent and duplicate submit do not execute; save failure publishes no action',async()=>{
-    let state=inside(),fail=false,resolve;const store={load:()=>({ok:true,value:copy(state)}),save:s=>{if(fail)return {ok:false,error:'save'};state=copy(s);return {ok:true};}};
+    let state=authoredState(),fail=false,resolve;const store={load:()=>({ok:true,value:copy(state)}),save:s=>{if(fail)return {ok:false,error:'save'};state=copy(s);return {ok:true};}};
     const session=createSession({store,responder:{cancel(){},dispose(){},reply(){return new Promise(r=>resolve=r);}}});session.enter();let s=session.load().state,token=expected(s);const pending=session.submit('新しく対戦をはじめて','ja',token);assert.equal((await session.submit('新しく対戦をはじめて','ja',token)).ok,false);session.cancel();resolve(intent({kind:'start'}));let r=await pending;assert.equal(r.error,'cancelled');assert.equal(state.game.casino.sealed,undefined);
     s=session.load().state;const next=session.submit('新しく対戦をはじめて','ja',expected(s));const bytes=JSON.stringify(state);fail=true;resolve(intent({kind:'start'}));r=await next;assert.equal(r.error,'save');assert.equal(r.state,undefined);assert.equal(JSON.stringify(state),bytes);assert.equal(state.game.casino.sealed,undefined);session.dispose();
 });
