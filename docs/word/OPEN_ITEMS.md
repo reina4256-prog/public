@@ -1,5 +1,7 @@
 # 維持条件と保留の入口
 
+2026-12-27：[作成と対戦の共通契約／8効果](../specs/core/word_native_sealed_duel.md#native-card-execution-connection)を実装。原143..150／全20枠・旧当時定義／全人物の独立性を維持し、未対応は完成品として保存しない。既存生成の確認事実と七言語host-fallbackで関連失敗を文字説明する。旧自由ruleや建設／屋外・師匠対面等の失敗表示の全面移行、実モデル／実TTS・本人実機、任意自由効果全般・長期バランスは未確認／未対応。検証中の結果はCURRENTで区別する。
+
 2026-12-27本人訂正：[専用対戦新規廃止／rule明示時だけ★](../specs/core/word_native_sealed_duel.md#native-saved-star-rule)を実装。最新ruleへの★付与・甲虫★3等の割当て案は撤回。合意した★合計節を保存したruleと全unitの明記★が必要。全人物v4、旧v1/v2/v3互換と全保留を維持。包括的なおまかせ公開探索／例外召喚・ATK別★表／現行deck再調整は未実装・未採用。実モデル／実TTS・本人実機の受入は模擬検証と分ける。
 
 2026-12-27：[★とリリース／おまかせ改善](../specs/core/word_native_sealed_duel.md#native-sealed-tribute-design)は全人物調査・設計まで。素ATK基準・★合計方式・甲虫／dragon★3、crown★6と無料例外なしを本人確認してから実装する。無条件ATK2400追加案は不採用、自動deck交換なし。旧ルール／原カード・全枠／当時履歴と全保留を保持。合意後の全回帰・全人物renderer／七言語、実モデル／実TTS・本人実機は未実施。

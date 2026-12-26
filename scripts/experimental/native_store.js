@@ -208,7 +208,15 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         }
         const {island,...dynamic}=state.game;return {ok:true,game:structuredClone(dynamic)};
     }
-    async function submit(input,locale,expectation) {
+    function failureLine(error,reason,locale){const catalog=require('../../locales/'+(core.locales.includes(locale)?locale:'ja')+'.json'),key=error==='output'&&reason==='unsupported-card'?'unsupported':['save','login','quota','cancelled','output'].includes(error)?error:'failed';
+        const profile=locale==='ja'&&/関西|kansai/iu.test(speechStyle(state?.game?.origin.appearance))?'ck':'c';
+        return {source:'host-fallback',speaker:state?.character?.name||'',text:catalog['native.cardFailure.'+profile].replace('{{0}}',catalog['native.cardFailure.'+key])};}
+    async function submit(input,locale,expectation){const result=await submitInternal(input,locale,expectation),casino=core.game.casino;
+        const relevant=!!expectation||['cards','deck','rival','start'].some(kind=>casino.directive(input,kind));
+        if(!result.ok&&relevant&&state?.game?.casino)result.explanation=failureLine(result.error,result.executionReason,locale);
+        return result;
+    }
+    async function submitInternal(input,locale,expectation) {
         const started=performance.now();
         if(practicePending){practiceCancel();introOwner=null;busy=false;}
         load();if (blocked || !state || busy) return {ok:false,error:blocked?'save':'input'};
@@ -236,7 +244,8 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             log('result',{id:next.packet.id,error,result:accepted?result.proposal:null,supplied:next.packet.memories.map(m=>m.sourceId),
                 ...(!accepted?{diagnostic:require('./gemini_reply').safeDiagnostic(result.diagnostic),validation:rejectedResult(result,next.packet)}:{}),
                 timing:{helper:result.timing||null,receivedMs,totalMs:performance.now()-started}});
-            return {ok:!!accepted,error,...(!accepted&&result.ok?{reason:core.resultFailure(result.proposal,next.packet)}:{}),state:copy()};
+            let executionReason=null;if(!accepted&&result.ok)try{executionReason=core.game.casino.executionCheck(core.game.casino.decodeRequest(result.proposal?.casino),next.packet.casino)?.reason;}catch(_){}
+            return {ok:!!accepted,error,...(!accepted&&result.ok?{reason:core.resultFailure(result.proposal,next.packet),executionReason}:{}),state:copy()};
         } catch (_) {
             const updated=core.finish(state,next.packet.id,next.state.revision,null);
             if (persist(updated,'failure',next.packet.id).ok) state=updated;else blocked=true;
@@ -329,7 +338,8 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
     function hasSealedPresentation(turnId){const plan=sealedPlayback?.plan,last=state?.turns.at(-1),match=state?.game?.casino?.sealed?.at(-1);return !!plan&&!blocked&&!busy&&sealedPlayback.ticket===resumeTicket&&last?.id===turnId&&last.status==='complete'&&state.game.casino.inside&&plan.turnId===turnId&&plan.locale===state.locale&&match?.id===plan.match&&match.log.length===plan.to;}
     function sealedLine(turnId,index,revision){if(!hasSealedPresentation(turnId)||!Number.isSafeInteger(index)||index<0)return null;const plan=sealedPlayback.plan,line=plan.frames[index]?.speech;if(!line||sealedPlayback.watch&&revision===undefined||revision!==undefined&&revision!==plan.to)return null;const person=state.game.casino.sealed.at(-1).source?.rival?.person||'dealer';return {text:line.text,locale:plan.locale,revision:plan.to,side:line.side,subject:line.side==='n'?core.game.casino.PEOPLE[person].subject:state.game.origin.appearance};}
     // Delegation is session-only. Saved progress never auto-resumes on reopen.
-    function sealedNext(request){load();const m=state?.game?.casino?.sealed?.at(-1),c=state?.game?.casino,w=sealedWatch;
+    function sealedNext(request){const result=sealedNextInternal(request);if(!result.ok&&state?.game?.casino)result.explanation=failureLine(result.error,null,state.locale);return result;}
+    function sealedNextInternal(request){load();const m=state?.game?.casino?.sealed?.at(-1),c=state?.game?.casino,w=sealedWatch;
         if(blocked||busy||practicePending||!mainActive||!c?.inside||state.game.mode!=='idle'||practice.active(state.game)||!w||w.ticket!==resumeTicket||!m||m.b.result||w.match!==m.id
             ||!request||Object.keys(request).sort().join(',')!=='match,revision,token,turn'||request.token!==w.token||request.match!==m.id||request.revision!==m.log.length||request.turn!==state.turns.length)return {ok:false,error:blocked?'save':'input'};
         busy=true;
@@ -344,7 +354,8 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             return {ok:true,state:copy(),sealed:true,presentation:structuredClone(plan),autoplay:sealedWatch?.token||null};
         }catch(_){sealedWatch=null;return {ok:false,error:'input'};}finally{busy=false;lastClock=clock();}
     }
-    function sealedAction(request){load();const c=state?.game?.casino,last=c?.sealed?.at(-1);
+    function sealedAction(request){const result=sealedActionInternal(request);if(!result.ok&&state?.game?.casino)result.explanation=failureLine(result.error,null,state.locale);return result;}
+    function sealedActionInternal(request){load();const c=state?.game?.casino,last=c?.sealed?.at(-1);
         if(blocked||busy||practicePending||!mainActive||!c?.inside||!c.build||c.now<c.build.readyAt||state.game.mode!=='idle'||practice.active(state.game)||core.game.casino.library(c).match&&!core.game.casino.library(c).match.finished)return {ok:false,error:blocked?'save':'input'};
         if(!request||Object.keys(request).sort().join(',')!=='action,match,revision'||request.match!==(last?.id||0)||request.revision!==(last?.log.length||0))return {ok:false,error:'input'};
         try{const a=request.action,next=copy(),list=next.game.casino.sealed||(next.game.casino.sealed=[]),randomInt=require('node:crypto').randomInt,preparation=a?.kind==='start'?sealed.authored.readiness(c):null;

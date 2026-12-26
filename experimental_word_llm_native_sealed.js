@@ -108,10 +108,11 @@
     // hidden definitions, deck order or prospective coin is available here.
     function trapDecision(v,moves,person){
         if(v.wait.kind==='draw')return moves.find(a=>a.use===true);
+        if(v.wait.action.revenge)return moves.find(a=>a.kind==='choose'&&a.use===true)||moves[0];
         const me=v.n,enemy=v.c,a=v.wait.action,attacker=enemy.field.find(f=>f.id===a.id),target=me.field.find(f=>f.id===a.target);
         const atk=attacker?.card?Math.max(0,attacker.card[5]+(attacker.bonus||0)):0;
         const power=target?(target.mode==='a'?Math.max(0,target.card[5]+(target.bonus||0)):target.card[6]):0;
-        const incoming=!target?atk:target.mode==='a'?Math.max(0,atk-power):0;
+        const incoming=!target?atk+(attacker?.card?.[7]==='direct'?300:0):target.mode==='a'?Math.max(0,atk-power):0;
         const destroyed=!!target&&atk>power,death=attacker?.card?.[7]==='death-damage'?500:0;
         const loss=damage=>damage+(damage>=me.hp?12000:0),pass=loss(incoming)-(destroyed&&target.card[7]==='death-damage'?150:0)+(destroyed?Math.min(800,power/3):0);
         const aversion=person==='dealer'?0.5:person==='building'?0.75:0.65;
@@ -121,7 +122,7 @@
             if(effect==='barrier')risk=loss(500);
             else if(effect==='pit')risk=loss(1000+death);
             else if(effect==='gust')risk=loss(1000)-(1-aversion)*Math.min(800,atk/2);
-            else if(effect==='shield')risk=0;
+            else if(effect==='shield'||effect==='gale')risk=0;
             else if(effect==='fall'||effect==='mirror'){
                 const failure=effect==='fall'?1200:1000,success=effect==='fall'?loss(death):-Math.min(500,enemy.hp);
                 risk=(1-aversion)*success+aversion*loss(failure+incoming);
@@ -147,6 +148,7 @@
                 const previous=api.at(m,m.log.length-1),points=[],destroyed=new Set();
                 api.trace(previous,entry.a,entry.coin,(kind,b,data)=>{if(kind==='destroy')destroyed.add(data.id);if(kind==='hp'&&data.side===loser&&b[loser].h<=0)points.push({...data,trigger:destroyed.has(data.source)});},true);
                 const cause=points.at(-1),effect=cause?.source&&api.definition(m,cause.source)?.[7];
+                if(cause?.effect===true)return {result,reason:cause.source[0]===loser?'effect-self':'effect',c:m.b.c.h,n:m.b.n.h};
                 if(cause&&(['fall','mirror'].includes(effect)||effect==='death-damage'&&cause.trigger))reason=cause.source[0]===loser?'trap-self':'effect';
                 else if(cause&&['cast','ability'].includes(entry.a.kind))reason=cause.source?.[0]===loser?'effect-self':'effect';
                 else if(m.version===1&&entry.a.kind==='choose'&&entry.a.use&&entry.coin===0&&previous.b[loser].h<= (api.definition(m,entry.a.id)[7]==='fall'?1200:1000))reason='trap-self';

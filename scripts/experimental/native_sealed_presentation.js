@@ -23,7 +23,7 @@ function build(match,from,{turnId,locale,character,style='',opponentName}){
         if(kind==='pass')kind='decline';
         const target=a.target==='c'||a.target==='n'?t('sealed.say.player'):cardName(visible(pubBefore,a.target));
         let body=t('sealed.say.'+kind,cardName(item),target);
-        if(['cast','ability','trap'].includes(kind)&&sealed.authored.COMEBACK_TEXT[item?.card?.[7]])body+=' '+t('sealed.effect.'+item.card[7]);
+        if(['cast','ability','trap'].includes(kind)&&(sealed.authored.COMEBACK_TEXT[item?.card?.[7]]||sealed.authored.CONNECT_TEXT[item?.card?.[7]]))body+=' '+t('sealed.effect.'+item.card[7]);
         if(kind==='trap'){const effect=item?.card?.[7],key=['mirror','fall'].includes(effect)?effect+coin:effect;if(['barrier','pit','shield','mirror0','mirror1','fall0','fall1'].includes(key))body+=' '+t('sealed.say.effect.'+key);}
         add('declaration',view,{move:a.kind,id:a.id||null,target:a.target||null,side}, {side,text:t('sealed.say.wrap.'+profile(side),body)},item||a.id?item||{id:a.id,...(a.mode?{mode:a.mode}:{})}:null);
     }
@@ -47,7 +47,9 @@ function build(match,from,{turnId,locale,character,style='',opponentName}){
         const stages=match.version===1?legacyPoints(view,final,entry.a,publicFinal):points;
         for(const point of stages){const pub=point.public||point.view,data=point.data,item=visible(pub,data.id)||(['recycle','leave'].includes(point.kind)?visible(view,data.id):null);
             let speech=point.kind==='destroy'?{side:data.side,text:t('sealed.say.react.'+profile(data.side))}:null;
-            if(['boost','recycle'].includes(point.kind)&&item)speech={side:data.side,text:t('sealed.say.wrap.'+profile(data.side),t('sealed.say.'+point.kind,cardName(item),data.amount||0))};
+            if(point.kind==='stance'&&item)speech={side:data.source[0],text:t('sealed.say.wrap.'+profile(data.source[0]),t('sealed.say.stance',cardName(item)))};
+            if(point.kind==='draw'&&entry.a.kind!=='end'){const original=visible(pub,entry.a.target)||visible(pub,entry.a.id),count=v=>Array.isArray(v[data.side].hand)?v[data.side].hand.length:v[data.side].hand;if(original?.card?.[7]==='flip-draw'&&count(point.view)>count(view))speech={side:data.side,text:t('sealed.say.wrap.'+profile(data.side),t('sealed.say.flipDraw',cardName(original)))};}
+            if(['boost','recycle'].includes(point.kind)&&item){const side=data.source?.[0]||data.side;speech={side,text:t('sealed.say.wrap.'+profile(side),t('sealed.say.'+(data.amount<0?'weaken':point.kind),cardName(item),Math.abs(data.amount||0),data.until))};}
             if(point.kind==='leave'&&entry.a.release?.includes(data.id)&&item)speech={side:data.side,text:t('sealed.say.wrap.'+profile(data.side),t('sealed.say.release',cardName(item)))};
             // Only names public at this exact event may be spoken, including
             // forced flip healing. Trap costs are already in the declaration.

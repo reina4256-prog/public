@@ -10,6 +10,7 @@ function decide(v,moves,trapDecision){
         return trapDecision({n:me,c:enemy,wait:w},moves,'companion');
     }
     const needle=find('cast').find(a=>effect(item(a.id))==='needle');if(needle)return needle;
+    const linkedBoost=find('ability').find(a=>effect(item(a.id))==='boost500');if(linkedBoost)return linkedBoost;
     const patch=find('cast').find(a=>effect(item(a.id))==='patch');if(patch&&me.deck<=4)return patch;
     const summons=find('summon');if(summons.length){const rank=a=>{const i=item(a.id),e=effect(i),power=atk(i)+(e==='knight'&&enemy.field.length>me.field.length+1&&me.hp>500?1000:0),beatable=enemy.field.some(f=>f.card&&power>(f.mode==='a'?atk(f):f.card[6])),max=Math.max(0,...enemy.field.map(atk)),mode=e==='jack'&&enemy.field.length?'h':(v.turn===1||power<max)&&!beatable?'h':'a';return power+(beatable?1500:0)+(e==='entry-draw'?800:0)+(e==='knight'?1400:0)+(a.mode===mode?10000:0)-a.release.reduce((n,id)=>n+atk(item(id))+1200,0);};return [...summons].sort((a,b)=>rank(b)-rank(a))[0];}
     if(find('set').length)return find('set')[0];

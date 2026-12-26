@@ -13,7 +13,7 @@
         const paint=()=>{if(!img.complete||!img.naturalWidth)return;const a=window.NativeCasinoArt?.[d[1]];if(!a)return;canvas.getContext('2d').drawImage(img,a.sx,a.sy,a.sw,a.sh,0,0,240,190);};
         if(!img){img=new Image();pictures.set(d[1],img);img.src=d[1]+'_card.png';}if(img.complete)paint();else img.addEventListener('load',paint,{once:true});
         node('p',box,d[3]==='unit'?(d[4]?'★'+d[4]+' · ':'')+'ATK '+d[5]+' / DEF '+d[6]:t('sealed.'+d[3]));
-        const detail=node('details',box);node('summary',detail,t('📊 詳細'));node('p',detail,d.length===9&&!/^r[1-9]\d*$/.test(d[0])?window.NativeCasino.cardDisplay([d[0],'',d[2],'0',d[8]]).effect:t('sealed.effect.'+d[7]));if(NativeSealed.authored.COMEBACK_TEXT[d[7]])node('p',detail,t('sealed.appliedEffect',t('sealed.effect.'+d[7])));if(item.bonus)node('small',box,'ATK '+(item.bonus>0?'+':'')+item.bonus);if(item.noDirect)node('small',box,t('sealed.noDirect'));return box;
+        const detail=node('details',box);node('summary',detail,t('📊 詳細'));node('p',detail,d.length===9&&!/^r[1-9]\d*$/.test(d[0])?window.NativeCasino.cardDisplay([d[0],'',d[2],'0',d[8]]).effect:t('sealed.effect.'+d[7]));if(NativeSealed.authored.COMEBACK_TEXT[d[7]]||NativeSealed.authored.CONNECT_TEXT[d[7]])node('p',detail,t('sealed.appliedEffect',t('sealed.effect.'+d[7])));if(item.bonus)node('small',box,'ATK '+(item.bonus>0?'+':'')+item.bonus);if(item.noDirect)node('small',box,t('sealed.noDirect'));return box;
     }
     // This visual layer receives only the owner's/public projection. It never
     // joins opaque instances to the saved opponent definitions or deck order.
@@ -28,6 +28,7 @@
         const heading=node('header',host);heading.className='sealed-heading';node('h3',heading,t('sealed.board'));
         const help=node('details',heading);node('summary',help,t('対戦ルール'));node('p',help,t('sealed.conversation'));node('p',help,m.version>=2?m.rules:t('sealed.rules'));node('p',help,t(m.version>=2?'sealed.authoredTimings':'sealed.timings'));if(noticeKey){const notice=node('p',host,t(noticeKey));notice.id='native-sealed-status';notice.setAttribute('role','status');}
         node('p',help,t('sealed.battleCorrection'));if(m.version===4)node('p',help,t('sealed.starRule'));
+        for(const [id,until]of v.debuffs||[])node('p',host,t('sealed.debuffUntil',id,until));
         if(noticeKey==='sealed.watching'){const stop=node('button',heading,t('sealed.watchStop'));stop.type='button';stop.onclick=()=>document.getElementById('cancel').click();}
         if(!playback&&!v.result&&v.wait&&v.wait.actor==='c'&&v.wait.kind==='trap')node('p',host,t('sealed.choices',v.wait.choices.join(' / ')));
         if(!playback&&v.result){

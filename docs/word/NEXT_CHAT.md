@@ -1,6 +1,16 @@
 # 次チャットの開始文
 
-## 現行：カード作成と対戦の接続改善・失敗理由のセリフ説明（2026-12-27・本人承認／実装は次回）
+## 現行：カード作成・対戦接続と失敗セリフ（2026-12-27・実装・検証済み）
+
+本人が8効果の不足意味5項目をまとめて採用。正本は[共通実行契約](../specs/core/word_native_sealed_duel.md#native-card-execution-connection)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md)。原143..150／全20枠は非変更。作成promptと新規live結果・deck検査／人物design／開始compileをauthored.parseで共有し、未対応を保存前に拒否する。原「★N 攻N/守N」・罠cost「罠」と8全文aliasを接続、queue／対象待ち／公開弱化期限を保存する。旧program／当時再演、全人物の独立全定義／全枠・戦略／声／登場条件、秘密と全予算、観戦の一手保存→既存声／演出→次手を保持する。
+
+失敗は既存生成へホスト検査事実を供給、LLM自身の失敗／不採用には七言語の安全な人物口調代替文を文字表示。未採用文の迂回表示や追加LLM／TTSなし。保存警告は保持。代替文は当該画面セッションの説明で、採用返答・記憶として保存しない。一般自由rule／建設・屋外／師匠対面等の旧エラー全経路は未移行。
+
+最終全回帰65TfZSは41checks／4280tests全pass、pending／unexecuted／fail等0。rawは静的未分類6／reading未登録によりincomplete／CLI1のまま、手動依存点検は私用receiptへ別記。初期plan後の共有unit検査・効果決着／双方反撃の設置順・旧裁定prompt境界・表示変更見出しの差分は最終sealed75／最終全人物renderer／七言語16095／JS15・生成9byte一致で補完し、単一snapshotの最終source全回帰としない。新接続3人物各4groups、既存watch3人物各3groups、旧v1互換4groups、全7経路UI errors0／native exit0。watchは最初の委任・停止と終局直前合法コピーの分割再開。建築士watch初回の起動timeoutと再実行成功を区別する。文書は既存18anchor／新規0。関連31filesのみcommit／既存origin/mainへ通常push、発行結果はCURRENT。実モデル／実TTS・本人実機は未実施。
+
+再discovery185／pending71／errors0、新行なし。2bc原2..9の入力／当時casino・table／実resultを抽出実読、原4..7は出力切れ後に限定再読。原1manifestと無関係packet項目は未読、prefix ackなし。過去開始文を一括既読扱いにしない。本人save／設定／画像・証拠／水筒／全保留、交換済み両コンパスと%SystemDrive%/非操作を保持する。
+
+## 前回：カード作成と対戦の接続改善・失敗理由のセリフ説明（2026-12-27・本人承認／依頼時）
 
 本人は改善5項目を承認し、次チャットでの実装を希望。今回コードは変更せず、development_change_policyへ今後も必須の「プレイヤーへの失敗理由の説明」を記載した。技術エラーだけで終わらせず、検証した理由・未実行／未保存状態・次の操作をLLM会話の人物セリフで説明し、音声なしも文字表示する。LLM自体が失敗／検査不採用なら安全な人物口調の七言語代替セリフを使い、未採用文の表示・理由の捏造・追加生成／TTSの必須化をしない。詳細は[共通ルール](../specs/core/development_change_policy.md#プレイヤーへの失敗理由の説明2026-12-27本人指示)。既存全面接続は未実装。
 

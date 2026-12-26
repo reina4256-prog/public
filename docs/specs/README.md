@@ -1,6 +1,6 @@
 # ゲーム仕様書インデックス
 
-2026-12-27本人承認・次回実装：[失敗理由を人物のセリフで説明する必須方針](core/development_change_policy.md#プレイヤーへの失敗理由の説明2026-12-27本人指示)を追加。カード作成／デッキ保存と対戦側の対応条件を共通化し、既存card-143..150は原定義を保持して接続する方針を承認。今回は文書のみ、効果の不足条件は本人確認が必要。実装手順と保持条件は[NEXT先頭](../word/NEXT_CHAT.md)。
+2026-12-27実装：[作成・デッキ・開始の共通実行契約と8効果](core/word_native_sealed_duel.md#native-card-execution-connection)。本人が不足意味5項目を採用、原card-143..150／全20枠を保つ読取・対象待ち／期限・戦闘後罠、全人物の独立design検査を接続。[失敗理由の必須方針](core/development_change_policy.md#プレイヤーへの失敗理由の説明2026-12-27本人指示)を今回関連経路に接続し、他の旧エラー経路は未移行。検証・未確認はCURRENT、操作はPLAYER_GUIDE、継続は[NEXT先頭](../word/NEXT_CHAT.md)。
 
 2026-12-27本人訂正・実装：[専用対戦廃止／保存ルール明示時だけ★](core/word_native_sealed_duel.md#native-saved-star-rule)。standalone新規開始を撤去し、合意した★合計条件を保存ruleへ明記・全unitの★を明記した場合だけv4で実行。最新439文字rule／原card・全枠を変更しない。旧v1は保存済み続行互換、下記の最新ruleへの上乗せ／自動割当て案は撤回。検証と未確認はCURRENT、操作はPLAYER_GUIDE。
 

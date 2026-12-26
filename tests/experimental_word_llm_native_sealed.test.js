@@ -8,6 +8,112 @@ const companion=require('../scripts/experimental/native_sealed_companion');
 const presentation=require('../scripts/experimental/native_sealed_presentation');
 const stage=(m,from=0,locale='ja')=>presentation.build(m,from,{turnId:'test-turn',locale,character:{name:'Companion'},opponentName:core.game.casino.PEOPLE[m.source?.rival?.person||'dealer'].name});
 
+// Original 143..150 source spelling and all twenty original slots (synthetic art).
+function connectionSource(){const rows=[['風船の偵察兵','★1',1000,1200,'flip-draw'],['森の守り手','★1',800,1600,'weaken'],['空駆ける使者','★1',1300,700,'direct'],['気球の重装兵','★2',1800,1500,'burst400'],['静寂の番人','★2',1200,2200,'turn-def'],['蒼穹の覇者','★4',2800,2000,'boost500'],['突風の罠','罠',0,0,'gale'],['反撃の罠','罠',0,0,'revenge']];
+    const cards=rows.map(([name,cost,atk,def,e],i)=>['card-'+(143+i),'memory-'+(i%3+1),name,cost,(i<6?'[unit] '+cost+' 攻'+atk+'/守'+def+'。'+(i>=3?'リリース合計'+cost+'以上で召喚。':''):'[support] ')+authored.CONNECT_TEXT[e]]);
+    return {through:3,rule:['turn-721',authored.RULES+authored.STAR_RULE],cards,art:[1,2,3].map(i=>['memory-'+i,'balloon']),deck:[143,143,143,144,144,144,145,145,145,146,146,146,147,147,148,148,149,149,150,150].map(i=>'card-'+i)};
+}
+function connectionMatch(person='dealer'){return authored.create(1,n=>n-1,{...connectionSource(),rival:{person,...starDesign(person),plan:{seed:1,revision:1,basis:[],cursor:null}}});}
+function connectionState(person='dealer'){let s=starState(person);const file=path.resolve(__dirname,'experimental_word_llm_native_game.test.js'),req=require('node:module').createRequire(file),mod={exports:{}};new Function('require','module',fs.readFileSync(file,'utf8')+'\nmodule.exports={casinoOrder};')(n=>n==='node:test'?{test(){}}:req(n),mod);
+    const memory=s.game.casino.album[0].id,cards=connectionSource().cards.map((d,i)=>['card-'+(i+7),memory,...d.slice(2)]);
+    s=mod.exports.casinoOrder(s,'Create cards','cards',{cards});s=mod.exports.casinoOrder(s,'Build a deck','deck',{ids:connectionSource().deck.map(id=>'card-'+(Number(id.slice(5))-136))});assert.ok(core.validState(s));return s;
+}
+function connectionPending(person='dealer'){const state=connectionState(person),prep=authored.readiness(state.game.casino,person);let m=authored.create(1,n=>n-1,authored.designedSource(prep,starDesign(person)));
+    for(const a of [{kind:'summon',id:'c3',mode:'a',release:[]},{kind:'end'},{kind:'summon',id:'n0',mode:'a',release:[]},{kind:'attack',id:'n0',target:'c3'}])m=sealed.apply(m,a);
+    assert.equal(m.b.wait.mode,'weaken');state.game.casino.sealed=[m];assert.ok(core.validState(state));return state;
+}
+// Deliberately isolated board fixtures for individual transition contracts.
+// Full initial-to-final replay and real temp-disk restart are tested separately.
+function connectionBoard(c=[],n=[],ct=[],nt=[]){const m=connectionMatch();m.b.turn=3;m.b.side='c';m.b.wait=null;for(const [s,fields,traps]of [['c',c,ct],['n',n,nt]]){const p=m.b[s];p.a=[];p.g=[];p.f=fields.map(([id,mode='a'])=>[id,mode,0,0,0,0,0]);p.t=traps.map(id=>[id,1]);p.d=m.order[s].map(i=>s+i).filter(id=>!fields.some(f=>f[0]===id)&&!traps.includes(id));}return m;}
+
+test('connection keeps original eight definitions and all slots, all independent people, public projection and every action restart',()=>{
+    const source=connectionSource(),snapshot=JSON.stringify(source);
+    for(const person of Object.keys(core.game.casino.PEOPLE)){let m=connectionMatch(person);assert.ok(sealed.valid(m));assert.deepEqual(m.source.cards,source.cards);assert.deepEqual(m.source.deck,source.deck);assert.equal(m.cards.c.length,8);assert.equal(m.source.rival.person,person);assert.equal(m.decks.n.length,20);
+        let steps=0;while(!m.b.result&&steps++<500){const moves=sealed.legal(m),a=sealed.actor(m)==='n'?sealed.ai(m):companion.decide(sealed.view(m,'c'),moves,sealed.trapDecision);assert.ok(a);m=sealed.apply(m,a,sealed.needsCoin(m,a)?0:null);assert.ok(sealed.valid(m),person+' '+steps);m=JSON.parse(JSON.stringify(m));assert.deepEqual(sealed.at(m,m.log.length).b,m.b);const p=chat.packet({id:'turn-999',input:'continue',locale:'en',character:{name:'C'}},m);assert.ok(chat.validPacket(p));assert.ok(!JSON.stringify(p).includes('"order"'));}assert.ok(m.b.result,person);}
+    assert.equal(JSON.stringify(source),snapshot);
+});
+
+test('connection flip draw, empty deck loss, direct bonus, gale keeps target hidden',()=>{
+    let m=connectionBoard([['c0','h']],[['n0']]);m=sealed.apply(m,{kind:'mode',id:'c0',mode:'a'});assert.equal(m.b.c.a.length,1);assert.equal(m.b.wait,null);
+    m=connectionBoard([['c0','h']],[['n0']]);m.b.c.d=[];m=sealed.apply(m,{kind:'mode',id:'c0',mode:'a'});assert.equal(m.b.result,'n');
+    m=connectionBoard([['c6']],[]);m=sealed.apply(m,{kind:'attack',id:'c6',target:'n'});assert.equal(m.b.n.h,6400);
+    m=connectionBoard([['c3','h']],[['n0']],['c16']);m.b.side='n';m=sealed.apply(m,{kind:'attack',id:'n0',target:'c3'});assert.equal(m.b.wait.ids[0],'c16');m=sealed.apply(m,{kind:'choose',id:'c16',use:true});assert.equal(m.b.c.f[0][1],'h');assert.equal(m.b.n.f[0][1],'d');assert.equal(m.b.n.f[0][4],3);assert.equal(m.b.c.h,8000);
+});
+
+test('connection compulsory stance selection resumes declared battle, and boost keeps own attack',()=>{
+    for(const locale of core.locales){const catalog=require('../locales/'+locale+'.json');assert.ok(catalog['sealed.event.stance']);assert.ok(catalog['sealed.say.stance']);}
+    let m=connectionBoard([['c12','h']],[['n0']]);m.b.side='n';m=sealed.apply(m,{kind:'attack',id:'n0',target:'c12'});assert.equal(sealed.actor(m),'c');assert.equal(m.b.wait.mode,'turn-def');assert.throws(()=>sealed.apply(m,{kind:'select',id:'c12',ids:[]}));m=sealed.apply(m,{kind:'select',id:'c12',ids:['n0']});assert.equal(m.b.n.f[0][1],'d');assert.equal(m.b.n.h,7000);assert.equal(m.b.wait,null);
+    m=connectionBoard([['c14'],['c6']],[['n0']]);m=sealed.apply(m,{kind:'ability',id:'c14'});assert.equal(m.b.wait.mode,'boost500');m=sealed.apply(m,{kind:'select',id:'c14',ids:['c6']});assert.equal(m.b.c.f.find(f=>f[0]==='c6')[6],500);assert.ok(sealed.legal(m).some(a=>a.kind==='attack'&&a.id==='c14'));assert.ok(!sealed.legal(m).some(a=>a.kind==='ability'&&a.id==='c14'));m=sealed.apply(m,{kind:'end'});assert.equal(m.b.c.f.find(f=>f[0]==='c6')[6],0);
+});
+
+test('connection weakening has exact next-enemy-turn expiry, stacks, and destruction resumes into revenge choices',()=>{
+    let m=connectionBoard([['c3']],[['n0'],['n3']],['c18','c19']);m.b.side='n';m=sealed.apply(m,{kind:'attack',id:'n0',target:'c3'});assert.equal(m.b.wait.mode,'weaken');assert.equal(sealed.actor(m),'c');m=sealed.apply(m,{kind:'select',id:'c3',ids:['n0']});assert.equal(m.b.wait.kind,'trap');assert.equal(sealed.actor(m),'c');assert.equal(m.b.wait.action.revenge,'c');assert.deepEqual(sealed.view(m,'c').debuffs,[['n0',5]]);assert.equal(sealed.view(m,'c').n.field.find(f=>f.id==='n0').bonus,-500);
+    const all=m.b.wait.ids.slice();assert.equal(all.length,2);const declined=sealed.apply(m,{kind:'pass',ids:all});assert.equal(declined.b.wait,null);assert.equal(declined.b.c.t.length,2);
+    m=sealed.apply(m,{kind:'choose',id:all[1],use:true});assert.equal(m.b.c.t.length,1);assert.equal(m.b.wait.mode,'revenge');assert.ok(m.b.wait.ids.every(id=>id.startsWith('c')));m=sealed.apply(m,{kind:'select',id:all[1],ids:['n3']});assert.equal(m.b.wait,null);assert.ok(m.b.n.g.includes('n3'));
+    m=sealed.apply(m,{kind:'end'});assert.ok(m.b.x.d);m=sealed.apply(m,{kind:'end'});assert.ok(m.b.x.d);m=sealed.apply(m,{kind:'end'});assert.equal(m.b.x.d,undefined);
+});
+
+test('connection battle burst follows destruction effects, release triggers neither, original costs never guessed',()=>{
+    let m=connectionBoard([['c9']],[['n0']]);m=sealed.apply(m,{kind:'attack',id:'c9',target:'n0'});assert.equal(m.b.n.h,7000);assert.ok(m.b.n.g.includes('n0'));
+    const source=connectionSource(),before=JSON.stringify(source);assert.ok(authored.checkCards(source.rule[1],source.cards,source.art).ready);
+    const wrong=copy(source.cards);wrong[3][3]='★3';assert.deepEqual(authored.checkCards(source.rule[1],wrong,source.art).ids,['card-146']);wrong[3][3]='★2';wrong[3][4]+='さらに1枚引く。';assert.equal(authored.checkCards(source.rule[1],wrong,source.art).ready,false);assert.equal(JSON.stringify(source),before);
+    m=connectionBoard([['c3','h'],['c0','h']],[]);m.b.c.a=['c9'];m=sealed.apply(m,{kind:'summon',id:'c9',mode:'a',release:['c3','c0']});assert.equal(m.b.wait,null);assert.equal(m.b.c.a.length,0);assert.equal(m.b.c.g.length,2);assert.equal(m.b.n.h,8000);
+});
+
+test('connection live creation/deck contract rejects unsupported proposal before save without rejecting historical data',()=>{
+    for(const person of Object.keys(core.game.casino.PEOPLE)){const s=connectionState(person),p=authored.readiness(s.game.casino,person);assert.ok(p.ready,JSON.stringify(p));assert.ok(authored.designedSource(p,starDesign(person)));assert.ok(core.validState(s));}
+    const s=starState(),p=core.begin(s,'Create cards','en',Date.now()).packet,memory=p.casino.album[0][0],request={kind:'cards',quote:'Create cards',cards:[['card-'+p.casino.nextCard,memory,'Proposal','★1','[unit]攻撃力1000／防御力1000。Unsupported extra turn.']]};assert.equal(core.game.casino.validRequest(request,p.casino,p.input),true);assert.equal(core.game.casino.executionCheck(request,p.casino).ready,false);assert.match(core.prompt(p),/HOST EXECUTION CONTRACT OVERRIDE/);assert.match(core.prompt(p),/★1/);
+});
+
+test('connection creation prompt leaves ongoing historical referee turns and ordinary conversation unchanged',()=>{
+    const p=core.begin(starState(),'Create cards','en',Date.now()).packet,c=core.game.casino;
+    assert.match(c.executionPrompt(p.casino,p.input),/HOST EXECUTION CONTRACT OVERRIDE/);
+    assert.equal(c.executionPrompt({...p.casino,active:true},p.input),'');assert.equal(c.executionPrompt(p.casino,'Continue the old match'),'');assert.equal(c.executionPrompt(p.casino,'Hello'),'');
+    assert.ok(!core.prompt({...p,casino:{...p.casino,active:true}}).includes('HOST EXECUTION CONTRACT OVERRIDE'));
+});
+
+test('connection model failures show safe seven-language character text, never rejected output or extra calls',async()=>{
+    for(const locale of core.locales)for(const error of ['output','login','quota','failed']){const initial=starState();let calls=0;const session=createSession({store:{load:()=>({ok:true,value:copy(initial)}),save:()=>({ok:true})},speechStyle:()=> '関西弁',responder:{cancel(){},dispose(){},async reply(){calls++;return error==='output'?{ok:true,proposal:{reply:'SECRET REJECTED TEXT'}}:{ok:false,error};}}});session.enter();const r=await session.submit('Create cards',locale);assert.equal(r.ok,false);assert.equal(calls,1);assert.equal(r.explanation.source,'host-fallback');assert.ok(r.explanation.text.length>20);assert.ok(!JSON.stringify(r.explanation).includes('SECRET'));assert.equal(r.state.game.casino.commands.length,initial.game.casino.commands.length);assert.equal(r.state.turns.at(-1).result,null);session.dispose();}
+});
+
+test('connection actual disk restart preserves target wait and debuff expiry, fails atomically and never regenerates',async()=>{
+    for(const person of Object.keys(core.game.casino.PEOPLE)){const initial=connectionPending(person),dir=fs.mkdtempSync(path.join(os.tmpdir(),'connection-target-')),disk=createStore(dir);assert.ok(disk.save(initial).ok);let fail=false,calls=0;
+        const options={store:{load:()=>disk.load(),save:s=>fail?{ok:false,error:'save'}:disk.save(s)},responder:{cancel(){},dispose(){},async reply(){calls++;return intent({kind:'select',id:'c3',ids:['n0']});}}};
+        let session=createSession(options);session.enter();const result=await session.submit('n0を選んで','ja',expected(session.load().state));assert.ok(result.ok);assert.deepEqual(result.state.game.casino.sealed[0].b.x.d,[['n0',4]]);const weak=result.presentation.frames.find(f=>f.kind==='boost'&&f.amount<0);assert.equal(weak.speech.side,'c');assert.match(weak.speech.text,/500下げる/);assert.match(weak.speech.text,/4/);assert.ok(core.validState(result.state));session.dispose();
+        session=createSession(options);session.enter();assert.deepEqual(session.load().state.game.casino.sealed[0].b,result.state.game.casino.sealed[0].b);assert.equal(calls,1);assert.ok(fs.existsSync(disk.file+'.backup'));
+        const before=fs.readFileSync(disk.file);fail=true;const denied=await session.submit('Create cards','ja',expected(session.load().state));assert.equal(denied.error,'save');assert.match(denied.explanation.text,/保存/);assert.deepEqual(fs.readFileSync(disk.file),before);assert.equal(calls,1);session.dispose();
+    }
+});
+
+test('connection independent predesign uses the same full contract and weakening stacks to zero across targets and saves',()=>{
+    const src=connectionSource(),v={rule:src.rule[0],rules:src.rule[1],cards:src.cards,deck:src.deck,album:[]};
+    const untagged=copy(v);for(const d of untagged.cards)d[4]=d[4].replace(/^\[unit\] /u,'');assert.equal(core.game.casino.executionCheck({kind:'deck',ids:untagged.deck},untagged).ready,true);
+    for(const person of Object.keys(core.game.casino.PEOPLE)){const design=starDesign(person);assert.equal(core.game.casino.executionCheck({kind:'rival',opponent:person,...design},v).ready,true);design.cards[0][4]+='Unimplemented.';assert.equal(core.game.casino.executionCheck({kind:'rival',opponent:person,...design},v).ready,false);}
+    let m=connectionBoard([['c3'],['c4'],['c5']],[['n0'],['n2'],['n3']]);m.b.side='n';
+    for(const [attacker,target]of [['n0','c3'],['n2','c4'],['n3','c5']]){m=sealed.apply(m,{kind:'attack',id:attacker,target});assert.equal(m.b.wait.mode,'weaken');m=JSON.parse(JSON.stringify(m));m=sealed.apply(m,{kind:'select',id:target,ids:['n0']});}
+    assert.equal(m.b.x.d.length,3);assert.equal(sealed.view(m,'n').n.field.find(f=>f.id==='n0').bonus,-1500);m=sealed.apply(m,{kind:'end'});m=sealed.apply(m,{kind:'end'});const hp=m.b.c.h;m=sealed.apply(m,{kind:'attack',id:'n0',target:'c'});assert.equal(m.b.c.h,hp);m=sealed.apply(m,{kind:'end'});assert.equal(m.b.x.d,undefined);
+});
+
+test('connection simultaneous destruction waits before burst, stops on lethal, and a failed attack trap consumes the battle trap allowance',()=>{
+    let m=connectionBoard([['c9'],['c6']],[['n0'],['n1']],['c18']);const d=sealed.definition(m,'n0');d[5]=1800;d[7]='weaken';m.b.n.h=400;m=sealed.apply(m,{kind:'attack',id:'c9',target:'n0'});assert.equal(m.b.wait.mode,'weaken');assert.equal(sealed.actor(m),'n');assert.ok(m.b.c.g.includes('c9')&&m.b.n.g.includes('n0'));assert.equal(m.b.n.h,400);m=sealed.apply(m,{kind:'select',id:'n0',ids:['c6']});assert.equal(m.b.result,'c');assert.equal(m.b.wait,null);assert.equal(m.b.c.t.length,1);
+    const src=connectionSource();src.rule[1]=authored.RULES;src.cards=src.cards.map(d=>[...d.slice(0,3),'0',d[4].replace(/★[1-6] /u,'').replace(/リリース合計★[2-6]以上で召喚。/u,'')]);m=authored.create(1,n=>n-1,src);
+    const nid=e=>'n'+m.decks.n.findIndex(id=>m.cards.n.find(d=>d[0]===id)[7]===e),trap=nid('mirror'),defender=nid('dragon');assert.ok(!trap.includes('-')&&!defender.includes('-'));m.b=connectionBoard([['c6']],[],['c18']).b;m.b.n.f=[[defender,'a',0,0,0,0,0]];m.b.n.t=[[trap,1]];
+    m=sealed.apply(m,{kind:'attack',id:'c6',target:defender});assert.equal(m.b.wait.kind,'trap');m=sealed.apply(m,{kind:'choose',id:trap,use:true},0);assert.ok(m.b.c.g.includes('c6'));assert.equal(m.b.wait,null);assert.equal(m.b.c.t.length,1);
+});
+
+test('connection battle-trigger damage retains an effect victory reason through a full legal saved replay',()=>{
+    const src={through:1,rule:['turn-1',authored.RULES+authored.STAR_RULE],cards:[['card-1','memory-1','Burst','★1','[unit]攻撃力1600／防御力1000。'+authored.CONNECT_TEXT.burst400]],deck:Array(20).fill('card-1'),art:[['memory-1','balloon']],rival:{person:'dealer',...starDesign(),plan:{seed:1,revision:1,basis:[],cursor:null}}};src.rival.ids=Array(15).fill('r1').concat('r2','r3','r4','r5','r6');let m=authored.create(1,n=>n-1,src);m=sealed.apply(m,{kind:'summon',id:'c0',mode:'a',release:[]});m=sealed.apply(m,{kind:'end'});
+    for(let i=0;i<10;i++){const id=m.b.n.a.find(id=>sealed.definition(m,id)[0]==='r1');assert.ok(id);m=sealed.apply(m,{kind:'summon',id,mode:'a',release:[]});m=sealed.apply(m,{kind:'end'});m=sealed.apply(m,{kind:'attack',id:'c0',target:id});assert.ok(sealed.valid(m));if(!m.b.result)m=sealed.apply(m,{kind:'end'});}
+    assert.equal(m.b.result,'c');assert.equal(m.b.n.h,0);assert.equal(sealed.outcome(m).reason,'effect');assert.deepEqual(sealed.at(JSON.parse(JSON.stringify(m)),m.log.length).b,m.b);
+});
+
+test('connection both owners countertraps retain global set order, private decisions and one activation per battle on saved JSON replay',()=>{
+    const rival=starDesign();rival.cards[0][4]=rival.cards[0][4].replace('攻撃力1200','攻撃力1000');rival.cards[4][4]='[support]'+authored.CONNECT_TEXT.revenge;rival.ids=['r1','r1','r5','r5','r2','r5',...Array(3).fill(['r1','r2','r3','r4']).flat(),'r6','r5'];
+    const src={through:1,rule:['turn-1',authored.RULES+authored.STAR_RULE],cards:[['card-1','memory-1','Unit','★1','[unit]攻撃力1000／防御力1000。'],['card-2','memory-1','Counter','0','[support]'+authored.CONNECT_TEXT.revenge]],deck:[1,1,2,2,1,2,...Array(14).fill(1)].map(i=>'card-'+i),art:[['memory-1','balloon']],rival:{person:'dealer',...rival,plan:{seed:1,revision:1,basis:[],cursor:null}}};let m=authored.create(1,n=>n-1,src);
+    for(const a of [{kind:'summon',id:'c0',mode:'a',release:[]},{kind:'set',id:'c2'},{kind:'end'},{kind:'summon',id:'n0',mode:'a',release:[]},{kind:'set',id:'n2'},{kind:'end'},{kind:'summon',id:'c1',mode:'a',release:[]},{kind:'set',id:'c3'},{kind:'end'},{kind:'summon',id:'n1',mode:'a',release:[]},{kind:'set',id:'n3'},{kind:'end'},{kind:'attack',id:'c0',target:'n0'}]){m=sealed.apply(m,a);assert.ok(sealed.valid(m));}
+    assert.deepEqual(sealed.view(m,'c').wait.choices,['c2']);assert.ok(!sealed.legal(m).some(a=>a.id==='c3'));assert.equal(sealed.view(m,'n').wait.candidate,null);m=sealed.apply(m,{kind:'choose',id:'c2',use:false});m=JSON.parse(JSON.stringify(m));assert.ok(sealed.valid(m));assert.equal(sealed.actor(m),'n');assert.deepEqual(sealed.view(m,'n').wait.choices,['n2']);m=sealed.apply(m,{kind:'choose',id:'n2',use:true});m=sealed.apply(m,{kind:'select',id:'n2',ids:['c1']});assert.ok(sealed.valid(m));assert.equal(m.b.wait,null);assert.deepEqual(m.b.c.t.map(t=>t[0]),['c2','c3']);assert.deepEqual(m.b.n.t.map(t=>t[0]),['n3']);assert.deepEqual(sealed.at(m,m.log.length).b,m.b);
+});
+
 function starState(person='dealer'){
     const file=path.resolve(__dirname,'experimental_word_llm_native_game.test.js'),req=require('node:module').createRequire(file),mod={exports:{}};
     new Function('require','module',fs.readFileSync(file,'utf8')+'\nmodule.exports={casinoOrder};')(name=>name==='node:test'?{test(){}}:req(name),mod);
