@@ -16479,5 +16479,12 @@
   "{{0}}の攻撃力-500はターン{{1}}の終了まで。": "{{0}} has ATK -500 until the end of turn {{1}}.",
   "sealed.say.weaken": "Lower {{0}}'s ATK by {{1}} until the end of turn {{2}}.",
   "{{0}}の攻撃力を{{1}}下げる。ターン{{2}}の終了まで。": "Lower {{0}}'s ATK by {{1}} until the end of turn {{2}}.",
-  "sealed.event.stance": "Stance change"
+  "sealed.event.stance": "Stance change",
+  "sealed.effect.flip-heal": "When turned face up, recover 500 own HP. Once per copy per turn. If revealed in battle, heal before resolving battle.",
+  "sealed.effect.entry-draw": "After a successful face-up normal summon, optionally draw one card. Once per copy per turn. Does not activate when set face down or flipped.",
+  "sealed.effect.death-damage": "When destroyed by battle or an effect and sent to the grave, deal 500 damage to the opponent. Once per destruction. Does not activate on release or return to hand.",
+  "sealed.effect.barrier": "Trap. After the set turn, on an enemy attack declaration with own HP above 500, pay 500 HP to negate that attack and discard this trap. The attack remains spent.",
+  "罠。設置した次のターン以降、相手の攻撃宣言時、自分のHPが500を超えていれば発動できる。HP500を払い、その攻撃を無効にして捨札へ。攻撃回数は使用済みのまま。": "Trap. After the set turn, on an enemy attack declaration with own HP above 500, pay 500 HP to negate that attack and discard this trap. The attack remains spent.",
+  "sealed.effect.pit": "Trap. After the set turn, when an enemy with ATK at least 2000 declares an attack and own HP exceeds 1000, pay 1000 HP to destroy the attacker, end the attack and discard this trap.",
+  "罠。設置した次のターン以降、攻撃力2000以上の相手モンスターの攻撃宣言時、自分のHPが1000を超えていれば発動できる。HP1000を払い、攻撃モンスターを破壊して攻撃を終了し捨札へ。": "Trap. After the set turn, when an enemy with ATK at least 2000 declares an attack and own HP exceeds 1000, pay 1000 HP to destroy the attacker, end the attack and discard this trap."
 }

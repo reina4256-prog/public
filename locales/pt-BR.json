@@ -16479,5 +16479,12 @@
   "{{0}}の攻撃力-500はターン{{1}}の終了まで。": "{{0}} tem ATK -500 até o fim do turno {{1}}.",
   "sealed.say.weaken": "Reduza o ATK de {{0}} em {{1}} até o fim do turno {{2}}.",
   "{{0}}の攻撃力を{{1}}下げる。ターン{{2}}の終了まで。": "Reduza o ATK de {{0}} em {{1}} até o fim do turno {{2}}.",
-  "sealed.event.stance": "Mudança de posição"
+  "sealed.event.stance": "Mudança de posição",
+  "sealed.effect.flip-heal": "Ao virar para cima, recupere 500 HP próprios. Uma vez por cópia por turno. Se revelada em combate, cure antes de resolver o combate.",
+  "sealed.effect.entry-draw": "Após uma invocação normal com a face para cima, você pode comprar uma carta. Uma vez por cópia por turno. Não ativa ao baixar virada para baixo nem ao virar.",
+  "sealed.effect.death-damage": "Ao ser destruída em combate ou por efeito e enviada ao descarte, cause 500 de dano ao oponente. Uma vez por destruição. Não ativa ao sacrificar nem ao voltar para a mão.",
+  "sealed.effect.barrier": "Armadilha. Após o turno de colocação, na declaração de ataque inimigo com HP próprios acima de 500, pague 500 HP para anular o ataque e descarte esta armadilha. O ataque continua gasto.",
+  "罠。設置した次のターン以降、相手の攻撃宣言時、自分のHPが500を超えていれば発動できる。HP500を払い、その攻撃を無効にして捨札へ。攻撃回数は使用済みのまま。": "Armadilha. Após o turno de colocação, na declaração de ataque inimigo com HP próprios acima de 500, pague 500 HP para anular o ataque e descarte esta armadilha. O ataque continua gasto.",
+  "sealed.effect.pit": "Armadilha. Após o turno de colocação, quando um inimigo com ATK de pelo menos 2000 declara ataque e seus HP superam 1000, pague 1000 HP para destruir o atacante, encerrar o ataque e descartar esta armadilha.",
+  "罠。設置した次のターン以降、攻撃力2000以上の相手モンスターの攻撃宣言時、自分のHPが1000を超えていれば発動できる。HP1000を払い、攻撃モンスターを破壊して攻撃を終了し捨札へ。": "Armadilha. Após o turno de colocação, quando um inimigo com ATK de pelo menos 2000 declara ataque e seus HP superam 1000, pague 1000 HP para destruir o atacante, encerrar o ataque e descartar esta armadilha."
 }

@@ -16479,5 +16479,12 @@
   "{{0}}の攻撃力-500はターン{{1}}の終了まで。": "{{0}} tiene ATK -500 hasta el final del turno {{1}}.",
   "sealed.say.weaken": "Reduce el ATK de {{0}} en {{1}} hasta el final del turno {{2}}.",
   "{{0}}の攻撃力を{{1}}下げる。ターン{{2}}の終了まで。": "Reduce el ATK de {{0}} en {{1}} hasta el final del turno {{2}}.",
-  "sealed.event.stance": "Cambio de posición"
+  "sealed.event.stance": "Cambio de posición",
+  "sealed.effect.flip-heal": "Al ponerse boca arriba, recupera 500 HP propios. Una vez por copia y turno. Si se revela en combate, cura antes de resolverlo.",
+  "sealed.effect.entry-draw": "Tras una invocación normal boca arriba, puedes robar una carta. Una vez por copia y turno. No se activa al colocar boca abajo ni al voltear.",
+  "sealed.effect.death-damage": "Al ser destruida en combate o por un efecto y enviada al descarte, inflige 500 de daño al rival. Una vez por destrucción. No se activa al sacrificar ni al devolver a la mano.",
+  "sealed.effect.barrier": "Trampa. Tras el turno de colocación, al declarar un ataque rival con HP propios superiores a 500, paga 500 HP para anularlo y descarta esta trampa. El ataque sigue gastado.",
+  "罠。設置した次のターン以降、相手の攻撃宣言時、自分のHPが500を超えていれば発動できる。HP500を払い、その攻撃を無効にして捨札へ。攻撃回数は使用済みのまま。": "Trampa. Tras el turno de colocación, al declarar un ataque rival con HP propios superiores a 500, paga 500 HP para anularlo y descarta esta trampa. El ataque sigue gastado.",
+  "sealed.effect.pit": "Trampa. Tras el turno de colocación, cuando un enemigo con ATK de al menos 2000 declara un ataque y los HP propios superan 1000, paga 1000 HP para destruir al atacante, terminar el ataque y descartar esta trampa.",
+  "罠。設置した次のターン以降、攻撃力2000以上の相手モンスターの攻撃宣言時、自分のHPが1000を超えていれば発動できる。HP1000を払い、攻撃モンスターを破壊して攻撃を終了し捨札へ。": "Trampa. Tras el turno de colocación, cuando un enemigo con ATK de al menos 2000 declara un ataque y los HP propios superan 1000, paga 1000 HP para destruir al atacante, terminar el ataque y descartar esta trampa."
 }

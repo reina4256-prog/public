@@ -1,6 +1,12 @@
 # 次チャットの開始文
 
-## 現行：カード作成・対戦接続と失敗セリフ（2026-12-27・実装・検証済み）
+## 現行：相手の捨て札の効果説明（2026-12-28）
+
+本人画像の`sealed.effect.death-damage/barrier/entry-draw`は英語説明ではなく翻訳キーの露出。基本5効果（加えてflip-heal／pit）の表示辞書が欠落していたため、七catalogと日本語NativeSealedLabels・runtime catalogへ追加。共通rendererの全人物・公開捨札へ適用し、保存済み原定義／全枠／秘密・生成／TTS・旧試合を非変更。詳細は[盤面表示正本](../specs/core/word_native_sealed_duel.md#native-sealed-board-layout-investigation)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md)。今回の検証結果・試遊実読範囲・発行はCURRENTを参照。以下は前回実装の現行接続・維持事項であり一括原本既読を意味しない。
+
+全回帰P6uFkQは31checks／4284tests全pass、163files完了・未実行0。rawの静的要点検／読取未登録によるincompleteは保持し、手動依存点検を別記。新しい表示専用rendererは全人物×七言語×二幅42通り成功、通常起動の失敗・中断や実モデル／実TTS・本人実機とは区別する。最終生成物／テストのhashと全回帰開始時sourceは一致、追加rendererと文書を別確認。正確な範囲・発行結果はCURRENT。
+
+## 維持する前回実装：カード作成・対戦接続と失敗セリフ（2026-12-27・実装・検証済み）
 
 本人が8効果の不足意味5項目をまとめて採用。正本は[共通実行契約](../specs/core/word_native_sealed_duel.md#native-card-execution-connection)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md)。原143..150／全20枠は非変更。作成promptと新規live結果・deck検査／人物design／開始compileをauthored.parseで共有し、未対応を保存前に拒否する。原「★N 攻N/守N」・罠cost「罠」と8全文aliasを接続、queue／対象待ち／公開弱化期限を保存する。旧program／当時再演、全人物の独立全定義／全枠・戦略／声／登場条件、秘密と全予算、観戦の一手保存→既存声／演出→次手を保持する。
 

@@ -16479,5 +16479,12 @@
   "{{0}}の攻撃力-500はターン{{1}}の終了まで。": "{{0}} hat ATK -500 bis zum Ende von Zug {{1}}.",
   "sealed.say.weaken": "Senke die ATK von {{0}} um {{1}} bis zum Ende von Zug {{2}}.",
   "{{0}}の攻撃力を{{1}}下げる。ターン{{2}}の終了まで。": "Senke die ATK von {{0}} um {{1}} bis zum Ende von Zug {{2}}.",
-  "sealed.event.stance": "Positionswechsel"
+  "sealed.event.stance": "Positionswechsel",
+  "sealed.effect.flip-heal": "Beim Aufdecken 500 eigene HP heilen. Einmal pro Exemplar und Zug. Bei Aufdeckung im Kampf zuerst heilen, dann den Kampf abwickeln.",
+  "sealed.effect.entry-draw": "Nach erfolgreicher offener Normalbeschwörung optional eine Karte ziehen. Einmal pro Exemplar und Zug. Keine Aktivierung beim verdeckten Setzen oder Aufdecken.",
+  "sealed.effect.death-damage": "Bei Zerstörung durch Kampf oder Effekt und Ablage im Ablagestapel dem Gegner 500 Schaden zufügen. Einmal pro Zerstörung. Keine Aktivierung bei Opferung oder Rückkehr auf die Hand.",
+  "sealed.effect.barrier": "Falle. Nach dem Setzzug bei gegnerischer Angriffserklärung und mehr als 500 eigenen HP: 500 HP zahlen, den Angriff annullieren und die Falle abwerfen. Der Angriff bleibt verbraucht.",
+  "罠。設置した次のターン以降、相手の攻撃宣言時、自分のHPが500を超えていれば発動できる。HP500を払い、その攻撃を無効にして捨札へ。攻撃回数は使用済みのまま。": "Falle. Nach dem Setzzug bei gegnerischer Angriffserklärung und mehr als 500 eigenen HP: 500 HP zahlen, den Angriff annullieren und die Falle abwerfen. Der Angriff bleibt verbraucht.",
+  "sealed.effect.pit": "Falle. Nach dem Setzzug bei Angriffserklärung eines Gegners mit mindestens 2000 ATK und mehr als 1000 eigenen HP: 1000 HP zahlen, Angreifer zerstören, Angriff beenden und diese Falle abwerfen.",
+  "罠。設置した次のターン以降、攻撃力2000以上の相手モンスターの攻撃宣言時、自分のHPが1000を超えていれば発動できる。HP1000を払い、攻撃モンスターを破壊して攻撃を終了し捨札へ。": "Falle. Nach dem Setzzug bei Angriffserklärung eines Gegners mit mindestens 2000 ATK und mehr als 1000 eigenen HP: 1000 HP zahlen, Angreifer zerstören, Angriff beenden und diese Falle abwerfen."
 }

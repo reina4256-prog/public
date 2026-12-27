@@ -14,6 +14,29 @@ function connectionSource(){const rows=[['風船の偵察兵','★1',1000,1200,'
     return {through:3,rule:['turn-721',authored.RULES+authored.STAR_RULE],cards,art:[1,2,3].map(i=>['memory-'+i,'balloon']),deck:[143,143,143,144,144,144,145,145,145,146,146,146,147,147,148,148,149,149,150,150].map(i=>'card-'+i)};
 }
 function connectionMatch(person='dealer'){return authored.create(1,n=>n-1,{...connectionSource(),rival:{person,...starDesign(person),plan:{seed:1,revision:1,basis:[],cursor:null}}});}
+function graveEffectMatch(person='dealer'){
+    const design=starDesign(person),contract=authored.designContract(person,true);
+    for(const effect of ['flip-heal','entry-draw','death-damage','barrier','pit']){
+        const trap=['barrier','pit'].includes(effect),id='r'+(design.cards.length+1);
+        design.cards.push([id,contract.species[0],effect,trap?'0':'★1',(trap?'[support]':'[unit]攻撃力1000／防御力1000。')+contract.effects[effect]]);
+    }
+    design.ids=Array.from({length:20},(_,i)=>design.cards[i%design.cards.length][0]);
+    return authored.create(1,n=>n-1,{...connectionSource(),rival:{person,...design,plan:{seed:1,revision:1,basis:[],cursor:null}}});
+}
+
+test('every public opponent effect resolves through the actual UI translator in seven locales, including Japanese source labels',()=>{
+    const vm=require('node:vm'),labels=fs.readFileSync(path.resolve(__dirname,'../experimental_word_llm_native_sealed_labels.js'),'utf8'),ui=fs.readFileSync(path.resolve(__dirname,'../experimental_word_llm_native_sealed_ui.js'),'utf8');
+    for(const person of ['dealer','adventurer','building']){
+        const m=graveEffectMatch(person);assert.ok(sealed.valid(m));const before=JSON.stringify(m);
+        const effects=new Set([...Object.keys(authored.designContract(person,true).effects),...sealed.create(1,n=>n-1).cards.n.map(d=>d[7]),...m.cards.n.map(d=>d[7])]);
+        for(const locale of core.locales){
+            const catalog=require('../locales/'+locale+'.json'),context={window:{GameI18n:{language:locale,translate:s=>catalog[s]||s},GAME_I18N_CATALOGS:locale==='ja'?{}:{[locale]:catalog}}};
+            vm.runInNewContext(labels,context);vm.runInNewContext(ui,context);
+            for(const effect of effects){const key='sealed.effect.'+effect,text=context.window.NativeSealedUI.text(key);assert.ok(catalog[key],person+':'+locale+':'+key);assert.equal(text,catalog[key]);assert.ok(!text.includes('sealed.effect.'));if(locale==='ja')assert.match(text,/[ぁ-んァ-ヶ一-龠]/u);}
+        }
+        assert.equal(JSON.stringify(m),before);
+    }
+});
 function connectionState(person='dealer'){let s=starState(person);const file=path.resolve(__dirname,'experimental_word_llm_native_game.test.js'),req=require('node:module').createRequire(file),mod={exports:{}};new Function('require','module',fs.readFileSync(file,'utf8')+'\nmodule.exports={casinoOrder};')(n=>n==='node:test'?{test(){}}:req(n),mod);
     const memory=s.game.casino.album[0].id,cards=connectionSource().cards.map((d,i)=>['card-'+(i+7),memory,...d.slice(2)]);
     s=mod.exports.casinoOrder(s,'Create cards','cards',{cards});s=mod.exports.casinoOrder(s,'Build a deck','deck',{ids:connectionSource().deck.map(id=>'card-'+(Number(id.slice(5))-136))});assert.ok(core.validState(s));return s;
