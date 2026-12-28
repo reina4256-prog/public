@@ -1,5 +1,7 @@
 # 新方式：普段読む入口
 
+2026-12-28：[カードブック](../specs/core/word_memory_card_game.md#card-book-proposal)と[現在地案内・90秒の申し出](../specs/core/word_llm_native_system.md#native-context-help)を会話／画面内へ接続。原定義・全deck枠・秘密／全待機と全人物の条件を維持。操作はPLAYER_GUIDE、実検証・未確認はCURRENT、次の入口はNEXT先頭。
+
 2026-12-27：[カード作成・deck・開始の共通実行契約／8効果と失敗セリフ](../specs/core/word_native_sealed_duel.md#native-card-execution-connection)。本人確認済みの詳細で原143..150／全20枠を保ち全人物へ接続。任意自由効果全般・旧エラー経路の全面対応ではない。検証・未確認はCURRENT、入力例はPLAYER_GUIDE。
 
 2026-12-27本人訂正：[保存ルールに明示した場合だけ★・リリース](../specs/core/word_native_sealed_duel.md#native-saved-star-rule)。専用対戦の新規利用を廃止。最新のルール・カードへ★を付けず、明示rule＋全unitの★を検査して新v4で実行する。前案の自動割当て／隠れた上乗せは撤回。実検証はCURRENT、操作はPLAYER_GUIDE。

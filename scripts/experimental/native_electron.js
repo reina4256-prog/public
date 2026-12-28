@@ -30,7 +30,7 @@ else {
             'scripts/experimental/native_electron.js','scripts/experimental/native.js','scripts/experimental/native_preload.js','scripts/experimental/native_window.js','scripts/experimental/gemini_reply.js',
             'scripts/experimental/antigravity_install.js','scripts/experimental/playtest_store.js','experimental_word_reply_awareness.js',
             'experimental_word_llm_native_runtime.js','experimental_word_llm_native_game.js','experimental_word_llm_native_perception.js','experimental_word_llm_native_island.html',
-            'experimental_word_llm_native_island_ui.js','experimental_word_llm_native_scene.js','experimental_word_llm_native_passage.js','experimental_word_llm_native_book.js',
+            'experimental_word_llm_native_reference.js','experimental_word_llm_native_island_ui.js','experimental_word_llm_native_scene.js','experimental_word_llm_native_passage.js','experimental_word_llm_native_book.js',
             'experimental_word_llm_native_drawing.js','experimental_word_llm_native_stars.js','scripts/experimental/native_island.js',
             'experimental_word_llm_native_book.css','experimental_word_llm_native_island.css','experimental_word_start_questions.js',
             'experimental_word_island_boot.js','experimental_word_island_navigation.js','data.js','island_shared.js','game_settings_core.js','experimental_word_llm_native_music.js',
@@ -43,7 +43,7 @@ else {
         let voice;
         session=createSession({store,responder,mentorResponder,practiceResponder,resumeResponder,handCapacity:true,speechStyle:species=>voice?.speechStyle(species)||'',record:event=>{
             fs.appendFileSync(path.join(directory,'native-playtest.jsonl'),JSON.stringify(event)+'\n','utf8');
-            recorder.append({sessionId,sequence:++sequence,event:event.kind.startsWith('mentor_')?event:event.kind==='input'?{...event,kind:'player',text:event.packet.input}:{...event,kind:'native_result'}});
+            recorder.append({sessionId,sequence:++sequence,event:event.kind.startsWith('mentor_')?event:event.kind==='input'?{...event,kind:'player',text:event.packet.input}:event.kind==='reference_input'?{...event,kind:'player'}:{...event,kind:'native_result'}});
         }});
         // The cloud voice key belongs to this main process, never the CLI or renderer.
         voice=require('./native_voice').createVoice({directory,session,key:()=>voiceKey});

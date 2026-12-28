@@ -1,6 +1,6 @@
 # ゲーム仕様書インデックス
 
-2026-12-28次回依頼：[カードブック](core/word_memory_card_game.md#card-book-proposal)と[場所別の指示案内／無操作時の申し出](core/word_llm_native_system.md#native-context-help)を次チャットで実装。今回は文書引継ぎのみ、いずれも未実装。具体的な待ち時間等は未確定。開始はNEXT先頭、維持はCURRENT／OWNERS。
+2026-12-28：[カードブック](core/word_memory_card_game.md#card-book-proposal)と[現在地の案内／無操作申し出](core/word_llm_native_system.md#native-context-help)を実装。保存済み本人sourceの頁／同名枚数／原定義・全deck枠、実条件の案内を画面内に表示。本人承認の90秒・起動中1回・返事待ちを採用。検証中の実行範囲／未確認はCURRENT、操作はPLAYER_GUIDE、継続はNEXT先頭。
 
 2026-12-28：[ゲーム画面の設定整理](core/word_llm_native_system.md#native-title-settings)。この子の声／暦をタイトルへ移し、冒険家の声編集UIとゲーム経由の変更を撤去。既存の声・保存と文字案内は保持。検証・発行はCURRENT、操作はPLAYER_GUIDE。
 

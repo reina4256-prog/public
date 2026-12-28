@@ -1,6 +1,8 @@
 # 日記部品の担当・参照索引
 
-2026-12-28次回依頼：[場所別の指示案内／無操作時の申し出](../specs/core/word_llm_native_system.md#native-context-help)と[カードブック](../specs/core/word_memory_card_game.md#card-book-proposal)は未実装。次回はNativeの通常意図理解／hostの実行条件・packet／store／resume、island UI／book／inventory・来客／室内／各待機の表示、voice／演出・非表示／停止・保存再開の依存を調査する。名前固定でなく全人物・実解放条件と秘密を維持。無操作条件・辞退／再提示等の詳細は未確定で、既存自動発話契約を今回変更しない。具体実装／検証の入口はNEXT先頭。
+2026-12-28：[現在地案内／無操作申し出](../specs/core/word_llm_native_system.md#native-context-help)と[カードブック](../specs/core/word_memory_card_game.md#card-book-proposal)。native_referenceは本人保存sourceの読取・頁／同名定義／全枠・ローカル閲覧意図・実条件のhelpと90秒policy／非モーダル表示を所有。island_uiは通常submit前分岐／保存成功command後の表示・world停止／resume／busy／voice録音／演出／対戦・結果待ちとの排他、casino_uiは旧全件列挙からの導線を所有。NativeCasino.ruleLibrary／visitors、NativePractice／Storage／Home／Absence／Walkの現行状態とNativeSealed.authored.readinessを依存確認し、原packet／store／backup／声・観戦／秘密裁定は維持。native_electronにsource archive登録、七catalog生成とsmoke_native_reference（全人物・七言語二幅／一時disk保存／模擬時計・モデル）、sealed.testの純粋投影／条件／idle／aliasesが関連検証。実行結果はCURRENTへ記録する。
+
+同機能の閲覧原文はnative_preload／native_windowの既存sender・frame検査を通すreferenceView IPC→native_store.referenceView→native_electronの私用playerイベントで保持する。ゲームturn／save fieldやモデル理解へ混ぜない。所有仕様は[試遊記録](../specs/core/word_playtest_autorecord.md)。sealed.testの全locale／無保存・無生成検査と、実rendererの原文イベント数・readonly state不変を確認する。
 
 2026-12-28：[設定整理](../specs/core/word_llm_native_system.md#native-title-settings)。island HTML／UI／CSSはタイトル配置とgame上の失敗文字、voice_uiは本人11姿だけのmount、native_window→native_voice.saveSelection/generateSelectionはゲーム経由の冒険家編集禁止を所有。旧voice保存／登録・読み上げ／TTS routing／own_voice／phone_mic、storeの暦／原子的保存と全人物ルートを依存確認。native.test、smoke_native_title_settings全3人物×七言語二幅・既存island／own_voice／phone_micが関連検証。カードブックの実装は次回依頼であり設定整理には含まない。
 

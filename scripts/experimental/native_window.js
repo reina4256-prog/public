@@ -14,6 +14,7 @@ function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null}={}
     ipcMain.handle('native-enter',event=>allowed(event)?session.enter():{ok:false,error:'input'});
     ipcMain.handle('native-leave',event=>allowed(event)?session.leave():{ok:false,error:'input'});
     ipcMain.handle('native-resume-report',event=>allowed(event)?session.resumeReport():{ok:false,error:'input'});
+    ipcMain.handle('native-reference-view',(event,request)=>allowed(event)?session.referenceView(request):{ok:false,error:'input'});
     ipcMain.handle('native-create',(event,character,locale,answers)=>allowed(event)?session.create(character,locale,answers):{ok:false,error:'input'});
     ipcMain.handle('native-prepare',(event,answers)=>allowed(event)?session.prepare(answers):{ok:false,error:'input'});
     ipcMain.handle('native-characters',event=>allowed(event)?session.characters():{ok:false,error:'input'});
@@ -57,7 +58,7 @@ function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null}={}
         ipcMain.removeHandler('native-sealed-action');
         ipcMain.removeHandler('native-sealed-next');
         ipcMain.removeHandler('native-calendar-settings');
-        for(const name of ['native-enter','native-leave','native-resume-report'])ipcMain.removeHandler(name);
+        for(const name of ['native-enter','native-leave','native-resume-report','native-reference-view'])ipcMain.removeHandler(name);
     });
     void window.loadURL(url).catch(error=>{
         console.error('[word-native] Could not load the native page:',error.message);

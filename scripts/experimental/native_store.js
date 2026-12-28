@@ -369,7 +369,11 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
                 const coin=sealed.needsCoin(last,move)?randomInt(2):null;list[list.length-1]=sealed.apply(last,move,coin);}
             next.revision++;if(!persist(next,'sealed-action').ok){blocked=true;return {ok:false,error:'save'};}state=next;return {ok:true,state:copy()};
         }catch(_){return {ok:false,error:'input'};}}
-    return {sealedNext,sealedAction,sealedLine,hasSealedPresentation,load,create,prepare,characters,selectCharacter,createCharacter,calendarSettings,warmup,pulse,submit,enter,leave,resumeReport,resumeLine,mentorIntro,mentorStart,mentorNext,mentorStop,mentorLine:talk.line,practiceNext,practiceLine,storageRotate,cancel:()=>{resumeTicket++;sealedWatch=null;sealedPlayback=null;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();practiceCancel();mentorStop();responder.cancel();},dispose:()=>{
+    // UI reading is not a generated turn, but its original input is still
+    // private playtest evidence. Never promote this diagnostic into memory.
+    function referenceView(r){if(!state?.game||!r||Object.keys(r).sort().join(',')!=='locale,text,view'||!core.locales.includes(r.locale)||typeof r.text!=='string'||!r.text.trim()||r.text.length>4000||!['help','rules','deck','cards','close','diary','stars','decline'].includes(r.view))return {ok:false,error:'input'};
+        log('reference_input',{text:r.text,locale:r.locale,view:r.view,reader:'local-ui',stage:'request',model:false});return {ok:true};}
+    return {referenceView,sealedNext,sealedAction,sealedLine,hasSealedPresentation,load,create,prepare,characters,selectCharacter,createCharacter,calendarSettings,warmup,pulse,submit,enter,leave,resumeReport,resumeLine,mentorIntro,mentorStart,mentorNext,mentorStop,mentorLine:talk.line,practiceNext,practiceLine,storageRotate,cancel:()=>{resumeTicket++;sealedWatch=null;sealedPlayback=null;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();practiceCancel();mentorStop();responder.cancel();},dispose:()=>{
         leave();resumeResponder?.dispose();
         practiceCancel();practiceResponder?.dispose();
         mentorStop();

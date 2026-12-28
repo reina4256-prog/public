@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('nativeMemory',Object.freeze({
     pulse:paused=>ipcRenderer.invoke('native-pulse',paused),
     calendarSettings:(value,locale)=>ipcRenderer.invoke('native-calendar-settings',value,locale),
     submit:(input,locale,expectation)=>ipcRenderer.invoke('native-submit',input,locale,expectation),
+    referenceView:request=>ipcRenderer.invoke('native-reference-view',request),
     cancel:()=>ipcRenderer.send('native-cancel'),
     mentorStart:locale=>ipcRenderer.invoke('native-mentor-start',locale),
     mentorIntro:id=>ipcRenderer.invoke('native-mentor-intro',id),

@@ -6,6 +6,45 @@ const chat=require('../scripts/experimental/native_sealed_chat');
 const authored=sealed.authored;
 const companion=require('../scripts/experimental/native_sealed_companion');
 const presentation=require('../scripts/experimental/native_sealed_presentation');
+const reference=require('../experimental_word_llm_native_reference');
+test('reference books preserve every original definition, rule and ordered slot without rival secrets',()=>{
+    for(const person of Object.keys(core.game.casino.PEOPLE)){
+        const s=connectionPending(person),before=JSON.stringify(s),groups=reference.books(s.game),own=groups.find(g=>g.id==='match-1');
+        assert.deepEqual(own.cards,s.game.casino.sealed[0].source.cards);assert.deepEqual(own.deck,s.game.casino.sealed[0].source.deck);assert.equal(own.finished,false);const done=structuredClone(s.game);done.casino.sealed[0].b.result='c';assert.equal(reference.books(done)[0].finished,true);
+        assert.equal(reference.chunks(own.text,17).join(''),own.text);assert.equal(reference.chunks('😀a'.repeat(100),17).join(''),'😀a'.repeat(100));
+        assert.ok(!JSON.stringify(groups).includes('"rival"'));assert.ok(!JSON.stringify(groups).includes('"order"'));
+        assert.equal(reference.counts(own).reduce((n,row)=>n+row.count,0),own.deck.length);
+        const duplicate=copy(own);duplicate.cards[1][2]=duplicate.cards[0][2];const rows=reference.counts(duplicate),row=rows.find(r=>r.name===duplicate.cards[0][2]);assert.equal(row.definitions.length,2);assert.notDeepEqual(row.definitions[0].card,row.definitions[1].card);
+        assert.equal(JSON.stringify(s),before);
+    }
+});
+test('context help respects actual presence, readiness, active choices and original state for every person',()=>{
+    for(const person of Object.keys(core.game.casino.PEOPLE)){
+        const state=connectionState(person),g=state.game;if(g.walk.encounter)g.walk.encounter.phase='done';const before=JSON.stringify(g);
+        const room=reference.help(g,{resultPending:false});assert.equal(room.place,'カジノ');assert.equal(room.waiting,false);
+        const starts=room.rows.filter(r=>r.example==='{{0}}さんと新しく対戦をはじめて');assert.ok(starts.some(r=>r.person===core.game.casino.PEOPLE[person].name));
+        assert.deepEqual(starts.map(r=>r.person).sort(),['dealer',...core.game.casino.visitors(g)].filter(id=>authored.readiness(g.casino,id)?.ready).map(id=>core.game.casino.PEOPLE[id].name).sort());
+        const pending=connectionPending(person).game;assert.equal(reference.help(pending).waiting,true);assert.equal(reference.help(pending).rows.filter(r=>r.person).length,0);assert.equal(reference.occupied(pending),true);
+        const absent=copy(g);absent.casino.inside=false;assert.ok(!reference.help(absent).rows.some(r=>r.example==='{{0}}さんと新しく対戦をはじめて'));
+        const unsupported=copy(g);unsupported.casino.commands.find(e=>e.request.kind==='rules').request.text='unknown';assert.ok(!reference.help(unsupported).rows.some(r=>r.example==='{{0}}さんと新しく対戦をはじめて'));
+        assert.equal(JSON.stringify(g),before);
+    }
+});
+test('read commands use seven localized aliases and cannot consume creation, quoted, negative or mixed requests',()=>{
+    for(const locale of core.locales){const catalog=require('../locales/'+locale+'.json'),t=s=>catalog[s]||s;for(const [text,kind]of [['今あなたに頼める指示を教えて','help'],['今のルールを見せて','rules'],['デッキを見せて','deck'],['カード一覧を見せて','cards']])assert.equal(reference.intent(t(text),t),kind,locale);for(const [text,kind]of [['デッキを組んで','deck'],['新しいルールを作って','rules'],['思い出からカードを作って','cards'],['カジノを出て','exit']])assert.equal(core.game.casino.directive(t(text),kind),true,locale+':'+text);}
+    for(const locale of core.locales){const t=s=>require('../locales/'+locale+'.json')[s]||s;for(const s of ['木材を集めて','石を集めて','花を集めて','水をくんで'])assert.ok(core.game.practice.gatheringDirective(t(s)),locale+':'+s);for(const [s,k]of [['家を出て','exit'],['家に入って','enter']])assert.ok(core.game.practice.home.directive(t(s),k),locale+':'+s);}
+    assert.equal(reference.intent('今のルールを表示して'),'rules');assert.equal(reference.intent('自分のデッキを確認したい'),'deck');
+    for(const text of ['新しいルールを作って','ルールを見せないで','「デッキを見せて」と言って','デッキを見せて、それから対戦して'])assert.equal(reference.intent(text),null);
+});
+test('idle offer needs ninety uninterrupted eligible seconds and never repeats within a policy lifetime',()=>{
+    const p=reference.idlePolicy();for(let i=0;i<89;i++)assert.equal(p.tick(1,true),false);p.tick(1,false);for(let i=0;i<89;i++)assert.equal(p.tick(1,true),false);p.touch();for(let i=0;i<89;i++)assert.equal(p.tick(1,true),false);assert.equal(p.tick(1,true),true);for(let i=0;i<200;i++)assert.equal(p.tick(1,true),false);p.touch();assert.equal(p.tick(10000,true),false);
+});
+test('reference input diagnostic keeps original locale/text without save, model, turn or memory changes',()=>{
+    const state=connectionState(),events=[];let writes=0,models=0;const s=createSession({store:{load:()=>({ok:true,value:structuredClone(state)}),save:()=>{writes++;return {ok:true};}},record:e=>events.push(e),responder:{cancel(){},dispose(){},async reply(){models++;throw Error('No model');}}});
+    const before=JSON.stringify(s.load().state),initialWrites=writes;
+    for(const locale of core.locales){const text=require('../locales/'+locale+'.json')['デッキを見せて']+'!';assert.equal(s.referenceView({text,locale,view:'deck'}).ok,true);assert.equal(events.at(-1).text,text);assert.equal(events.at(-1).locale,locale);assert.equal(events.at(-1).reader,'local-ui');assert.equal(events.at(-1).model,false);assert.equal(events.at(-1).kind,'reference_input');}
+    assert.equal(s.referenceView({text:'x',locale:'ja',view:'start'}).ok,false);assert.equal(s.referenceView({text:'x',locale:'ja',view:'cards',secret:'no'}).ok,false);assert.equal(writes,initialWrites);assert.equal(models,0);assert.equal(JSON.stringify(s.load().state),before);s.dispose();
+});
 const stage=(m,from=0,locale='ja')=>presentation.build(m,from,{turnId:'test-turn',locale,character:{name:'Companion'},opponentName:core.game.casino.PEOPLE[m.source?.rival?.person||'dealer'].name});
 
 // Original 143..150 source spelling and all twenty original slots (synthetic art).

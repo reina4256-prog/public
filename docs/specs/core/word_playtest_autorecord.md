@@ -2,6 +2,8 @@
 
 ## 現在の実装仕様
 
+- 2026-12-28：Nativeのローカル閲覧（カードブック／現在地案内、申し出への文字返答）も、`referenceView`の同一sender／frame検査付きIPCから原入力・locale・view・`reader:local-ui`／`model:false`／request段階を私用記録へ残す。生成turnや本人の記憶・学習／save fieldを追加せず、モデルの理解／返答や操作完了の証拠にはしない。storeの`reference_input`を開発Electronの既存recorderへplayerとして渡し、通常の入力原文と同じ連番で区別する。閲覧自体は追加LLM／TTS不要。表示契約は[現在地案内](word_llm_native_system.md#native-context-help)と[カードブック](word_memory_card_game.md#card-book-proposal)を参照する。
+
 - 2026-11-02ユーザー依頼：自分が各版で行った新しい入力を、ファイルのダウンロード・添付なしで次のCodex作業が把握できるようにする。新方式のローカル開発版を対象とする。`npm run start:words`／`npm run start:word`の開発Electronと`npm run start:web:words`で、自分用記録を初期有効にする。通常の公開静的ページ・製品配布版・他人のログ収集・外部送信は対象外。既存の手動レポート出力も維持する。
 - 自動記録は私用の開発診断資料。本人の知識・学習・記憶・ノート・ゲームの保存形式を増減させず、4eの日記部品や保存接続を呼ばない。試遊ログと本人の記憶の区別は[新方式の正本](experimental_word_learning.md#playtest-input-log-improvement)に従う。協力者の共有前確認・除外方針は変更しない。
 - LLMNative通常返答は、解読できたJSONが検査不採用になった場合も、限定した理由と最大12000文字の未採用提案を私用ログへ残す。過去ログの`result:null, diagnostic:null`から失われた返答を復元するものではない。記憶・行動への採用や外部再送はせず、詳細は[正本の通常採集・返答検査](word_llm_native_system.md#満杯時に整理してから通常採集へ出発する2026-11-30)に従う。
