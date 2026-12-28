@@ -1,5 +1,13 @@
 # 次チャットの開始文
 
+## 現行：PC間の再接続表示／双方再開の競合（2026-12-29、修正・検証済み）
+
+CURRENT先頭を優先。本人の再起動試遊でBは同期後resume stale、Aは先に再開。Aは本人操作でpause revision36、本人は修正反映のため両窓を閉じた。旧UIではconnecting表示は自動更新しなかったため「表示が変わるまで待つ」という案内を訂正。activeへの重複resumeは最新summaryだけ返し、pausedのstale拒否は維持。main接続flagだけのpeer-statusと、明示再接続後の同期完了表示／再開ボタン待機を追加し、同期だけでLLMを進めない。
+
+全登録h2ukJ8は34checks全passed／163files・4290pass、関連別Node31pass、最終renderer XfAENPは全3人物×七言語×3幅等147checks・errors0／合成model15／実TTS0／process0、七言語16161。機械incomplete／process1は静的未分類7filesのreviewRequiredとreading.not_recordedを保持し、手動依存レビュー・source hash一致を別記したもの。先行renderer iHKjZKの147checks成功とPowerShell wrapper1、制限内GPU失敗を最終成功と混ぜない。原記録／文書・差分確認はCURRENTの証拠ルート。
+
+同じroom-peer-trial-2026-12-28-GoNSahのlaunch.cjs／port62601で開く。保存は双方revision36／24手、利用A18回・B11回／各100で、32filesのbyte一致copy／hashを保持。旧2手へ戻さない。起動の最終状態・発行結果はCURRENTに記録。本人の次操作は両側再接続→両側の同期完了表示→両側明示再開で、作成／相談／招待をやり直さない。初回Bのnext connectionの詳細原因、修正版本人受入・実対戦終局／実TTS・別回線／複数端末は未確認。こちらから実対戦判断／再開を送らない。実読metadata／discovery75pending／未読はCURRENT先頭。
+
 ## 現行：自作カードゲーム交換・LLMルーム実装の引継ぎ（2026-12-28）
 
 最新の本人試遊は実LLM応答2件の保存後、演出中statusと完了ackが競合してbusy停止。heartbeatを1件に制限し、完了ackをその応答後へ直列化した。前回の再開クリック待機・停止／閉じる取消も保持。本人は両試遊窓を閉じたと回答し、ソロ同様の対面盤面を希望。参加後は上に相手、中央に双方の場／伏せ、下に自分の手札をowner/public viewだけで表示し、既存カード描画を共用する。「接続と共有内容」を折り畳み、再接続・再開・停止・結果操作を別に残す。最終shared-renderer-evPgd1は全3人物×七言語×3幅の盤面／準備126＋既存保存／待機18＋heartbeat3＝147checks／errors0、合成model15／TTS0。旧ソロ全人物18／19／19checksも成功（模擬model／WAV）。全回帰lo3lcuは32checks全passed・全登録163files／4290pass、fail/cancel/skip/todo／pending／未実行0、七言語16160。機械incompleteは静的未分類6filesのreviewRequiredで、原flagを保持しpeer-battle-dependency-review.jsonへ手動依存レビューを別記。全14変更runtime／工具hash一致。発行／稼働・未検証の最終状態はCURRENT先頭。

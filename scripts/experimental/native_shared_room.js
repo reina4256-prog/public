@@ -42,7 +42,12 @@ function createReferee({directory,clock=()=>Date.now(),rng,lease=LEASE,offline=O
         if(op==='leave'){const n=copy(v);n.seen[index(s)]=0;
             if(n.room.pending?.executor===s||!live(n,other(s)))n.room=game.pause(n.room,'offline');commit(n);return summary(n,s);}
         if(op==='pause'){const n=copy(v);n.room=game.pause(n.room,'stopped');commit(n);return summary(n,s);}
-        if(op==='resume'){if(body.revision!==v.room.revision)throw Error('stale');const n=copy(v);n.seen[index(s)]=clock();n.room=game.resume(n.room);commit(n);return summary(n,s);}
+        if(op==='resume'){
+            // The other seat may have resumed this same saved match first.
+            // Return its current view without repeating resume or reserving a move.
+            if(v.room.status==='active')return summary(v,s);
+            if(body.revision!==v.room.revision)throw Error('stale');const n=copy(v);n.seen[index(s)]=clock();n.room=game.resume(n.room);commit(n);return summary(n,s);
+        }
         if(op==='allowance'){if(v.room.status!=='paused'||v.room.pending||body.revision!==v.room.revision||!Number.isSafeInteger(body.limit)||body.limit<v.room.used||body.limit<1||body.limit>1000)throw Error('limit');const n=copy(v);n.room.limit=body.limit;n.room.revision++;commit(n);return summary(n,s);}
         if(op==='claim'){
             if(v.room.status!=='active'||v.room.pending)return {waiting:true,...summary(v,s)};

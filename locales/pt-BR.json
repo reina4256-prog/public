@@ -16649,5 +16649,7 @@
   "shared.reason.receipt-wait": "O adversário ainda não confirmou o resultado. Estou mantendo a conexão e os registros desta sala. Antes de ir para outra, deixe que ele reconecte e confira os registros.",
   "相手の結果確認がまだなので、このルームの接続と記録を保管して待っているよ。新しいルームへ移る前に、相手が再接続して記録を確認できるようにしておこう。": "O adversário ainda não confirmou o resultado. Estou mantendo a conexão e os registros desta sala. Antes de ir para outra, deixe que ele reconecte e confira os registros.",
   "shared.setup": "Conexão e conteúdo compartilhado",
-  "接続と共有内容": "Conexão e conteúdo compartilhado"
+  "接続と共有内容": "Conexão e conteúdo compartilhado",
+  "shared.peer.connected": "A conexão entre os PCs e a sincronização do estado salvo foram confirmadas. Confiram os registros nos dois lados e pressionem Retomar. A conexão por si só não inicia decisões.",
+  "PC間の接続と保存状態の同期を確認しました。両側で記録を確認し、再開ボタンを押してください。接続だけでは判断を始めません。": "A conexão entre os PCs e a sincronização do estado salvo foram confirmadas. Confiram os registros nos dois lados e pressionem Retomar. A conexão por si só não inicia decisões."
 }

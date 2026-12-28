@@ -54,6 +54,17 @@ test('atomic sidecar preserves original and backup, rejects corrupt saves withou
     const n=step(r,{kind:'end'});assert.equal(disk.save(n).ok,true);assert.deepEqual(JSON.parse(fs.readFileSync(disk.file+'.backup')),r);
     fs.writeFileSync(disk.file,'broken');assert.equal(disk.load().ok,false);assert.equal(disk.save(n).ok,false);assert.equal(fs.readFileSync(disk.file,'utf8'),'broken');
 });
+test('both seats explicitly resuming one paused revision observes active state without repeating a move',t=>{
+    const api=createReferee({directory:temp(t),rng}),a=api.create({rule,profile:profile('A')}),b=api.join(a.id,a.invite,profile('B'));
+    const active=api.invoke(a.id,a.token,'resume',{revision:b.revision}),before=api.snapshot(a.id);
+    const other=api.invoke(a.id,b.token,'resume',{revision:b.revision});
+    assert.equal(other.status,'active');assert.equal(other.revision,active.revision);assert.equal(other.used,0);assert.deepEqual(api.snapshot(a.id),before);
+    const pending=api.invoke(a.id,a.token,'claim',{revision:active.revision,locale:'en'}),reserved=api.snapshot(a.id);
+    assert.equal(api.invoke(a.id,b.token,'resume',{revision:b.revision}).used,1);assert.deepEqual(api.snapshot(a.id),reserved);
+    const paused=api.invoke(a.id,a.token,'pause');assert.throws(()=>api.invoke(a.id,b.token,'resume',{revision:b.revision}),/stale/);
+    assert.equal(api.inspect(a.id,a.token).revision,paused.revision);assert.equal(api.inspect(a.id,a.token).status,'paused');assert.ok(pending.ticket);
+});
+
 test('independent clients: join, guest decision, disconnect delegation, both offline, resume and record return',t=>{
     let now=1000;const directory=temp(t),api=createReferee({directory,clock:()=>now,rng,offline:100,lease:1000});
     const a=api.create({rule,profile:profile('A')}),b=api.join(a.id,a.invite,profile('B'));

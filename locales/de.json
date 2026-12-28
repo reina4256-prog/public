@@ -16649,5 +16649,7 @@
   "shared.reason.receipt-wait": "Der Gegner hat das Ergebnis noch nicht bestätigt. Ich bewahre die Verbindung und Aufzeichnungen dieses Raums auf. Lass ihn vor einem neuen Raum wieder verbinden und die Aufzeichnungen prüfen.",
   "相手の結果確認がまだなので、このルームの接続と記録を保管して待っているよ。新しいルームへ移る前に、相手が再接続して記録を確認できるようにしておこう。": "Der Gegner hat das Ergebnis noch nicht bestätigt. Ich bewahre die Verbindung und Aufzeichnungen dieses Raums auf. Lass ihn vor einem neuen Raum wieder verbinden und die Aufzeichnungen prüfen.",
   "shared.setup": "Verbindung und geteilte Inhalte",
-  "接続と共有内容": "Verbindung und geteilte Inhalte"
+  "接続と共有内容": "Verbindung und geteilte Inhalte",
+  "shared.peer.connected": "PC-Verbindung und Synchronisierung des Spielstands wurden bestätigt. Prüft auf beiden Seiten die Aufzeichnungen und drückt Fortsetzen. Die Verbindung allein startet keine Entscheidungen.",
+  "PC間の接続と保存状態の同期を確認しました。両側で記録を確認し、再開ボタンを押してください。接続だけでは判断を始めません。": "PC-Verbindung und Synchronisierung des Spielstands wurden bestätigt. Prüft auf beiden Seiten die Aufzeichnungen und drückt Fortsetzen. Die Verbindung allein startet keine Entscheidungen."
 }

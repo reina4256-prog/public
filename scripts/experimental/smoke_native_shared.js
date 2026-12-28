@@ -61,10 +61,15 @@ else{
             // A retained remote connection can open before explicit reconnect.
             // Resume must fetch its saved room after reconnect, even when the
             // initial status failed and the renderer has no room object yet.
-            let reconnected=false,reconnectResumes=0;
-            shared.invoke=async(op,arg)=>{if(op==='peer-reconnect'){reconnected=true;return {ok:true};}if(op==='resume')reconnectResumes++;const r=await baseInvoke(op,arg);if(op==='view'&&r.ok)return {...r,connected:true,local:null};if(op==='status'&&!reconnected)return {ok:false,error:'connection'};return r;};
+            let reconnected=false,transportReady=false,reconnectResumes=0;
+            const reconnectCalls=calls.length;
+            shared.invoke=async(op,arg)=>{if(op==='peer-reconnect'){reconnected=true;return {ok:true};}if(op==='peer-status')return {ok:true,connected:transportReady};if(op==='resume')reconnectResumes++;const r=await baseInvoke(op,arg);if(op==='view'&&r.ok)return {...r,connected:true,local:null};if(op==='status'&&!reconnected)return {ok:false,error:'connection'};return r;};
             await evaluate('NativeSharedUI.open('+JSON.stringify(session.load().state)+',()=>{}).then(()=>true)');
             await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.peer.reconnect'])+').click();true');await until(()=>reconnected);
+            await sleep(1800);assert.equal(calls.length,reconnectCalls);assert.equal(reconnectResumes,0);
+            assert.ok(await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.resume'])+').disabled'));
+            transportReady=true;await until(()=>evaluate('document.querySelector("#native-shared-cards .shared-output").textContent==='+JSON.stringify(catalog['shared.peer.connected'])));
+            assert.equal(calls.length,reconnectCalls);assert.equal((await baseInvoke('status')).room.status,'paused');assert.equal(reconnectResumes,0);
             await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.resume'])+').click();true');await until(()=>reconnectResumes===1);await until(async()=>(await baseInvoke('status')).room.status==='active');
             await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.pause'])+').click();true');await until(async()=>(await baseInvoke('status')).room.status==='paused');await evaluate('NativeSharedUI.close().then(()=>true)');shared.invoke=baseInvoke;checks.push({person,event:'explicit reconnect then resume refreshes retained room after failed opening status'});
             await evaluate('NativeSharedUI.open('+JSON.stringify(session.load().state)+',()=>{}).then(()=>true)');

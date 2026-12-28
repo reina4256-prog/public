@@ -16649,5 +16649,7 @@
   "shared.reason.receipt-wait": "The other player has not confirmed the result yet. I’m keeping this room connection and its records. Let them reconnect and review the records before moving to a new room.",
   "相手の結果確認がまだなので、このルームの接続と記録を保管して待っているよ。新しいルームへ移る前に、相手が再接続して記録を確認できるようにしておこう。": "The other player has not confirmed the result yet. I’m keeping this room connection and its records. Let them reconnect and review the records before moving to a new room.",
   "shared.setup": "Connection and shared details",
-  "接続と共有内容": "Connection and shared details"
+  "接続と共有内容": "Connection and shared details",
+  "shared.peer.connected": "The peer connection and saved-state sync are confirmed. Review the records on both sides, then press Resume. Connecting alone does not start decisions.",
+  "PC間の接続と保存状態の同期を確認しました。両側で記録を確認し、再開ボタンを押してください。接続だけでは判断を始めません。": "The peer connection and saved-state sync are confirmed. Review the records on both sides, then press Resume. Connecting alone does not start decisions."
 }
