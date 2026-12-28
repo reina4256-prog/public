@@ -289,6 +289,12 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
         }catch(_){return {ok:false,error:controller.signal.aborted?'cancelled':'failed'};}
         finally{if(controller.signal.aborted)diagnostic.stage=timedOut?'timeout':'cancelled';clearTimeout(timer);if(current===controller)current=null;}
     }
-    return {load,save,generate,cancel,speechStyle,dispose(){closed=true;cancel();replyCache=null;designAudio=null;}};
+    // Player-facing edits keep the historical adventurer selection read-only.
+    // Low-level save/generate remain compatible with existing local tooling.
+    function saveSelection(value){const prior=load();if(!prior.ok)return prior;
+        if(value?.voices?.['mentor-adventurer']!==prior.value.voices['mentor-adventurer'])return {ok:false,error:'input'};
+        return save(value);}
+    function generateSelection(request){if(['design','replicate'].includes(request?.kind)&&request.species==='mentor-adventurer')return Promise.resolve({ok:false,error:'input'});return generate(request);}
+    return {load,save,generate,saveSelection,generateSelection,cancel,speechStyle,dispose(){closed=true;cancel();replyCache=null;designAudio=null;}};
 }
 module.exports={createVoice,createPreferences,validWav,MAX_AUDIO};

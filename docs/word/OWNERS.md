@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-28：[設定整理](../specs/core/word_llm_native_system.md#native-title-settings)。island HTML／UI／CSSはタイトル配置とgame上の失敗文字、voice_uiは本人11姿だけのmount、native_window→native_voice.saveSelection/generateSelectionはゲーム経由の冒険家編集禁止を所有。旧voice保存／登録・読み上げ／TTS routing／own_voice／phone_mic、storeの暦／原子的保存と全人物ルートを依存確認。native.test、smoke_native_title_settings全3人物×七言語二幅・既存island／own_voice／phone_micが関連検証。[カードブック](../specs/core/word_memory_card_game.md#card-book-proposal)は相談案のみ。
+
 2026-12-27：[作成／deck／開始の共通契約と8効果](../specs/core/word_native_sealed_duel.md#native-card-execution-connection)。authoredのcreationContract/checkCards/parse・compile／queue・期限／owner選択待ちが実行を所有、casino.executionCheck/executionPromptとruntimeの非historical結果検査が保存前の適用境界。人物design・全枠／戦略、sealedの罠判断、companion公開判断、presentation／sealed_ui、七catalog／labels生成を共有。store.submit／sealedNextのhost-fallbackとisland UIは文字セリフと保存警告を所有。旧履歴・casino.sourceValid／runtime historical、全字枠／容量予約／原子的backup、window/preload／archive、既存voice／観戦待機を依存点検。sealed.testとsmoke --connection全3人物・七言語二幅／実diskが関連検証。全回帰／実検証・未確認はCURRENT。
 
 2026-12-27：[専用新規廃止／保存rule明示★](../specs/core/word_native_sealed_duel.md#native-saved-star-rule)。authoredのstarRule/parse/compile/step/legal/accepts/valid/sourceValid・全人物の独立designとplan、sealedのv4 dispatch、chatの新規入口／packet／proposal／advance・明示条件prompt、storeの互換IPC開始／原子的保存、presentation／sealed_uiと七catalogのリリース声・案内が所有。旧v1/v2/v3・runtime/casino履歴・voice／watch停止再開・window/preload/archive・容量予約を依存確認。smoke --stars全3人物／デフォルトの廃止入口＋保存v1、従来--authored／人物別--watchが関連renderer。全回帰・検証範囲はCURRENT。

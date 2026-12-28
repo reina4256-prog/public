@@ -1,6 +1,14 @@
 # 次チャットの開始文
 
-## 現行：相手の捨て札の効果説明（2026-12-28）
+## 現行：ゲーム画面の設定整理・カード表示の相談（2026-12-28）
+
+本人はルール／カード一覧へ画面全体をスクロールする不便を相談し、会話で開く／作成直後に見せる案を提示。[カードブック案](../specs/core/word_memory_card_game.md#card-book-proposal)は提案段階で未承認・未実装。世界／会話を固定、ルール・自分のdeck・カード一覧を切替え、同名枚数まとめ／ページ／1枚拡大を提案。保存成功の原文・全枠だけを表示し、秘密・生成／音声回数・失敗警告を保持する必要がある。
+
+明確に依頼された3設定項目のゲーム画面からの撤去を実装：[設定整理の正本](../specs/core/word_llm_native_system.md#native-title-settings)。この子の声と暦はタイトルへ移し、冒険家の編集UI／mountを撤去、ゲームIPCのsaveSelection／generateSelectionで冒険家の変更・削除・新規作成／本人声登録を拒否。既存声／Leda・全人物の独立性・本人設定／保存は保持。voice-statusはchatに残す。初回声作成／既存の録音・iPhone接続はタイトル側から継続。以下の旧「本編の声欄」説明より今回を優先。検証・未読範囲・発行はCURRENT。
+
+検証：最終全回帰sHPZ2qは35checks／4285tests全pass、163files完了・pending／未実行0。rawは静的要点検9とreading未登録によるincompleteを保持し、依存・実読の手動記録を別保存。全回帰開始後のHTML／CSSと工具差分は最終renderer84通り（全3人物×七言語×二幅×通常／保存対戦、最終10files hash一致）、JS9構文、七言語16095、文書6files新規リンクエラー0で補完。録音2経路も専用保存／合成マイクで成功。旧島全体smokeの非表示試行は遭遇描画／動画待ちで未完走、実モデル／実TTS・本人実機は未確認。詳細と通常push結果はCURRENT。
+
+## 維持する前回実装：相手の捨て札の効果説明（2026-12-28）
 
 本人画像の`sealed.effect.death-damage/barrier/entry-draw`は英語説明ではなく翻訳キーの露出。基本5効果（加えてflip-heal／pit）の表示辞書が欠落していたため、七catalogと日本語NativeSealedLabels・runtime catalogへ追加。共通rendererの全人物・公開捨札へ適用し、保存済み原定義／全枠／秘密・生成／TTS・旧試合を非変更。詳細は[盤面表示正本](../specs/core/word_native_sealed_duel.md#native-sealed-board-layout-investigation)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md)。今回の検証結果・試遊実読範囲・発行はCURRENTを参照。以下は前回実装の現行接続・維持事項であり一括原本既読を意味しない。
 

@@ -36,7 +36,7 @@
         }$('voice-extra').value=draft.extra;
     }
     function prime(){try{context ||= new AudioContext();void context.resume().catch(()=>{});}catch(_){} }
-    function freshDraft(){const value=rules.design.fresh();if(species==='mentor-adventurer')Object.assign(value.traits,{pitch:'medium',size:'full',melody:'gentle',ending:'soft',mood:'calm',breath:'natural'});return value;}
+    function freshDraft(){return rules.design.fresh();}
     function draw(){
         $('voice-choice').replaceChildren();
         for(const choice of rules.choices){const option=document.createElement('option');option.value=choice.id;option.textContent=t(choice.label)+(rules.defaults[species]===choice.id?' '+t('（おすすめ）'):'');option.dataset.i18nSkip='';$('voice-choice').append(option);}
@@ -79,11 +79,10 @@
     phoneMic=window.NativePhoneMic.create({panel:$('voice-panel'),t,api,beforeRecord:()=>stop(true),getLocale:()=>locale,useRecording:(id,blob)=>ownVoice.acceptPhone(id,blob),onStop:()=>ownVoice.clearPhone(),quietMusic});
     const ready=load();
     window.NativeVoiceUI={ready,stop,prime,save,get recording(){return !!ownVoice?.pending||!!phoneMic?.pending;},get pending(){return waiting||!!source||!!ownVoice?.pending||!!phoneMic?.pending;},lock(value){locked=value;buttons();},
-        mount(container,appearance,language){if(appearance==='dealer')return;stop();ownVoice.reset();species=appearance;locale=language;container.append($('voice-panel'));
+        mount(container,appearance,language){if(!rules.species.includes(appearance))return;stop();ownVoice.reset();species=appearance;locale=language;container.append($('voice-panel'));
             $('voice-panel').setAttribute('aria-label',t('この子の声'));
-            $('voice-description').textContent=t(species==='mentor-adventurer'?'冒険家の声の特徴をえらぼう。':'小さく丸い、不思議な生き物の声をもとに、好きな特徴をえらぼう。');
-            // A failed reply voice must remain visible even with the voice menu closed.
-            if(container.id==='play-voice')container.parentElement.after($('voice-status'));else $('voice-panel').append($('voice-status'));
+            $('voice-description').textContent=t('小さく丸い、不思議な生き物の声をもとに、好きな特徴をえらぼう。');
+            $('voice-panel').append($('voice-status'));
             draw();phoneMic.translate();if(broken)message('声の約束を読み出せませんでした。');},
         reply(turnId,untilEnd=false){if(loaded&&!broken&&prefs.enabled&&!document.hidden)return play({kind:'reply',turnId},untilEnd);return Promise.resolve(false);},
         casino(turnId,index){if(loaded&&!broken&&prefs.enabled&&!document.hidden)return play({kind:'casino',turnId,...(index===undefined?{}:{index})},true);return Promise.resolve(false);},

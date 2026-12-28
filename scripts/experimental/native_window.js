@@ -33,8 +33,8 @@ function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null}={}
     const mentorStop=event=>{if(allowed(event)){session.mentorStop();voice?.cancel();}};
     ipcMain.on('native-mentor-stop',mentorStop);
     ipcMain.handle('native-voice-load',event=>allowed(event)&&voice?voice.load():{ok:false,error:'missing'});
-    ipcMain.handle('native-voice-save',(event,value)=>allowed(event)&&voice?voice.save(value):{ok:false,error:'missing'});
-    ipcMain.handle('native-voice-generate',(event,request)=>allowed(event)&&voice?voice.generate(request):{ok:false,error:'missing'});
+    ipcMain.handle('native-voice-save',(event,value)=>allowed(event)&&voice?voice.saveSelection(value):{ok:false,error:'missing'});
+    ipcMain.handle('native-voice-generate',(event,request)=>allowed(event)&&voice?voice.generateSelection(request):{ok:false,error:'missing'});
     ipcMain.handle('native-phone-mic',(event,operation,value)=>allowed(event)&&phoneMic?phoneMic.invoke(operation,value):{ok:false,error:'unconfigured'});
     const voiceCancel=event=>{if(allowed(event))voice?.cancel();};
     ipcMain.on('native-voice-cancel',voiceCancel);

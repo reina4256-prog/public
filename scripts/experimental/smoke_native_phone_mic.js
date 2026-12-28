@@ -127,11 +127,14 @@ else{
         checks.push('visible replay button in seven catalogs and two widths; explicit click plays; clearing a recording on stop removes stale success and disables replay');
         await evaluate('document.getElementById("logo").click();true');await until('!document.getElementById("continue-game").hidden');
         await evaluate('document.getElementById("continue-game").click();true');await until('!document.getElementById("play").hidden');
+        assert.equal(await evaluate('document.querySelector("#play #voice-menu")'),null);
+        await evaluate('document.getElementById("back-title").click();true');await until('!document.getElementById("title-menu").hidden');
         await evaluate('document.getElementById("voice-menu").open=true;document.getElementById("phone-mic").open=true;document.getElementById("phone-mic-connect").click();true');await until('!document.getElementById("phone-mic-qr").hidden');
         await phone.loadURL('about:blank');await phone.loadURL(base+'/'+new URL(invite).hash);await until('!document.getElementById("connect").disabled',mobile);await mobile('document.getElementById("connect").click();true');await until('!document.getElementById("phone-mic-record").disabled');
         const pulses=[],pulse=session.pulse;session.pulse=paused=>{pulses.push(paused);return pulse(paused);};
-        await evaluate('document.getElementById("phone-mic-record").click();true');await until('NativeVoiceUI.recording');await sleep(400);pulses.length=0;for(let i=0;i<50&&pulses.length<2;i++)await sleep(100);
-        assert.ok(pulses.length>0&&pulses.every(Boolean),'paused pulse flags: '+JSON.stringify(pulses));
+        const elapsedBeforeRecording=session.load().state.game.elapsed;
+        await evaluate('document.getElementById("phone-mic-record").click();true');await until('NativeVoiceUI.recording');await sleep(400);pulses.length=0;await sleep(400);
+        assert.ok(pulses.every(Boolean),'paused pulse flags: '+JSON.stringify(pulses));assert.equal(session.load().state.game.elapsed,elapsedBeforeRecording);
         await mobile('document.getElementById("stop").click();true');await until('!NativeVoiceUI.recording&&document.getElementById("phone-mic-playback").hidden&&document.getElementById("phone-mic-record").disabled');
         checks.push('real title resume, world pulse paused while recording; phone disconnect cancels recording, clears playback and requires explicit new pairing');
         assert.equal(modelCalls,0);assert.deepEqual(errors,[]);save(true,null);console.log(JSON.stringify({ok:true,directory,checks}));clearTimeout(watchdog);phone.close();window.close();server.close();app.quit();

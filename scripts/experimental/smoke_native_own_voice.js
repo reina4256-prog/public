@@ -78,12 +78,15 @@ if(!process.versions.electron){
         // Resume through the actual title handler and verify that recording pauses world actions.
         await evaluate('document.getElementById("logo").click();true');await until('!document.getElementById("continue-game").hidden');
         await evaluate('document.getElementById("continue-game").click();true');await until('!document.getElementById("play").hidden');
+        assert.equal(await evaluate('document.querySelector("#play #voice-menu")'),null);
+        await evaluate('document.getElementById("back-title").click();true');await until('!document.getElementById("title-menu").hidden');
         await evaluate('document.getElementById("voice-menu").open=true;document.getElementById("own-voice").open=true;true');
+        const elapsedBeforeRecording=session.load().state.game.elapsed;
         const pulses=[],pulse=session.pulse;session.pulse=paused=>{pulses.push(paused);return pulse(paused);};
         await evaluate('document.getElementById("own-voice-source").click();true');await until('!document.getElementById("own-voice-finish").disabled');
-        pulses.length=0;for(let i=0;i<50&&pulses.length<2;i++)await sleep(100);
-        assert.ok(pulses.length>0&&pulses.every(Boolean),'paused pulse flags: '+JSON.stringify(pulses));
-        await evaluate('NativeVoiceUI.stop();true');assert.equal(calls.length,2);checks.push('existing character resumes through real title flow; microphone recording pauses world progression and cancels without extra generation');
+        pulses.length=0;await sleep(400);
+        assert.ok(pulses.every(Boolean),'paused pulse flags: '+JSON.stringify(pulses));assert.equal(session.load().state.game.elapsed,elapsedBeforeRecording);
+        await evaluate('NativeVoiceUI.stop();true');assert.equal(calls.length,2);checks.push('existing character resumes, title-only microphone recording leaves world stopped and cancels without extra generation');
         assert.deepEqual(errors,[]);save(true,null);console.log(JSON.stringify({ok:true,directory,checks}));clearTimeout(timer);window.close();app.quit();
     }).catch(async error=>{try{fs.writeFileSync(path.join(directory,'failure.png'),(await window.webContents.capturePage()).toPNG());}catch(_){}save(false,error.stack);console.error(error.stack,directory);clearTimeout(timer);app.exit(1);});
 }

@@ -94,11 +94,10 @@ if(!process.versions.electron){
         await until('!document.getElementById("play").hidden');await until('imagesLoaded===totalImages');await sleep(150);checks.push('original seven questions, appearance, separate identity and real island renderer');
         checks.push('logo/title, cyan document, actual pointer signature, unsigned rejection, clear/retry, seven locales at two widths, single creation');
         await capture('island-desktop.png');
-        await evaluate('document.getElementById("voice-menu").open=true');
-        assert.equal(await evaluate('getComputedStyle(document.querySelector("#voice-menu>summary")).color'),'rgb(226, 213, 177)');
+        assert.equal(await evaluate('document.querySelectorAll("#play #voice-menu,#play #calendar-menu,#mentor-voice-menu").length'),0);
         assert.equal(await evaluate('/Gemini|Google|API|VOICEVOX/i.test(document.body.innerText)'),false);
-        assert.equal(await evaluate('document.getElementById("voice-status").parentElement.id'),'play');
-        await capture('voice-in-play.png');await evaluate('document.getElementById("voice-menu").open=false');
+        assert.equal(await evaluate('document.getElementById("voice-status").parentElement.id'),'chat-view');
+        await capture('voice-status-in-play.png');
         async function send(text){await evaluate(`document.getElementById('input').value=${JSON.stringify(text)};document.getElementById('compose').requestSubmit();`);await until('!document.getElementById("send").disabled');}
         await send('Where are you?');await until('window.voiceStarts>2');assert.equal(voiceRequests.at(-1).input[0].content[0].text,packets.at(-1)?'I am on the island. idle':'');assert.equal(voiceRequests.at(-1).generation_config.speech_config[0].voice,'Kore');
         assert.equal(packets.at(-1).world.location,'island');assert.ok(packets.at(-1).world.visible.length<=6);assert.ok(JSON.stringify(packets.at(-1).world).length<=2000);
@@ -133,7 +132,8 @@ if(!process.versions.electron){
             await capture('diary-'+width+'.png');
             await evaluate('document.getElementById("tab-stars").click()');await capture('stars-'+width+'.png');}
         checks.push('seven locales, desktop/mobile three views, no horizontal clipping');
-        await evaluate('document.getElementById("voice-enabled").click()');await until('(async()=>(await nativeMemory.voiceLoad()).value.enabled===false)()');
+        await evaluate('document.getElementById("back-title").click()');await until('!document.getElementById("title-menu").hidden');
+        await evaluate('document.getElementById("voice-menu").open=true;document.getElementById("voice-enabled").click()');await until('(async()=>(await nativeMemory.voiceLoad()).value.enabled===false)()');
         const voiceCount=voiceRequests.length;
         await new Promise(r=>{window.once('closed',r);window.close();});open();await until('!document.getElementById("entry").hidden');await evaluate('document.getElementById("logo").click();document.getElementById("continue-game").click()');await until('!document.getElementById("play").hidden');
         assert.equal(await evaluate('document.getElementById("voice-choice").value'),'Kore');assert.equal(await evaluate('document.getElementById("voice-enabled").checked'),false);assert.equal(voiceRequests.length,voiceCount);
@@ -142,18 +142,23 @@ if(!process.versions.electron){
         await send('BAD');assert.ok((await evaluate('document.getElementById("status").textContent')).includes('記憶候補'));await send('QUOTA');assert.equal(await evaluate('document.getElementById("status").textContent'),'今日はお話をひと休み。またあとで話そうね。');checks.push('forged words rejected and quota has no paid fallback');
         const saved=JSON.parse(fs.readFileSync(path.join(directory,'save/native-memory.json'),'utf8'));assert.ok(core.validState(saved));assert.deepEqual(errors,[]);
         assert.equal(saved.game.origin.appearance,customSpecies);
+        await evaluate('document.getElementById("back-title").click()');await until('!document.getElementById("title-menu").hidden');
+        await evaluate('document.getElementById("voice-menu").open=true');
         await evaluate(`document.getElementById('voice-choice').value=${JSON.stringify(customId)};document.getElementById('voice-choice').dispatchEvent(new Event('change'));document.getElementById('voice-enabled').checked=true;document.getElementById('voice-enabled').dispatchEvent(new Event('change'));`);
         await until('(async()=>(await nativeMemory.voiceLoad()).value.enabled)()');
         assert.equal(await evaluate(`(async()=>(await nativeMemory.voiceLoad()).value.voices[${JSON.stringify(customSpecies)}])()`),'Kore','mute toggle alone does not apply the candidate');
         await evaluate('document.getElementById("voice-apply").click()');await until(`(async()=>(await nativeMemory.voiceLoad()).value.voices[${JSON.stringify(customSpecies)}]===${JSON.stringify(customId)})()`);
+        await evaluate('document.getElementById("continue-game").click()');await until('!document.getElementById("play").hidden');
         const beforeCustomReply=voiceRequests.length;await send('Where are you?');await until('!document.getElementById("voice-listen").disabled');
         assert.ok(voiceRequests.length>beforeCustomReply);assert.equal(voiceRequests.at(-1).generation_config.speech_config[0].voice,customCloud);
         assert.equal(voiceRequests.at(-1).input[0].content[0].text,'I am on the island. idle');
         assert.equal(JSON.stringify(voiceRequests.at(-1)).includes('鈴のような響き'),false);
         const beforeCustomRestart=voiceRequests.length;await new Promise(r=>{window.once('closed',r);window.close();});open();await until('!document.getElementById("entry").hidden');await evaluate('document.getElementById("logo").click();document.getElementById("continue-game").click()');await until('!document.getElementById("play").hidden');
         assert.equal(await evaluate('document.getElementById("voice-choice").value'),customId);assert.equal(await evaluate('document.getElementById("voice-extra").value'),'鈴のような響き <b>そのまま</b>');assert.equal(voiceRequests.length,beforeCustomRestart);
+        await evaluate('document.getElementById("back-title").click()');await until('!document.getElementById("title-menu").hidden');
         await evaluate('document.getElementById("voice-menu").open=true;document.getElementById("voice-design").open=true;document.getElementById("voice-panel").scrollIntoView({block:"start"})');
-        assert.equal(await evaluate('/Gemini|Google|API|VOICEVOX/i.test(document.body.innerText)'),false);await capture('custom-voice-in-play.png');
+        assert.equal(await evaluate('/Gemini|Google|API|VOICEVOX/i.test(document.body.innerText)'),false);await capture('custom-voice-title.png');
+        await evaluate('document.getElementById("continue-game").click()');await until('!document.getElementById("play").hidden');
         checks.push('explicit custom voice confirmation, persisted reply uses its cloud ID only, restart preserves original settings and never generates automatically');
         assert.equal(await evaluate('document.getElementById("mentor-open")===null'),true);
         const beforeWalk=activeSession.load().state.game;
@@ -168,6 +173,7 @@ if(!process.versions.electron){
         await evaluate('document.querySelector(".word-master-video").muted=true;document.querySelector(".word-master-video").play()');
         await until('document.querySelector(".word-master-video").readyState>=2 && document.querySelector(".word-master-video").currentTime>0');await capture('actual-encounter-movie.png');
         await until('document.getElementById("word-master-dialog").dataset.phase==="conversation"');
+        await until('document.getElementById("mentor-hero").dataset.skin==='+JSON.stringify(customSpecies));
         assert.equal(mentorPackets.length,0);assert.equal(await evaluate('document.getElementById("mentor-hero").dataset.skin'),customSpecies);
         assert.ok(await evaluate('document.getElementById("mentor-hero").getContext("2d").getImageData(0,0,280,200).data.some((v,i)=>i%4===3&&v>0)'));
         const turnsBeforeMentor=JSON.stringify(activeSession.load().state.turns),callsBeforeMentor=voiceRequests.length;
@@ -191,15 +197,10 @@ if(!process.versions.electron){
         await send('REMEMBER_MEETING');assert.deepEqual(packets.at(-1).mentorConversation,remembered);
         checks.push('successful encounter originals persist and reach ordinary chat through the renderer without knowledge or achievement promotion');
         assert.equal(await evaluate('document.getElementById("voice-choice").value'),customId);
-        await evaluate('document.getElementById("mentor-voice-menu").open=true');await until('document.getElementById("voice-panel").parentElement.id==="mentor-voice"');
-        await evaluate('document.getElementById("voice-design").open=true;document.getElementById("voice-make").click()');
-        await until('document.getElementById("voice-choice").value.startsWith("design:") && !document.getElementById("voice-apply").disabled');
-        assert.ok(voiceRequests.find(r=>r.voice?.prompted?.input.includes('adult woman adventurer')));
-        await evaluate('document.getElementById("voice-apply").click()');await sleep(100);
+        assert.equal(await evaluate('document.getElementById("mentor-voice-menu")'),null);
         const prefsAfterMentor=JSON.parse(fs.readFileSync(path.join(directory,'save','native-voice-preferences.json'),'utf8'));
-        assert.ok(prefsAfterMentor.voices['mentor-adventurer'].startsWith('design:'));assert.equal(prefsAfterMentor.voices[customSpecies],customId);
-        await evaluate('document.getElementById("voice-menu").open=false');await sleep(50);await evaluate('document.getElementById("voice-menu").open=true');await until('document.getElementById("voice-panel").parentElement.id==="play-voice"');
-        checks.push('chat-confirmed real-chip walk and actual arrival gate, real local movie playback, shared original master window with both actors, three voiced rounds, seven locales/two widths, separate saved voices and no learning');
+        assert.equal(prefsAfterMentor.voices[customSpecies],customId);assert.equal(voiceRequests.some(r=>r.voice?.prompted?.input.includes('adult woman adventurer')),false);
+        checks.push('chat-confirmed actual arrival, local movie, shared master window, three voiced rounds, seven locales/two widths, retained cast voices without adventurer editor and no learning');
         const revisit=activeSession.load().state.game;masterTarget=revisit.walk.roaming.target;
         await send('FIND_MASTER');await send('Yes');await send('walk there');await until('document.getElementById("word-master-dialog").open && document.getElementById("word-master-dialog").dataset.phase==="conversation"');
         holdMentor=true;const afterConversationCalls=voiceRequests.length;await evaluate('document.getElementById("mentor-next").click()');for(let i=0;i<100&&!releaseMentor;i++)await sleep(20);assert.ok(releaseMentor);

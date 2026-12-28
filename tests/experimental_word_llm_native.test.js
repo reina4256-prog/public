@@ -3,6 +3,18 @@ require('./phone_mic.test');
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const core=require('../experimental_word_llm_native'),{createStore,createSession}=require('../scripts/experimental/native_store');
 const character={name:'A',self:'I',player:'you'};
+
+test('player voice edits preserve existing adventurer voices and reject their replacement or creation without sending',async t=>{
+    let calls=0;const dir=directory(t),service=nativeVoice.createVoice({directory:dir,session:{load:()=>({ok:true,state:{}})},fetcher:async()=>{calls++;throw Error('unexpected');}});t.after(()=>service.dispose());
+    // Historical preference supplied through the unchanged local storage contract.
+    const prior={version:1,enabled:true,voices:{robot:'Puck','mentor-adventurer':'Kore','mentor-builder':'Charon'}};assert.ok(service.save(prior).ok);
+    for(const voices of [{robot:'Puck'},{...prior.voices,'mentor-adventurer':'Leda'}])assert.deepEqual(service.saveSelection({...prior,voices}),{ok:false,error:'input'});
+    for(const kind of ['design','replicate'])assert.deepEqual(await service.generateSelection({kind,species:'mentor-adventurer',locale:'ja',settings:voiceRules.design.fresh()}),{ok:false,error:'input'});
+    assert.deepEqual(service.load().value,prior);assert.equal(calls,0);
+    assert.ok(service.saveSelection({...prior,enabled:false,voices:{...prior.voices,robot:'Leda'}}).ok);
+    assert.equal(service.load().value.voices['mentor-adventurer'],'Kore');
+    service.dispose();const restarted=nativeVoice.createVoice({directory:dir,session:{load:()=>({ok:true,state:{}})}});t.after(()=>restarted.dispose());assert.equal(restarted.load().value.voices['mentor-adventurer'],'Kore');
+});
 test('sealed watch voices separate revisions within one turn and reject stale requests before cache reuse',async t=>{
     let revision=1,now=Date.now(),calls=0;
     const session={load:()=>({ok:true,state:{}}),sealedLine:(turn,index,r)=>turn==='turn-1'&&index===0&&(r===undefined||r===revision)?{subject:'robot',text:'Same public line',locale:'en',revision}:null};
@@ -507,7 +519,7 @@ test('native voice IPC rejects other senders, subframes and URLs and releases al
         isDestroyed(){return false;}loadURL(url){this.webContents.mainFrame.url=url;return Promise.resolve();}}
     const fixture={exports:{}};
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../scripts/experimental/native_window.js'),'utf8'),{module:fixture,__dirname:path.resolve(__dirname,'../scripts/experimental'),console,require:name=>name==='electron'?{BrowserWindow:Window,ipcMain}:require(name)});
-    const voice={load(){calls.push('load');return {ok:true};},save(){calls.push('save');return {ok:true};},generate(){calls.push('generate');return {ok:true};},cancel(){calls.push('cancel');},dispose(){calls.push('dispose');}};
+    const voice={load(){calls.push('load');return {ok:true};},saveSelection(){calls.push('save');return {ok:true};},generateSelection(){calls.push('generate');return {ok:true};},cancel(){calls.push('cancel');},dispose(){calls.push('dispose');}};
     const phoneCalls=[],phoneMic={invoke(operation){phoneCalls.push(operation);return {ok:true};},dispose(){phoneCalls.push('dispose');}};
     const window=fixture.exports.openWindow({cancel(){},dispose(){},characters(){calls.push('characters');return {ok:true};},selectCharacter(){calls.push('select-character');return {ok:true};},createCharacter(){calls.push('create-character');return {ok:true};},mentorStart(){calls.push('mentor-start');return {ok:true};},mentorNext(){calls.push('mentor-next');return {ok:true};},mentorIntro(){calls.push('mentor-intro');return {ok:true};},practiceNext(){calls.push('practice-next');return {ok:true};},mentorStop(){calls.push('mentor-stop');}},{show:false,voice,phoneMic}),event={sender:window.webContents,senderFrame:window.webContents.mainFrame};
     const media={isMainFrame:true,requestingUrl:event.senderFrame.url,mediaType:'audio',mediaTypes:['audio']};
