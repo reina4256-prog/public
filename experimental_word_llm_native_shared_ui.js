@@ -1,13 +1,13 @@
 (function(){
     'use strict';
     const api=window.nativeMemory,t=(key,...args)=>(window.GAME_I18N_CATALOGS?.[window.GameI18n.language]?.[key]||window.NativeSharedLabels?.[key]||window.NativeSealedLabels?.[key]||window.GameI18n.translate(key)).replace(/\{\{(\d+)\}\}/g,(_,i)=>String(args[Number(i)]??''));
-    let host=null,body=null,output=null,transfer=null,origin=null,people=null,room=null,approval=null,invitation=null,peerInvitation=false,opened=false,working=false,playing=false,lastRevision=null,timer=null,suspended=null,stalled=false,epoch=0;
+    let host=null,body=null,output=null,transfer=null,origin=null,people=null,room=null,approval=null,invitation=null,peerInvitation=false,opened=false,working=false,polling=false,pendingAction=null,playing=false,lastRevision=null,timer=null,suspended=null,stalled=false,epoch=0;
     const n=(tag,parent,text)=>{const el=document.createElement(tag);el.dataset.i18nSkip='';if(text!==undefined)el.textContent=text;parent.append(el);return el;};
     const button=(parent,key,run)=>{const b=n('button',parent,t(key));b.type='button';b.onclick=()=>void run();return b;};
     const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     function showError(r){if(r.line){output.textContent=r.line.speaker+'\n'+r.line.text+(r.details?.cards?.length?'\n'+r.details.cards.join(' / '):'');void window.NativeVoiceUI.shared(r.line.id);}else output.textContent=t('shared.reason.input');}
     async function call(op,arg={}){const token=epoch,r=await api.sharedCards(op,arg);if(token!==epoch)return {ok:false,cancelled:true};if(!r.ok){stalled=true;showError(r);}return r;}
-    async function action(run){if(working||playing)return;const token=epoch;working=true;stalled=false;try{await run();}catch(_){if(token===epoch){stalled=true;output.textContent=t('shared.reason.connection');}}finally{if(token===epoch)working=false;}}
+    async function action(run){if(working){if(polling&&!pendingAction)pendingAction=run;return;}if(playing)return;const token=epoch;working=true;stalled=false;try{await run();}catch(_){if(token===epoch){stalled=true;output.textContent=t('shared.reason.connection');}}finally{if(token===epoch)working=false;}}
     function draw(view=room?.view){if(!room)return;const board=host.querySelector('[data-shared-board]');board.replaceChildren();
         n('h3',board,t('shared.state',t('shared.status.'+room.status),room.used,room.limit));if(room.reason&&room.status!=='result')n('p',board,t('shared.reason.'+room.reason));
         if(room.waitingForAuthority)n('p',board,t('shared.peer.handoff'));
@@ -38,12 +38,12 @@
         if(animate&&room.view&&room.view.revision!==old&&room.records.length){if(!await present()||token!==epoch)return;await call('ack',{sequence:sequence(),result:false});}
         if(token===epoch)lastRevision=room.revision;
     }
-    async function poll(){if(opened&&playing&&!document.hidden){void api.sharedCards('status');return;}if(!opened||working||playing||stalled||document.hidden||!room||room.status==='result'&&room.allResultsSeen!==false)return;const token=epoch;working=true;
-        try{await update(await call('status'),{animate:lastRevision!==null});if(token===epoch&&opened&&!stalled&&room.status==='active'&&!room.waitingForAuthority)await update(await call('next',{revision:room.revision}),{animate:true});}
-        catch(_){if(token===epoch){stalled=true;output.textContent=t('shared.reason.connection');}}finally{if(token===epoch)working=false;}}
-    async function close(){if(!opened)return;if(working||playing){window.NativeVoiceUI.stop();}opened=false;epoch++;working=false;playing=false;clearInterval(timer);const leaving=api.sharedCards('leave');host.hidden=true;
+    async function poll(){if(opened&&playing&&!document.hidden){void api.sharedCards('status');return;}if(!opened||working||playing||stalled||document.hidden||!room||room.status==='result'&&room.allResultsSeen!==false)return;const token=epoch;working=true;polling=true;
+        try{await update(await call('status'),{animate:lastRevision!==null});if(token===epoch&&opened&&!stalled&&!pendingAction&&room.status==='active'&&!room.waitingForAuthority)await update(await call('next',{revision:room.revision}),{animate:true});}
+        catch(_){if(token===epoch){stalled=true;output.textContent=t('shared.reason.connection');}}finally{if(token===epoch){working=false;polling=false;const next=pendingAction;pendingAction=null;if(next&&opened&&!stalled)void action(next);}}}
+    async function close(){if(!opened)return;if(working||playing){window.NativeVoiceUI.stop();}opened=false;epoch++;working=false;polling=false;pendingAction=null;playing=false;clearInterval(timer);const leaving=api.sharedCards('leave');host.hidden=true;
         for(const [el,old]of suspended.inert)el.inert=old;document.body.classList.remove('native-shared-open');suspended.onClose();suspended.focus?.focus();await leaving;}
-    async function open(state,onClose){if(opened)return;const token=++epoch;working=false;playing=false;stalled=false;room=null;approval=null;invitation=null;peerInvitation=false;window.NativeVoiceUI.stop();suspended={character:state.character,onClose,focus:document.activeElement,inert:[...document.querySelector('main').children].map(el=>[el,el.inert])};
+    async function open(state,onClose){if(opened)return;const token=++epoch;working=false;polling=false;pendingAction=null;playing=false;stalled=false;room=null;approval=null;invitation=null;peerInvitation=false;window.NativeVoiceUI.stop();suspended={character:state.character,onClose,focus:document.activeElement,inert:[...document.querySelector('main').children].map(el=>[el,el.inert])};
         if(!host){host=n('section',document.body);host.id='native-shared-cards';host.setAttribute('role','dialog');host.setAttribute('aria-modal','true');host.setAttribute('aria-labelledby','native-shared-heading');}
         host.replaceChildren();const header=n('header',host);n('h2',header,t('shared.title')).id='native-shared-heading';button(header,'閉じる',close);
         body=n('div',host);body.className='shared-body';n('p',body,t('shared.privacy'));output=n('p',body);output.setAttribute('role','status');
@@ -68,8 +68,8 @@
         const controls=n('section',body);controls.className='shared-controls';
         const budgetLabel=n('label',controls,t('shared.allowance'));const budget=n('input',budgetLabel);budget.type='number';budget.min='1';budget.max='1000';budget.value='100';
         button(controls,'shared.setAllowance',()=>action(async()=>{const r=await call('allowance',{limit:Number(budget.value),revision:room?.revision});if(r.ok){output.textContent=t('shared.calls',r.calls,r.allowance);if(r.connected)await update(await call('status'));else if(r.local){room=r.local;draw();}}}));
-        button(controls,'shared.resume',()=>action(async()=>{if(!room)return;const r=await call('ack',{sequence:sequence(),result:false});if(!r.ok)return;await update(await call(room.status==='active'?'status':'resume',{revision:room.revision}));}));
-        button(controls,'shared.pause',async()=>{stalled=true;window.NativeVoiceUI.stop();await update(await call('pause'));});
+        button(controls,'shared.resume',()=>action(async()=>{const status=await call('status');if(!status.ok)return;await update(status);if(!room||room.waitingForAuthority)return;const r=await call('ack',{sequence:sequence(),result:false});if(!r.ok)return;await update(r);await update(await call(room.status==='active'?'status':'resume',{revision:room.revision}));}));
+        button(controls,'shared.pause',async()=>{pendingAction=null;stalled=true;window.NativeVoiceUI.stop();await update(await call('pause'));});
         button(controls,'sealed.resultConfirm',()=>action(async()=>{await update(await call('ack',{sequence:sequence(),result:true}));}));
         const board=n('section',body);board.dataset.sharedBoard='';const records=n('details',body);n('summary',records,t('対戦記録'));n('pre',records).dataset.sharedRecords='';
         suspended.inert.forEach(([el])=>el.inert=true);host.hidden=false;opened=true;document.body.classList.add('native-shared-open');

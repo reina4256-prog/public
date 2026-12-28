@@ -38,11 +38,37 @@ else{
                 checks.push({person,locale,width,height,geometry});if(locale==='ja')fs.writeFileSync(path.join(directory,person+'-'+width+'.png'),await window.webContents.capturePage().then(x=>x.toPNG()));
                 await evaluate('NativeSharedUI.close().then(()=>true)');assert.equal(await evaluate('NativeSharedUI.opened'),false);
             }
+            // A real network status request may overlap the explicit Resume click.
+            // Hold that request at IPC: the click must run once after it settles,
+            // while Stop or closing the modal must cancel a waiting click.
+            const baseInvoke=shared.invoke,catalog=require('../../locales/de.json');
+            for(const cancel of [null,'stop','close']){
+                let releaseStatus,held=false,resumes=0;const barrier=new Promise(resolve=>releaseStatus=resolve),moveCount=calls.filter(p=>p.kind==='shared-move').length;
+                shared.invoke=async(op,arg)=>{if(op==='resume')resumes++;if(op==='status'&&!held){held=true;await barrier;}return baseInvoke(op,arg);};
+                await evaluate('NativeSharedUI.open('+JSON.stringify(session.load().state)+',()=>{}).then(()=>true)');await until(()=>held);
+                await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.resume'])+').click();true');
+                if(cancel==='stop')await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.pause'])+').click();true');
+                if(cancel==='close')await evaluate('NativeSharedUI.close().then(()=>true)');
+                assert.equal(resumes,0);assert.equal(calls.filter(p=>p.kind==='shared-move').length,moveCount);releaseStatus();
+                if(!cancel){await until(()=>resumes===1);await until(async()=>(await baseInvoke('status')).room.status==='active');await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.pause'])+').click();true');}
+                else await sleep(1700);
+                await until(async()=>(await baseInvoke('status')).room.status==='paused');assert.equal(resumes,cancel?0:1);assert.equal(calls.filter(p=>p.kind==='shared-move').length,moveCount);
+                await evaluate('NativeSharedUI.close().then(()=>true)');shared.invoke=baseInvoke;checks.push({person,event:'explicit resume during slow status',cancel:cancel||'runs once'});
+            }
+            // A retained remote connection can open before explicit reconnect.
+            // Resume must fetch its saved room after reconnect, even when the
+            // initial status failed and the renderer has no room object yet.
+            let reconnected=false,reconnectResumes=0;
+            shared.invoke=async(op,arg)=>{if(op==='peer-reconnect'){reconnected=true;return {ok:true};}if(op==='resume')reconnectResumes++;const r=await baseInvoke(op,arg);if(op==='view'&&r.ok)return {...r,connected:true,local:null};if(op==='status'&&!reconnected)return {ok:false,error:'connection'};return r;};
+            await evaluate('NativeSharedUI.open('+JSON.stringify(session.load().state)+',()=>{}).then(()=>true)');
+            await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.peer.reconnect'])+').click();true');await until(()=>reconnected);
+            await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.resume'])+').click();true');await until(()=>reconnectResumes===1);await until(async()=>(await baseInvoke('status')).room.status==='active');
+            await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.pause'])+').click();true');await until(async()=>(await baseInvoke('status')).room.status==='paused');await evaluate('NativeSharedUI.close().then(()=>true)');shared.invoke=baseInvoke;checks.push({person,event:'explicit reconnect then resume refreshes retained room after failed opening status'});
             await evaluate('NativeSharedUI.open('+JSON.stringify(session.load().state)+',()=>{}).then(()=>true)');
             // Hold the first speech after the real missing-voice fallback. A screenshot
             // can outlast the fallback's short display interval on a busy machine.
             await evaluate('(()=>{const voice=NativeVoiceUI.shared,stop=NativeVoiceUI.stop;let epoch=0;NativeVoiceUI.shared=async(...a)=>{const token=epoch,r=await voice(...a);if(token!==epoch)return r;await new Promise(resolve=>window.sharedSmokeRelease=resolve);return r;};NativeVoiceUI.stop=()=>{epoch++;stop();window.sharedSmokeRelease?.();};})()');
-            const catalog=require('../../locales/de.json');await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.resume'])+').click();true');
+            await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.resume'])+').click();true');
             await until(()=>evaluate('document.getElementById("native-shared-cards").dataset.sharedEvent==="declaration"'));
             const committed=await shared.invoke('status');assert.equal(committed.room.view.revision,1);assert.equal(calls.filter(p=>p.kind==='shared-move').length,1);fs.writeFileSync(path.join(directory,person+'-saved-declaration.png'),await window.webContents.capturePage().then(x=>x.toPNG()));
             await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.pause'])+').click();true');await until(async()=>{const r=await shared.invoke('status');return r.room?.status==='paused';});
@@ -55,9 +81,9 @@ else{
             await evaluate('NativeSharedUI.open('+JSON.stringify(session.load().state)+',()=>{}).then(()=>true)');
             await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.resume'])+').click();true');
             await sleep(3500);assert.equal(calls.filter(p=>p.kind==='shared-move').length,1);assert.ok(await evaluate('document.getElementById("native-shared-cards").textContent.includes('+JSON.stringify(catalog['shared.peer.handoff'])+')'));
-            authorityReady=true;await until(()=>calls.filter(p=>p.kind==='shared-move').length===2);
+            authorityReady=true;await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.resume'])+').click();true');await until(()=>calls.filter(p=>p.kind==='shared-move').length===2);
             await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.pause'])+').click();true');await until(async()=>{const r=await shared.invoke('status');return r.room?.status==='paused';});
-            await evaluate('NativeSharedUI.close().then(()=>true)');shared.invoke=originalInvoke;checks.push({person,event:'fenced authority wait does not generate; stable handoff permits one saved next decision'});
+            await evaluate('NativeSharedUI.close().then(()=>true)');shared.invoke=originalInvoke;checks.push({person,event:'fenced authority wait does not generate; explicit resume after stable handoff permits one saved next decision'});
             assert.equal(JSON.stringify(session.load().state.game.casino.commands),before);assert.equal(JSON.stringify(session.load().state.game.casino.sealed),own);models+=calls.length;
             window.destroy();session.dispose();shared.dispose();voice.dispose();
         }
