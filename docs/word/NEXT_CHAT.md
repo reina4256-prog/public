@@ -1,5 +1,15 @@
 # 次チャットの開始文
 
+## 現行：受取ルールからの独立生成（2026-12-29・実装／検証済み）
+
+今回の本人指示で、新規生成の明示フローについて保存カード限定／自動追加禁止を置換する。[正本](../specs/core/word_memory_card_game.md#native-shared-card-game)・[PLAYER_GUIDE](PLAYER_GUIDE.md)・CURRENT先頭を読む。受取／再接続だけでは課金生成せず、利用1回を案内した生成操作→現在実行器の全定義／全枠検査→未承認候補→本人内容確認／保存承認→共有プロフィール再確認→local／peer／独立サービス対戦へ接続。全人物の人格／声・独立定義・戦略・実登場条件、原カード／全枠・過去試合・秘密／待機・既存予算・原子的backupを保持する。一般自由ルール／効果、汎用裁定・旧方式代替や無断ルール変更は追加しない。
+
+cardsのgenerationPacket/generatedProfile、clientのgenerate→drafts candidate→candidate再確認→approve-candidate→generated approved追記・preparations保持、共有前preview tokenを接続。候補／採用保存失敗は成功を返さず、可能な範囲で候補を保持。disk候補成功済みなら再起動後も生成なしで再確認できる。候補保存自体が失敗したまま終了した場合の復元は保証しない。詳細・操作は正本／PLAYER_GUIDE。
+
+最終全登録KxPox7は34checks全passed／163files・4290pass、fail等・pending／未実行0。raw incomplete／process1は静的未分類7files／reading.not_recordedで、flagを保持して手動依存点検を別記。追加を含むshared全回帰36pass・process0。最終shared renderer zsOnFTは全3人物×七言語×三幅等168checks／errors0・合成model15／実TTS0・process0、16source hash一致。旧ソロ全人物はqSTUpZ／qzTnY9／vcWNm2の各4groups成功。明示★の本人／全人物4cases、七言語16171・JS8構文、word文書13link／root既存18anchor・新規0を確認。変更15runtime／locale・工具と全回帰source hash一致。中断／初期テスト誤認の修正・制限内GPU失敗を最終成功と混ぜない。原証拠はCURRENTのshared-generation-2026-12-29ルート、発行hash／通常pushの最終結果はCURRENTへ。
+
+模擬model／通信・独立cardless保存と実model／TTS・実ネットワーク／複数端末・本人受入を区別する。新規生成の実モデル／実TTS・複数実機は未確認。今回本人試遊sidecarはfreshで進行中と確認し、こちらで停止／再接続／判断・再起動していない。下の過去利用数・停止状態を最新にしない。discovery189／75pending／errors0、前回と全原本total／hash一致。ff1deace原5..6の入力・理解・replyを実読し6までhash ack、7..18他は未読。過去開始文の一括読了なし。
+
 ## 現行：PC間の再接続表示／双方再開の競合（2026-12-29、修正・検証済み）
 
 CURRENT先頭を優先。本人の再起動試遊でBは同期後resume stale、Aは先に再開。Aは本人操作でpause revision36、本人は修正反映のため両窓を閉じた。旧UIではconnecting表示は自動更新しなかったため「表示が変わるまで待つ」という案内を訂正。activeへの重複resumeは最新summaryだけ返し、pausedのstale拒否は維持。main接続flagだけのpeer-statusと、明示再接続後の同期完了表示／再開ボタン待機を追加し、同期だけでLLMを進めない。

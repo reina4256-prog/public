@@ -18,15 +18,26 @@ else{
         for(const person of ['dealer','adventurer','building']){
             const original=mod.exports.savedWorld(person),store=require('./native_store').createProfiles(path.join(directory,person,'save'));assert.ok(store.save(original).ok,'valid fixture '+person);
             const session=require('./native_store').createSession({store,clock:()=>0,wallClock:()=>original.game.casino.now+10,responder:{cancel(){},dispose(){},reply(){throw Error('Unexpected normal model');}}});
-            const calls=[],basic=mod.exports.model(calls);let acted=false,forceSummon=false;
+            const calls=[],basic=mod.exports.generatedModel(calls);let acted=false,forceSummon=false;
             const responder={cancel:()=>basic.cancel(),reply:async packet=>{if(packet.kind==='shared-move'&&(!acted||forceSummon)){acted=true;forceSummon=false;calls.push(structuredClone(packet));return {ok:true,proposal:{action:{kind:'summon',id:packet.view[packet.side].hand.find(i=>i.card[3]==='unit').id,mode:'h',release:[]}}};}return basic.reply(packet);}},shared=require('./native_shared_client').createClient({getState:()=>session.load().state,getFile:()=>store.file,responder,style:()=> 'Keep the saved speech style.'});
             session.sharedLine=id=>shared.line(id);session.sharedPlaybackLine=(id,index)=>shared.playbackLine(id,index);
             const voice=require('./native_voice').createVoice({directory:path.join(directory,person,'voice'),session,key:()=>'',fetcher:async()=>{tts++;throw Error('Unexpected TTS');}});
-            const transfer=await shared.invoke('export');assert.ok(transfer.ok,JSON.stringify(transfer));assert.ok((await shared.invoke('import',{rule:transfer.transfer})).ok);assert.ok((await shared.invoke('build')).ok);assert.ok((await shared.invoke('build',{person})).ok);
-            const p=await shared.invoke('preview');assert.ok((await shared.invoke('local',{approval:p.approval})).ok);
+            const transfer=await shared.invoke('export');assert.ok(transfer.ok,JSON.stringify(transfer));assert.ok((await shared.invoke('import',{rule:transfer.transfer})).ok);
             window=require('./native_window').openWindow(session,{voice,shared,show:false});window.webContents.setBackgroundThrottling(false);window.webContents.on('console-message',(_e,level,message)=>{if(level>=3)errors.push(message);});
             await until(()=>evaluate('!!window.NativeSharedUI&&!!window.NativeVoiceUI&&document.readyState==="complete"'));
             await evaluate('document.getElementById("logo").click();true');await until(()=>evaluate('!document.getElementById("continue-game").hidden'));await evaluate('document.getElementById("continue-game").click();true');await until(()=>evaluate('!document.getElementById("play").hidden'));
+            for(const locale of ['ja','en','zh-CN','ru','es-ES','pt-BR','de']){
+                assert.ok(session.setLocale(locale).ok);const state=session.load().state,catalog=require('../../locales/'+locale+'.json');
+                await evaluate('GameI18n.setLanguage('+JSON.stringify(locale)+');NativeSharedUI.open('+JSON.stringify(state)+',()=>{}).then(()=>true)');
+                const click=key=>evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog[key])+').click();true');
+                if(locale==='ja'){await click('shared.generate');await until(async()=>((await shared.invoke('view')).candidates||[]).length===1);}
+                const count=calls.length;await click('shared.candidate');await until(()=>evaluate('document.querySelector(".shared-output").textContent.includes("shared-generated-v1")'));
+                assert.equal(calls.length,count);assert.equal((await shared.invoke('view')).profile,null);assert.ok(await evaluate('document.querySelector(".shared-output").textContent.includes('+JSON.stringify(catalog['shared.candidateReview'])+')'));
+                checks.push({person,locale,event:'unapproved candidate review without generation or sharing'});
+                if(locale==='de'){await click('shared.approveCandidate');await until(async()=>!!(await shared.invoke('view')).profile);}
+                await evaluate('NativeSharedUI.close().then(()=>true)');
+            }
+            await mod.exports.generateApproved(shared,person);const p=await shared.invoke('preview');assert.ok((await shared.invoke('local',{approval:p.approval})).ok);
             const before=JSON.stringify(session.load().state.game.casino.commands),own=JSON.stringify(session.load().state.game.casino.sealed);
             for(const locale of ['ja','en','zh-CN','ru','es-ES','pt-BR','de'])for(const [width,height]of [[1200,850],[755,810],[420,560]]){
                 window.setSize(width,height);assert.ok(session.setLocale(locale).ok);const state=session.load().state;

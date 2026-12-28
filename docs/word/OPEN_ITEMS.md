@@ -1,5 +1,7 @@
 # 維持条件と保留の入口
 
+2026-12-29：[明示的な独立カード／全枠生成](../specs/core/word_memory_card_game.md#native-shared-card-game)の候補保持・本人保存承認を追加。保存カード限定はこのフローで置換するが、任意自由ルール／効果を受理しない。実モデルが一生成で適合すること・実TTS／外部回線・複数端末／本人受入は未確認。候補disk保存自体が失敗したままアプリ終了した場合の復元は保証しない。将来の効果拡張は試遊根拠に個別対応し、汎用裁定・旧方式代替は実装しない。既存TURNなし・archive UI／遠隔声移転・旧不具合等の全保留を維持。今回の実測はCURRENT。
+
 2026-12-28追加：旧Firebase／WebRTCを使う[Native PC間ルーム](../specs/core/word_memory_card_game.md#native-shared-card-game)へ接続。本人は両PC専用領域の対戦秘密保存を承認し、各LLM／通常画面はowner/publicのまま。実Firebase＋実WebRTCの同一PC確認と、離れた回線／複数端末・新経路の実モデル／実TTS／本人受入を区別する。TURNなしのNAT制限、唯一の最新checkpointを持つPCが戻らない場合の再開不能を残す。独立HTTPSの未配備と、旧dealer watch timeout等の全保留は維持する。検証の最新値はCURRENT。
 
 2026-12-28：[ルール交換・LLMルーム](../specs/core/word_memory_card_game.md#native-shared-card-game)は限定契約で実装・検証中。本人は自前サーバー環境がないと訂正し、Railway管理型を候補にしたが接続・配備は未実施。実モデル／実TTS・外部HTTPS／複数端末／実機受入、遠隔の声登録共有、archive再選択UI、改変クライアントの出所証明、任意の自由効果全般は未確認／未実装として残す。確定前の生成を抱えた切断は不明生成として停止し、安定した手の間での片方退出→残存側LLMによる代行と区別する。元の人格／カード・全deck枠・私的記憶／個人saveと全保留を変更しない。今回の実行結果はCURRENT、正本が具体方式と所有境界を持つ。

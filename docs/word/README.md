@@ -1,5 +1,7 @@
 # 新方式：普段読む入口
 
+2026-12-29：[受取ルールからの独立生成](../specs/core/word_memory_card_game.md#native-shared-card-game)を明示操作で追加。カードなしの世界でも、人格・口調に基づく新カード／全枠→検査→未承認候補→本人の保存承認→共有再確認へ進む。受取・再接続だけでは利用枠を消費しない。旧保存カード限定はこの生成について置換する。全人物の条件・旧保存と秘密・予算／待機を保持し、実測／未確認はCURRENT、操作はPLAYER_GUIDE。
+
 2026-12-28追加：[PC間ルーム](../specs/core/word_memory_card_game.md#native-shared-card-game)は旧Firebase／WebRTC基盤を再利用する明示方式。本人は両PC専用領域への対戦秘密保存を承認済み、各LLM／通常画面への秘密分離は維持。コード発行／copy／受取→自カード構築／確認／参加へ進み、自前HTTPSやRailway接続を要求しない。旧固定TCG裁定への代替ではなく、既存sharedの実LLM経路・保存／予算を使う。実検証・未確認はCURRENT、操作はPLAYER_GUIDE。
 
 2026-12-28：[ルール交換・LLMルーム](../specs/core/word_memory_card_game.md#native-shared-card-game)を限定契約で接続。普段の会話の「カードゲームを交換したい」から、各世界の保存カードによる構築／相談・共有前確認へ進む。従来のおまかせはプログラム判断のまま。本人は自前サーバーの準備不可と訂正したため、管理不要のRailway無料枠配備候補を準備。接続・外部配備・実サービス受入は未完、有料契約は未承認。詳細はPLAYER_GUIDE、実検証・未確認はCURRENT／NEXT先頭。

@@ -5,7 +5,8 @@
     const n=(tag,parent,text)=>{const el=document.createElement(tag);el.dataset.i18nSkip='';if(text!==undefined)el.textContent=text;parent.append(el);return el;};
     const button=(parent,key,run)=>{const b=n('button',parent,t(key));b.type='button';b.onclick=()=>void run();return b;};
     const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-    let reconnecting=false,resumeControl=null;
+    let reconnecting=false,resumeControl=null,candidateApproval=null,candidatePerson=null;
+    function showCandidate(r){candidateApproval=r.approval;candidatePerson=r.candidate.profile.deck.person;output.textContent=t('shared.candidateReview')+'\n'+JSON.stringify(r.candidate,null,2);}
     function connectionPending(value){reconnecting=value;if(resumeControl)resumeControl.disabled=value;}
     function showError(r){if(r.line){output.textContent=r.line.speaker+'\n'+r.line.text+(r.details?.cards?.length?'\n'+r.details.cards.join(' / '):'');void window.NativeVoiceUI.shared(r.line.id);}else output.textContent=t('shared.reason.input');}
     async function call(op,arg={}){const token=epoch;if(heartbeat&&!['pause','leave'].includes(op))await heartbeat;if(token!==epoch)return {ok:false,cancelled:true};const r=await api.sharedCards(op,arg);if(token!==epoch)return {ok:false,cancelled:true};if(!r.ok){stalled=true;showError(r);}return r;}
@@ -57,6 +58,7 @@
         for(const [el,old]of suspended.inert)el.inert=old;document.body.classList.remove('native-shared-open');suspended.onClose();suspended.focus?.focus();await leaving;}
     async function open(state,onClose){if(opened)return;const token=++epoch;connectionPending(false);working=false;polling=false;pendingAction=null;playing=false;stalled=false;room=null;approval=null;invitation=null;peerInvitation=false;window.NativeVoiceUI.stop();suspended={character:state.character,appearance:state.game.origin.appearance,onClose,focus:document.activeElement,inert:[...document.querySelector('main').children].map(el=>[el,el.inert])};
         if(!host){host=n('section',document.body);host.id='native-shared-cards';host.setAttribute('role','dialog');host.setAttribute('aria-modal','true');host.setAttribute('aria-labelledby','native-shared-heading');}
+        candidateApproval=null;candidatePerson=null;
         host.replaceChildren();host.dataset.sharedStage='setup';const header=n('header',host);n('h2',header,t('shared.title')).id='native-shared-heading';button(header,'閉じる',close);
         body=n('div',host);body.className='shared-body';const sidebar=n('aside',body);sidebar.className='shared-sidebar';output=n('p',sidebar);output.className='shared-output';output.setAttribute('role','status');n('section',sidebar).dataset.sharedNotes='';
         const setup=n('details',sidebar);setup.className='shared-setup';setup.open=true;n('summary',setup,t('shared.setup'));n('p',setup,t('shared.privacy'));const tools=n('section',setup);tools.className='shared-controls';
@@ -68,10 +70,15 @@
         const label=n('label',tools,t('shared.transfer'));transfer=n('textarea',label);transfer.rows=4;transfer.maxLength=128*1024;
         button(tools,'shared.export',()=>action(async()=>{const r=await call('export');if(r.ok)transfer.value=JSON.stringify(r.transfer);}));
         button(tools,'shared.import',()=>action(async()=>{const data=JSON.parse(transfer.value);invitation=data.invite?data:null;const r=await call('import',{rule:data.invite?data.rule:data});if(r.ok){approval=null;peerInvitation=false;output.textContent=t('shared.selected');}}));
-        button(tools,'shared.build',()=>action(async()=>{const r=await call('build');if(r.ok){approval=r.approval;output.textContent=t('shared.review')+'\n'+JSON.stringify(r.preview,null,2);}}));
+        n('p',tools,t('shared.generateInfo'));
+        button(tools,'shared.generate',()=>action(async()=>{const r=await call('generate');if(r.ok)showCandidate(r);}));
+        button(tools,'shared.candidate',()=>action(async()=>{const r=await call('candidate');if(r.ok)showCandidate(r);}));
+        button(tools,'shared.approveCandidate',()=>action(async()=>{const r=await call('approve-candidate',{approval:candidateApproval});if(r.ok){candidateApproval=null;approval=null;output.textContent=t('shared.candidateSaved');}}));
         button(tools,'shared.preview',()=>action(async()=>{const r=await call('preview');if(r.ok){approval=r.approval;output.textContent=t('shared.review')+'\n'+JSON.stringify(r.preview,null,2);}}));
         const who=n('label',tools,t('shared.localPerson'));people=n('select',who);
-        button(tools,'shared.buildPerson',()=>action(async()=>{const r=await call('build',{person:people.value});if(r.ok)output.textContent=t('shared.review')+'\n'+JSON.stringify(r.preview,null,2);}));
+        button(tools,'shared.generatePerson',()=>action(async()=>{const r=await call('generate',{person:people.value});if(r.ok)showCandidate(r);}));
+        button(tools,'shared.candidatePerson',()=>action(async()=>{const r=await call('candidate',{person:people.value});if(r.ok)showCandidate(r);}));
+        button(tools,'shared.discardCandidate',()=>action(async()=>{if(!candidateApproval)return;const r=await call('discard-candidate',{person:candidatePerson});if(r.ok){candidateApproval=null;output.textContent=t('shared.generateInfo');}}));
         button(tools,'shared.local',()=>action(async()=>{const r=await call('local',{approval});if(r.ok){room=r.local;lastRevision=null;draw();}}));
         const service=n('details',tools);n('summary',service,t('shared.server'));const url=n('label',service,t('shared.server'));origin=n('input',url);origin.type='url';origin.placeholder='https://';
         button(service,'shared.create',()=>action(async()=>{const r=await call('create',{approval,origin:origin.value});if(r.ok){room=r.room;transfer.value=JSON.stringify(r.invitation);lastRevision=null;draw();}}));
