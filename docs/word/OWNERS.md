@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-28相談：[自作カードゲームの交換・LLMルーム対戦](../specs/core/word_memory_card_game.md#native-shared-card-game)が合意と未決定事項の所有正本。未実装で新規コード所有は未割当て。具体化時はauthoredの原定義／実行契約・人物独立deck、sealedのowner/public秘密投影／合法手、companionの現行プログラム判断と新LLM判断の区別、chat／store／window／voiceの生成予算・保存／待機／演出を依存確認。旧固定TCG P2Pの通信・全状態配布／切断CPUを流用確定にしない。今回は文書のみ。
+
 2026-12-28：[現在地案内／無操作申し出](../specs/core/word_llm_native_system.md#native-context-help)と[カードブック](../specs/core/word_memory_card_game.md#card-book-proposal)。native_referenceは本人保存sourceの読取・頁／同名定義／全枠・ローカル閲覧意図・実条件のhelpと90秒policy／非モーダル表示を所有。island_uiは通常submit前分岐／保存成功command後の表示・world停止／resume／busy／voice録音／演出／対戦・結果待ちとの排他、casino_uiは旧全件列挙からの導線を所有。NativeCasino.ruleLibrary／visitors、NativePractice／Storage／Home／Absence／Walkの現行状態とNativeSealed.authored.readinessを依存確認し、原packet／store／backup／声・観戦／秘密裁定は維持。native_electronにsource archive登録、七catalog生成とsmoke_native_reference（全人物・七言語二幅／一時disk保存／模擬時計・モデル）、sealed.testの純粋投影／条件／idle／aliasesが関連検証。実行結果はCURRENTへ記録する。
 
 同機能の閲覧原文はnative_preload／native_windowの既存sender・frame検査を通すreferenceView IPC→native_store.referenceView→native_electronの私用playerイベントで保持する。ゲームturn／save fieldやモデル理解へ混ぜない。所有仕様は[試遊記録](../specs/core/word_playtest_autorecord.md)。sealed.testの全locale／無保存・無生成検査と、実rendererの原文イベント数・readonly state不変を確認する。
