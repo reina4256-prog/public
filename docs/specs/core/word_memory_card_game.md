@@ -25,6 +25,8 @@
 
 #### サーバー管理を要求しない配備候補（同日・本人訂正後）
 
+同日の追加希望により、先にPC1台・本人1人でのローカルルーム試遊を準備。実在する本人保存のバイト一致コピー2つを別directory／Electron userData／single-instance lockで起動し、loopbackだけの裁定サービスを共用する。元保存・声設定／registry／予算記録を保持し、試遊側の進行を元へ反映しない。通常版の固定userDataを二重起動して同じ保存を競合させない。2画面表示・保存分離／元hash不変とhealthzを確認したが、本人によるデッキ相談・共有前確認／参加・明示再開はこれからで、実モデル対戦／実TTS成功の証明ではない。私用起動補助と記録場所はCURRENTに残す。製品用の1PC起動ボタンを追加したものではなく、外部配備待ちとは別のローカル試遊経路。操作順は[PLAYER_GUIDE](../../word/PLAYER_GUIDE.md)へ。
+
 本人から「自前サーバーを準備できる環境はない。それでも可能か」と追加質問あり。自前管理を必須とする前提は撤回し、管理型ホスティングに同じ裁定サービスを載せる。2026-12-28に確認した[Railway無料枠の公式説明](https://docs.railway.com/pricing/free-plan)は、カード登録不要・月$5相当の利用枠、0.5GB volume・枠消費時停止／volume保持を案内している。[HTTPSドメイン](https://docs.railway.com/networking/public-networking)を使えば本人のドメインやnginx管理も不要。無料で無制限・常時稼働を保証するものではない。Trial→Free移行と実アカウントの条件は配備前に確認し、有料への自動切替え・支払設定は行わない。
 
 `scripts/experimental/shared-room.Dockerfile` と専用 `.dockerignore` は、裁定用4本体JS・5工具JS・7catalogだけを取り込み、本人save／画像／証拠／`.git`／model設定を含めない。`native_shared_host.js` は存在する絶対pathの永続volume（Railway付与の `RAILWAY_VOLUME_MOUNT_PATH`、または明示した `SHARED_ROOM_DIRECTORY`）がなければ起動しない。`PORT`を検査し、単一replicaでlistenする。`GET /healthz` はcontractと稼働可否だけを返す。

@@ -2,6 +2,8 @@
 
 ## 現行：自作カードゲーム交換・LLMルーム実装の引継ぎ（2026-12-28）
 
+最新本人希望は、まずPC1台・1人でルーム方式を実際に試すこと。元保存の正確なコピーA/Bを独立したprivate保存・Electron userDataで開き、loopback裁定を起動、2つの可視画面で交換modalと接続先入力まで確認した。元save・声設定等hash不変、準備確認時は両者の相談／判断0/100・room未作成。Aの相談→共有確認／作成→招待をBへ受取→Bの相談／確認／参加→明示再開を本人が操作する。本人が試遊中なら自動で再起動・初期化・代理操作しない。現実のLLM設定・枠／保存声を使う構成だが、実生成・対戦成功は未確認。private補助／原記録の正確な場所と稼働接続先はCURRENT。試遊原記録は通常discoveryと別なので、次は新しいeventsの必要な範囲を実読し、一覧や画面準備を試遊済みとしない。ゲームcode変更なし、PLAYER_GUIDEに1PC操作を追記。外部配備よりこの本人試遊を優先する。
+
 AGENTS／CURRENT／この現行ブロック・routing／OWNERSと[現在の所有正本](../specs/core/word_memory_card_game.md#native-shared-card-game)だけを入口にする。本人から実装開始指示あり。最初の自前HTTPS案は本人の準備環境がないため必須条件から外し、管理型ホスティング案へ進む。接続先はまだ未配備。既存Firebaseや旧P2Pに接続しない。
 
 **その後の本人訂正を優先：自前サーバーを用意できる環境はない。** 管理不要のホスティングを調査し、Railway無料枠・永続0.5GB volume／HTTPSを案内、接続を提案した。まだ接続・外部配備なし。有料契約／有料fallbackは未承認。Dockerfile＋専用allowlist、既存絶対pathのvolume必須・PORT対応 `native_shared_host`、healthzを追加。次は接続の最新状態を確認して、接続済みなら同じ未接続案内を繰り返さず配備を継続する。料金／Trial→Freeの実条件・単一replica／volume保持を配備前後で確認し、外部HTTPS／二端末の秘密・切断代行／再開・記録返却を検証する。Docker本体のbuildも現環境では未実施。
