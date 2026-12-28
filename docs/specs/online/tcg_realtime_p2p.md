@@ -2,6 +2,8 @@
 
 状態: 実装済み・実Firebase／複数PC検証要
 
+2026-12-28補足：Nativeの自作ゲーム／実LLMルームは[別の所有仕様](../core/word_memory_card_game.md#native-shared-card-game)に従い、同じFirebase待合せnamespaceをprotocol 2で再利用する。本書のprotocol 1クライアントは参加しない。Nativeの裁定・両PC専用checkpoint／owner-public分離・LLM代行は別実装であり、下記の固定60枚・CPU化・全盤面の通常クライアント配布・巻戻し移行を流用しない。旧経路の実Firebase／複数PC未検証を、新経路の同一PC試験で解消済みにしない。
+
 ## 現在の実装仕様
 
 ### 解放と参加

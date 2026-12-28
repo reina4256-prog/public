@@ -220,3 +220,89 @@ test('managed-host artifact contains only explicit runtime files and can adjudic
     const script=`const fs=require('fs');const input=JSON.parse(fs.readFileSync(0,'utf8'));const api=require('./scripts/experimental/native_shared_room').createReferee({directory:input.volume});const a=api.create({rule:input.rule,profile:input.a}),b=api.join(a.id,a.invite,input.b);let s=api.invoke(a.id,a.token,'resume',{revision:b.revision});const x=api.invoke(a.id,a.token,'claim',{revision:s.revision,locale:'en'});s=api.invoke(a.id,a.token,'complete',{ticket:x.ticket,result:{ok:true,proposal:{action:{kind:'end'}}}});for(const locale of ['ja','en','zh-CN','ru','es-ES','pt-BR','de']){const p=api.invoke(a.id,b.token,'presentation',{revision:s.revision,locale});if(!p.plan.frames.length)throw Error('presentation');}console.log('isolated runtime passed');`;
     const result=require('node:child_process').spawnSync(process.execPath,['-e',script],{cwd:stage,input:JSON.stringify({rule,a:profile('A'),b:profile('B'),volume}),encoding:'utf8'});assert.equal(result.status,0,result.stderr);assert.match(result.stdout,/isolated runtime passed/);
 });
+
+function peerHarness(t,options={}){
+    const {createPeer}=require('../scripts/experimental/native_shared_peer'),base=options.directory||temp(t),wire=[],directory={};let now=1000000;
+    const matchmaking={close(){},async create(){directory.meta={protocol:2,mode:'single',nativeShared:1,witness:{holder:'c',epoch:1,until:0,hash:'',number:0}};return 'ABCDEF';},async read(){return {meta:copy(directory.meta),now};},async fence(_code,side,hash,number,{take=false,nextHash=hash,nextNumber=number}={}){const w=directory.meta.witness;if(w.hash!==hash||w.number!==number)throw Error('stale');if(w.holder!==side&&(!take||w.until+2000>=now))throw Error('connection');directory.meta.witness={holder:side,epoch:w.epoch+(w.holder===side?0:1),until:now+20000,hash:nextHash,number:nextNumber};return copy(directory.meta.witness);},async request(_code,key='',method='GET',value){let obj=directory;const keys=key.split('/').filter(Boolean),last=keys.pop();for(const k of keys)obj=obj[k]||(obj[k]={});if(method==='PUT'){obj[last]=copy(value);return {value:copy(value)};}return {value:obj[last]?copy(obj[last]):null};}};
+    const endpoints={};function rtcFactory(side){return onEvent=>{const e={onEvent,live:true,generation:0};endpoints[side]=e;queueMicrotask(()=>onEvent({kind:'ready'}));return {send(command){if(command.kind==='start')e.generation=command.generation;if(command.kind==='start'&&command.offer)queueMicrotask(()=>onEvent({kind:'offer',generation:command.generation,value:{type:'offer',sdp:'synthetic'}}));else if(command.kind==='offer')queueMicrotask(()=>onEvent({kind:'answer',generation:command.generation,value:{type:'answer',sdp:'synthetic'}}));else if(command.kind==='answer')for(const ep of Object.values(endpoints))queueMicrotask(()=>ep.live&&ep.onEvent({kind:'open',generation:ep.generation}));else if(command.kind==='send'){wire.push({from:side,...JSON.parse(command.raw)});queueMicrotask(()=>{const remote=endpoints[side==='c'?'n':'c'];if(remote?.live)remote.onEvent({kind:'message',generation:remote.generation,raw:command.raw});});}},close(){e.live=false;const remote=endpoints[side==='c'?'n':'c'];if(remote?.live&&!options.silentDisconnect)queueMicrotask(()=>remote.onEvent({kind:'closed',generation:remote.generation}));}};};}
+    const make=side=>createPeer({directory:path.join(base,side),matchmaking:options.matchmakingFactory?options.matchmakingFactory():matchmaking,rtcFactory:options.rtcFactory||rtcFactory(side),clock:options.matchmakingFactory?()=>Date.now():()=>now,signalInterval:options.matchmakingFactory?700:options.rtcFactory?100:5});
+    const a=make('c'),b=make('n');t.after(()=>{a.close();b.close();});return {a,b,make,base,wire,directory,matchmaking,advance:ms=>{now+=ms;}};
+}
+test('legacy rendezvous + isolated peer transport keeps owner packets, cast definitions and replicated saves separate',async t=>{
+    for(const person of ['dealer','adventurer','building']){const h=peerHarness(t),a=await h.a.create({rule,profile:profile('A',person),limit:100}),received=await h.b.connect(a.code);
+        assert.deepEqual(received.rule,rule);assert.deepEqual(Object.keys(received).sort(),['id','rule']);assert.match(a.code,/^[A-Z2-9]{6}-[a-f0-9]{64}$/);
+        const b=await h.b.request('join',{profile:profile('B',person)});assert.equal(b.side,'n');let s=await h.a.request('status',{},a.token);assert.equal(s.status,'paused');
+        s=await h.a.request('resume',{revision:s.revision},a.token);const actor=engine.actor(JSON.parse(fs.readFileSync(path.join(h.base,'c','peer-checkpoint-v1.json'))).value.room.match),api=actor==='c'?h.a:h.b,token=actor==='c'?a.token:b.token;
+        const claimed=await api.request('claim',{revision:s.revision,locale:'en'},token);assert.ok(claimed.ticket);const text=JSON.stringify(claimed.packet),enemy=actor==='c'?'B':'A';assert.ok(!text.includes(enemy+' PRIVATE TRAP'));assert.equal(claimed.packet.kind,'shared-move');
+        s=await api.request('complete',{ticket:claimed.ticket,result:{ok:true,proposal:{action:{kind:'end'}}}},token);assert.equal(s.records.length,1);
+        const files=['c','n'].map(side=>JSON.parse(fs.readFileSync(path.join(h.base,side,'peer-checkpoint-v1.json'))));assert.deepEqual(files[0],files[1]);assert.equal(files[0].value.room.profiles.n.deck.person,person);assert.equal(files[0].value.room.used,1);
+        const directory=JSON.stringify(h.directory);assert.ok(!directory.includes('PRIVATE'));assert.ok(!directory.includes('persona'));assert.ok(h.wire.some(x=>x.method==='checkpoint'));h.a.close();h.b.close();
+    }
+});
+test('peer authority fencing prevents a partition from running two referees and permits stable offline delegation',async t=>{
+    const h=peerHarness(t),a=await h.a.create({rule,profile:profile('A')}),b=await h.b.connect(a.code).then(()=>h.b.request('join',{profile:profile('B')}));let s=await h.a.request('status',{},a.token);s=await h.a.request('resume',{revision:s.revision},a.token);
+    h.a.close();await new Promise(r=>setImmediate(r));const waiting=await h.b.request('status',{},b.token);assert.equal(waiting.waitingForAuthority,true);assert.equal(waiting.used,0);await assert.rejects(h.b.request('claim',{revision:waiting.revision,locale:'en'},b.token),/connection/);h.advance(23000);
+    s=await h.b.request('status',{},b.token);assert.equal(s.status,'active');assert.equal(h.directory.meta.witness.holder,'n');
+    const x=await h.b.request('claim',{revision:s.revision,locale:'en'},b.token);assert.ok(x.ticket);assert.equal(x.ticket.executor,'n');s=await h.b.request('complete',{ticket:x.ticket,result:{ok:false,error:'quota'}},b.token);assert.equal(s.status,'paused');assert.equal(s.reason,'quota');
+    const stale=copy(h.directory.meta.witness);h.directory.meta.witness.number++;await assert.rejects(h.matchmaking.fence('ABCDEF','c',stale.hash,stale.number,{take:true}),/stale/);
+});
+test('uncertain peer generation is preserved and paused on takeover, never regenerated automatically',async t=>{
+    const h=peerHarness(t),a=await h.a.create({rule,profile:profile('A')}),b=await h.b.connect(a.code).then(()=>h.b.request('join',{profile:profile('B')}));let s=await h.a.request('status',{},a.token);s=await h.a.request('resume',{revision:s.revision},a.token);
+    const actor=engine.actor(JSON.parse(fs.readFileSync(path.join(h.base,'c','peer-checkpoint-v1.json'))).value.room.match),api=actor==='c'?h.a:h.b,token=actor==='c'?a.token:b.token;
+    const x=await api.request('claim',{revision:s.revision,locale:'en'},token);assert.ok(x.ticket);h.a.close();await new Promise(r=>setImmediate(r));h.advance(23000);s=await h.b.request('status',{},b.token);assert.equal(s.status,'paused');assert.equal(s.reason,'generation');assert.equal(s.used,1);
+    const noRetry=await h.b.request('claim',{revision:s.revision,locale:'en'},b.token);assert.equal(noRetry.ticket,undefined);assert.equal(noRetry.used,1);
+});
+test('both peers ending and reopening requires reconnection and explicit resume; receipts return unchanged',async t=>{
+    const h=peerHarness(t),a=await h.a.create({rule,profile:profile('A')}),b=await h.b.connect(a.code).then(()=>h.b.request('join',{profile:profile('B')}));let s=await h.a.request('status',{},a.token);s=await h.a.request('resume',{revision:s.revision},a.token);
+    h.a.close();h.b.close();h.advance(23000);const restarted=h.make('n');t.after(()=>restarted.close());await assert.rejects(restarted.request('status',{},b.token),/connection/);await restarted.reconnect();s=await restarted.request('status',{},b.token);assert.equal(s.status,'paused');assert.equal(s.reason,'recovered');
+    const calls=s.used;s=await restarted.request('status',{},b.token);assert.equal(s.used,calls);s=await restarted.request('resume',{revision:s.revision},b.token);assert.equal(s.status,'active');
+});
+test('Firebase REST matchmaking uses the existing namespace, anonymous auth only on action, conditional writes and no private game upload',async()=>{
+    const {createDirectory,DATABASE}=require('../scripts/experimental/native_shared_directory'),requests=[];let stored=null;
+    const fetcher=async(url,o)=>{requests.push({url,options:o});if(url.startsWith('https://identitytoolkit.'))return new Response(JSON.stringify({idToken:'TEST-ONLY',expiresIn:'3600'}));
+        assert.ok(url.startsWith(DATABASE+'/tcg_p2p_rooms/'));assert.ok(url.endsWith('?auth=TEST-ONLY'));const headers={'date':new Date(1000000).toUTCString(),'etag':'"test"'};
+        if(o.method==='PUT'){assert.equal(o.headers['if-match'],'"test"');stored=JSON.parse(o.body);}return new Response(JSON.stringify(stored),{headers});};
+    const service=createDirectory({fetcher});assert.equal(requests.length,0);await service.create();assert.equal(requests.length,3);assert.equal(stored.meta.protocol,2);assert.equal(stored.meta.mode,'single');assert.ok(!JSON.stringify(stored).includes('profile'));service.close();
+});
+test('all cast routes: two independent native clients build, preview, code-copy, receive, join and finish via peers without changing source saves',async t=>{
+    const {createClient}=require('../scripts/experimental/native_shared_client');
+    for(const person of ['dealer','adventurer','building']){const h=peerHarness(t),states=[savedWorld(person),savedWorld(person)],before=states.map(x=>JSON.stringify(x)),calls=[],copies=[];
+        const stores=states.map((state,i)=>{const store=require('../scripts/experimental/native_store').createProfiles(path.join(h.base,i?'n':'c','source'));assert.ok(store.save(state).ok);return store;}),sourceBytes=stores.map(s=>fs.readFileSync(s.file));
+        const clients=[h.a,h.b].map((peer,i)=>createClient({getState:()=>states[i],getFile:()=>stores[i].file,responder:model(calls),peerFactory:()=>peer,copyText:text=>copies.push(text)}));t.after(()=>clients.forEach(c=>c.dispose()));
+        const a=clients[0],b=clients[1],r=await a.invoke('export');assert.ok((await a.invoke('import',{rule:r.transfer})).ok);let p=await a.invoke('build');assert.ok(p.ok);const created=await a.invoke('peer-create',{approval:p.approval});assert.ok(created.ok,JSON.stringify(created));assert.ok((await a.invoke('peer-copy')).ok);assert.deepEqual(copies,[created.code]);
+        const received=await b.invoke('peer-receive',{code:created.code});assert.ok(received.ok,JSON.stringify(received));assert.equal(calls.length,1);p=await b.invoke('build');assert.ok(p.ok);const joined=await b.invoke('peer-join',{approval:p.approval});assert.ok(joined.ok,JSON.stringify(joined));
+        let s=await a.invoke('status');assert.equal(s.room.status,'paused');assert.ok((await a.invoke('resume',{revision:s.room.revision})).ok);
+        for(let i=0;i<110;i++){
+            s=await a.invoke('status');assert.ok(s.ok,JSON.stringify(s));if(s.room.status==='result')break;assert.equal(s.room.status,'active',JSON.stringify(s));
+            for(const c of clients){const status=await c.invoke('status');const next=await c.invoke('next',{revision:status.room.revision});assert.ok(next.ok,JSON.stringify(next));
+                for(const otherClient of clients){const x=await otherClient.invoke('status');assert.ok(x.ok);assert.ok((await otherClient.invoke('ack',{sequence:x.room.records.at(-1)?.sequence||x.room.acknowledged,result:false})).ok);}}
+        }
+        assert.equal(s.room.status,'result');const used=s.room.used;
+        const guestResult=await b.invoke('status');assert.ok((await b.invoke('ack',{sequence:guestResult.room.records.at(-1)?.sequence||guestResult.room.acknowledged,result:true})).ok);assert.equal((await b.invoke('view')).connected,true);const blocked=await b.invoke('peer-create',{approval:'not-used'});assert.equal(blocked.error,'receipt-wait');assert.ok(blocked.line.text);
+        const ownerResult=await a.invoke('status');assert.equal(ownerResult.room.status,'result');assert.ok((await a.invoke('ack',{sequence:ownerResult.room.records.at(-1)?.sequence||ownerResult.room.acknowledged,result:true})).ok);assert.ok((await b.invoke('status')).ok);assert.equal((await a.invoke('view')).connected,false);assert.equal((await b.invoke('view')).connected,false);
+        assert.equal((await a.invoke('view')).calls+(await b.invoke('view')).calls,used+2);assert.deepEqual(states.map(x=>JSON.stringify(x)),before);stores.forEach((store,i)=>assert.deepEqual(fs.readFileSync(store.file),sourceBytes[i]));clients.forEach(c=>c.dispose());
+    }
+});
+Object.assign(module.exports,{peerHarness,profile,rule});
+test('a different invitation capability cannot authenticate signaling or receive profiles/checkpoints',async t=>{
+    const h=peerHarness(t),a=await h.a.create({rule,profile:profile('A')}),wrong=a.code.slice(0,-1)+(a.code.endsWith('0')?'1':'0');await assert.rejects(h.b.connect(wrong),/connection/);assert.equal(h.wire.some(m=>m.method==='checkpoint'||m.method==='rules'),false);
+});
+test('a failed peer checkpoint write never publishes a new checkpoint or starts a model decision',async t=>{
+    const h=peerHarness(t),a=await h.a.create({rule,profile:profile('A')});await h.b.connect(a.code);await h.b.request('join',{profile:profile('B')});const before=JSON.parse(fs.readFileSync(path.join(h.base,'c','peer-checkpoint-v1.json'))),block=path.join(h.base,'c','peer-stage-v1.json.tmp');fs.mkdirSync(block);
+    await assert.rejects(h.a.request('status',{},a.token),/save/);assert.equal(h.directory.meta.witness.hash,before.hash);assert.equal(h.directory.meta.witness.number,before.number);assert.deepEqual(JSON.parse(fs.readFileSync(path.join(h.base,'n','peer-checkpoint-v1.json'))),before);fs.rmdirSync(block);
+});
+test('peer limit and generation failures remain paused until an explicit allowance/resume operation',async t=>{
+    const h=peerHarness(t),a=await h.a.create({rule,profile:profile('A'),limit:1}),b=await h.b.connect(a.code).then(()=>h.b.request('join',{profile:profile('B')}));let s=await h.a.request('status',{},a.token);s=await h.a.request('resume',{revision:s.revision},a.token);
+    const actor=engine.actor(JSON.parse(fs.readFileSync(path.join(h.base,'c','peer-checkpoint-v1.json'))).value.room.match),api=actor==='c'?h.a:h.b,token=actor==='c'?a.token:b.token,x=await api.request('claim',{revision:s.revision,locale:'en'},token);
+    s=await api.request('complete',{ticket:x.ticket,result:{ok:true,proposal:{action:{kind:'end'}}}},token);assert.equal(s.reason,'limit');const waiting=await api.request('claim',{revision:s.revision,locale:'en'},token);assert.equal(waiting.ticket,undefined);assert.equal(waiting.used,1);
+    s=await h.a.request('allowance',{limit:2,revision:s.revision},a.token);assert.equal(s.status,'paused');s=await h.a.request('resume',{revision:s.revision},a.token);assert.equal(s.status,'active');
+});
+test('a silent WebRTC close leaves status in fenced handoff waiting, without replaying a model request',async t=>{
+    const h=peerHarness(t,{silentDisconnect:true}),a=await h.a.create({rule,profile:profile('A')}),b=await h.b.connect(a.code).then(()=>h.b.request('join',{profile:profile('B')}));let s=await h.a.request('status',{},a.token);s=await h.a.request('resume',{revision:s.revision},a.token);h.a.close();
+    s=await h.b.request('status',{},b.token);assert.equal(s.waitingForAuthority,true);assert.equal(s.used,0);h.advance(23000);s=await h.b.request('status',{},b.token);assert.equal(s.status,'active');assert.equal(s.used,0);assert.equal(h.directory.meta.witness.holder,'n');
+});
+test('staggered explicit reconnection ignores old signaling sessions and returns the current authoritative replica',async t=>{
+    const h=peerHarness(t),a=await h.a.create({rule,profile:profile('A')}),b=await h.b.connect(a.code).then(()=>h.b.request('join',{profile:profile('B')}));let s=await h.a.request('status',{},a.token);s=await h.a.request('resume',{revision:s.revision},a.token);h.a.close();await new Promise(r=>setImmediate(r));h.advance(23000);await h.b.request('status',{},b.token);
+    await h.b.reconnect();await new Promise(r=>setTimeout(r,30));const returned=h.make('c');t.after(()=>returned.close());await returned.reconnect();const start=Date.now();while(!returned.connected||!h.b.connected){if(Date.now()-start>3000)throw Error('reconnect timeout');await new Promise(r=>setTimeout(r,10));}
+    s=await returned.request('status',{},a.token);assert.equal(s.status,'active');assert.equal(s.used,0);assert.equal(fs.readFileSync(path.join(h.base,'c','peer-checkpoint-v1.json'),'utf8'),fs.readFileSync(path.join(h.base,'n','peer-checkpoint-v1.json'),'utf8'));
+});

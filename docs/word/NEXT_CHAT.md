@@ -2,23 +2,15 @@
 
 ## 現行：自作カードゲーム交換・LLMルーム実装の引継ぎ（2026-12-28）
 
-本人のA相談1回が `prestart_output` で失敗。ルールは読込／供給済みで、共有packetに `id` がないため既存CLIが送信後も未要求と誤判定する接続不具合を再現し修正。`native_shared_cards` のdeck／moveへpacket文字枠内の要求IDを追加しprotocolでも必須、clientのfailed／timeout／outputを既存generationセリフへ分類。元schema・原card／人物／秘密投影は維持。合成CLI streamを実transportへ通す全人物・本人／人物deckと双方席12経路、七言語失敗セリフ／debit保持を追加。従来の模擬responderだけではこの接続欠落を検出できていなかった。本人が両窓を閉じたと回答後、同じ保存／port・A失敗1／B0を保ち修正版を再起動済み。本人の明示再操作でAの実CLIから24枠の構築を保存し、本人もデッキと共有内容が表示されたと回答。A相談累計2、勝手な相談再送／別モデル切替えなし。次は本人の共有確認／room作成→Bへ招待受取／相談／確認／参加→明示再開。実対戦終局／実TTSは未確認。最終shared19＋CLI22=41pass、renderer45／七言語、全登録163files／4290pass（同じ変更JS snapshot、途中変更0）。全回帰 `word-verification-Pcm1eK` のincompleteは未分類reviewRequired3件によるものとして保持し、手動依存照合は `shared-request-id-dependency-review.json` に別記。詳細／commitはCURRENT。
+AGENTS／CURRENT先頭・routing／OWNERSから[交換正本](../specs/core/word_memory_card_game.md#native-shared-card-game)と必要依存だけを読む。本人の最新指示で、旧Firebase匿名認証・RTDB待合せ／公開STUN・WebRTCを再利用する明示入口を追加。本人は両PC専用対戦領域に両者の秘密を保存することを承認、各LLM／通常画面はowner/public分離。旧固定TCG裁定・CPU判断・巻戻しには代替しない。コード発行／copy／受取→各自の保存カード構築／共有確認／参加・明示再接続を実装。RTDBは署名付きSDP/ICE・server時刻lease／番号／hashだけ、秘密checkpointは専用PC領域。両側candidate保存→witness確定、最新不足／不明生成／双方終了／上限・失敗は保存待機、明示再開。現在1ルームずつ、双方の結果確認まで接続・記録を保持する。
 
-最新本人希望は、まずPC1台・1人でルーム方式を実際に試すこと。元保存の正確なコピーA/Bを独立したprivate保存・Electron userDataで開き、loopback裁定を起動、2つの可視画面で交換modalと接続先入力まで確認した。元save・声設定等hash不変、準備確認時は両者の相談／判断0/100・room未作成。Aの相談→共有確認／作成→招待をBへ受取→Bの相談／確認／参加→明示再開を本人が操作する。本人が試遊中なら自動で再起動・初期化・代理操作しない。現実のLLM設定・枠／保存声を使う構成だが、実生成・対戦成功は未確認。private補助／原記録の正確な場所と稼働接続先はCURRENT。試遊原記録は通常discoveryと別なので、次は新しいeventsの必要な範囲を実読し、一覧や画面準備を試遊済みとしない。ゲームcode変更なし、PLAYER_GUIDEに1PC操作を追記。外部配備よりこの本人試遊を優先する。
+人物別原カード／全デッキ枠・人格／戦略／登場条件・保存声、秘密／伏せ・罠・任意選択待ち、一手保存→声／演出→次手、原子的backup／容量予約・既存予算を維持。相手PC所有者の保存閲覧までは防げない。声登録移転・任意自由効果・元人格／私的記憶への自動反映・並列ルーム／archive再選択UIは未実装。独立HTTPS方式は折畳みに保持、新PC間方式に自前サーバー／Railwayを要求しない。公開STUNのみで回線間接続は未保証。
 
-AGENTS／CURRENT／この現行ブロック・routing／OWNERSと[現在の所有正本](../specs/core/word_memory_card_game.md#native-shared-card-game)だけを入口にする。本人から実装開始指示あり。最初の自前HTTPS案は本人の準備環境がないため必須条件から外し、管理型ホスティング案へ進む。接続先はまだ未配備。既存Firebaseや旧P2Pに接続しない。
+最終関連Node30pass、全3人物×七言語×2幅＋保存／演出停止・引継ぎ待機のrenderer48checks／errors0（shared-renderer-3g8SIz、合成model12／TTS0）、全人物の実WebRTC＋模擬Firebase3checks（peer-rtc-jiJtyI）成功。実Firebase＋実WebRTC同一PCで一手保存／通知遅延待機／lease引継ぎ／元側新processの明示再接続・記録返却／試験待合せ削除5checks成功（peer-real-handoff-12NTSe）。新経路の実LLM／実TTS・離れた回線／複数実機・本人受入は未確認。全回帰word-verification-dCsSAiは全登録163files／4290pass・fail/cancel/skip/todo0・pending／未実行0、七言語16159成功。shared追加30件は登録外の別途成功。機械incompleteは未分類15件で、原flagを保持してpeer-dependency-review.jsonへ依存照合を別記。runtime変更0、文書の最終再検査／発行はCURRENTへ。途中3全回帰はsource修正で中断した原記録を保持し完了扱いにしない。
 
-**その後の本人訂正を優先：自前サーバーを用意できる環境はない。** 管理不要のホスティングを調査し、Railway無料枠・永続0.5GB volume／HTTPSを案内、接続を提案した。まだ接続・外部配備なし。有料契約／有料fallbackは未承認。Dockerfile＋専用allowlist、既存絶対pathのvolume必須・PORT対応 `native_shared_host`、healthzを追加。次は接続の最新状態を確認して、接続済みなら同じ未接続案内を繰り返さず配備を継続する。料金／Trial→Freeの実条件・単一replica／volume保持を配備前後で確認し、外部HTTPS／二端末の秘密・切断代行／再開・記録返却を検証する。Docker本体のbuildも現環境では未実施。
+本人は先行HTTP試遊A/Bを閉じたと回答済み。新しい独立コピー room-peer-trial-2026-12-28-GoNSah を全回帰後に起動済み（Room trial P2P A/B、両者visible・自動model入力0確認）。Aの実LLM24枠デッキ／相談累計2・B0を保持、旧HTTP接続は新コピーだけ解除し、旧試遊全保存と接続sidecar原本を残した。Aは「共有内容をもう一度確認する」から新コード発行へ、追加相談不要。起動しても相談／共有／room作成／対戦は自動送信しない。以後本人が操作中なら勝手に再起動・進行しない。正確なpath／稼働状態はCURRENTとprivate running.jsonを再照合する。
 
-Nativeにルール単独JSON受渡し、各世界の保存原cardだけからのLLM構築／不足相談、共有前profile確認、受取側の全人物ローカル対戦、独立裁定サービス・各席のowner/public実LLM protocol・残存側予算での代行／ticket・一手保存→既存声／演出完了ack→次手、双方終了／失敗／上限保存待機・明示再開／記録返却を接続。初期判断枠100（deck相談・代行含む）／明示1〜1000累計設定、rule500・原効果160・board1000・実行6000／packet6200・sidecar16MiB＋128KiB事前予約。正本の限定ルール／効果契約だけ対応し、任意自由文・遠隔声登録共有・archive再選択UI・元人格／記憶反映は未実装。生成中の切断で返答未確定なら不明生成として停止し、安定手間の片方退出での自動代行と区別する。従来のおまかせを実LLM対戦と呼ばない。
-
-新規 `native_shared_cards/client/store/room` と `native_shared_ui/labels`、authored.shared adapter、electron／window／preload／voice／presentation・island UI/CSSを関連所有として読む。元本体saveへ新schemaを加えず人物別sidecar／裁定UUID別に保存。全人物の原定義・全枠／種族・戦略・声subject・登場条件、旧対戦／当時定義・選択／結果／停止再開・原子的backup、設定入口／暦非編集／ページ全体非scroll、本人保存・証拠と全保留は維持。詳細な実検証・失敗run／最終未確認・commit／pushはCURRENT。
-
-追加Node17passは模擬LLMで独立2環境／実loopback HTTP・全人物ローカル終局・秘密投影／待機・停止／失敗／予算・保存／記録を確認。最終関連依存428pass、新画面45checks（全3人物×七言語×二幅42＋保存→演出停止3）、旧reference95・title129、七言語16148messages・JS19構文／文書link13files確認。全登録163files／4290passは `word-verification-SLZqvg` の3782＋別run `jFDDF5` の508で全登録を照合。元019の子process異常終了3221226505とreviewRequiredを残し、手動依存確認・最終source補足を別記しており、一つの固定sourceで全回帰完走したとはしない。詳細は `.local-history/shared-validation-aggregate.json`／`shared-dependency-review.json` とCURRENT。旧sealed全人物rendererの最終状況はCURRENTを優先。実モデル／実TTS・外部HTTPS・複数端末／本人実機の結果ではない。サービスへの配備・受入を未完として引き継ぐ。
-
-再discovery189／pending75／errors0、前回全hash不変。今回ff1deace原3..4の実入力・当時理解／実replyを追加実読し、hash照合で4までのみack。他の過去未読と同原5..18は未読のまま。原一覧は `.local-history/shared-discovery-2026-12-28.json`。最初の大出力／一覧／fixture検証を過去原本の全文読了扱いにしない。
-
-旧sealed関連rendererは冒険家／建築士watch各3checksで終局成功、dealer通常authored18checks成功。一方dealer旧watch `native-sealed-chat-kUSK6X` は停止後zh-CN切替で900秒timeout（checks1・errors0）。失敗を保持し、この観戦経路の完走は未確認／未解決。次は停止後locale切替とisland_uiのowner照合／setLocale応答を一時保存で調べる。今回新方式の全人物45checks成功と混同しない。
+試遊再discovery75pending／errors0、前回sessions情報全一致・追加ackなし。過去ff1deaceは原3..4のみ実読・4までhash ack済、5..18と他の未読は維持。今回private旧A20..25は操作metadataのみ、26..2309未読、旧B1..4もmetadataのみで5..12未読。過去開始文や大出力を一括読了にしない。元save／声3files hash不変、%SystemDrive%/非操作、全保留維持。旧dealer watchの停止後zh-CN timeout（kUSK6X）は未解決、通常dealer18／新renderer48成功で消さない。word文書13件link成功、root索引の既存18anchor切れはHEAD照合済み保留。詳細原記録と以前の経過はCURRENTにあるbackupへの参照を使い、全歴史を再読しない。
 
 ## 実装前の合意記録：交換・LLMルーム対戦（2026-12-28）
 

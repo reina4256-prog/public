@@ -61,7 +61,11 @@ function createReferee({directory,clock=()=>Date.now(),rng,lease=LEASE,offline=O
         if(op==='ack'){if(!Number.isSafeInteger(body.sequence)||body.sequence<v.room.ack[s]||body.sequence>v.room.receipts.length)throw Error('ack');const n=copy(v);n.room.ack[s]=body.sequence;if(body.result===true&&n.room.status==='result')n.room.resultSeen[s]=true;commit(n);return summary(n,s);}
         throw Error('input');
     }
-    return {create,join,invoke};
+    // Main-process replication only. Never exposed through the HTTP/renderer API.
+    function snapshot(id){return copy(load(id));}
+    function install(value){if(!valid(value))throw Error('save');return copy(commit(copy(value)));}
+    function inspect(id,auth){const v=load(id);return summary(v,authenticate(v,auth));}
+    return {create,join,invoke,snapshot,install,inspect};
 }
 function createServer(options){const referee=createReferee(options);
     return http.createServer(async(req,res)=>{res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json; charset=utf-8');
@@ -82,4 +86,4 @@ if(require.main===module){
     const host=args.includes('--host')?at('--host'):'127.0.0.1',port=args.includes('--port')?Number(at('--port')):4188;
     const server=createServer({directory:path.resolve(directory)});server.listen(port,host,()=>console.log('Shared referee listening on '+host+':'+server.address().port));
 }
-module.exports={createReferee,createServer,LEASE,OFFLINE};
+module.exports={createReferee,createServer,validSnapshot:valid,LEASE,OFFLINE};

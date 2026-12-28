@@ -1,5 +1,7 @@
 # ゲーム仕様書インデックス
 
+2026-12-28追加：[NativeのPC間ルーム](core/word_memory_card_game.md#native-shared-card-game)は本人の旧版通信再利用指示と、両PC専用領域への対戦秘密保存の明示承認により、既存Firebase待合せ／WebRTCへ接続。各LLM／通常画面はowner/publicを維持し、旧固定TCG裁定・CPU移行は呼ばない。独立HTTPS方式は維持するが、Railway配備は新PC間方式の必須ではない。実Firebase・実WebRTCの同一PC確認と、遠隔回線／複数端末・実モデル／実TTSの未確認を区別する。詳細／検証は正本・CURRENT、操作はPLAYER_GUIDE。
+
 2026-12-28実装：[自作カードゲーム交換・LLMルーム](core/word_memory_card_game.md#native-shared-card-game)はNative専用の限定契約でルール単独受渡し・各世界の保存カードからのLLM構築／相談・共有前確認・独立裁定サービス・owner/public LLM判断・切断代行／停止再開／記録返却を接続。本人は「自前サーバー準備不可」と訂正したため、自前管理を必須にせず、Railway無料枠・volume／HTTPSの管理型配備候補を準備。接続・外部配備、実モデル／実TTS・実HTTPS／複数端末受入は未完。有料契約の承認なし。現行のおまかせ観戦はプログラム判断のまま。正本が実形式・上限・未対応範囲を所有し、操作はPLAYER_GUIDE、実検証と残件はCURRENT／NEXT先頭。下の相談段階の未実装通知は当時の記録。
 
 2026-12-28相談最終確認：[自作カードゲーム交換・LLMルーム](core/word_memory_card_game.md#native-shared-card-game)の共有プロフィール／事前確認・私的履歴とAPIキーの除外、留守中記録の返却と元人格等の非変更、双方終了／上限／生成失敗時の保存待機・明示再開を本人承認。まだ未実装。次チャット実装開始用の指示文を準備し、詳細はNEXT先頭。下の「未決定」は今回確定した基本動作を除く具体方式を指す。

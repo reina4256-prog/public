@@ -33,6 +33,7 @@ else{
                 const geometry=await evaluate('(()=>{const h=document.getElementById("native-shared-cards"),r=h.getBoundingClientRect(),b=h.querySelector(".shared-body");return {visible:!h.hidden,title:h.querySelector("h2").textContent,inside:r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&r.right<=innerWidth,document:document.documentElement.scrollHeight<=innerHeight+1,scroll:b.scrollHeight>b.clientHeight,trap:document.querySelector("main").firstElementChild.inert,raw:h.textContent.includes("shared.reason."),cards:h.querySelectorAll("[data-instance]").length};})()');
                 assert.ok(geometry.visible&&geometry.inside&&geometry.document&&geometry.scroll&&geometry.trap&&!geometry.raw&&geometry.cards>0,JSON.stringify({person,locale,width,geometry}));
                 assert.equal(geometry.title,require('../../locales/'+locale+'.json')['shared.title']);
+                for(const key of ['shared.peer.create','shared.peer.copy','shared.peer.receive','shared.peer.reconnect'])assert.ok(await evaluate('[...document.querySelectorAll("#native-shared-cards button")].some(b=>b.textContent==='+JSON.stringify(require('../../locales/'+locale+'.json')[key])+')'),key+' '+person+' '+locale);
                 const range=await evaluate('(()=>{const b=document.querySelector("#native-shared-cards .shared-body");b.scrollTop=b.scrollHeight;return b.scrollTop>0;})()');assert.ok(range);
                 checks.push({person,locale,width,height,geometry});if(locale==='ja')fs.writeFileSync(path.join(directory,person+'-'+width+'.png'),await window.webContents.capturePage().then(x=>x.toPNG()));
                 await evaluate('NativeSharedUI.close().then(()=>true)');assert.equal(await evaluate('NativeSharedUI.opened'),false);
@@ -40,12 +41,23 @@ else{
             await evaluate('NativeSharedUI.open('+JSON.stringify(session.load().state)+',()=>{}).then(()=>true)');
             // Hold the first speech after the real missing-voice fallback. A screenshot
             // can outlast the fallback's short display interval on a busy machine.
-            await evaluate('(()=>{const voice=NativeVoiceUI.shared,stop=NativeVoiceUI.stop;NativeVoiceUI.shared=async(...a)=>{const r=await voice(...a);await new Promise(resolve=>window.sharedSmokeRelease=resolve);return r;};NativeVoiceUI.stop=()=>{stop();window.sharedSmokeRelease?.();};})()');
+            await evaluate('(()=>{const voice=NativeVoiceUI.shared,stop=NativeVoiceUI.stop;let epoch=0;NativeVoiceUI.shared=async(...a)=>{const token=epoch,r=await voice(...a);if(token!==epoch)return r;await new Promise(resolve=>window.sharedSmokeRelease=resolve);return r;};NativeVoiceUI.stop=()=>{epoch++;stop();window.sharedSmokeRelease?.();};})()');
             const catalog=require('../../locales/de.json');await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.resume'])+').click();true');
             await until(()=>evaluate('document.getElementById("native-shared-cards").dataset.sharedEvent==="declaration"'));
             const committed=await shared.invoke('status');assert.equal(committed.room.view.revision,1);assert.equal(calls.filter(p=>p.kind==='shared-move').length,1);fs.writeFileSync(path.join(directory,person+'-saved-declaration.png'),await window.webContents.capturePage().then(x=>x.toPNG()));
             await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.pause'])+').click();true');await until(async()=>{const r=await shared.invoke('status');return r.room?.status==='paused';});
             assert.equal((await shared.invoke('status')).room.view.revision,1);checks.push({person,event:'saved step before public declaration; stop during presentation; no second model decision'});await evaluate('NativeSharedUI.close().then(()=>true)');
+            // Simulate the transport's fenced handoff interval at the existing
+            // IPC boundary. Timed renderer polling must not spend a model call
+            // until the real referee reports that authority is ready.
+            const originalInvoke=shared.invoke;let authorityReady=false;
+            shared.invoke=async(op,arg)=>{const r=await originalInvoke(op,arg);if(op==='status'&&r.ok&&r.room)r.room.waitingForAuthority=!authorityReady;return r;};
+            await evaluate('NativeSharedUI.open('+JSON.stringify(session.load().state)+',()=>{}).then(()=>true)');
+            await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.resume'])+').click();true');
+            await sleep(3500);assert.equal(calls.filter(p=>p.kind==='shared-move').length,1);assert.ok(await evaluate('document.getElementById("native-shared-cards").textContent.includes('+JSON.stringify(catalog['shared.peer.handoff'])+')'));
+            authorityReady=true;await until(()=>calls.filter(p=>p.kind==='shared-move').length===2);
+            await evaluate('[...document.querySelectorAll("#native-shared-cards button")].find(b=>b.textContent==='+JSON.stringify(catalog['shared.pause'])+').click();true');await until(async()=>{const r=await shared.invoke('status');return r.room?.status==='paused';});
+            await evaluate('NativeSharedUI.close().then(()=>true)');shared.invoke=originalInvoke;checks.push({person,event:'fenced authority wait does not generate; stable handoff permits one saved next decision'});
             assert.equal(JSON.stringify(session.load().state.game.casino.commands),before);assert.equal(JSON.stringify(session.load().state.game.casino.sealed),own);models+=calls.length;
             window.destroy();session.dispose();shared.dispose();voice.dispose();
         }

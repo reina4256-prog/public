@@ -1,5 +1,7 @@
 # 維持条件と保留の入口
 
+2026-12-28追加：旧Firebase／WebRTCを使う[Native PC間ルーム](../specs/core/word_memory_card_game.md#native-shared-card-game)へ接続。本人は両PC専用領域の対戦秘密保存を承認し、各LLM／通常画面はowner/publicのまま。実Firebase＋実WebRTCの同一PC確認と、離れた回線／複数端末・新経路の実モデル／実TTS／本人受入を区別する。TURNなしのNAT制限、唯一の最新checkpointを持つPCが戻らない場合の再開不能を残す。独立HTTPSの未配備と、旧dealer watch timeout等の全保留は維持する。検証の最新値はCURRENT。
+
 2026-12-28：[ルール交換・LLMルーム](../specs/core/word_memory_card_game.md#native-shared-card-game)は限定契約で実装・検証中。本人は自前サーバー環境がないと訂正し、Railway管理型を候補にしたが接続・配備は未実施。実モデル／実TTS・外部HTTPS／複数端末／実機受入、遠隔の声登録共有、archive再選択UI、改変クライアントの出所証明、任意の自由効果全般は未確認／未実装として残す。確定前の生成を抱えた切断は不明生成として停止し、安定した手の間での片方退出→残存側LLMによる代行と区別する。元の人格／カード・全deck枠・私的記憶／個人saveと全保留を変更しない。今回の実行結果はCURRENT、正本が具体方式と所有境界を持つ。
 
 旧dealer authored watchの停止後zh-CN切替が一時rendererで900秒timeout。通常dealer18checks、他二人物watch、新方式全人物45checksは成功したが、この旧観戦経路の完走は未確認。`native-sealed-chat-kUSK6X` の原timeout／watch-progressを保持し、停止後のlocale保存とUI owner照合を調査する。原因を今回変更／既存不具合のどちらとも断定しない。
