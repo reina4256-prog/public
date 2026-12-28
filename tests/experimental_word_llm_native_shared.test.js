@@ -144,6 +144,43 @@ test('unsupported own cards consult with seven localized character lines, never 
 });
 module.exports.savedWorld=savedWorld;module.exports.model=model;
 
+test('shared deck and both seats reach the existing CLI transport after init, for every character',async t=>{
+    const {EventEmitter}=require('node:events'),{PassThrough}=require('node:stream');
+    const {createResponder}=require('../scripts/experimental/gemini_reply');
+    const directory=temp(t);let dispatched=0;
+    for(const person of ['dealer','adventurer','building']){
+        const world=savedWorld(person),transfer=shared.rulePacket(world),first=shared.resume(shared.join(shared.createRoom(rule,profile('A')),profile('B',person),rng)),second=step(first,{kind:'end'});
+        for(const packet of [shared.deckPacket(world,transfer),shared.deckPacket(world,transfer,{person}),shared.modelPacket(first,'c','en'),shared.modelPacket(second,'n','en')]){
+            const missing=copy(packet);delete missing.id;assert.equal(shared.protocol.valid(missing),false);
+            let child,input='';const responder=createResponder(directory,{protocol:shared.protocol,skipAuthCheck:true,entry:__filename,spawn(){
+                dispatched++;child=new EventEmitter();child.stdin=new PassThrough();child.stdout=new PassThrough();child.stderr=new PassThrough();child.exitCode=null;child.kill=()=>{child.killed=true;};child.stdin.on('data',x=>{input+=x;});return child;
+            }});
+            const before=copy(packet),pending=responder.reply(packet);
+            assert.ok(child,'one explicit send starts the CLI');assert.ok(input.includes(packet.kind));
+            child.stdout.write(JSON.stringify({event:'init'})+'\n');
+            child.stdout.write(JSON.stringify({event:'step_update',step_update:{step_type:'agent_response',text_delta:'reply',state:'DONE'}})+'\n');
+            const proposal=packet.kind==='shared-deck'?{ids:Array(20).fill(packet.cards[0][0]),strategy:'Keep the original cards.'}:{action:{kind:'end'}};
+            child.stdout.write(JSON.stringify({event:'result',result:{status:'SUCCESS',response:JSON.stringify(proposal)}})+'\n');child.exitCode=0;child.emit('close',0);
+            const result=await pending;assert.equal(result.ok,true,JSON.stringify(result));assert.deepEqual(result.proposal,proposal);assert.deepEqual(packet,before);responder.dispose();
+        }
+    }
+    assert.equal(dispatched,12);
+});
+
+test('failed deck generation keeps one debit and gives the child a generation explanation in all seven locales',async t=>{
+    const {createClient}=require('../scripts/experimental/native_shared_client');
+    let index=0;
+    for(const locale of ['ja','en','zh-CN','ru','es-ES','pt-BR','de']){
+        const state=savedWorld(),file=path.join(temp(t),'native-memory.json');state.locale=locale;const original=JSON.stringify(state);fs.writeFileSync(file,original);let calls=0;
+        const responder={cancel(){},async reply(){calls++;return {ok:false,error:['failed','timeout','output'][index++%3]};}};
+        const client=createClient({getState:()=>state,getFile:()=>file,responder,style:()=> '関西弁'});
+        assert.ok((await client.invoke('import',{rule:(await client.invoke('export')).transfer})).ok);
+        const result=await client.invoke('build');assert.equal(result.ok,false);assert.equal(result.error,'generation');
+        assert.ok(result.line.text.includes(require('../locales/'+locale+'.json')['shared.reason.generation']));assert.equal(result.line.speaker,state.character.name);
+        const view=await client.invoke('view');assert.equal(view.calls,1);assert.equal(view.profile,null);assert.equal(view.local,null);assert.equal(calls,1);assert.equal(fs.readFileSync(file,'utf8'),original);client.dispose();
+    }
+});
+
 test('shared trap and optional-draw waits persist; no pending battle is resolved before the owner chooses',()=>{
     let r=room();for(const a of [{kind:'summon',id:'c0',mode:'h',release:[]},{kind:'set',id:'c1'},{kind:'end'},{kind:'summon',id:'n0',mode:'a',release:[]},{kind:'attack',id:'n0',target:'c0'}])r=step(r,a);
     assert.equal(r.match.b.wait.kind,'trap');assert.equal(engine.actor(r.match),'c');assert.equal(shared.observation(r,'n').c.field[0].card,undefined);

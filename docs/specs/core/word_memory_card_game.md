@@ -23,6 +23,8 @@
 - 公開一手記録には連番・revision・判断席／代行者・公開盤面を残し、席別ack以後の未確認分を再接続時に返す。結果確認後もサーバーの原試合・全記録を自動削除せず、本人側には結果と接続情報のarchiveを保存する。archive再選択UI・本来の子への人格／個人的記憶の自動反映は今回含めない。
 - 検証は[VALIDATION](../../word/VALIDATION.md)、操作は[PLAYER_GUIDE](../../word/PLAYER_GUIDE.md)、今回の実行結果／失敗run・未検証範囲はCURRENT／NEXT先頭。模擬LLM・合成音声応答、実loopback TCP、一時保存／非表示rendererの成功を、実モデル／実TTS・外部HTTPS・複数端末／本人実機での成功と読み替えない。
 
+2026-12-28本人試遊の接続修正：`shared-deck` と `shared-move` は既存CLI transportの要求済み判定に必要な非空 `id` を持たせ、protocol入口でも検査する。デッキ相談はUUID、対戦はroom／revision／席の公開識別子で、いずれもpacket6200の検査内に含める。元rule-only JSON・profile・原card／保存schemaは変更しない。欠落時は送信後も未要求と誤判定して `prestart_output` になっていた。model失敗 `failed`／`timeout`／`output` は既存七言語のgeneration相談セリフに対応付け、一般的なinput説明へ落とさない。初回失敗の利用数・原記録は保持し、自動再試行しない。合成CLI streamのinit→応答→resultを既存接続処理で通す回帰を追加し、従来のclient模擬モデルだけで実接続を確認済みとしていた検証不足を区別する。
+
 #### サーバー管理を要求しない配備候補（同日・本人訂正後）
 
 同日の追加希望により、先にPC1台・本人1人でのローカルルーム試遊を準備。実在する本人保存のバイト一致コピー2つを別directory／Electron userData／single-instance lockで起動し、loopbackだけの裁定サービスを共用する。元保存・声設定／registry／予算記録を保持し、試遊側の進行を元へ反映しない。通常版の固定userDataを二重起動して同じ保存を競合させない。2画面表示・保存分離／元hash不変とhealthzを確認したが、本人によるデッキ相談・共有前確認／参加・明示再開はこれからで、実モデル対戦／実TTS成功の証明ではない。私用起動補助と記録場所はCURRENTに残す。製品用の1PC起動ボタンを追加したものではなく、外部配備待ちとは別のローカル試遊経路。操作順は[PLAYER_GUIDE](../../word/PLAYER_GUIDE.md)へ。

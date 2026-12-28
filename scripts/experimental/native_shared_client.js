@@ -26,7 +26,7 @@ function createClient({getState,getFile,responder,style=()=>'',fetcher=fetch}){
         let result;try{result=await responder.reply(packet);}catch(_){result={ok:false,error:'generation'};}
         // A different selected character can never receive this response.
         if(path.join(path.dirname(getFile()),'native-shared-cards-v1.json')!==active)throw Error('stale');
-        const end=copy(current);end.pending=false;save(end);return result;}
+        const end=copy(current);end.pending=false;save(end);return !result.ok&&['failed','timeout','output'].includes(result.error)?{...result,error:'generation'}:result;}
     async function build(person=null){const s=state(),rule=load().rule;if(!rule)throw Error('rules-required');
         const packet=cards.deckPacket(s,rule,{person,style:style(s.game.origin.appearance)}),r=await call(packet);
         if(!r.ok)throw Error(r.error||'generation');const p=r.proposal;

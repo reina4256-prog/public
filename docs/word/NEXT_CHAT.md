@@ -2,6 +2,8 @@
 
 ## 現行：自作カードゲーム交換・LLMルーム実装の引継ぎ（2026-12-28）
 
+本人のA相談1回が `prestart_output` で失敗。ルールは読込／供給済みで、共有packetに `id` がないため既存CLIが送信後も未要求と誤判定する接続不具合を再現し修正。`native_shared_cards` のdeck／moveへpacket文字枠内の要求IDを追加しprotocolでも必須、clientのfailed／timeout／outputを既存generationセリフへ分類。元schema・原card／人物／秘密投影は維持。合成CLI streamを実transportへ通す全人物・本人／人物deckと双方席12経路、七言語失敗セリフ／debit保持を追加。従来の模擬responderだけではこの接続欠落を検出できていなかった。本人が両窓を閉じたと回答後、同じ保存／port・A失敗1／B0を保ち修正版を再起動済み。本人の明示再操作でAの実CLIから24枠の構築を保存し、本人もデッキと共有内容が表示されたと回答。A相談累計2、勝手な相談再送／別モデル切替えなし。次は本人の共有確認／room作成→Bへ招待受取／相談／確認／参加→明示再開。実対戦終局／実TTSは未確認。最終shared19＋CLI22=41pass、renderer45／七言語、全登録163files／4290pass（同じ変更JS snapshot、途中変更0）。全回帰 `word-verification-Pcm1eK` のincompleteは未分類reviewRequired3件によるものとして保持し、手動依存照合は `shared-request-id-dependency-review.json` に別記。詳細／commitはCURRENT。
+
 最新本人希望は、まずPC1台・1人でルーム方式を実際に試すこと。元保存の正確なコピーA/Bを独立したprivate保存・Electron userDataで開き、loopback裁定を起動、2つの可視画面で交換modalと接続先入力まで確認した。元save・声設定等hash不変、準備確認時は両者の相談／判断0/100・room未作成。Aの相談→共有確認／作成→招待をBへ受取→Bの相談／確認／参加→明示再開を本人が操作する。本人が試遊中なら自動で再起動・初期化・代理操作しない。現実のLLM設定・枠／保存声を使う構成だが、実生成・対戦成功は未確認。private補助／原記録の正確な場所と稼働接続先はCURRENT。試遊原記録は通常discoveryと別なので、次は新しいeventsの必要な範囲を実読し、一覧や画面準備を試遊済みとしない。ゲームcode変更なし、PLAYER_GUIDEに1PC操作を追記。外部配備よりこの本人試遊を優先する。
 
 AGENTS／CURRENT／この現行ブロック・routing／OWNERSと[現在の所有正本](../specs/core/word_memory_card_game.md#native-shared-card-game)だけを入口にする。本人から実装開始指示あり。最初の自前HTTPS案は本人の準備環境がないため必須条件から外し、管理型ホスティング案へ進む。接続先はまだ未配備。既存Firebaseや旧P2Pに接続しない。
