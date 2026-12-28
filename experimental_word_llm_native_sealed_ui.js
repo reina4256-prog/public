@@ -82,5 +82,5 @@
             }}finally{if(playback===p)finish();}return true;
         })();return p.done;
     }
-    window.NativeSealedUI={render,prepare,present,finish,visible,projection(m){return playback?.view||{result:m.b.result,c:{hp:m.b.c.h},n:{hp:m.b.n.h}};},get pending(){return !!playback;},text:t,notice(value){noticeKey=value;key='';},reset(){finish(false);game=null;key='';dismissed='';if(host)host.hidden=true;document.body.classList.remove('native-sealed-active');}};
+    window.NativeSealedUI={render,renderCard:describe,prepare,present,finish,visible,projection(m){return playback?.view||{result:m.b.result,c:{hp:m.b.c.h},n:{hp:m.b.n.h}};},get pending(){return !!playback;},text:t,notice(value){noticeKey=value;key='';},reset(){finish(false);game=null;key='';dismissed='';if(host)host.hidden=true;document.body.classList.remove('native-sealed-active');}};
 })();

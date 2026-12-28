@@ -16647,5 +16647,7 @@
   "shared.peer.handoff": "A conexão com o adversário caiu. Estou verificando se posso assumir a partida salva. Nenhuma nova decisão ocorrerá até concluir.",
   "相手との通信が途切れたので、保存済みの対戦を引き継げるか確認しています。確認が終わるまで次の判断は行いません。": "A conexão com o adversário caiu. Estou verificando se posso assumir a partida salva. Nenhuma nova decisão ocorrerá até concluir.",
   "shared.reason.receipt-wait": "O adversário ainda não confirmou o resultado. Estou mantendo a conexão e os registros desta sala. Antes de ir para outra, deixe que ele reconecte e confira os registros.",
-  "相手の結果確認がまだなので、このルームの接続と記録を保管して待っているよ。新しいルームへ移る前に、相手が再接続して記録を確認できるようにしておこう。": "O adversário ainda não confirmou o resultado. Estou mantendo a conexão e os registros desta sala. Antes de ir para outra, deixe que ele reconecte e confira os registros."
+  "相手の結果確認がまだなので、このルームの接続と記録を保管して待っているよ。新しいルームへ移る前に、相手が再接続して記録を確認できるようにしておこう。": "O adversário ainda não confirmou o resultado. Estou mantendo a conexão e os registros desta sala. Antes de ir para outra, deixe que ele reconecte e confira os registros.",
+  "shared.setup": "Conexão e conteúdo compartilhado",
+  "接続と共有内容": "Conexão e conteúdo compartilhado"
 }

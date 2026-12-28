@@ -16647,5 +16647,7 @@
   "shared.peer.handoff": "The peer connection ended. I’m checking whether the saved match can be taken over. No next decision will run until this check finishes.",
   "相手との通信が途切れたので、保存済みの対戦を引き継げるか確認しています。確認が終わるまで次の判断は行いません。": "The peer connection ended. I’m checking whether the saved match can be taken over. No next decision will run until this check finishes.",
   "shared.reason.receipt-wait": "The other player has not confirmed the result yet. I’m keeping this room connection and its records. Let them reconnect and review the records before moving to a new room.",
-  "相手の結果確認がまだなので、このルームの接続と記録を保管して待っているよ。新しいルームへ移る前に、相手が再接続して記録を確認できるようにしておこう。": "The other player has not confirmed the result yet. I’m keeping this room connection and its records. Let them reconnect and review the records before moving to a new room."
+  "相手の結果確認がまだなので、このルームの接続と記録を保管して待っているよ。新しいルームへ移る前に、相手が再接続して記録を確認できるようにしておこう。": "The other player has not confirmed the result yet. I’m keeping this room connection and its records. Let them reconnect and review the records before moving to a new room.",
+  "shared.setup": "Connection and shared details",
+  "接続と共有内容": "Connection and shared details"
 }

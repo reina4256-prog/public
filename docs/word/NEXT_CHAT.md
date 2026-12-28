@@ -2,15 +2,15 @@
 
 ## 現行：自作カードゲーム交換・LLMルーム実装の引継ぎ（2026-12-28）
 
-最新の本人試遊でB構築／参加成功後の再開クリックが定期status中に破棄される不具合を再現・修正。UIで本人操作1件をstatus終了後に実行し、停止／閉じる／失敗時は取消、明示再開で最新roomを取得する。全人物・七言語60画面checks／合成model12・TTS0、全回帰E45o93の163files／4290pass・pending／未実行0・七言語16159成功。静的未分類2件の機械incompleteは保持、手動依存レビュー／最終runtime hash一致を別記。修正後の同保存2窓を起動済み、再接続／再開・LLM送信は本人操作。発行／稼働・未検証の詳細はCURRENT先頭。
+最新の本人試遊は実LLM応答2件の保存後、演出中statusと完了ackが競合してbusy停止。heartbeatを1件に制限し、完了ackをその応答後へ直列化した。前回の再開クリック待機・停止／閉じる取消も保持。本人は両試遊窓を閉じたと回答し、ソロ同様の対面盤面を希望。参加後は上に相手、中央に双方の場／伏せ、下に自分の手札をowner/public viewだけで表示し、既存カード描画を共用する。「接続と共有内容」を折り畳み、再接続・再開・停止・結果操作を別に残す。最終shared-renderer-evPgd1は全3人物×七言語×3幅の盤面／準備126＋既存保存／待機18＋heartbeat3＝147checks／errors0、合成model15／TTS0。旧ソロ全人物18／19／19checksも成功（模擬model／WAV）。全回帰lo3lcuは32checks全passed・全登録163files／4290pass、fail/cancel/skip/todo／pending／未実行0、七言語16160。機械incompleteは静的未分類6filesのreviewRequiredで、原flagを保持しpeer-battle-dependency-review.jsonへ手動依存レビューを別記。全14変更runtime／工具hash一致。発行／稼働・未検証の最終状態はCURRENT先頭。
 
 AGENTS／CURRENT先頭・routing／OWNERSから[交換正本](../specs/core/word_memory_card_game.md#native-shared-card-game)と必要依存だけを読む。本人の最新指示で、旧Firebase匿名認証・RTDB待合せ／公開STUN・WebRTCを再利用する明示入口を追加。本人は両PC専用対戦領域に両者の秘密を保存することを承認、各LLM／通常画面はowner/public分離。旧固定TCG裁定・CPU判断・巻戻しには代替しない。コード発行／copy／受取→各自の保存カード構築／共有確認／参加・明示再接続を実装。RTDBは署名付きSDP/ICE・server時刻lease／番号／hashだけ、秘密checkpointは専用PC領域。両側candidate保存→witness確定、最新不足／不明生成／双方終了／上限・失敗は保存待機、明示再開。現在1ルームずつ、双方の結果確認まで接続・記録を保持する。
 
 人物別原カード／全デッキ枠・人格／戦略／登場条件・保存声、秘密／伏せ・罠・任意選択待ち、一手保存→声／演出→次手、原子的backup／容量予約・既存予算を維持。相手PC所有者の保存閲覧までは防げない。声登録移転・任意自由効果・元人格／私的記憶への自動反映・並列ルーム／archive再選択UIは未実装。独立HTTPS方式は折畳みに保持、新PC間方式に自前サーバー／Railwayを要求しない。公開STUNのみで回線間接続は未保証。
 
-最終関連Node30pass、全3人物×七言語×2幅＋保存／演出停止・引継ぎ待機のrenderer48checks／errors0（shared-renderer-3g8SIz、合成model12／TTS0）、全人物の実WebRTC＋模擬Firebase3checks（peer-rtc-jiJtyI）成功。実Firebase＋実WebRTC同一PCで一手保存／通知遅延待機／lease引継ぎ／元側新processの明示再接続・記録返却／試験待合せ削除5checks成功（peer-real-handoff-12NTSe）。新経路の実LLM／実TTS・離れた回線／複数実機・本人受入は未確認。全回帰word-verification-dCsSAiは全登録163files／4290pass・fail/cancel/skip/todo0・pending／未実行0、七言語16159成功。shared追加30件は登録外の別途成功。機械incompleteは未分類15件で、原flagを保持してpeer-dependency-review.jsonへ依存照合を別記。runtime変更0、文書の最終再検査／発行はCURRENTへ。途中3全回帰はsource修正で中断した原記録を保持し完了扱いにしない。
+接続実装時の先行証拠（今回は再実行していない）：関連Node30pass、全人物の実WebRTC＋模擬Firebase3checks（peer-rtc-jiJtyI）、実Firebase＋実WebRTC同一PCの一手保存／通知遅延待機／lease引継ぎ／元側新processの明示再接続・記録返却／試験待合せ削除5checks（peer-real-handoff-12NTSe）。shared追加30件は登録4290の外。実モデルは今回の本人試遊で構築・参加／保存2手までを確認、終局・実TTS・離れた回線／複数実機の受入は未確認。先行の失敗・中断と今回source不一致／メモリ不足で止めた原記録も保持し、最終成功と混ぜない。
 
-本人の現在の試遊は room-peer-trial-2026-12-28-GoNSah。A24枠・相談累計2、B25枠・相談1、参加済み同room／paused ready／used0と最新checkpoint345を保持。本人が両P2P窓を閉じたと回答後、同じ保存・portで修正版を再起動済み、両画面visible・新model入力0、profile／remote非変更を確認。次は両側の明示再接続→記録確認・明示再開。初回のconnectionセリフは未再接続の状態。招待受取・再作成／再相談をやり直さない。現在の稼働・検証・発行はCURRENT先頭とprivate running.jsonをfresh照合し、本人が試遊中なら勝手に再起動しない。
+本人の現在の試遊は room-peer-trial-2026-12-28-GoNSah。A24枠・利用累計3、B25枠・利用2、参加済み同room／revision4／used2・保存2手と最新checkpoint391を保持。今回閉窓後copyはpeer-heartbeat-before-restart/。旧ready時点へ戻さない。全検証後、同じ保存・portで修正版を再起動済み。両ready fresh／visible・新model入力0、profile／remote／全peerファイルhash一致、元本編／声3files不変。試遊本体の通常再開による不在報告・時計／巡回予約等の差分だけを別記し、byte不変とはしない。fresh skyで両画面を確認し、接続detailsだけ畳んだ。次は両側の明示再接続→記録確認・明示再開。初回connectionセリフは未再接続の状態。招待受取・再作成／再相談をやり直さず、こちらで自動再接続／LLM判断を送らない。現在の稼働・検証・発行はCURRENT先頭とprivate running.jsonをfresh照合し、本人が試遊中なら勝手に再起動しない。
 
 試遊再discovery75pending／errors0、前回sessions情報全一致・追加ackなし。過去ff1deaceは原3..4のみ実読・4までhash ack済、5..18と他の未読は維持。今回private旧A20..25は操作metadataのみ、26..2309未読、旧B1..4もmetadataのみで5..12未読。過去開始文や大出力を一括読了にしない。元save／声3files hash不変、%SystemDrive%/非操作、全保留維持。旧dealer watchの停止後zh-CN timeout（kUSK6X）は未解決、通常dealer18／新renderer48成功で消さない。word文書13件link成功、root索引の既存18anchor切れはHEAD照合済み保留。詳細原記録と以前の経過はCURRENTにあるbackupへの参照を使い、全歴史を再読しない。
 

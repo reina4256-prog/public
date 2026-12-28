@@ -16647,5 +16647,7 @@
   "shared.peer.handoff": "Die Verbindung zum Gegner wurde getrennt. Ich prüfe, ob die gespeicherte Partie übernommen werden kann. Bis dahin erfolgt keine weitere Entscheidung.",
   "相手との通信が途切れたので、保存済みの対戦を引き継げるか確認しています。確認が終わるまで次の判断は行いません。": "Die Verbindung zum Gegner wurde getrennt. Ich prüfe, ob die gespeicherte Partie übernommen werden kann. Bis dahin erfolgt keine weitere Entscheidung.",
   "shared.reason.receipt-wait": "Der Gegner hat das Ergebnis noch nicht bestätigt. Ich bewahre die Verbindung und Aufzeichnungen dieses Raums auf. Lass ihn vor einem neuen Raum wieder verbinden und die Aufzeichnungen prüfen.",
-  "相手の結果確認がまだなので、このルームの接続と記録を保管して待っているよ。新しいルームへ移る前に、相手が再接続して記録を確認できるようにしておこう。": "Der Gegner hat das Ergebnis noch nicht bestätigt. Ich bewahre die Verbindung und Aufzeichnungen dieses Raums auf. Lass ihn vor einem neuen Raum wieder verbinden und die Aufzeichnungen prüfen."
+  "相手の結果確認がまだなので、このルームの接続と記録を保管して待っているよ。新しいルームへ移る前に、相手が再接続して記録を確認できるようにしておこう。": "Der Gegner hat das Ergebnis noch nicht bestätigt. Ich bewahre die Verbindung und Aufzeichnungen dieses Raums auf. Lass ihn vor einem neuen Raum wieder verbinden und die Aufzeichnungen prüfen.",
+  "shared.setup": "Verbindung und geteilte Inhalte",
+  "接続と共有内容": "Verbindung und geteilte Inhalte"
 }
