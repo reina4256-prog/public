@@ -23,15 +23,6 @@
             await window.NativeSealedUI.present(state.turns.at(-1).id,()=>epoch===watchEpoch&&allowed());token=r.autoplay;
         }}finally{api.cancel();window.NativeSealedUI.notice(null);meters();}
     }
-    const calendarZone=$('calendar-zone'),calendarHemisphere=$('calendar-hemisphere');
-    for(const zone of ['UTC',...(Intl.supportedValuesOf?.('timeZone')||[])]){const o=document.createElement('option');o.value=zone;o.textContent=zone;o.dataset.i18nSkip='';calendarZone.append(o);}
-    function renderCalendar(){const settings=state?.game?.calendarSettings||NativeCalendar.defaults();
-        if(![...calendarZone.options].some(o=>o.value===settings.zone)){const o=document.createElement('option');o.value=o.textContent=settings.zone;o.dataset.i18nSkip='';calendarZone.append(o);}
-        calendarZone.value=settings.zone;calendarHemisphere.value=settings.hemisphere;}
-    async function saveCalendar(){if(busy||blocked||!state?.game){renderCalendar();return;}const owner=state;calendarZone.disabled=calendarHemisphere.disabled=true;
-        try{const r=await api.calendarSettings({zone:calendarZone.value,hemisphere:calendarHemisphere.value},$('locale').value);if(state===owner){if(r.ok){state=r.state;$('calendar-status').textContent=t('日時と季節の設定を保存しました。');}else{$('calendar-status').textContent=t('設定を保存できませんでした。');renderCalendar();}}}
-        catch(_){$('calendar-status').textContent=t('設定を保存できませんでした。');renderCalendar();}finally{calendarZone.disabled=calendarHemisphere.disabled=false;}}
-    calendarZone.onchange=calendarHemisphere.onchange=saveCalendar;
     const status=s=>{$('status').textContent=$('title-status').textContent=t(s);$('status').hidden=screen==='title';};
     const warmup=()=>{if(screen==='play'&&!blocked&&!busy&&!paused&&!document.hidden&&state?.game&&!$('chat-view').hidden&&!reference.opened)void api.warmup().catch(()=>{});};
     function el(tag,parent,text,cls,literal=false){const n=document.createElement(tag);if(text!==undefined)n.textContent=literal?text:t(text);if(cls)n.className=cls;if(literal)n.dataset.i18nSkip='';parent.append(n);return n;}
@@ -47,12 +38,12 @@
         return article;
     }
     function showQuestion(){
-        screen='questions';$('entry').hidden=true;document.body.classList.add('entry-active');
+        screen='questions';window.NativeVoiceUI.stop();void api.voiceSetup(null);$('entry').hidden=true;document.body.classList.remove('play-active');document.body.classList.add('entry-active');
         $('questions').hidden=false;$('setup').hidden=true;$('play').hidden=true;
         const data=ExperimentalWordStartQuestions.questions[question];$('question-count').textContent=t('{{0}} / {{1}}',question+1,7);$('question-text').textContent=t(data.text);
         $('question-choices').replaceChildren();data.choices.forEach((choice,index)=>{const b=el('button',$('question-choices'),choice);b.type='button';b.onclick=()=>{answers[question]=index;if(question===6){$('questions').hidden=true;$('setup').hidden=false;
                     if(state&&!startingNew){$('name').value=state.character.name;$('self').value=state.character.self;$('player').value=state.character.player;for(const id of ['name','self','player'])$(id).readOnly=true;}
-                    screen='setup';window.NativeVoiceUI.mount($('setup-voice'),ExperimentalWordStartQuestions.resolve(answers).appearance,$('locale').value);preview();drawDocument($('setup'),7);drawSignature();}else{question++;showQuestion();}};});
+                    screen='setup';window.NativeVoiceUI.lock(true);void api.voiceSetup([...answers]).then(r=>{if(screen==='setup')window.NativeVoiceUI.lock(!r.ok);});window.NativeVoiceUI.mount($('setup-voice'),ExperimentalWordStartQuestions.resolve(answers).appearance,$('locale').value);preview();drawDocument($('setup'),7);drawSignature();}else{question++;showQuestion();}};});
         drawDocument($('questions'),question);window.GameI18n.localizeTree($('questions'));$('question-text').focus();
     }
     // Same cyan document geometry as the original onboarding. Never a game object.
@@ -77,9 +68,8 @@
     $('signature-clear').onclick=()=>{if(busy||blocked)return;strokes=[];pointer=null;drawSignature();};
     $('question-retry').onclick=()=>{if(busy||blocked)return;answers=[];question=0;strokes=[];pointer=null;showQuestion();};
     async function showTitle(){if(busy)return;failureSpeech=null;passage.cancel();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();api.cancel();const left=await api.leave();if(!left.ok){blocked=true;status(errors.save);return;}void api.pulse(true);screen='title';startingNew=false;
-        reference.close();reference.dismiss();window.NativeSealedUI?.reset();window.NativeCasinoUI?.reset();document.body.classList.add('entry-active');$('entry').hidden=false;for(const id of ['questions','setup','play','character-picker'])$(id).hidden=true;
+        reference.close();reference.dismiss();window.NativeSealedUI?.reset();window.NativeCasinoUI?.reset();document.body.classList.remove('play-active');document.body.classList.add('entry-active');$('entry').hidden=false;for(const id of ['questions','setup','play','character-picker'])$(id).hidden=true;
         $('logo').hidden=true;$('title-menu').hidden=false;$('continue-game').hidden=!state;$('new-game').hidden=false;
-        $('voice-menu').hidden=$('calendar-menu').hidden=!state?.game;if(state?.game){window.NativeVoiceUI.mount($('title-voice'),state.game.origin.appearance,$('locale').value);renderCalendar();}
         status('');$(state?'continue-game':'new-game').focus();}
     $('logo').onclick=showTitle;
     $('new-game').onclick=()=>{if(blocked||busy)return;startingNew=true;answers=[];question=0;strokes=[];pointer=null;for(const id of ['name','self','player']){$(id).value='';$(id).readOnly=false;}showQuestion();};
@@ -94,13 +84,12 @@
         $('input').focus();const owner=state;void api.load().then(r=>{if(r.ok&&r.state&&state===owner&&screen==='play')state=r.state;});warmup();});
     window.addEventListener('native-practice-modal',()=>{busy=true;$('play').inert=true;$('locale').disabled=true;});
     window.addEventListener('native-practice-update',event=>{if(screen==='play'&&state?.game){state={...state,game:event.detail};window.NativePracticeUI.sync(state.game,state.character.name);meters();}});
-    $('voice-menu').ontoggle=()=>{if($('voice-menu').open&&!busy&&screen==='title'&&state?.game&&$('voice-panel').parentElement!==$('title-voice'))window.NativeVoiceUI.mount($('title-voice'),state.game.origin.appearance,$('locale').value);};
     async function resumeCharacter(id){if(busy||blocked)return;failureSpeech=null;busy=true;window.NativeVoiceUI.stop();try{const r=await api.selectCharacter(id);if(!r.ok){status(errors[r.error]||errors.failed);return;}state=r.state;startingNew=false;answers=[];question=0;strokes=[];pointer=null;
         $('locale').value=state.locale;window.GameI18n.setLanguage(state.locale);if(state.game){const entered=await api.enter();if(!entered.ok){status(errors.save);return;}state=entered.state;paused=false;render();const owner=state;resuming=true;void api.resumeReport().then(report=>{const allowed=resuming;resuming=false;if(!allowed||screen!=='play'||state!==owner||document.hidden)return;if(report.state){state=report.state;render();}if(report.resume&&!paused&&!$('input').value.trim())window.NativeVoiceUI.resume(report.resume);}).catch(()=>{resuming=false;status(errors.failed);});}else showQuestion();
         }catch(_){status(errors.failed);}finally{busy=false;warmup();}}
     $('continue-game').onclick=async()=>{if(blocked||busy||!state)return;busy=true;try{const r=await api.characters();if(!r.ok){status(errors.save);return;}
         if(r.characters.length<=1){busy=false;await resumeCharacter(r.characters[0]?.id||'original');return;}
-        $('new-game').hidden=$('continue-game').hidden=true;$('voice-menu').hidden=$('calendar-menu').hidden=true;$('character-picker').hidden=false;$('character-list').replaceChildren();
+        $('new-game').hidden=$('continue-game').hidden=true;$('character-picker').hidden=false;$('character-list').replaceChildren();
         for(const [i,character]of r.characters.entries()){const b=el('button',$('character-list'),'#'+(i+1)+' '+character.name,'',true);b.type='button';b.onclick=()=>void resumeCharacter(character.id);}
         window.GameI18n.localizeTree($('character-picker'));$('character-list').querySelector('button')?.focus();
         }catch(_){status(errors.failed);}finally{busy=false;}};
@@ -115,8 +104,7 @@
     }
     function render(){
         if(!state?.game){showQuestion();return;}
-        screen='play';$('entry').hidden=true;document.body.classList.remove('entry-active');
-        renderCalendar();
+        screen='play';$('entry').hidden=true;document.body.classList.remove('entry-active');document.body.classList.add('play-active');
         $('questions').hidden=$('setup').hidden=true;$('play').hidden=false;$('character-name').textContent=state.character.name;$('nameplate').textContent=state.character.name;
         $('chat-view').prepend($('voice-status'));
         const a=state.game.absence,reunions=[...(a?.reportHistory||[]),...(a?.report?[a.report]:[])].filter(r=>r.text),entries=[...state.turns.filter(t=>t.world),...reunions].sort((a,b)=>a.at-b.at);
@@ -246,7 +234,7 @@
     $('cancel').onclick=()=>{passage.cancel();finishBattle();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();api.cancel();};$('pause').onclick=()=>{finishBattle();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();paused=!paused;meters();if(paused&&!busy)api.cancel();else warmup();};
     for(const tab of ['chat','diary','stars'])$('tab-'+tab).onclick=()=>{reference.close();reference.dismiss();finishBattle();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();for(const name of ['chat','diary','stars']){$(name+'-view').hidden=name!==tab;$('tab-'+name).setAttribute('aria-pressed',String(name===tab));}$('workspace').classList.toggle('reading',tab!=='chat');renderPanels();if(tab!=='chat'&&!busy)api.cancel();else warmup();};
     $('input').addEventListener('focus',warmup);$('input').addEventListener('input',()=>{interruptResume();finishBattle();window.NativeVoiceUI.stop();warmup();});
-    $('locale').value=window.GameI18n.language;$('locale').onchange=()=>{finishBattle();window.NativeVoiceUI.stop();window.GameI18n.setLanguage($('locale').value);if(screen==='play'&&state?.game){render();void saveCalendar();}else if(screen==='title'&&state?.game){window.NativeVoiceUI.mount($('title-voice'),state.game.origin.appearance,$('locale').value);renderCalendar();}else if(!$('questions').hidden)showQuestion();else if(screen==='setup')window.NativeVoiceUI.mount($('setup-voice'),ExperimentalWordStartQuestions.resolve(answers).appearance,$('locale').value);};
+    $('locale').value=window.GameI18n.language;$('locale').onchange=async()=>{finishBattle();window.NativeVoiceUI.stop();const locale=$('locale').value;window.GameI18n.setLanguage(locale);if(screen==='play'&&state?.game){render();const owner=state;try{const r=await api.setLocale(locale);if(state===owner){if(r.ok)state=r.state;else status(errors[r.error]||errors.save);}}catch(_){status(errors.save);}}else if(!$('questions').hidden)showQuestion();else if(screen==='setup')window.NativeVoiceUI.mount($('setup-voice'),ExperimentalWordStartQuestions.resolve(answers).appearance,locale);};
     window.NativeScene.load();const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     $('bgm-volume').value=window.GameSettings.getBgmVolume();$('bgm-volume').oninput=()=>window.audioManager.setVolume($('bgm-volume').value);
     async function frame(time){

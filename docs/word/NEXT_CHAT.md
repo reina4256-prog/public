@@ -1,6 +1,20 @@
 # 次チャットの開始文
 
-## 現行：カードブック・現在地案内・90秒の申し出（2026-12-28）
+## 現行：設定入口の限定・ページ全体スクロール撤去（2026-12-28）
+
+AGENTS.md／CURRENT／ここの現行ブロック、routing／OWNERSに従い、関連する正本・依存だけ読む。試遊は再discoveryし、必要な未読原本だけ範囲実読する。過去開始文を一括読了にしない。
+
+本人最新指示により、タイトルにも声／日時と季節を置かない。この子の声（ON/OFF・作成試聴・録音／電話を含む）は「はじめから」の七問後・署名前setupだけ。voice_ui.mountとnative_windowの一時setupSpecies／七問照合で制限し、タイトル復帰・本人選択／入場・新規保存成功・再読込で解除する。旧声／作成候補・11姿／同じ姿の共通設定を保持し、既存本人は保存声で続行。暦編集はUI／preloadから撤去、旧session／IPCでも無変更拒否。旧game.calendarSettingsと当時snapshotは保持し、setLocaleだけ独立保存する。[正本](../specs/core/word_llm_native_system.md#native-title-settings)。
+
+ページ全体をスクロールさせず、通常playも世界・会話／入力をviewport内へ配置。長い会話・日記等は内部領域で扱う。小画面の対戦待ち入力も補正。[下部の「思い出とカード遊び」全panel](../specs/core/word_memory_card_game.md#card-book-proposal)は生成せず、保存原album／commands／全履歴・原定義／全deck枠と対戦表示は保持する。カードブックと「今できることを教えて」の案内・承認済み90秒申し出は継続。
+
+関連rendererはsmoke_native_title_settings（全3人物・七言語・1200/720×850と420×560）、own_voice／phone_mic（合成録音）、referenceとsealedの従来経路。VALIDATIONに従う全回帰・構文／i18nと保存コピーでの実行結果、失敗原証拠・未確認／発行結果はCURRENTへ記録する。実モデル／実TTS・本人実機を模擬成功と同一視しない。既存声・秘密／全待機・観戦音声順・結果確認／停止再開・原子的backup・全保留と交換済み両コンパス等は保持、%SystemDrive%/非操作。
+
+再discovery189sessions／pending75／errors0。前回pending73のhash変更なし。新規2件はplayer入力なし。d3681cf4原2..3のresume packet／実replyだけ実読、両sessionの原1manifestと過去の未読は未読、prefix ackなし。下のブロックは当時記録であり、タイトル設定保持の文は今回最新指示を優先する。
+
+検証は全登録163files／4290tests通過（失敗・skip等／pending0）、最終title129／reference標準95・小画面42、合成録音／電話・全人物watch-tailを確認。rawの静的分類外／実読未登録incompleteと全Node成功・手動依存レビューは分離し、最終source単一snapshot全回帰／実モデル・実TTS・本人実機とは呼ばない。最終commit／通常push・詳細原証拠はCURRENTへ記録する。
+
+## 維持する前回実装：カードブック・現在地案内・90秒の申し出（2026-12-28）
 
 AGENTS.md、CURRENT、ここの現行ブロック、routing／OWNERSに従い、今回必要な正本と依存だけ読む。試遊を再discoveryし、必要な未読原本を範囲指定で実読する。過去開始文を一括読了にしない。本人の今回実装依頼で以下を接続した。最終検証と発行結果・未完了はCURRENTを優先する。
 

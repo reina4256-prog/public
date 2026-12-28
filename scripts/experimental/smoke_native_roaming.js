@@ -14,6 +14,7 @@ if(!process.versions.electron){const env={...process.env};delete env.ELECTRON_RU
     const evaluate=code=>window.webContents.executeJavaScript(code),until=async code=>{for(let i=0;i<1400;i++){if(await evaluate(code))return;await sleep(30);}throw Error('Timed out '+code);};
     const capture=async name=>{await sleep(180);fs.writeFileSync(path.join(directory,name),(await window.webContents.capturePage()).toPNG());};
     function initial(){let s=core.create({name:'Beat',self:'I',player:'you'},'en',[0,0,0,0,0,0,0],require('./native_island').createIsland());
+        s.game.calendarSettings={zone:'Asia/Tokyo',hemisphere:'language'};
         const target=core.game.practice.targets(s.game).find(t=>t.reachable).id;
         for(const [input,fields]of [['Which?',{focus:{targetId:target,quote:'Which?'}}],['Yes',{confirmation:{targetId:target,quote:'Yes'}}],['walk there',{action:{kind:'walk',targetId:target,quote:'walk there'}}]]){
             const b=core.begin(s,input,'en',now);s=core.finish(b.state,b.packet.id,b.state.revision,{reply:'Ready.',interpretation:{kind:'request',summary:'Received.'},memories:[],references:[],terms:[],action:null,focus:null,confirmation:null,...fields});}
@@ -30,17 +31,14 @@ if(!process.versions.electron){const env={...process.env};delete env.ELECTRON_RU
         assert.equal(await evaluate('Boolean(images.adventurer)'),false,'the outdoor renderer never loads an NPC portrait');
         assert.equal(Object.hasOwn(core.game.supply(session.load().state.game),'adventurer'),false,'no outdoor location is supplied to the companion');
         checks.push('outdoor field hides the adventurer portrait and location metadata while preserving the private stay');
-        await evaluate('document.getElementById("calendar-menu").open=true');
         for(const locale of core.locales)for(const width of [1160,420]){window.setSize(width,850);
             await evaluate('document.getElementById("locale").value='+JSON.stringify(locale)+';document.getElementById("locale").dispatchEvent(new Event("change"))');
-            await until('!document.getElementById("calendar-zone").disabled');
-            const catalog=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../locales',locale+'.json'),'utf8'));
-            assert.equal(await evaluate('document.querySelector("#calendar-menu summary").textContent'),catalog['日時と季節']);
-            assert.ok(await evaluate('(()=>{const r=document.getElementById("calendar-zone").getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})()'));
+            await until('(async()=> (await nativeMemory.load()).state.locale==='+JSON.stringify(locale)+')()');
+            assert.equal(await evaluate('document.querySelector("#calendar-menu,#calendar-zone,#calendar-hemisphere")'),null);
+            assert.deepEqual(session.load().state.game.calendarSettings,{zone:'Asia/Tokyo',hemisphere:'language'});
             if(locale==='ja')await capture('calendar-'+width+'.png');}
-        checks.push('seven locales and two widths: localized region/hemisphere settings fit the screen and persist without generation');
-        await evaluate('document.getElementById("locale").value="pt-BR";document.getElementById("locale").dispatchEvent(new Event("change"))');await until('!document.getElementById("calendar-zone").disabled');
-        await evaluate('document.getElementById("calendar-zone").value="Asia/Tokyo";document.getElementById("calendar-zone").dispatchEvent(new Event("change"))');await until('!document.getElementById("calendar-zone").disabled');
+        checks.push('seven locales and two widths: no editable calendar; language changes preserve saved region/hemisphere without generation');
+        await evaluate('document.getElementById("locale").value="pt-BR";document.getElementById("locale").dispatchEvent(new Event("change"))');await until('(async()=> (await nativeMemory.load()).state.locale==="pt-BR")()');
         assert.equal(session.load().state.locale,'pt-BR');assert.equal(requests.length,0);assert.equal(session.load().state.game.walk.roaming.nextAt,deadline);
         await evaluate('document.getElementById("input").value="walk there";document.getElementById("compose").requestSubmit()');
         for(let i=0;i<1400&&!release;i++)await sleep(30);assert.ok(release);const normal=requests.find(p=>p.input),offer=requests.find(p=>p.stage==='offer');

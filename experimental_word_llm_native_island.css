@@ -14,7 +14,6 @@ body.native-reference-active{overflow:hidden}.native-reference-active #play{posi
 @media(max-width:1000px){.world-layout{grid-template-columns:minmax(0,1fr)}#terrarium{max-width:800px;width:100%;margin:auto}#conversation{max-height:260px}}@media(max-width:600px){#terrarium{border-width:7px}.console{padding:10px}#bubble{max-height:110px}.night{padding:12px}.night text{font-size:18px}}
 
 /* The opening document keeps its original cyan treatment, separate from the island. */
-#calendar-menu select{display:block;max-width:100%;width:min(100%,36rem);margin:8px 0 16px}#calendar-menu p{overflow-wrap:anywhere}
 
 body.entry-active{background:radial-gradient(ellipse at 50% 40%,#102635,#030912 70%)}
 .entry-active main{max-width:none;min-height:100dvh;padding:12px;display:grid;place-content:center}
@@ -28,10 +27,6 @@ body.entry-active{background:radial-gradient(ellipse at 50% 40%,#102635,#030912 
 #title-menu button{background:transparent;border:0;color:white;text-shadow:inherit;font-size:clamp(18px,2.8vw,36px);font-weight:bold}
 #title-menu button:hover{color:#ffd700}
 #title-menu{overflow:auto}
-#title-menu>details{flex-shrink:0;width:min(90vw,640px);max-height:45dvh;overflow:auto;text-align:left;text-shadow:none;color:#e2d5b1;background:#10232a;border:1px solid #a99765;border-radius:8px;padding:8px;margin-top:6px}
-#title-menu>details p{font-size:1rem;font-style:normal;margin:8px 0}
-#title-menu>details button{font-size:1rem;text-shadow:none;color:#e2d5b1;border:1px solid #a99765;border-radius:6px}
-#title-voice #voice-panel{color:#344c48}#title-voice #voice-panel button{color:#fff8e9;background:#344c48}
 #title-menu #title-status{font-style:normal;font-size:16px;line-height:1.5;max-width:min(90vw,600px);margin:10px 0 0;color:#fff4d6;text-shadow:0 1px 4px #000}#title-status:empty{display:none}
 #character-picker{max-width:min(90vw,600px);padding:16px;background:#081624ed;border:1px solid #83e8ff66;border-radius:8px;text-shadow:none;max-height:65dvh;overflow:auto;text-align:left}#character-picker h2{font-size:clamp(18px,3vw,28px);color:#dbf6ff;margin:0 0 12px}#character-list{display:grid;gap:8px}#character-picker button{font-size:clamp(16px,2.3vw,24px);text-align:left;overflow-wrap:anywhere;width:100%;min-height:44px}#character-list button{border:1px solid #83e8ff44;background:#153847}#picker-back{margin-top:12px}
 #questions.cyber-document,#setup.cyber-document{position:relative;isolation:isolate;width:min(850px,calc(100vw - 24px));max-height:94dvh;overflow:auto;margin:0;padding:70px 38px 26px;background:#080f1b;color:#eafaff;border:1px solid #6bcde949;border-radius:2px;box-shadow:0 0 70px #28b8ef12}
@@ -285,3 +280,59 @@ body.native-table-active{overflow:hidden}.native-table-active #workspace{positio
 @keyframes sealed-hit{25%{transform:translateX(-6px);filter:brightness(1.7)}60%{transform:translateX(6px)}100%{transform:none;filter:none}}
 @media(prefers-reduced-motion:reduce){.sealed-presentation .sealed-cutin,.sealed-fx-destroy,.sealed-fx-reveal,.sealed-fx-arrive,.sealed-fx-hp{animation:none!important}}
 @media(max-width:760px){.sealed-cutin{padding:8px;font-size:.8rem}.sealed-cutin h3{font-size:.9rem}.sealed-cutin>.sealed-card{width:150px}.sealed-cutin>.sealed-card canvas{width:96px!important;height:76px!important}}
+
+/* The document never scrolls. Long records stay inside their own reading area. */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body.play-active main{height:100dvh;min-height:0;padding:8px 12px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+body.play-active main>header{flex:0 0 auto;align-items:center;gap:10px;padding:0 0 5px}
+body.play-active main>header .eyebrow{display:none}
+body.play-active main>header h1{font-size:1.1rem;margin:0}
+body.play-active main>header label{width:110px;font-size:11px}
+body.play-active #bgm-volume{margin:3px 0;padding:0}
+body.play-active main>header select{font-size:13px;padding:5px;max-width:145px}
+body.play-active #status{flex:0 0 auto;min-height:0;max-height:18dvh;overflow:auto;margin:0;font-size:13px}
+body.play-active #status:empty{display:none}
+body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #play{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}
+body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #play>nav{flex:0 0 auto;flex-wrap:wrap;gap:5px;margin:0}
+body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #play>nav button{font-size:13px;padding:5px 10px}
+body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #workspace{flex:1;min-height:0;grid-template-columns:minmax(0,1.25fr) minmax(270px,1fr);gap:12px;align-items:stretch;overflow:hidden}
+body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #terrarium{display:flex;flex-direction:column;width:100%;max-width:none;height:100%;min-height:0;margin:0;border-width:6px}
+body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #world-stage{flex:1;min-height:0}
+body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #gameCanvas{height:100%;aspect-ratio:auto;object-fit:contain}
+body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #bubble{flex:0 0 auto;max-height:18%;margin:5px;padding:6px;font-size:.8rem}
+body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) .console{flex:0 0 auto;padding:6px;gap:4px}
+body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) .console p{margin:3px}
+body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #chat-view{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;padding:10px;overflow:hidden}
+body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #character-name{font-size:1.1rem;margin:0 0 5px}
+body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #chat-view>p{display:none}
+body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #conversation{flex:1;min-height:25px;max-height:none;margin-bottom:6px;overflow:auto;overscroll-behavior:contain}
+body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #compose{flex:0 0 auto}
+body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #input{min-height:40px;height:65px;max-height:18dvh;resize:none;margin:4px 0 6px;padding:8px}
+body.play-active #voice-status,body.play-active #native-voice-route-notice{flex:0 0 auto;max-height:20%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+body.play-active .reading #terrarium{display:none!important}
+body.play-active #workspace.reading{display:block}
+body.play-active .reading>.paper,body.play-active .reading>.night{height:100%;max-height:100%;min-width:0;overflow:auto;overscroll-behavior:contain}
+@media(max-width:650px){
+ body.play-active main{padding:5px;gap:4px}
+ body.play-active main>header h1{font-size:12px;max-width:140px}
+ body.play-active main>header label{width:75px}
+ body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(220px,1fr);gap:6px}
+ body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #chat-view{padding:6px}
+ body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #character-name{display:none}
+ body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #input{height:42px}
+ body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #compose label{font-size:12px}
+ body.play-active:not(:is(.native-reference-active,.native-table-active,.native-sealed-active)) #compose button{padding:5px 12px}
+ .native-reference-active #workspace{grid-template-rows:minmax(0,1fr) minmax(200px,.6fr)}
+ .native-reference-active #chat-view{overflow:hidden}
+ .native-reference-active #character-name{display:none}
+ .native-reference-active #conversation{min-height:0;margin-bottom:4px}
+ .native-reference-active #input{min-height:40px;height:42px;resize:none;margin:4px 0;padding:6px}
+ .native-reference-active #compose button{font-size:13px;padding:5px 10px}
+}
+@media(max-width:760px){
+ .native-sealed-active #chat-view{overflow:hidden;padding:6px}
+ .native-sealed-active #conversation{margin-bottom:4px;min-height:20px}
+ .native-sealed-active #compose label{font-size:12px;line-height:1.2}
+ .native-sealed-active #input{height:42px;min-height:40px;resize:none;margin:4px 0;padding:6px}
+ .native-sealed-active #compose button{font-size:13px;padding:5px 10px}
+}

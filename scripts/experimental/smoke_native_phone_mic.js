@@ -35,7 +35,7 @@ else{
         const voice=enroll?require('./native_voice').createVoice({directory:voiceDir,session,key:()=> 'synthetic-phone-voice-key',fetcher:voiceFetch}):{load:()=>({ok:true,value:require('../../experimental_word_llm_native_voice').fresh(),designs:[]}),cancel(){},dispose(){},async generate(){modelCalls++;throw Error('No TTS');}};
         window=require('./native_window').openWindow(session,{show:false,voice,phoneMic});window.webContents.setBackgroundThrottling(false);window.webContents.setAudioMuted(true);
         window.webContents.on('console-message',(_e,level,message)=>{if(level===3)errors.push(message);});
-        await new Promise(r=>window.webContents.once('did-finish-load',r));await evaluate('NativeVoiceUI.ready');
+        await new Promise(r=>window.webContents.once('did-finish-load',r));await evaluate('NativeVoiceUI.ready');await evaluate('nativeMemory.voiceSetup([0,1,1,0,0,0,0])');
         phone=new BrowserWindow({show:false,width:390,height:844,webPreferences:{partition:'phone-mic-smoke',contextIsolation:true,nodeIntegration:false,sandbox:true}});
         phone.webContents.setBackgroundThrottling(false);phone.webContents.setAudioMuted(true);
         const media=phone.webContents.session;
@@ -129,7 +129,8 @@ else{
         await evaluate('document.getElementById("continue-game").click();true');await until('!document.getElementById("play").hidden');
         assert.equal(await evaluate('document.querySelector("#play #voice-menu")'),null);
         await evaluate('document.getElementById("back-title").click();true');await until('!document.getElementById("title-menu").hidden');
-        await evaluate('document.getElementById("voice-menu").open=true;document.getElementById("phone-mic").open=true;document.getElementById("phone-mic-connect").click();true');await until('!document.getElementById("phone-mic-qr").hidden');
+        await evaluate('document.getElementById("new-game").click();for(const i of [0,1,1,0,0,0,0])document.querySelectorAll("#question-choices button")[i].click();true');await until('!document.getElementById("voice-choice").disabled');
+        await evaluate('document.getElementById("phone-mic").open=true;document.getElementById("phone-mic-connect").click();true');await until('!document.getElementById("phone-mic-qr").hidden');
         await phone.loadURL('about:blank');await phone.loadURL(base+'/'+new URL(invite).hash);await until('!document.getElementById("connect").disabled',mobile);await mobile('document.getElementById("connect").click();true');await until('!document.getElementById("phone-mic-record").disabled');
         const pulses=[],pulse=session.pulse;session.pulse=paused=>{pulses.push(paused);return pulse(paused);};
         const elapsedBeforeRecording=session.load().state.game.elapsed;

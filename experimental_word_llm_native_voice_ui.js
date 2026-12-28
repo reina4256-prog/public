@@ -79,7 +79,7 @@
     phoneMic=window.NativePhoneMic.create({panel:$('voice-panel'),t,api,beforeRecord:()=>stop(true),getLocale:()=>locale,useRecording:(id,blob)=>ownVoice.acceptPhone(id,blob),onStop:()=>ownVoice.clearPhone(),quietMusic});
     const ready=load();
     window.NativeVoiceUI={ready,stop,prime,save,get recording(){return !!ownVoice?.pending||!!phoneMic?.pending;},get pending(){return waiting||!!source||!!ownVoice?.pending||!!phoneMic?.pending;},lock(value){locked=value;buttons();},
-        mount(container,appearance,language){if(!rules.species.includes(appearance))return;stop();ownVoice.reset();species=appearance;locale=language;container.append($('voice-panel'));
+        mount(container,appearance,language){if(container!==$('setup-voice')||$('setup').hidden||!rules.species.includes(appearance))return;stop();ownVoice.reset();species=appearance;locale=language;container.append($('voice-panel'));
             $('voice-panel').setAttribute('aria-label',t('この子の声'));
             $('voice-description').textContent=t('小さく丸い、不思議な生き物の声をもとに、好きな特徴をえらぼう。');
             $('voice-panel').append($('voice-status'));

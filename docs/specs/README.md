@@ -1,5 +1,7 @@
 # ゲーム仕様書インデックス
 
+2026-12-28最新：[声を「はじめから」だけに限定・暦編集廃止／ページ全体スクロール撤去](core/word_llm_native_system.md#native-title-settings)。タイトルの2設定欄と[下部カード情報panel](core/word_memory_card_game.md#card-book-proposal)を撤去し、旧声／暦値・全保存を保持。通常の世界・会話／入力もviewportへ配置する。同日以前の「本人声／暦をタイトルへ移設」は最新指示で置換。操作はPLAYER_GUIDE、検証・発行はCURRENT／NEXT先頭。
+
 2026-12-28：[カードブック](core/word_memory_card_game.md#card-book-proposal)と[現在地の案内／無操作申し出](core/word_llm_native_system.md#native-context-help)を実装。保存済み本人sourceの頁／同名枚数／原定義・全deck枠、実条件の案内を画面内に表示。本人承認の90秒・起動中1回・返事待ちを採用。検証中の実行範囲／未確認はCURRENT、操作はPLAYER_GUIDE、継続はNEXT先頭。
 
 2026-12-28：[ゲーム画面の設定整理](core/word_llm_native_system.md#native-title-settings)。この子の声／暦をタイトルへ移し、冒険家の声編集UIとゲーム経由の変更を撤去。既存の声・保存と文字案内は保持。検証・発行はCURRENT、操作はPLAYER_GUIDE。

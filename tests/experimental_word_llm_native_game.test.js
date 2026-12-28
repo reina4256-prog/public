@@ -3035,12 +3035,13 @@ test('an accepted collection keeps its report place until the final conversation
     assert.equal(p.phase,'done');assert.equal(w.roam(g,deadline+1,true),false);assert.ok(w.roam(g,deadline+1));assert.notEqual(g.walk.roaming.target,target);
 });
 
-test('calendar settings save without calls or deadline changes; invalid values and failed saves are rejected',()=>{
+test('calendar edits are always rejected while locale changes preserve historical calendar and deadlines',()=>{
     const {createSession}=require('../scripts/experimental/native_store');let saved=gatheringState(),fail=false;
     const session=createSession({wallClock:()=>1000,store:{load:()=>({ok:true,value:structuredClone(saved)}),save:s=>{if(fail)return {ok:false};saved=structuredClone(s);return {ok:true};}},responder:{cancel(){},dispose(){},reply(){throw Error('No generation');}}});
-    session.load();const deadline=saved.game.walk.roaming.nextAt;assert.ok(session.calendarSettings({zone:'UTC',hemisphere:'south'}).ok);assert.equal(saved.game.walk.roaming.nextAt,deadline);
-    assert.equal(session.calendarSettings({zone:'invalid',hemisphere:'south'}).ok,false);assert.ok(runtime.validState(saved));
-    fail=true;assert.equal(session.calendarSettings({zone:'Asia/Tokyo',hemisphere:'north'}).error,'save');assert.equal(saved.game.calendarSettings.zone,'UTC');session.dispose();
+    session.load();const before=structuredClone(saved),deadline=saved.game.walk.roaming.nextAt;
+    for(const value of [{zone:'UTC',hemisphere:'south'},{zone:'invalid',hemisphere:'north'},undefined])assert.deepEqual(session.calendarSettings(value,'de'),{ok:false,error:'input'});
+    assert.deepEqual(saved,before);assert.ok(session.setLocale('de').ok);assert.equal(saved.locale,'de');assert.deepEqual(saved.game.calendarSettings,before.game.calendarSettings);assert.equal(saved.game.walk.roaming.nextAt,deadline);assert.ok(runtime.validState(saved));
+    assert.equal(session.setLocale('invalid').ok,false);const localized=structuredClone(saved);fail=true;assert.equal(session.setLocale('ja').error,'save');assert.deepEqual(saved,localized);assert.equal(session.load().state.locale,'de');session.dispose();
 });
 
 test('current reunion timing uses actual previous encounter and is supplied only for the new greeting',()=>{

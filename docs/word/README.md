@@ -1,5 +1,7 @@
 # 新方式：普段読む入口
 
+2026-12-28最新：[声は新規作成中だけ・日時季節編集不可／ページ全体スクロール撤去](../specs/core/word_llm_native_system.md#native-title-settings)。タイトル設定と下部「思い出とカード遊び」パネルを撤去。旧声・暦値／全保存を保持し、世界と会話・入力を画面内へ配置する。操作はPLAYER_GUIDE、検証と実機未確認はCURRENT、継続はNEXT先頭。下のタイトル移設は最新指示で置換された当時の記録。
+
 2026-12-28：[カードブック](../specs/core/word_memory_card_game.md#card-book-proposal)と[現在地案内・90秒の申し出](../specs/core/word_llm_native_system.md#native-context-help)を会話／画面内へ接続。原定義・全deck枠・秘密／全待機と全人物の条件を維持。操作はPLAYER_GUIDE、実検証・未確認はCURRENT、次の入口はNEXT先頭。
 
 2026-12-27：[カード作成・deck・開始の共通実行契約／8効果と失敗セリフ](../specs/core/word_native_sealed_duel.md#native-card-execution-connection)。本人確認済みの詳細で原143..150／全20枠を保ち全人物へ接続。任意自由効果全般・旧エラー経路の全面対応ではない。検証・未確認はCURRENT、入力例はPLAYER_GUIDE。

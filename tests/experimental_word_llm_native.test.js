@@ -519,10 +519,16 @@ test('native voice IPC rejects other senders, subframes and URLs and releases al
         isDestroyed(){return false;}loadURL(url){this.webContents.mainFrame.url=url;return Promise.resolve();}}
     const fixture={exports:{}};
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname,'../scripts/experimental/native_window.js'),'utf8'),{module:fixture,__dirname:path.resolve(__dirname,'../scripts/experimental'),console,require:name=>name==='electron'?{BrowserWindow:Window,ipcMain}:require(name)});
-    const voice={load(){calls.push('load');return {ok:true};},saveSelection(){calls.push('save');return {ok:true};},generateSelection(){calls.push('generate');return {ok:true};},cancel(){calls.push('cancel');},dispose(){calls.push('dispose');}};
+    const voice={load(){calls.push('load');return {ok:true,value:{voices:{robot:'Puck','mentor-adventurer':'Kore'}}};},saveSelection(){calls.push('save');return {ok:true};},generateSelection(){calls.push('generate');return {ok:true};},cancel(){calls.push('cancel');},dispose(){calls.push('dispose');}};
     const phoneCalls=[],phoneMic={invoke(operation){phoneCalls.push(operation);return {ok:true};},dispose(){phoneCalls.push('dispose');}};
     const window=fixture.exports.openWindow({cancel(){},dispose(){},characters(){calls.push('characters');return {ok:true};},selectCharacter(){calls.push('select-character');return {ok:true};},createCharacter(){calls.push('create-character');return {ok:true};},mentorStart(){calls.push('mentor-start');return {ok:true};},mentorNext(){calls.push('mentor-next');return {ok:true};},mentorIntro(){calls.push('mentor-intro');return {ok:true};},practiceNext(){calls.push('practice-next');return {ok:true};},mentorStop(){calls.push('mentor-stop');}},{show:false,voice,phoneMic}),event={sender:window.webContents,senderFrame:window.webContents.mainFrame};
     const media={isMainFrame:true,requestingUrl:event.senderFrame.url,mediaType:'audio',mediaTypes:['audio']};
+    assert.equal(handlers.get('native-voice-save')(event,{voices:{robot:'Leda'}}).ok,false);
+    for(const kind of ['preview','design','replicate'])assert.equal(handlers.get('native-voice-generate')(event,{kind,species:'robot'}).ok,false);
+    assert.equal(handlers.get('native-phone-mic')(event,'start').ok,false);
+    assert.equal(handlers.get('native-voice-setup')({...event,sender:{}},[0,0,0,0,0,0,0]).ok,false);
+    assert.equal(handlers.get('native-voice-setup')(event,[0]).ok,false);
+    assert.equal(handlers.get('native-voice-setup')(event,[0,0,0,0,0,0,0]).ok,true);
     assert.equal(handlers.get('native-phone-mic')({...event,sender:{}},'start').ok,false);assert.equal(phoneCalls.length,0);
     assert.equal(handlers.get('native-phone-mic')({...event,senderFrame:{url:event.senderFrame.url}},'start').ok,false);assert.equal(phoneCalls.length,0);
     assert.equal(handlers.get('native-phone-mic')(event,'start').ok,true);assert.deepEqual(phoneCalls,['start']);
@@ -532,10 +538,11 @@ test('native voice IPC rejects other senders, subframes and URLs and releases al
     for(const [permission,details,expected]of [['media',media,true],['media',{...media,mediaTypes:['video']},false],['media',{...media,mediaTypes:['audio','video']},false],['display-capture',media,false]]){let answer;permissions.request(window.webContents,permission,v=>answer=v,details);assert.equal(answer,expected);}
     for(const channel of ['native-voice-load','native-voice-save','native-voice-generate','native-characters','native-select-character','native-create-character','native-mentor-start','native-mentor-next','native-mentor-intro','native-practice-next']){
         const fn=handlers.get(channel);assert.equal(fn({...event,sender:{}}).ok,false);assert.equal(fn({...event,senderFrame:{url:event.senderFrame.url}}).ok,false);
-        const url=event.senderFrame.url;event.senderFrame.url='https://example.com/';assert.equal(fn(event).ok,false);event.senderFrame.url=url;assert.equal(fn(event).ok,true);
+        const url=event.senderFrame.url;event.senderFrame.url='https://example.com/';assert.equal(fn(event).ok,false);event.senderFrame.url=url;assert.equal(fn(event,{voices:{robot:'Puck',seed:'Leda','mentor-adventurer':'Kore'}}).ok,true);
     }
-    assert.deepEqual(calls,['load','save','generate','characters','select-character','create-character','mentor-start','mentor-next','mentor-intro','practice-next']);ipcMain.emit('native-voice-cancel',{...event,sender:{}});assert.equal(calls.length,10);
-    ipcMain.emit('native-mentor-stop',{...event,sender:{}});assert.equal(calls.length,10);ipcMain.emit('native-mentor-stop',event);assert.deepEqual(calls.slice(-2),['mentor-stop','cancel']);
+    assert.deepEqual(calls,['load','load','save','generate','characters','select-character','create-character','mentor-start','mentor-next','mentor-intro','practice-next']);ipcMain.emit('native-voice-cancel',{...event,sender:{}});assert.equal(calls.length,11);
+    assert.equal(handlers.get('native-voice-save')(event,{voices:{robot:'Leda'}}).ok,false);
+    ipcMain.emit('native-mentor-stop',{...event,sender:{}});assert.equal(calls.length,11);ipcMain.emit('native-mentor-stop',event);assert.deepEqual(calls.slice(-2),['mentor-stop','cancel']);
     ipcMain.emit('native-voice-cancel',event);assert.equal(calls.at(-1),'cancel');window.emit('hide');window.emit('closed');assert.equal(calls.at(-1),'dispose');assert.equal(handlers.size,0);assert.equal(ipcMain.listenerCount('native-voice-cancel'),0);
     assert.equal(permissions.check,null);assert.equal(permissions.request,null);
     assert.deepEqual(phoneCalls,['start','dispose','dispose']);

@@ -106,8 +106,10 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         if(!busy&&!indoor&&p?.npc==='building'&&now>=next.game.walk.builder.nextAt&&practice.active(next.game)){practice.stop(next.game);if(next.game.walk.encounter?.npc==='building')next.game.walk.encounter.phase='done';changed=true;}
         if(core.game.walk.roamBuilder(next.game,now,busy||indoor&&p.indoor.contact==='building'||next.game.walk?.encounter?.npc==='building'&&['video','conversation'].includes(next.game.walk.encounter.phase)))changed=true;
         if(changed){next.revision++;if(persist(next,'roaming').ok)state=next;else blocked=true;}}
-    function calendarSettings(value,locale){load();if(blocked||busy||!state?.game||!core.game.walk.calendar.validSettings(value)||locale!==undefined&&!core.locales.includes(locale))return {ok:false,error:blocked?'save':'input'};
-        const next=copy();next.game.calendarSettings=structuredClone(value);if(locale!==undefined)next.locale=locale;next.revision++;if(!persist(next,'calendar-settings').ok){blocked=true;return {ok:false,error:'save'};}state=next;return {ok:true,state:copy()};}
+    // Historical calendar values remain readable; game operations cannot edit them.
+    function calendarSettings(){return {ok:false,error:'input'};}
+    function setLocale(locale){load();if(blocked||busy||!state?.game||!core.locales.includes(locale))return {ok:false,error:blocked?'save':'input'};
+        if(state.locale===locale)return {ok:true,state:copy()};const next=copy();next.locale=locale;next.revision++;if(!persist(next,'locale').ok)return {ok:false,error:'save'};state=next;return {ok:true,state:copy()};}
     function load() {
         if (!loaded) {
             const result=store.load();loaded=true;blocked=!result.ok;state=result.value || null;
@@ -373,7 +375,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
     // private playtest evidence. Never promote this diagnostic into memory.
     function referenceView(r){if(!state?.game||!r||Object.keys(r).sort().join(',')!=='locale,text,view'||!core.locales.includes(r.locale)||typeof r.text!=='string'||!r.text.trim()||r.text.length>4000||!['help','rules','deck','cards','close','diary','stars','decline'].includes(r.view))return {ok:false,error:'input'};
         log('reference_input',{text:r.text,locale:r.locale,view:r.view,reader:'local-ui',stage:'request',model:false});return {ok:true};}
-    return {referenceView,sealedNext,sealedAction,sealedLine,hasSealedPresentation,load,create,prepare,characters,selectCharacter,createCharacter,calendarSettings,warmup,pulse,submit,enter,leave,resumeReport,resumeLine,mentorIntro,mentorStart,mentorNext,mentorStop,mentorLine:talk.line,practiceNext,practiceLine,storageRotate,cancel:()=>{resumeTicket++;sealedWatch=null;sealedPlayback=null;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();practiceCancel();mentorStop();responder.cancel();},dispose:()=>{
+    return {referenceView,sealedNext,sealedAction,sealedLine,hasSealedPresentation,load,create,prepare,characters,selectCharacter,createCharacter,calendarSettings,setLocale,warmup,pulse,submit,enter,leave,resumeReport,resumeLine,mentorIntro,mentorStart,mentorNext,mentorStop,mentorLine:talk.line,practiceNext,practiceLine,storageRotate,cancel:()=>{resumeTicket++;sealedWatch=null;sealedPlayback=null;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();practiceCancel();mentorStop();responder.cancel();},dispose:()=>{
         leave();resumeResponder?.dispose();
         practiceCancel();practiceResponder?.dispose();
         mentorStop();
