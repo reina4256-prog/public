@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-28実装：[交換／LLMルーム正本](../specs/core/word_memory_card_game.md#native-shared-card-game)を現在仕様へ追加。`native_shared_cards`が版固定rule単独packet／原保存出所・限定実行契約／プロフィール許可項目・owner/public packet／LLM protocolと再演、`native_shared_room`が独立裁定・席別token／一意ticket／lease・heartbeat／代行分担・予算／記録ack、`native_shared_client/store`が本人別sidecar・構築／共有前確認・既存CLI応答／原子的backup・停止／明示再開を所有。authoredのshared adapterは旧source検査と分離する。`native_shared_ui/labels`・island入口／CSSと七catalogが画面内確認／凍結・演出待機を、preload/windowが同一sender・frame IPC、electronが既存設定の専用responderとsource archive、voiceがmain保有の文字／既存声subjectを所有。既存authored/sealed全版・companion（プログラム判断）／casino全人物の独立原定義・条件／referenceの占有判定／chatとstoreの予算・旧保存／presentation・voice routingを依存確認。追加Node試験・`smoke_native_shared`全人物×七言語×二幅、既存sealed／title／reference・声の関連rendererが検証対象。実行結果／未完はCURRENTへ。遠隔声登録移転・実サービス受入を完了扱いにしない。下の「未割当て」は実装前の相談記録。
+
 2026-12-28相談最終確認：下の[交換／ルーム正本](../specs/core/word_memory_card_game.md#native-shared-card-game)へプロフィール共有範囲・共有前確認／秘密除外、留守中記録返却・元人格等の非変更、双方終了／上限／生成失敗時保存待機・明示再開の確定事項を追加。通信／裁定・出所／適合・プロフィールの実形式と声共有可否等は実装前調査で具体化する。現行コードの実装済み扱いにはしない。
 
 2026-12-28相談：[自作カードゲームの交換・LLMルーム対戦](../specs/core/word_memory_card_game.md#native-shared-card-game)が合意と未決定事項の所有正本。未実装で新規コード所有は未割当て。具体化時はauthoredの原定義／実行契約・人物独立deck、sealedのowner/public秘密投影／合法手、companionの現行プログラム判断と新LLM判断の区別、chat／store／window／voiceの生成予算・保存／待機／演出を依存確認。旧固定TCG P2Pの通信・全状態配布／切断CPUを流用確定にしない。今回は文書のみ。

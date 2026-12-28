@@ -25,8 +25,8 @@ else {
         const mentorResponder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{protocol:require('./native_mentor').protocol});
         const practiceResponder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{protocol:require('./native_practice').protocol});
         const resumeResponder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{protocol:require('./native_resume').protocol});
-        const recorder=require('./playtest_store').createRecorder({files:['experimental_word_llm_native_authored.js','experimental_word_llm_native_sealed_labels.js','experimental_word_llm_native_sealed.js','experimental_word_llm_native_sealed_ui.js','experimental_word_llm_native_casino.js','experimental_word_llm_native_casino_ui.js','experimental_word_llm_native_casino_art.js','casino_map_core.js','experimental_word_llm_native_furniture.js','experimental_word_llm_native_ground.js','experimental_word_llm_native_storage.js','experimental_word_llm_native_home.js','myhome_map_core.js','dungeon_render.js','experimental_word_llm_native_absence.js','scripts/experimental/native_resume.js','experimental_word_llm_native.js','experimental_word_llm_native_ui.js',
-            'experimental_word_llm_native.html','experimental_word_llm_native.css','scripts/experimental/native_store.js','scripts/experimental/native_sealed_chat.js','scripts/experimental/native_sealed_presentation.js','scripts/experimental/native_sealed_companion.js',
+        const recorder=require('./playtest_store').createRecorder({files:['experimental_word_llm_native_shared_ui.js','scripts/experimental/native_shared_cards.js','scripts/experimental/native_shared_client.js','scripts/experimental/native_shared_room.js','scripts/experimental/native_shared_store.js','experimental_word_llm_native_authored.js','experimental_word_llm_native_sealed_labels.js','experimental_word_llm_native_sealed.js','experimental_word_llm_native_sealed_ui.js','experimental_word_llm_native_casino.js','experimental_word_llm_native_casino_ui.js','experimental_word_llm_native_casino_art.js','casino_map_core.js','experimental_word_llm_native_furniture.js','experimental_word_llm_native_ground.js','experimental_word_llm_native_storage.js','experimental_word_llm_native_home.js','myhome_map_core.js','dungeon_render.js','experimental_word_llm_native_absence.js','scripts/experimental/native_resume.js','experimental_word_llm_native.js','experimental_word_llm_native_ui.js',
+            'experimental_word_llm_native_shared_labels.js','experimental_word_llm_native.html','experimental_word_llm_native.css','scripts/experimental/native_store.js','scripts/experimental/native_sealed_chat.js','scripts/experimental/native_sealed_presentation.js','scripts/experimental/native_sealed_companion.js',
             'scripts/experimental/native_electron.js','scripts/experimental/native.js','scripts/experimental/native_preload.js','scripts/experimental/native_window.js','scripts/experimental/gemini_reply.js',
             'scripts/experimental/antigravity_install.js','scripts/experimental/playtest_store.js','experimental_word_reply_awareness.js',
             'experimental_word_llm_native_runtime.js','experimental_word_llm_native_game.js','experimental_word_llm_native_perception.js','experimental_word_llm_native_island.html',
@@ -47,13 +47,16 @@ else {
         }});
         // The cloud voice key belongs to this main process, never the CLI or renderer.
         voice=require('./native_voice').createVoice({directory,session,key:()=>voiceKey});
+        const sharedResponder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{protocol:require('./native_shared_cards').protocol,measure:true});
+        const shared=require('./native_shared_client').createClient({getState:()=>session.load().state,getFile:()=>store.file,responder:sharedResponder,style:species=>voice.speechStyle(species)});
+        session.sharedLine=id=>shared.line(id);session.sharedPlaybackLine=(id,index)=>shared.playbackLine(id,index);
         const phoneMic=require('./native_phone_mic').createPhoneMic(phoneConfig.load(directory,safeStorage,suppliedPhoneConfig));
-        window=require('./native_window').openWindow(session,{voice,phoneMic});
+        window=require('./native_window').openWindow(session,{voice,phoneMic,shared});
         window.on('show',()=>console.log('[word-native] Window visibility: '+String(window.isVisible())));
         window.webContents.on('did-fail-load',(_event,code)=>console.error('[word-native] Page load failed: '+code));
         window.webContents.on('render-process-gone',(_event,details)=>console.error('[word-native] Renderer stopped: '+details.reason+', code='+details.exitCode));
         window.on('unresponsive',()=>console.error('[word-native] The native window is not responding.'));
-        window.on('closed',()=>{window=null;});
+        window.on('closed',()=>{shared.dispose();window=null;});
     }).catch(error=>{console.error('[word-native] Startup failed:',error.stack || error.message);app.exit(1);});
     app.on('before-quit',()=>session?.dispose());
     app.on('window-all-closed',()=>app.quit());

@@ -262,5 +262,32 @@
         let b=initial(m.order,extended(m));for(const e of m.log){ok(Object.keys(e).sort().join(',')==='a,coin');b=step(m,b,e.a,e.coin);}return same(b,m.b)&&fits(m);
     }catch(_){return false;}}
     function sourceValid(c,m){try{if(![2,3,4].includes(m.version))return true;const {rival,...base}=m.source;if(m.source.through>c.commands.length||!same(source(c,m.source.through),base))return false;if(!rival)return m.version===2;const previous=rivalPlan(c,rival.person,base.rule[0],m.id);return previous?same(previous,rival):same(rival.plan,{seed:m.id,revision:1,basis:[],cursor:null});}catch(_){return false;}}
-    return {RULES,STAR_RULE,starRule,matchesRule,source,readiness,creationContract,checkCards,designContract,designedSource,create,apply,at,trace,valid,view,legal,accepts,ai,rivalStrategy,needsCoin,definition,fits,actor,sourceValid,COMEBACK_TEXT,CONNECT_TEXT};
+    // Shared matches have a separate envelope/validator. Never admit them to
+    // historical casino saves or substitute the legacy opponent dictionary.
+    function sharedSide(rule,pool){
+        ok(matchesRule(rule)&&pool&&Array.isArray(pool.cards)&&Array.isArray(pool.art)&&Array.isArray(pool.deck));
+        ok(pool.cards.length>0&&pool.deck.length>=20&&pool.deck.length<=200&&new Set(pool.cards.map(d=>d[0])).size===pool.cards.length);
+        ok(pool.cards.length<=200&&pool.cards.every(d=>pool.deck.includes(d[0]))&&pool.art.every(a=>Array.isArray(a)&&a.length===2)&&new Set(pool.art.map(a=>a[0])).size===pool.art.length);
+        const profile=pool.person?PROFILES[pool.person]:null;ok(!pool.person||profile);
+        const cards=pool.cards.filter(d=>pool.deck.includes(d[0])).map(d=>{
+            if(d.length===8&&pool.person==='dealer'){
+                // Existing dealer dictionaries have no prose source. Accept
+                // only their exact known saved definition, with its saved cost.
+                const original=legacy.create(1,n=>n-1).cards.n.find(c=>c[0]===d[0]);
+                ok(original&&same(d.slice(0,4),original.slice(0,4))&&same(d.slice(5),original.slice(5))&&d[4]===(starRule(rule)?original[4]:0));return copy(d);
+            }
+            return parse(d,pool.art,!!profile,starRule(rule));
+        });
+        ok(pool.deck.every(id=>cards.some(d=>d[0]===id))&&cards.some(d=>d[3]==='unit'));
+        if(profile)ok(cards.every(d=>profile.species.includes(d[1])&&(!Object.keys({...RIVAL_TEXT,...DEALER_TEXT}).includes(d[7])||profile.effects.includes(d[7])))&&cards.every(d=>d[7]!=='aid'||d[1]==='spirit'));
+        return cards;
+    }
+    function sharedCreate(rule,pools,rng){
+        const cards=Object.fromEntries(['c','n'].map(s=>[s,sharedSide(rule,pools[s])])),effects=copy(PROGRAMS);
+        const old=legacy.create(1,n=>n-1);
+        for(const d of [...cards.c,...cards.n]){const id=d[7];effects[id]=copy(PROGRAMS[id]||COMEBACK_PROGRAMS[id]||CONNECT_PROGRAMS[id]||RIVAL_PROGRAMS[id]||old.effects[id]);ok(effects[id]);}
+        const decks={},order={};for(const s of ['c','n']){decks[s]=shuffle(pools[s].deck.length,rng).map(i=>pools[s].deck[i]);order[s]=shuffle(decks[s].length,rng);}
+        const m={version:starRule(rule)?4:3,id:1,rules:rule,source:{rival:{}},effects,cards,decks,strategy:'',order,log:[],b:initial(order,Object.keys(effects).some(id=>comeback(id)||connected(id)))};ok(fits(m));return m;
+    }
+    return {RULES,STAR_RULE,starRule,matchesRule,source,readiness,creationContract,checkCards,designContract,designedSource,create,apply,at,trace,valid,view,legal,accepts,ai,rivalStrategy,needsCoin,definition,fits,actor,sourceValid,COMEBACK_TEXT,CONNECT_TEXT,sharedSide,sharedCreate};
 });

@@ -5,14 +5,14 @@ const sealed=require('../../experimental_word_llm_native_sealed');
 const copy=v=>structuredClone(v),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const items=(v,s)=>[...v[s].field,...v[s].traps,...v[s].grave];
 const visible=(v,id)=>id&&items(v,id[0]).find(i=>i.id===id&&i.card);
-function build(match,from,{turnId,locale,character,style='',opponentName}){
+function build(match,from,{turnId,locale,character,style='',opponentName,perspective='c',sharedProfiles=null}){
     if(!Number.isSafeInteger(from)||from<0||from>match.log.length)throw Error('presentation_range');
     const catalog=require('../../locales/'+locale+'.json'),t=(key,...args)=>{const text=catalog[key];if(typeof text!=='string')throw Error('presentation_locale:'+key);return text.replace(/\{\{(\d+)\}\}/g,(_,i)=>String(args[Number(i)]??''));};
     const person=match.source?.rival?.person||'dealer';
-    const profile=side=>side==='n'?person:locale==='ja'&&/関西|kansai/iu.test(style)?'ck':'c';
-    const speaker=side=>side==='n'?opponentName:character.name;
+    const profile=side=>sharedProfiles?(sharedProfiles[side].deck.person|| (locale==='ja'&&/関西|kansai/iu.test(sharedProfiles[side].speechStyle)?'ck':'c')):side==='n'?person:locale==='ja'&&/関西|kansai/iu.test(style)?'ck':'c';
+    const speaker=side=>sharedProfiles?sharedProfiles[side].identity.name:side==='n'?opponentName:character.name;
     const cardName=item=>!item?.card?t('sealed.hidden'):item.card.length===9?item.card[2]:t(item.card[2]);
-    const frames=[];let current=sealed.at(match,from),view=sealed.view(current,'c');const initial=copy(view);
+    const frames=[];let current=sealed.at(match,from),view=sealed.view(current,perspective);const initial=copy(view);
     function add(kind,after,data={},speech=null,card=null){const frame={kind,before:view,after,revision:after.revision,...data,card:card?copy(card):null,speech:speech?{side:speech.side,text:speech.text,speaker:speaker(speech.side)}:null};frames.push(frame);view=after;}
     function declaration(a,before,after,coin){const side=a.id?.[0]||a.ids?.[0]?.[0]||before.side,pubBefore=sealed.view({...current,b:before},null),pubAfter=sealed.view({...current,b:after},null);
         let item=visible(pubAfter,a.id)||visible(pubBefore,a.id),kind=a.kind;
@@ -41,9 +41,9 @@ function build(match,from,{turnId,locale,character,style='',opponentName}){
     }
     for(let index=from;index<match.log.length;index++){
         const entry=match.log[index],points=[],before=current.b;
-        const after=sealed.trace(current,entry.a,entry.coin,(kind,b,data)=>points.push({kind,view:sealed.view({...current,b},'c'),public:sealed.view({...current,b},null),data}),true);
+        const after=sealed.trace(current,entry.a,entry.coin,(kind,b,data)=>points.push({kind,view:sealed.view({...current,b},perspective),public:sealed.view({...current,b},null),data}),true);
         declaration(entry.a,before,after,entry.coin);
-        const end={...current,b:after,log:match.log.slice(0,index+1)},final=sealed.view(end,'c'),publicFinal=sealed.view(end,null);
+        const end={...current,b:after,log:match.log.slice(0,index+1)},final=sealed.view(end,perspective),publicFinal=sealed.view(end,null);
         const stages=match.version===1?legacyPoints(view,final,entry.a,publicFinal):points;
         for(const point of stages){const pub=point.public||point.view,data=point.data,item=visible(pub,data.id)||(['recycle','leave'].includes(point.kind)?visible(view,data.id):null);
             let speech=point.kind==='destroy'?{side:data.side,text:t('sealed.say.react.'+profile(data.side))}:null;
@@ -66,6 +66,6 @@ function build(match,from,{turnId,locale,character,style='',opponentName}){
     }
     if(!same(current.b,match.b))throw Error('presentation_replay');
     if(frames.some(f=>f.speech&&(f.speech.text.length>1200||!f.speech.text.trim())))throw Error('presentation_text');
-    return {turnId,match:match.id,from,to:match.log.length,locale,initial,final:sealed.view(match,'c'),frames};
+    return {turnId,match:match.id,from,to:match.log.length,locale,initial,final:sealed.view(match,perspective),frames};
 }
 module.exports={build};

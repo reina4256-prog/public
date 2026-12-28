@@ -1,6 +1,22 @@
 # 次チャットの開始文
 
-## 現行：自作カードゲーム交換・LLMルーム対戦の実装開始用引継ぎ（2026-12-28）
+## 現行：自作カードゲーム交換・LLMルーム実装の引継ぎ（2026-12-28）
+
+AGENTS／CURRENT／この現行ブロック・routing／OWNERSと[現在の所有正本](../specs/core/word_memory_card_game.md#native-shared-card-game)だけを入口にする。本人から実装開始指示あり。最初の自前HTTPS案は本人の準備環境がないため必須条件から外し、管理型ホスティング案へ進む。接続先はまだ未配備。既存Firebaseや旧P2Pに接続しない。
+
+**その後の本人訂正を優先：自前サーバーを用意できる環境はない。** 管理不要のホスティングを調査し、Railway無料枠・永続0.5GB volume／HTTPSを案内、接続を提案した。まだ接続・外部配備なし。有料契約／有料fallbackは未承認。Dockerfile＋専用allowlist、既存絶対pathのvolume必須・PORT対応 `native_shared_host`、healthzを追加。次は接続の最新状態を確認して、接続済みなら同じ未接続案内を繰り返さず配備を継続する。料金／Trial→Freeの実条件・単一replica／volume保持を配備前後で確認し、外部HTTPS／二端末の秘密・切断代行／再開・記録返却を検証する。Docker本体のbuildも現環境では未実施。
+
+Nativeにルール単独JSON受渡し、各世界の保存原cardだけからのLLM構築／不足相談、共有前profile確認、受取側の全人物ローカル対戦、独立裁定サービス・各席のowner/public実LLM protocol・残存側予算での代行／ticket・一手保存→既存声／演出完了ack→次手、双方終了／失敗／上限保存待機・明示再開／記録返却を接続。初期判断枠100（deck相談・代行含む）／明示1〜1000累計設定、rule500・原効果160・board1000・実行6000／packet6200・sidecar16MiB＋128KiB事前予約。正本の限定ルール／効果契約だけ対応し、任意自由文・遠隔声登録共有・archive再選択UI・元人格／記憶反映は未実装。生成中の切断で返答未確定なら不明生成として停止し、安定手間の片方退出での自動代行と区別する。従来のおまかせを実LLM対戦と呼ばない。
+
+新規 `native_shared_cards/client/store/room` と `native_shared_ui/labels`、authored.shared adapter、electron／window／preload／voice／presentation・island UI/CSSを関連所有として読む。元本体saveへ新schemaを加えず人物別sidecar／裁定UUID別に保存。全人物の原定義・全枠／種族・戦略・声subject・登場条件、旧対戦／当時定義・選択／結果／停止再開・原子的backup、設定入口／暦非編集／ページ全体非scroll、本人保存・証拠と全保留は維持。詳細な実検証・失敗run／最終未確認・commit／pushはCURRENT。
+
+追加Node17passは模擬LLMで独立2環境／実loopback HTTP・全人物ローカル終局・秘密投影／待機・停止／失敗／予算・保存／記録を確認。最終関連依存428pass、新画面45checks（全3人物×七言語×二幅42＋保存→演出停止3）、旧reference95・title129、七言語16148messages・JS19構文／文書link13files確認。全登録163files／4290passは `word-verification-SLZqvg` の3782＋別run `jFDDF5` の508で全登録を照合。元019の子process異常終了3221226505とreviewRequiredを残し、手動依存確認・最終source補足を別記しており、一つの固定sourceで全回帰完走したとはしない。詳細は `.local-history/shared-validation-aggregate.json`／`shared-dependency-review.json` とCURRENT。旧sealed全人物rendererの最終状況はCURRENTを優先。実モデル／実TTS・外部HTTPS・複数端末／本人実機の結果ではない。サービスへの配備・受入を未完として引き継ぐ。
+
+再discovery189／pending75／errors0、前回全hash不変。今回ff1deace原3..4の実入力・当時理解／実replyを追加実読し、hash照合で4までのみack。他の過去未読と同原5..18は未読のまま。原一覧は `.local-history/shared-discovery-2026-12-28.json`。最初の大出力／一覧／fixture検証を過去原本の全文読了扱いにしない。
+
+旧sealed関連rendererは冒険家／建築士watch各3checksで終局成功、dealer通常authored18checks成功。一方dealer旧watch `native-sealed-chat-kUSK6X` は停止後zh-CN切替で900秒timeout（checks1・errors0）。失敗を保持し、この観戦経路の完走は未確認／未解決。次は停止後locale切替とisland_uiのowner照合／setLocale応答を一時保存で調べる。今回新方式の全人物45checks成功と混同しない。
+
+## 実装前の合意記録：交換・LLMルーム対戦（2026-12-28）
 
 AGENTS／CURRENT／この現行ブロック・routing／OWNERSに従い、[合意と未決定事項の正本](../specs/core/word_memory_card_game.md#native-shared-card-game)と必要依存だけ読む。今回は設計相談で、実装開始指示ではない。ゲーム内で作ったカードゲームをプレイヤー間で受け渡す方式と、このゲームでルームを作り他プレイヤーの子を招待する方式の両方を希望。デッキは各自の子が組む。ルール受取だけなら自分の子と自分の世界の人物が対戦。ルーム参加後の片方ログアウト等は預かった対戦用プロフィールでその子を維持し、その判断のLLM呼出しは残る側の設定・利用枠を使ってよいと明示承認。
 

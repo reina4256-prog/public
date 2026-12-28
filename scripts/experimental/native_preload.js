@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('nativeMemory',Object.freeze({
     voiceSetup:answers=>ipcRenderer.invoke('native-voice-setup',answers),
     submit:(input,locale,expectation)=>ipcRenderer.invoke('native-submit',input,locale,expectation),
     referenceView:request=>ipcRenderer.invoke('native-reference-view',request),
+    sharedCards:(op,arg)=>ipcRenderer.invoke('native-shared-cards',op,arg),
     cancel:()=>ipcRenderer.send('native-cancel'),
     mentorStart:locale=>ipcRenderer.invoke('native-mentor-start',locale),
     mentorIntro:id=>ipcRenderer.invoke('native-mentor-intro',id),

@@ -176,6 +176,11 @@ function createVoice({directory,session,key=()=>process.env.WORD_GEMINI_TTS_KEY|
             const batch='sealed:'+request.turnId+':'+line.revision;actionKey=batch+':'+request.index;if(actionTurn!==batch){actionTurn=batch;spokenActions.clear();}
             cacheId=JSON.stringify(['sealed',request.turnId,line.revision,request.index,text,locale,voice]);if(replyCache?.id===cacheId){diagnostic.stage='cache';return {ok:true,audio:new Uint8Array(replyCache.audio)};}
             if(spokenActions.has(actionKey))return {ok:false,error:'input'};
+        }else if(request.kind==='shared'&&['id,kind','id,index,kind'].includes(Object.keys(request).sort().join(','))){
+            const p=load(),line=Object.hasOwn(request,'index')?session.sharedPlaybackLine?.(request.id,request.index):session.sharedLine?.(request.id);
+            if(!p.ok||!p.value.enabled||!line)return {ok:false,error:'input'};
+            text=line.text;locale=line.locale;voice=line.subject==='dealer'?rules.defaults.dealer:resolveVoice(p.value.voices[line.subject]||rules.defaults[line.subject]);
+            actionKey='shared:'+request.id+':'+(request.index??'line');if(spokenActions.has(actionKey))return {ok:false,error:'input'};
         }else if(request.kind==='reply'&&Object.keys(request).sort().join(',')==='kind,turnId'){
             const s=session.load(),p=load(),state=s.state,turn=state?.turns.at(-1);
             if(!s.ok||!p.ok)return {ok:false,error:'save'};

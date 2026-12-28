@@ -1,6 +1,6 @@
 'use strict';
 const path=require('node:path'),{pathToFileURL}=require('node:url');
-function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null}={}) {
+function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null,shared=null}={}) {
     const {BrowserWindow,ipcMain}=require('electron');
     const window=new BrowserWindow({width:1160,height:850,minWidth:380,minHeight:560,show:false,autoHideMenuBar:true,
         webPreferences:{preload:path.join(__dirname,'native_preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
@@ -18,6 +18,7 @@ function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null}={}
     ipcMain.handle('native-leave',event=>{if(!allowed(event))return {ok:false,error:'input'};endSetup();return session.leave();});
     ipcMain.handle('native-resume-report',event=>allowed(event)?session.resumeReport():{ok:false,error:'input'});
     ipcMain.handle('native-reference-view',(event,request)=>allowed(event)?session.referenceView(request):{ok:false,error:'input'});
+    ipcMain.handle('native-shared-cards',(event,op,arg)=>allowed(event)&&shared?shared.invoke(op,arg):{ok:false,error:'input'});
     ipcMain.handle('native-create',(event,character,locale,answers)=>{if(!allowed(event))return {ok:false,error:'input'};const r=session.create(character,locale,answers);if(r.ok)endSetup();return r;});
     ipcMain.handle('native-prepare',(event,answers)=>{if(!allowed(event))return {ok:false,error:'input'};const r=session.prepare(answers);if(r.ok)endSetup();return r;});
     ipcMain.handle('native-characters',event=>allowed(event)?session.characters():{ok:false,error:'input'});
@@ -69,7 +70,7 @@ function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null}={}
         ipcMain.removeHandler('native-sealed-action');
         ipcMain.removeHandler('native-sealed-next');
         ipcMain.removeHandler('native-calendar-settings');
-        for(const name of ['native-enter','native-leave','native-resume-report','native-reference-view','native-set-locale','native-voice-setup'])ipcMain.removeHandler(name);
+        for(const name of ['native-enter','native-leave','native-resume-report','native-reference-view','native-set-locale','native-voice-setup','native-shared-cards'])ipcMain.removeHandler(name);
     });
     void window.loadURL(url).catch(error=>{
         console.error('[word-native] Could not load the native page:',error.message);

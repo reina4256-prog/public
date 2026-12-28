@@ -87,6 +87,7 @@
         reply(turnId,untilEnd=false){if(loaded&&!broken&&prefs.enabled&&!document.hidden)return play({kind:'reply',turnId},untilEnd);return Promise.resolve(false);},
         casino(turnId,index){if(loaded&&!broken&&prefs.enabled&&!document.hidden)return play({kind:'casino',turnId,...(index===undefined?{}:{index})},true);return Promise.resolve(false);},
         sealed(turnId,index,revision){if(loaded&&!broken&&prefs.enabled&&!document.hidden)return play({kind:'sealed',turnId,index,...(revision===undefined?{}:{revision})},true);return Promise.resolve(false);},
+        shared(id,index){if(loaded&&!broken&&prefs.enabled&&!document.hidden)return play({kind:'shared',id,...(index===undefined?{}:{index})},true);return Promise.resolve(false);},
         resume(id){if(loaded&&!broken&&prefs.enabled&&!document.hidden)void play({kind:'resume',id});}
     };
 })();
