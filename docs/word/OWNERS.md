@@ -1,6 +1,8 @@
 # 日記部品の担当・参照索引
 
-2026-12-28：[設定整理](../specs/core/word_llm_native_system.md#native-title-settings)。island HTML／UI／CSSはタイトル配置とgame上の失敗文字、voice_uiは本人11姿だけのmount、native_window→native_voice.saveSelection/generateSelectionはゲーム経由の冒険家編集禁止を所有。旧voice保存／登録・読み上げ／TTS routing／own_voice／phone_mic、storeの暦／原子的保存と全人物ルートを依存確認。native.test、smoke_native_title_settings全3人物×七言語二幅・既存island／own_voice／phone_micが関連検証。[カードブック](../specs/core/word_memory_card_game.md#card-book-proposal)は相談案のみ。
+2026-12-28次回依頼：[場所別の指示案内／無操作時の申し出](../specs/core/word_llm_native_system.md#native-context-help)と[カードブック](../specs/core/word_memory_card_game.md#card-book-proposal)は未実装。次回はNativeの通常意図理解／hostの実行条件・packet／store／resume、island UI／book／inventory・来客／室内／各待機の表示、voice／演出・非表示／停止・保存再開の依存を調査する。名前固定でなく全人物・実解放条件と秘密を維持。無操作条件・辞退／再提示等の詳細は未確定で、既存自動発話契約を今回変更しない。具体実装／検証の入口はNEXT先頭。
+
+2026-12-28：[設定整理](../specs/core/word_llm_native_system.md#native-title-settings)。island HTML／UI／CSSはタイトル配置とgame上の失敗文字、voice_uiは本人11姿だけのmount、native_window→native_voice.saveSelection/generateSelectionはゲーム経由の冒険家編集禁止を所有。旧voice保存／登録・読み上げ／TTS routing／own_voice／phone_mic、storeの暦／原子的保存と全人物ルートを依存確認。native.test、smoke_native_title_settings全3人物×七言語二幅・既存island／own_voice／phone_micが関連検証。カードブックの実装は次回依頼であり設定整理には含まない。
 
 2026-12-27：[作成／deck／開始の共通契約と8効果](../specs/core/word_native_sealed_duel.md#native-card-execution-connection)。authoredのcreationContract/checkCards/parse・compile／queue・期限／owner選択待ちが実行を所有、casino.executionCheck/executionPromptとruntimeの非historical結果検査が保存前の適用境界。人物design・全枠／戦略、sealedの罠判断、companion公開判断、presentation／sealed_ui、七catalog／labels生成を共有。store.submit／sealedNextのhost-fallbackとisland UIは文字セリフと保存警告を所有。旧履歴・casino.sourceValid／runtime historical、全字枠／容量予約／原子的backup、window/preload／archive、既存voice／観戦待機を依存点検。sealed.testとsmoke --connection全3人物・七言語二幅／実diskが関連検証。全回帰／実検証・未確認はCURRENT。
 
