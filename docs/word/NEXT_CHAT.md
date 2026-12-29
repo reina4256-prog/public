@@ -2,6 +2,12 @@
 
 ## 現行：地域天気・四季タイル・8方向歩行（2026-12-29、検証中）
 
+最新（以下のseed添付待ち／他13姿を置換）：本人のseed添付を実見してGemini会話80e60e776b7dbd03で初稿と修正稿を各1回生成・通常download。初稿は足元差2項目、修正稿は工具指摘0、1408×2816／各352角、SHA256 afba0e68daa9cec8008f708bc9caa8cf8963c8c6ccdcbd6b6f77faed8a482546。全32コマと元参照を比較し根足の歩幅改善を確認。PLAYER_GUIDEに修正候補比較PNGを掲載。本編採用0、他12姿の生成と全人物採否／接続は残る。
+
+大きいPNGが単体previewで空表示になる不具合を実Chromeで発見し、audit_walk_sheet.ps1のCSS変数埋込を直接background-imageへ変更。新robotのwalk-art-robot-ec174833、seedのwalk-art-seed-cba9df73のpreview.htmlを実Chromeで表示・周期のコマ変化を確認。工具7項目walk-tools-test-c6534570／PS構文・日記監査・七言語を再確認。ゲームJS変更なし、全回帰／本編rendererは今回再実行しない。
+
+現在のspirit：本人が添付し、Chrome前面の新鮮な画像で葉フードの四方向参照を実見済み。添付し直しは不要。その後の条件入力set_valueと確認get_window_stateがtimeoutし、本文反映は不明、送信操作はしていない。次は同じGemini画像タブの未送信本文を確認してから続ける。条件は同一人物の葉フード／黄緑の目／小さい体、4列×8行、正面→左下→左→左上→背面→右上→右→右下、各4コマに明瞭な交互の足・腕、各セル同じ中心／足元88%・12%透明余白。新たな承認は不要。ゲームとSteamは起動停止／設定変更なし。試遊fa0856e9原7..8を実読し8までhash bd8ad3044172cdc2b0732a0aa0b5e15a8f4cdfb325ace4498a54019b6fe92918でack。確認＋移動依頼に再度指示を求める当時replyを観測、理解規則は変更しない。巨大packet／他pendingは未読。発行結果はCURRENT／Gitへ。
+
 最新素材作業：本人の「ロボット添付済み」後、CUA native getAppでChromeへ回復し、添付を実見してGemini会話a6de2725923443ddでロボット8方向×4コマを1回生成・通常download。原本robot-walk-gemini-source.png／SHA256 b11491fe84a1abf79f48bd75b7360b4906495d354e5d73f14b64f8ed6e174c68、1408×2816、各352角。全32コマを目視、透過／境界／空コマ／足元検査0問題。再生と採否は未完、他13姿は未生成、本編への新歩行絵採用0。次の画像タブがget_window_state→再接続get_windowともtimeout、無断の再起動／別モデル切替はしない。
 
 独立工具2本：prepare_walk_references.ps1が全14姿の軽量512角参照をwalk-references-42195af7へ作成（約78～250KB／枚）、全人物比較を実見。audit_walk_sheet.ps1がcontact／report／単体preview.htmlを作成、画素検査だけではapprovedにしない。最終robot検査／再生previewはwalk-art-robot-2e331aa0。工具の模擬6画像＋14参照で7項目成功（walk-tools-test-aea84dd7）、2PS構文・日記監査・七言語16323成功。元14PNG＋dungeon_renderのhash一致15file。今回ゲームJSなし、全Node／本編rendererは再実行せず前runと区別する。

@@ -79,10 +79,11 @@ try {
     $report|ConvertTo-Json -Depth 7|Out-File -LiteralPath (Join-Path $output 'report.json') -Encoding utf8
     $encoded=[Convert]::ToBase64String([System.IO.File]::ReadAllBytes($sourcePath))
     $previewRows=@();foreach($row in 0..7){$previewRows+='<section><h2>'+$directions[$row]+'</h2><div class="pair"><div class="sprite" style="--row:'+$row+'"></div><div class="sprite cycle" style="--row:'+$row+'"></div></div></section>'}
+    # Large data URLs must be direct image values; CSS custom-property limits can silently hide them.
     $html=@'
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Walk sheet review</title>
 <style>body{background:#203038;color:white;font:16px system-ui;margin:20px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px}h2{font-size:16px}section{border:1px solid #75909d;padding:10px}.pair{display:flex;background:repeating-conic-gradient(#bbb 0% 25%,#eee 0% 50%) 0/20px 20px}.sprite{width:160px;height:160px;background-image:var(--sheet);background-size:SIZEpx 1280px;background-position:0 calc(var(--row)*-160px)}.cycle{animation:walk .8s steps(FRAMES,end) infinite}body.paused .cycle{animation-play-state:paused}@keyframes walk{to{background-position-x:-SIZEpx}}@media(prefers-reduced-motion:reduce){.cycle{animation:none}}</style>
-<h1>CHARACTER: review only</h1><p>Left: idle. Right: cycle. Inspect identity, direction, feet, edges and actual frame differences. Not activated in the game.</p><button id="pause">Pause / play</button><main>ROWS</main><script>document.documentElement.style.setProperty('--sheet','url(data:image/png;base64,IMAGE)');document.getElementById('pause').onclick=()=>document.body.classList.toggle('paused');</script>
+<h1>CHARACTER: review only</h1><p>Left: idle. Right: cycle. Inspect identity, direction, feet, edges and actual frame differences. Not activated in the game.</p><button id="pause">Pause / play</button><main>ROWS</main><style>.sprite{background-image:url(data:image/png;base64,IMAGE)}</style><script>document.getElementById('pause').onclick=()=>document.body.classList.toggle('paused');</script>
 '@
     $html.Replace('SIZE',[string]($Frames*160)).Replace('FRAMES',[string]$Frames).Replace('CHARACTER',$Character).Replace('ROWS',($previewRows -join '')).Replace('IMAGE',$encoded)|Out-File -LiteralPath (Join-Path $output 'preview.html') -Encoding utf8
     @{directory=$output;issues=$issues.Count;manualReview='required';approvedForGame=$false}|ConvertTo-Json -Compress

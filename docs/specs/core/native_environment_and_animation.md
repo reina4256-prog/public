@@ -43,6 +43,12 @@
 
 ### 全人物の歩行と仮表現
 
+2026-12-29最新の素材作業（以下の「他13姿」はこの作業前）：本人のseed添付を実見し、Gemini会話 `80e60e776b7dbd03` で初稿と修正稿を各1回生成、通常downloadした。初稿SHA256 `69844aa6f0522c5ce1091d7bfa573a742e41f7889a55e30d30c85d3d065e1e2a` はdown/upの足元差2項目・横向きの動き不足を観測。修正稿SHA256 `afba0e68daa9cec8008f708bc9caa8cf8963c8c6ccdcbd6b6f77faed8a482546` は1408×2816／各352角、透過・空コマ・境界・同方向足元差の工具指摘0。全32コマを初稿・元参照と比較し、8方向の顔／葉／つぼみと配色、根足のコマ差を目視した。接地最下端は全体314～326pxで完全同一線ではなく、本編の足元整列・最終採否は未完。本編採用0、他12姿は未生成。原本と初稿を保持し、[ガイド](../../word/PLAYER_GUIDE.md)に候補比較を掲載する。
+
+再生工具の実ブラウザー確認で大きいPNGが空表示になる不具合を発見。`audit_walk_sheet.ps1` はbase64画像をCSS変数へ入れる方式から直接background-imageのstyleへ変更した。旧preview／失敗記録は保持。新しいrobot／seedの単体previewをChromeで実見し、静止対照と周期表示・コマ変化を確認した。人物の採用・全人物完成を意味しない。最終ローカル証拠は `walk-art-robot-ec174833`／`walk-art-seed-cba9df73`。模擬6画像＋全14参照の工具7項目、PowerShell構文、日記監査、七言語16323は成功。ゲームJS変更・全回帰／本編rendererの再実行なし。
+
+次のspiritは本人が手動添付し、新鮮なChrome画面で葉フードの四方向参照を実見できた。その後の条件入力 `set_value` と確認 `get_window_state` がtimeout。入力反映は不明で、spiritの送信／生成は未確認。次は同じ未送信欄を新鮮な画面で確認してから続け、重複送信しない。ゲーム起動停止・Chrome再起動・課金／資格操作なし。
+
 2026-12-29素材制作の続き：本人添付のロボット原画をGeminiで実見し、会話 `a6de2725923443dd` へ8方向×4コマを1回依頼。原本 `Gemini_Generated_Image_deedd4845e603353.png` は1408×2816 RGBA、4列×8行の各セル352角、SHA256 `b11491fe84a1abf79f48bd75b7360b4906495d354e5d73f14b64f8ed6e174c68`。ローカル証拠へ保存し、全32コマをチェッカー背景へ並べて目視した。方向・顔／青と黄の配色は維持、透過・空コマ／境界・足元の静的検査は問題0、最下端は343～345px。コマ間の動きが小さい方向があるため、自然な周期の再生確認・採否は未完。**本編には未採用で、ロボットだけの完成でも全人物完成でもない。** 他13姿の新規画像は未生成。次のGemini画面取得／再接続が連続timeoutし、本人へ軽量seed参照の手動添付を依頼している。
 
 素材工具は `scripts/experimental/prepare_walk_references.ps1 -PoseFile <poses.json>` と `audit_walk_sheet.ps1 -Source <png> -Character <skin> [-Frames 4]`。前者は既存 `DUNGEON_SPRITES` の対象14姿×4方向の `{skin,poses:{down,left,up,right}}` 配列を受け取り、原PNGを変更せず各512角の参照・全人物比較・出所／crop／hash manifestをローカル証拠へ出す。今回のposes.jsonは当該辞書の対象定義だけから抽出した。builder／dealerは既存定義が元PNG下端より29px大きいため、canvas同様に可視sourceだけを切り、元の縮尺・余白を保ってmanifestへ記録する。ゲームの既存定義は修正しない。
