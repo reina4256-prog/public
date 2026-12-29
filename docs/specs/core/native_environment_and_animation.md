@@ -76,6 +76,12 @@ stoneは会話 `01cb182bed3cb329` の送信本文と完成を後から確認で�
 
 後者は3～5コマ×8方向の寸法／透過・空コマ／境界／同方向内の足元差を調べ、`contact.png`／`report.json`／外部通信のない単体 `preview.html`（左は静止、右は周期、停止／再生とOS動き軽減対応）を作る。画素検査だけでは方向・同一性・動きの自然さを認定せず、`approvedForGame:false` と手動確認必須を常に保持する。入力原本を上書きしない。再生プレビューのコマをゲームへ自動登録する機能はない。
 
+2026-12-30：同工具に方向別の可視コマ重複／隣接差分と下半身差分の参考値を追加。双方alphaが32未満の画素を除いた可視領域の和集合で比較し、完全同一の可視コマが3種類未満、またはRGBA差の合計32以上の画素が隣接全組で最大1%未満なら `motionWarnings` へ警告する。これは静的な `issues` と別の補助情報で、細かな描き直し・体の揺れと正しい足運びを識別できず、警告0でも自然な歩行や採用可を意味しない。robot／seed修正版／spirit／ghost／stoneは各32コマの再検査で静的指摘・機械警告とも0だったが、既知の横向き改善・手動周期確認・接地整列・本編採否の残件を保持する。
+
+`powershell -NoProfile -File scripts/experimental/test_walk_sheet.ps1` は3／4／5コマの模擬歩行、同一コマ、微小描き替え、空コマ、不透明背景、境界接触、足元差、不整寸法の10ケースを検証する。今回 `walk-sheet-tests-60249e08` は10通過。実素材の再検査は `walk-art-robot-3c06ca43`／`walk-art-seed-91c6e127`／`walk-art-spirit-a3d22106`／`walk-art-ghost-bdce9f17`／`walk-art-stone-166f5f4d`。この工具変更でゲームJS・画像原本を変更せず、本編renderer／全回帰を再実行済みとはしない。
+
+magicianの参照は本人が添付し、Chromeで紫の帽子・服・杖を実見済み。続く本文入力／画面取得がタイムアウトし、本人が空欄と確認したため生成は未確認。本人のPC再起動後、Chromeで同じ参照の添付が残っていると本人が確認した。解除・再添付・送信は依頼せず保持する。こちらの再接続はnative pipe不在／browser access host unavailableで画面一覧も取得不能。復旧後に新鮮な本文・送信状態を確認してから8方向×4コマ依頼を再開し、重複送信しない。別モデル・API・課金への切替なし。ゲームJS変更なしの工具区切りとして、模擬10通過・PS2構文・日記監査exit0・七言語16323を確認し、全回帰／本編rendererは再実行していない。
+
 - 現行Nativeの本人11種族（robot, seed, spirit, ghost, stone, magician, beetle, balloon, bird, machine, dragon）と登場人物3人（adventurer, builder, dealer）の既存4方向 `DUNGEON_SPRITES`／`*_dungeon_walk.png` を再利用。現在のNative人物は[共有人物owner](word_memory_card_game.md)とwalk／casino.PEOPLEに従う。未解放職・王／隊長・旧版の進化系を追加解放しない。
 - 現在の画像は各方向1ポーズで、3～5枚の独立した歩行絵ではない。上体を保持し下部の左右を小さく交互に動かす手続き的strideを4phase（中立→左→中立→右）で描く。斜めは上下の既存cropを傾ける**仮表現**で、斜め専用画像ではない。人物の顔・服・配色を生成で取り替えず、画像追加なしで8方向の接続を検証する段階。専用画像完成とは扱わない。
 - 実際に更新された座標差分の角度から8方向を決め、移動距離5表示単位ごとにphaseを進める。描画フレーム数だけで歩かせない。180ms静止で中立、map変更／1秒以上間隔・大きなteleportでreset。render-onlyのMapへ保持し、world／saveの位置・経路・向き／collisionや停止条件を書き換えない。sleep／eatは既存アニメーションを保持。

@@ -2,11 +2,15 @@
 
 ## 現行：地域天気・四季タイル・全人物8方向素材（2026-12-30）
 
+**再起動後の最新地点：** 本人がChromeでGeminiを開き、magician参照が添付されたままと確認。解除・再添付・送信を依頼せず保持してもらった。こちらのWindows操作はnative pipe不在（os error 2）、ブラウザーもaccess host unavailableで画面一覧が取得不能。接続復旧後は新鮮な本文／送信状態の確認から再開し、二重送信しない。開始HEAD c9e8716／origin/main差0、ゲームElectronプロセスなし。ゲームは起動・停止していない。
+
+audit_walk_sheet.ps1に8方向別の可視コマ重複・隣接／下半身差分の参考値と警告を追加し、test_walk_sheet.ps1の模擬10ケースが通過（60249e08）。実5姿も再auditで静的／機械警告0だが、画素差は自然な足運びを証明せず、全人物本編採用0を保持。PS2構文・日記監査exit0・七言語16323成功はwalk-motion-validation-20261230/checks.json。ゲームJS変更なし、全回帰／本編rendererは再実行していない。文書整合後の関連commit／既存upstream通常push結果はCURRENTとGit履歴を確認する。対象外%SystemDrive%/とSteam等の全保留を維持。
+
 依頼は天気→季節chip→全人物8方向歩行、実装・模擬検証・文書・関連commit／既存upstream通常pushまで。Steam実機・権限／キー・配布公開を保留し、本人game起動停止・保存・声・画像・資格・全保留と対象外 `%SystemDrive%/` を保持。正本は[環境表示](../specs/core/native_environment_and_animation.md)、操作・四季／候補比較は[PLAYER_GUIDE](PLAYER_GUIDE.md)、実測・発行はCURRENT。
 
 専用歩行絵の本編採用0。全14姿中robot／seed／spirit／ghost／stoneの5姿に各32コマ候補がある。robot／seedは実Chromeの再生表示確認済み、robot／ghost横向きの動き・全人物の接地整列／採否・本編接続は未完。spirit会話05315f190aa9d5e6／ghost会話5aca514966167d20／stone会話01cb182bed3cb329で各1回生成・通常download。元参照と全32コマを実見し静的指摘0、各1408×2816／352角。原本hash／全14姿一覧は正本、ローカル検査walk-art-spirit-3b52ff4a／walk-art-ghost-f35e6d02／walk-art-stone-90351ed6、原本verification-runs/{spirit,ghost,stone}-walk-gemini-source.png。周期の実Chrome確認はこの3姿では未完。
 
-現在magician参照待ち：stoneは画面遅延の回復後に同じ条件の英語版が1件送信・生成されたと確認でき、原本保存／静的検査／全コマ比較まで完了。二重生成なし。次の新Gemini画像タブを開き、本人へwalk-references-42195af7/magician_walk_reference.pngを手動添付依頼中。ファイル選択だけ画面取得不能が繰返す工具制約の回避で再承認ではない。添付回答後は新鮮な画面で人物を確認してから8方向×4コマを依頼する。本人希望でChrome左／VS Code右へ配置、bounds変更後再取得済み。Chrome2425326、browser host unavailableのためCUA native Appを使う。
+magicianの参照はwalk-references-42195af7/magician_walk_reference.png（512角）。再起動前に紫の帽子・服・杖を実見したが、本文は空と本人確認。再起動後は添付保持を本人が確認しただけで、こちらから本文・送信・生成の実画面は未確認。古いChrome windowId2425326や座標を再利用せず、復旧後の一覧から選び直す。本人希望のChrome左／VS Code右の配置を保持する。
 
 未生成はmagician／beetle／balloon／bird／machine／dragon／adventurer／builder／dealerの9姿。軽量参照はwalk-references-42195af7全14姿512角。prepare_walk_references.ps1は原PNG非破壊、builder/dealerの既存crop下端29px超はcanvas同様clipとしてmanifestへ記録。audit_walk_sheet.ps1はcontact/report/単体preview、approvedForGame:falseを保持。大PNG空表示は直接background-imageで修正済み。素材の静的検査を全人物／全map接続・歩行周期・停止／再移動・性能／七言語の完成にしない。
 
@@ -14,7 +18,7 @@
 
 前run全回帰svLR6Fは163files／4291pass・41checks通過、raw incomplete未分類16／reading未登録を保持し手動依存照合で補足。専用17pass／renderer E9s7vgの18checks・errors0、七言語16323・19JS構文・HTTP bundle関連hash一致はCURRENT。後の工具7pass／七言語・監査成功と今回結果を混同しない。今回ゲームJS変更なし、全回帰／本編rendererは再実行しない。
 
-試遊再discovery193／77pending／error0、fa0856e9原9..10の移動依頼とresult:null/error:outputを実読、10までhash be97c88fa1fd7137e44f5820c13df86b6194612abbd780e9b8d020816910e77eでack。巨大packet／supplied・他pendingは未読、理解規則を追加しない。旧現行ブロックはローカルverification-runs/NEXT-before-spirit-20261230.mdへ保存し、下のSteam／無料API等の保留を保持する。
+試遊再discoveryで新セッションなし（193）。fa0856e9原11..12の「〇をつけた山へ」の入力・当時context／理解／返答を実読、12までhash 0e1ef9a2c88c429080b780b1e7dbb5f9601e4764d52ea41f788aaf1e51c181edでack。確認済み山IDへのwalk提案はあるが到着の証拠ではない。13..26・他pendingは未読、理解規則を追加しない。旧現行ブロックはローカルverification-runs/NEXT-before-spirit-20261230.mdへ保存し、下のSteam／無料API等の保留を保持する。
 
 ## 現行：Steam App6013530のWindows接続・固定版直接転送（2026-12-29）
 
