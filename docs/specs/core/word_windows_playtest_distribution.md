@@ -4,6 +4,19 @@
 
 ## 現在の実装仕様
 
+<a id="free-api-credential-audit"></a>
+
+### 無料API経路と資格保存の再確認（2026-12-29、読取監査）
+
+本人は問い合わせを前提にしない無料APIのテストを希望し、AI Studioの無料Default Gemini Project／既存`word-playtest-feasibility`キーの画面を提示した。今回の依頼は既存検証経路と安全な保存先の確認。課金設定・キー新設／変更・実API送信・ゲーム起動は行っていない。
+
+- `check_free_api_key.ps1 -FreeProjectConfirmed`は非表示入力→専用Node子processのstdin→固定モデルGETだけ。キーを保存せず、引数・環境変数・ゲーム画面・レポートに渡さない。成功しても生成しない。固定会話・背景生成・音声は別の明示modeであり、今回実行していない。
+- 原レポートを限定fieldだけで再読取し、2026-12-21の認証GET200／生成0と、背景固定文create1回・GET4回／completed／期待13文字一致を確認。旧`conversation-authenticated`のunknownは維持し、原ファイルを消して再試行しない。成功済み背景テストも再実行不要。現在のキー有効性や無料残数を再確認したことにはしない。
+- PCには既存の音声用`%APPDATA%/AIPetGame-WordLearning-LLMNative/native-voice-key.bin`がある（存在・サイズのみ確認、読取／復号なし）。`native_voice_credentials`のElectron safeStorageと`voice-setup` profile用であり、無料プロジェクトのキーかは不明。上書き・無料会話用への流用・外部サーバーへのコピーはしない。この保存／読込経路には独自文字種・512文字制限も残り、検証工具の不透明キー検査とは異なる。
+- 検証工具はゲーム用adapterではない。ブラウザーhostの`cloud_main`は現在`createProFactory`を必須とし、会話用APIキーの設定／保護保存は未実装。`WORD_GEMINI_TTS_KEY`は任意の音声用で、会話APIへの切替設定ではない。外部配備では会話用資格を配備先のsecret管理へ別設定する設計が必要で、まだ配備先も保存先も確保していない。PCの資格は移さない。
+
+検証は模擬工具テストと文書整合のみ。実サービスの過去成功、今回の模擬試験、未完の実ゲーム接続／外部配備／iPhone実機を分ける。今の確認にキーの再入力は不要。次は既存ゲームの人物別prompt／保存・承認／未知要求非再送を保つAPI adapterと要求台帳の接続範囲を調べる。
+
 2026-12-21追加依頼：本人の声を作るゲーム内マイク収録を[音声正本](word_llm_native_system.md#own-voice-microphone)へ実装。iPhoneをWindowsマイク化する外部アプリと、ゲーム側の選択／録音を分ける。接続アプリの導入は本人の制作工程であり、通常の試遊開始に要求する設定ではない。実有料作成・本人音声送信・iPhone実機・方言音声・exeは未検証。マイク収録UIの実装は、有料APIの実行／課金設定変更や配布中継への録音送信の承認を意味しない。
 
 ### 無料構成の成立検証への同意と実アカウント確認（2026-12-21）

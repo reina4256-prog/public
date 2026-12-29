@@ -1,5 +1,13 @@
 # 次チャットの開始文
 
+## 最新確認：無料API検証経路・資格保存の監査（2026-12-29）
+
+本人はPro用途の問い合わせを前提にしない無料APIテストを希望し、無料Default Gemini Project／既存word-playtest-feasibilityキーの画面を提示。今回の依頼は既存経路と安全な保存先の確認だけ。コード／設定変更・課金・実送信・キー再取得／保存・本人game操作はなし。下のPro主体の接続は既存実装で、無料APIへ切替済みではない。
+
+原reportの限定fieldを再確認：2026-12-21 key-checkはGET200／生成0、background-syntheticはcreate1・GET4／completed／formatValid true／13文字。旧conversation-authenticated unknownは保持、成功済み固定試験の再実行は不要。PS入口は非表示入力→専用子stdinで鍵非保存。PC既存native-voice-key.binは存在／サイズのみstat、復号せず無料所属不明で流用しない。ブラウザーcloud_mainはcreateProFactory必須、会話APIのsecret設定／adapterは未実装。音声envを会話設定と混同しない。外部secret保存先／配備先は未確保。[配布正本の監査節](../specs/core/word_windows_playtest_distribution.md#free-api-credential-audit)に読取根拠と次点を集約した。
+
+再discovery193sessions／79pending／errors0、今回は資格監査に必要な新しい試遊原文なし、追加実読／ackなし。既存未読範囲を保持。本人のnode4件・electronなしをfresh観測し、どのprocessも操作しない。文書のみ更新、模擬工具試験・リンク／diff確認、発行結果はCURRENT。実API現在有効性・無料残数・実ゲーム／外部配備／実Safariは未検証。
+
 ## 現行：HTTPゲーム接続を実装、外部配備・本人Pro・実Safariは残件（2026-12-29）
 
 元依頼はPC→iPhone別accountの固定rule取込・独立生成／承認・全人物戦とオンライン対戦までの実装／検証／文書／commit・通常push。本人はPC停止中も使える外部サービスを選択したがserver未用意。「同じProのGeminiは使えないか」が最新質問。API必須という前提は訂正し、別API契約・課金変更・実生成はしていない。公式外部login／headlessの本人用経路と共通Pro quotaを確認したが、この具体的ゲーム常駐用途・Linux／本人loginは未確認。公式interface許可とraw inference backend／枠共有の制限を混同しない。

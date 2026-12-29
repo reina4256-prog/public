@@ -8,6 +8,8 @@
 
 #### iPhone用HTTPゲーム接続（2026-12-29、外部配備・実機は未確認）
 
+同日最新：本人は問い合わせを前提にしない無料APIテストを希望。既存の固定文検証・非保存のキー入力とPC音声用保護保存を[配布正本の監査節](word_windows_playtest_distribution.md#free-api-credential-audit)で再確認した。以下は既存Pro adapterの実装状態であり、無料APIへのゲーム接続・会話用資格保存は未実装。今回の監査で実生成・支払設定・キー保存／移転は行っていない。
+
 本人はPC停止中も使える外部サービス方式を選択。`services/native-browser/` が既存catalogの通常game account・暗号化資格／HttpOnly cookie・Origin／CSRF・UID別新worldと、既存全人物session／通常会話UI・声・サーバー内Electron peer裁定を接続する。同じaccountを端末間で使えてもPC世界の移動／統合はしない。本人のPC save・既存声・OS vault／CLI資格を参照／コピーしない。固定method・明示asset map／Range・page世代と実行前receiptで境界を作り、相手手札／山札順／裁定checkpointを通常人物戦とオンライン双方でサーバーに留める。完了記録の既存開示契約は維持する。単一process／replica用。session32件・receipt1000件／16MiBで停止、自動削除なし。配布は依存allowlistから新bundleを生成する。起動／秘密設定と残件は[接続README](../../../services/native-browser/README.md)。
 
 生成は別APIを採用せず、公式非改変CLIの絶対path／SHA512指定・本人専用game account binding・server秘密を継承しないenv・超過credits無効／tool拒否・一要求ずつの既存Pro接続adapterを追加した。Pro枠はPCと共用。公式外部login／headless対応だけで、この具体的ゲーム常駐用途の成立やLinux／本人loginを確認済みとしない。本人設定・HTTPS配備先／永続volume・CLI artifactと公式loginは未用意。外部公開URL・実account間通し・実iPhoneは未確認で、依頼全体は未完了。iPhone音は本人タップで既存AudioContextを解放し、拒否時は次の操作を待つ。マイク新経路は未接続。後段の将来仕様は継続する。
@@ -306,6 +308,8 @@
 ## 確定している将来仕様
 
 ### iPhoneブラウザーからの取込・対戦（2026-12-29本人依頼、実装作業中）
+
+同日後続の本人希望は、問い合わせを前提にしない無料APIのテスト。無料project／既存キーの画面確認後、既存検証経路と安全な保存先を監査した段階で、無料APIによる実ゲーム運用の成立や有料契約・実生成の承認へ拡張しない。下のPro用途先行確認はそれ以前の経緯として保持する。
 
 同日作業中の本人回答：外部サービスへ独立配備し、iPhone単独でも使う。配備先はまだ用意されていない。PCのメール登録ゲームaccountもiPhoneから扱えることを希望（保存世界の無断統合は承認しない）。生成サービスを別にする場合の料金を先に知りたいと質問し、続けてPCのProのGeminiを使えるか確認した。**別API採用・有料契約／実生成は未承認**。APIが必須だと決めず、本人専用・公式interfaceのPro接続が成立するかを先に確認する。
 
