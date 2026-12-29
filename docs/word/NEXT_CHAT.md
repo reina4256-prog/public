@@ -1,32 +1,20 @@
 # 次チャットの開始文
 
-## 現行：地域天気・四季タイル・8方向歩行（2026-12-29、検証中）
+## 現行：地域天気・四季タイル・全人物8方向素材（2026-12-30）
 
-最新（以下のseed添付待ち／他13姿を置換）：本人のseed添付を実見してGemini会話80e60e776b7dbd03で初稿と修正稿を各1回生成・通常download。初稿は足元差2項目、修正稿は工具指摘0、1408×2816／各352角、SHA256 afba0e68daa9cec8008f708bc9caa8cf8963c8c6ccdcbd6b6f77faed8a482546。全32コマと元参照を比較し根足の歩幅改善を確認。PLAYER_GUIDEに修正候補比較PNGを掲載。本編採用0、他12姿の生成と全人物採否／接続は残る。
+依頼は天気→季節chip→全人物8方向歩行、実装・模擬検証・文書・関連commit／既存upstream通常pushまで。Steam実機・権限／キー・配布公開を保留し、本人game起動停止・保存・声・画像・資格・全保留と対象外 `%SystemDrive%/` を保持。正本は[環境表示](../specs/core/native_environment_and_animation.md)、操作・四季／候補比較は[PLAYER_GUIDE](PLAYER_GUIDE.md)、実測・発行はCURRENT。
 
-大きいPNGが単体previewで空表示になる不具合を実Chromeで発見し、audit_walk_sheet.ps1のCSS変数埋込を直接background-imageへ変更。新robotのwalk-art-robot-ec174833、seedのwalk-art-seed-cba9df73のpreview.htmlを実Chromeで表示・周期のコマ変化を確認。工具7項目walk-tools-test-c6534570／PS構文・日記監査・七言語を再確認。ゲームJS変更なし、全回帰／本編rendererは今回再実行しない。
+専用歩行絵の本編採用0。全14姿中robot／seed／spirit／ghost／stoneの5姿に各32コマ候補がある。robot／seedは実Chromeの再生表示確認済み、robot／ghost横向きの動き・全人物の接地整列／採否・本編接続は未完。spirit会話05315f190aa9d5e6／ghost会話5aca514966167d20／stone会話01cb182bed3cb329で各1回生成・通常download。元参照と全32コマを実見し静的指摘0、各1408×2816／352角。原本hash／全14姿一覧は正本、ローカル検査walk-art-spirit-3b52ff4a／walk-art-ghost-f35e6d02／walk-art-stone-90351ed6、原本verification-runs/{spirit,ghost,stone}-walk-gemini-source.png。周期の実Chrome確認はこの3姿では未完。
 
-現在のspirit：本人が添付し、Chrome前面の新鮮な画像で葉フードの四方向参照を実見済み。添付し直しは不要。その後の条件入力set_valueと確認get_window_stateがtimeoutし、本文反映は不明、送信操作はしていない。次は同じGemini画像タブの未送信本文を確認してから続ける。条件は同一人物の葉フード／黄緑の目／小さい体、4列×8行、正面→左下→左→左上→背面→右上→右→右下、各4コマに明瞭な交互の足・腕、各セル同じ中心／足元88%・12%透明余白。新たな承認は不要。ゲームとSteamは起動停止／設定変更なし。試遊fa0856e9原7..8を実読し8までhash bd8ad3044172cdc2b0732a0aa0b5e15a8f4cdfb325ace4498a54019b6fe92918でack。確認＋移動依頼に再度指示を求める当時replyを観測、理解規則は変更しない。巨大packet／他pendingは未読。発行結果はCURRENT／Gitへ。
+現在magician参照待ち：stoneは画面遅延の回復後に同じ条件の英語版が1件送信・生成されたと確認でき、原本保存／静的検査／全コマ比較まで完了。二重生成なし。次の新Gemini画像タブを開き、本人へwalk-references-42195af7/magician_walk_reference.pngを手動添付依頼中。ファイル選択だけ画面取得不能が繰返す工具制約の回避で再承認ではない。添付回答後は新鮮な画面で人物を確認してから8方向×4コマを依頼する。本人希望でChrome左／VS Code右へ配置、bounds変更後再取得済み。Chrome2425326、browser host unavailableのためCUA native Appを使う。
 
-最新素材作業：本人の「ロボット添付済み」後、CUA native getAppでChromeへ回復し、添付を実見してGemini会話a6de2725923443ddでロボット8方向×4コマを1回生成・通常download。原本robot-walk-gemini-source.png／SHA256 b11491fe84a1abf79f48bd75b7360b4906495d354e5d73f14b64f8ed6e174c68、1408×2816、各352角。全32コマを目視、透過／境界／空コマ／足元検査0問題。再生と採否は未完、他13姿は未生成、本編への新歩行絵採用0。次の画像タブがget_window_state→再接続get_windowともtimeout、無断の再起動／別モデル切替はしない。
+未生成はmagician／beetle／balloon／bird／machine／dragon／adventurer／builder／dealerの9姿。軽量参照はwalk-references-42195af7全14姿512角。prepare_walk_references.ps1は原PNG非破壊、builder/dealerの既存crop下端29px超はcanvas同様clipとしてmanifestへ記録。audit_walk_sheet.ps1はcontact/report/単体preview、approvedForGame:falseを保持。大PNG空表示は直接background-imageで修正済み。素材の静的検査を全人物／全map接続・歩行周期・停止／再移動・性能／七言語の完成にしない。
 
-独立工具2本：prepare_walk_references.ps1が全14姿の軽量512角参照をwalk-references-42195af7へ作成（約78～250KB／枚）、全人物比較を実見。audit_walk_sheet.ps1がcontact／report／単体preview.htmlを作成、画素検査だけではapprovedにしない。最終robot検査／再生previewはwalk-art-robot-2e331aa0。工具の模擬6画像＋14参照で7項目成功（walk-tools-test-aea84dd7）、2PS構文・日記監査・七言語16323成功。元14PNG＋dungeon_renderのhash一致15file。今回ゲームJSなし、全Node／本編rendererは再実行せず前runと区別する。
+天気は評価設定＋本人一回取得のみ、GPS0.1度丸め・15分制限／30分memory cache／2時間失効。拒否・通信失敗も継続し、暦／裁定・保存・LLM・声を変更しない。森はGeminiで新広葉樹の四季を生成・共通cropのforest四画像を導入、四季／実島・home・casinoを実見済み。既存仮stride／斜めshearは専用歩行絵の完成ではない。実GPS／API・Safari・商用条件、探索窓背景の季節・旧版全map／進化姿は未確認／未実装。
 
-次の本人操作：新しいGemini画像タブへ `C:\Users\isaon\dev\game\public\docs\.local-history\verification-runs\walk-references-42195af7\seed_walk_reference.png` の手動添付を依頼済み。添付後の新鮮な画面を確認し、前ロボットと混ぜずseedの8方向×4コマ条件を入力して生成を続ける。再承認不要。Adobeは本人がlogin済みだが素材は透過済みで追加処理不要。下の「生成0／参照未送信」はこの作業前の停止記録。
+前run全回帰svLR6Fは163files／4291pass・41checks通過、raw incomplete未分類16／reading未登録を保持し手動依存照合で補足。専用17pass／renderer E9s7vgの18checks・errors0、七言語16323・19JS構文・HTTP bundle関連hash一致はCURRENT。後の工具7pass／七言語・監査成功と今回結果を混同しない。今回ゲームJS変更なし、全回帰／本編rendererは再実行しない。
 
-直近：本人がEscは重さによる一時停止と説明し再開依頼。既存Geminiの `field_2.png` 添付を実見し、広葉樹3本×四季2×2を1回生成・原本downloadした。`forest_{spring,summer,autumn,winter}.png` を共通crop／512×427／同じ足元で導入。森識別子・当たり判定は保持。原本SHA256／処理・対象は[表示正本](../specs/core/native_environment_and_animation.md)。透明PNGのRGBをviewerが灰色表示して一時誤認したがA=0を検査し訂正、Adobeはログイン画面までで処理不要。別サービス生成・課金・資格取得なし。
-
-本人依頼はSteam実機を保留し、1天気→2季節chip→3全人物歩行、模擬検証・文書・関連commit／既存origin/main通常push。後続で斜め4方向を追加指定。開始HEAD e4e4c33、対象外 `%SystemDrive%/` は保持。現在の実装・検証／発行結果はCURRENTを優先。正本は[Native環境表示](../specs/core/native_environment_and_animation.md)、操作はPLAYER_GUIDE。
-
-環境表示の独立module／七言語・Native IPC／HTTP既存認証CSRF、評価env＋明示クリックだけのOpen-Meteo・0.1度丸め／位置一回・15分間隔／30分cache・2時間失効を追加。暦・進行／保存・LLM供給／声・対戦相手への位置送信は非変更。grass／road草縁／森の季節cache加工、島／探索窓／home／casinoの共通仮strideを接続。現在14姿×8方向×4phaseをrendererで確認したが、斜めは上下cropのshearで専用絵ではなく、歩行の独立描き下ろしは未完成。旧版全map／全進化姿の置換は未実装。実GPS・実API／OS拒否／実Safari・商用provider契約は未確認。WNewsは公式キー必須・料金見積もり、契約／キー・課金操作なし。
-
-専用Nodeは森林画像／足元検査を追加して17pass。最終renderer environment-E9s7vgは七言語・14姿×8方向×4phase・実島／home／casino・設定復元・GPS拒否等模擬を含む18checks／errors0。四季比較／3map画像を実見。実GPS／実API成功とは区別する。全回帰svLR6Fは全163files／4291pass・41checks通過、fail等／pending／未実行0。raw incompleteは未分類16／reading未登録で、原本を保持しenvironment-dependency-review.jsonへ手動照合を別記。開始後の差分は専用検証で補足。19JS構文／七言語16323、HTTP bundle kFB3djの四季PNG／4module同梱を確認。発行結果はCURRENT／Git履歴へ。
-
-歩行専用画像は未完。Geminiの新規チャットからロボット参照添付を試したが、file dialogで `element 836/835 is not available in cached app state for chrome.exe`、coordinateがnon-targetと拒否され、再観測／再選択・keyboardでも正しい入力欄へ移れなかった。参照は未送信、歩行画像生成0。「開く」dialogが残っている可能性があり、次回は新鮮な画面から確認。本人の手動添付は実際の工具制約の回避であって、生成の再承認は不要。人物画像の原本や設定を上書きせず、全人物の専用8方向画像が揃うまでは仮表現を完成扱いにしない。
-
-最終照合environment-finalization.json：HTTP bundle関連19fileのhash一致、public344、変更文書の新規link不備0。specs索引の既存18anchor切れはHEAD／未変更ROADMAPと区別し、今回の無関係修正をしない。本人へrobot_dungeon_walk.pngの手動添付を依頼中。発行結果はCURRENT／Git履歴を確認する。
-
-試遊再discovery193sessions／78pending／errors0後、532d155f原5..6のHP8000新ルール依頼・native_result output/schema_action_or_context・reply／理解／casino提案を実読、6までhash5aa32c2032a3b65c961dc1958135f574113e83c5a23e82d545dbf4fec6bc7a15でack、pending77。巨大packetは先頭範囲のみ、他pendingは未読。新理解規則・歴史source供給を採用しない。下のSteam／無料APIと全保留を保持する。
+試遊再discovery193／77pending／error0、fa0856e9原9..10の移動依頼とresult:null/error:outputを実読、10までhash be97c88fa1fd7137e44f5820c13df86b6194612abbd780e9b8d020816910e77eでack。巨大packet／supplied・他pendingは未読、理解規則を追加しない。旧現行ブロックはローカルverification-runs/NEXT-before-spirit-20261230.mdへ保存し、下のSteam／無料API等の保留を保持する。
 
 ## 現行：Steam App6013530のWindows接続・固定版直接転送（2026-12-29）
 
