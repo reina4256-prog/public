@@ -6,7 +6,23 @@
     const button=(parent,key,run)=>{const b=n('button',parent,t(key));b.type='button';b.onclick=()=>void run();return b;};
     const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     let reconnecting=false,resumeControl=null,candidateApproval=null,candidatePerson=null;
-    let journey=null,journeyPage='home',lobbyState=null,controlMode='manual',adoptedState=null,armed=false,lobbyStartArmed=false;
+    let journey=null,journeyPage='home',lobbyState=null,controlMode='manual',adoptedState=null,armed=false,lobbyStartArmed=false,controlEpoch=0;
+    async function talk(input){
+        if([t('shared.returnWorld'),t('talk.command.return')].some(s=>s.toLocaleLowerCase()===input.trim().toLocaleLowerCase())){await close();return;}
+        const turn=controlEpoch,r=await call('talk',{input});if(!r.ok||turn!==controlEpoch&&!r.stopped)return;
+        if(r.state)adoptedState=r.state;
+        if(r.control){controlMode=r.control;armed=false;}
+        if(r.armed!==undefined)armed=r.armed;
+        if(r.startArmed){lobbyStartArmed=true;approval=r.approval;}
+        if(r.reconnecting){connectionPending(true);stalled=true;}
+        if(r.stage==='list'){journey.replaceChildren();r.items.forEach((v,i)=>{const row=n('article',journey);n('h4',row,(i+1)+'. '+(v.title||t('talk.savedRule',i+1)));if(v.name)n('p',row,v.name);const d=n('details',row);n('summary',d,t('対戦ルール'));n('p',d,r.kind==='world'?v.rule[1]:v.rule.rule[1]);button(row,'talk.choose',()=>action(()=>talk(t('talk.choose')+' '+(i+1))));});}
+        else if(r.stage==='candidate')showCandidate(r);
+        else if(r.stage==='review'){journey.replaceChildren();profileReview(journey,r.preview);for(const d of r.preview.deck.cards)n('p',journey,d[2]+' · '+d[3]+' · '+d[4]);}
+        else if(r.stage==='prepare'){lobbyState=r.lobby||lobbyState;await journeyView('prepare');}
+        if(r.room)await update(r,{animate:!r.stopped});
+        if(r.instruction&&room?.decisionSide===room?.side){armed=true;const next=await call('next',{revision:r.revision,instruction:r.instruction,directed:true});if(turn!==controlEpoch)return;await update(next,{animate:true});}
+        if(r.message&&turn===controlEpoch)output.textContent=(r.speaker?r.speaker+'\n':'')+r.message;
+    }
     function showCandidate(r){candidateApproval=r.approval;candidatePerson=r.candidate.profile.deck.person;output.textContent=t('shared.candidateReview');
         journey.replaceChildren();const rules=n('details',journey);n('summary',rules,t('対戦ルール'));n('p',rules,r.candidate.rule.rule[1]);const p=r.preview;profileReview(journey,p);n('p',journey,t('shared.slotCount',p.deck.deck.length));
         for(const d of p.deck.cards){const card=n('article',journey);n('h4',card,d[2]+' × '+p.deck.deck.filter(id=>id===d[0]).length);n('p',card,d[3]+' · '+d[4]);}
@@ -20,8 +36,8 @@
         if(page==='home'){button(journey,'shared.find',()=>action(()=>journeyView('rules')));button(journey,'shared.lobby',()=>action(()=>journeyView('lobby')));return;}
         const v=await call('view');if(!v.ok)return;controlMode=v.control||'manual';
         if(page==='rules'||page==='lobby'){
-            if(!v.account){n('p',journey,t('shared.loginInfo'));const form=n('form',journey),el=n('label',form,t('shared.email')),email=n('input',el);email.type='email';email.autocomplete='username';email.required=true;const pl=n('label',form,t('shared.password')),password=n('input',pl);password.type='password';password.autocomplete='current-password';password.required=true;const send=n('button',form,t('shared.login'));send.type='submit';form.onsubmit=e=>{e.preventDefault();void action(async()=>{let r;try{r=await call('account-login',{email:email.value,password:password.value});}finally{password.value='';}if(r.ok)await journeyView(page);});};return;}
-            button(journey,'shared.logout',()=>action(async()=>{const r=await call('account-logout');if(r.ok)await journeyView(page);}));button(journey,'shared.refresh',()=>action(()=>journeyView(page)));const list=await call(page==='rules'?'catalog-rules':'catalog-lobbies');if(!list.ok)return;if(!list.items.length)n('p',journey,t('shared.empty'));
+            if(!v.account){n('p',journey,t('shared.reason.account'));return;}
+            button(journey,'shared.refresh',()=>action(()=>journeyView(page)));const list=await call(page==='rules'?'catalog-rules':'catalog-lobbies');if(!list.ok)return;if(!list.items.length)n('p',journey,t('shared.empty'));
             for(const item of list.items){const a=n('article',journey);n('h4',a,item.title);n('p',a,item.name);if(item.description)n('p',a,item.description);const d=n('details',a);n('summary',d,t('対戦ルール'));n('p',d,item.rule.rule[1]);
                 if(page==='lobby')n('p',a,t(item.guest?'shared.preparing':'shared.status.lobby'));
                 const enter=button(a,page==='rules'?'shared.askAdopt':'shared.enterRoom',()=>action(async()=>{const r=await call(page==='rules'?'adopt-rule':'lobby-join',{id:item.id});if(!r.ok)return;if(page==='rules'){adoptedState=r.state;output.textContent=t('shared.adopted');journey.replaceChildren();n('p',journey,t('shared.worldNext'));button(journey,'shared.returnWorld',close);}else{lobbyState=r.lobby;approval=null;await journeyView('prepare');}}));if(page==='lobby'&&item.guest)enter.disabled=true;}
@@ -97,11 +113,15 @@
         catch(_){if(token===epoch){stalled=true;output.textContent=t('shared.reason.connection');}}finally{if(token===epoch){working=false;polling=false;const next=pendingAction;pendingAction=null;if(next&&opened&&!stalled)void action(next);}}}
     async function close(){if(!opened)return;if(working||playing){window.NativeVoiceUI.stop();}connectionPending(false);opened=false;epoch++;working=false;polling=false;pendingAction=null;playing=false;clearInterval(timer);const leaving=api.sharedCards('leave');host.hidden=true;
         for(const [el,old]of suspended.inert)el.inert=old;document.body.classList.remove('native-shared-open');suspended.onClose(adoptedState);suspended.focus?.focus();await leaving;}
-    async function open(state,onClose){if(opened)return;const token=++epoch;connectionPending(false);working=false;polling=false;pendingAction=null;playing=false;stalled=false;room=null;approval=null;invitation=null;peerInvitation=false;window.NativeVoiceUI.stop();suspended={character:state.character,appearance:state.game.origin.appearance,onClose,focus:document.activeElement,inert:[...document.querySelector('main').children].map(el=>[el,el.inert])};
+    async function open(state,onClose,initialInput=''){if(opened)return;const token=++epoch;connectionPending(false);working=false;polling=false;pendingAction=null;playing=false;stalled=false;room=null;approval=null;invitation=null;peerInvitation=false;window.NativeVoiceUI.stop();suspended={character:state.character,appearance:state.game.origin.appearance,onClose,focus:document.activeElement,inert:[...document.querySelector('main').children].map(el=>[el,el.inert])};
         if(!host){host=n('section',document.body);host.id='native-shared-cards';host.setAttribute('role','dialog');host.setAttribute('aria-modal','true');host.setAttribute('aria-labelledby','native-shared-heading');}
         candidateApproval=null;candidatePerson=null;adoptedState=null;armed=false;lobbyStartArmed=false;
         host.replaceChildren();host.dataset.sharedStage='setup';const header=n('header',host);n('h2',header,t('shared.title')).id='native-shared-heading';button(header,'閉じる',close);
         body=n('div',host);body.className='shared-body';const sidebar=n('aside',body);sidebar.className='shared-sidebar';output=n('p',sidebar);output.className='shared-output';output.setAttribute('role','status');n('section',sidebar).dataset.sharedNotes='';
+        const compose=n('form',sidebar);compose.className='shared-conversation';const chatLabel=n('label',compose,t('talk.input')),chat=n('input',chatLabel);chat.maxLength=1000;chat.autocomplete='off';chat.setAttribute('aria-label',t('talk.input'));const send=n('button',compose,t('talk.send'));send.type='submit';compose.onsubmit=e=>{e.preventDefault();const input=chat.value.trim();if(!input)return;
+            const stop=[t('talk.command.stop'),t('shared.pause')].some(v=>v.toLocaleLowerCase()===input.toLocaleLowerCase())||window.GameI18n.language==='ja'&&/^(?:停止|止めて|中断して)$/.test(input);
+            if(stop){chat.value='';controlEpoch++;armed=false;lobbyStartArmed=false;window.NativeVoiceUI.stop();void talk(input);return;}
+            if(working||playing){output.textContent=suspended.character.name+'\n'+t('shared.reason.busy');return;}chat.value='';void action(()=>talk(input));};n('p',compose,t('talk.help'));const examples=n('details',compose);n('summary',examples,t('talk.input'));n('p',examples,[t('shared.findCommand'),t('shared.lobbyCommand'),t('talk.choose')+' 1',...['adopt','create','join','generate','candidate','save','ready','start','auto','manual','stop','reconnect','resume','result','return'].map(k=>t('talk.command.'+k))].join('\n'));
         journey=n('section',sidebar);journey.className='shared-journey shared-controls';
         const setup=n('details',sidebar);setup.className='shared-setup';setup.open=false;n('summary',setup,t('shared.advanced'));n('p',setup,t('shared.privacy'));const tools=n('section',setup);tools.className='shared-controls';
         n('p',tools,t('shared.peer.privacy'));
@@ -140,8 +160,8 @@
         const board=n('section',body);board.dataset.sharedBoard='';board.hidden=true;board.setAttribute('aria-label',t('sealed.board'));const records=n('details',sidebar);n('summary',records,t('対戦記録'));n('pre',records).dataset.sharedRecords='';
         suspended.inert.forEach(([el])=>el.inert=true);host.hidden=false;opened=true;document.body.classList.add('native-shared-open');
         host.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();void close();}if(e.key==='Tab'){const a=[...host.querySelectorAll('button,input,textarea,select,[tabindex]')].filter(x=>!x.disabled),first=a[0],last=a.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}};
-        header.querySelector('button').focus();const r=await call('view');if(r.ok){budget.value=r.allowance;controlMode=r.control||'manual';mode.textContent=t(controlMode==='auto'?'shared.auto':'shared.manual');output.textContent=t('shared.calls',r.calls,r.allowance);people.replaceChildren();for(const p of r.people){const opt=n('option',people,p.name);opt.value=p.id;}room=r.local;controls.hidden=!r.connected&&!r.local?.view;if(r.connected){const s=await call('status');if(s.ok)room=s.room;}lastRevision=null;draw();await journeyView(r.lobby&&!room?'prepare':'home');}
+        header.querySelector('button').focus();const r=await call('view');if(r.ok){budget.value=r.allowance;controlMode=r.control||'manual';mode.textContent=t(controlMode==='auto'?'shared.auto':'shared.manual');output.textContent=t('shared.calls',r.calls,r.allowance);people.replaceChildren();for(const p of r.people){const opt=n('option',people,p.name);opt.value=p.id;}room=r.local;controls.hidden=!r.connected&&!r.local?.view;if(r.connected){const s=await call('status');if(s.ok)room=s.room;}lastRevision=null;draw();await journeyView(r.lobby&&!room?'prepare':'home');if(initialInput)await action(()=>talk(initialInput));chat.focus();}
         if(token===epoch&&opened)timer=setInterval(()=>void poll(),1500);
     }
-    window.NativeSharedUI={open,close,get opened(){return opened;},intent(input){return [t('shared.openCommand'),t('shared.findCommand'),t('shared.lobbyCommand'),'shared card room'].some(s=>s.toLocaleLowerCase()===input.trim().toLocaleLowerCase());}};
+    window.NativeSharedUI={open,close,get opened(){return opened;},get busy(){return working||playing;},intent(input){return [t('shared.openCommand'),t('shared.findCommand'),t('shared.lobbyCommand'),t('talk.command.create'),'shared card room'].some(s=>s.toLocaleLowerCase()===input.trim().toLocaleLowerCase())||window.GameI18n.language==='ja'&&/^(?:(?:他の人|公開).*ルール.*(?:探|見せ|一覧)|(?:オンライン.*)?ロビー.*(?:探|開|見せ))/u.test(input.trim());}};
 })();

@@ -1,6 +1,6 @@
 'use strict';
 const path=require('node:path'),{pathToFileURL}=require('node:url');
-function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null,shared=null}={}) {
+function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null,shared=null,account=null}={}) {
     const {BrowserWindow,ipcMain}=require('electron');
     const window=new BrowserWindow({width:1160,height:850,minWidth:380,minHeight:560,show:false,autoHideMenuBar:true,
         webPreferences:{preload:path.join(__dirname,'native_preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
@@ -14,16 +14,18 @@ function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null,sha
     mediaSession.setPermissionCheckHandler((contents,permission,_origin,details)=>permission==='media'&&details?.mediaType==='audio'&&mediaFrame(contents,details));
     mediaSession.setPermissionRequestHandler((contents,permission,callback,details)=>callback(permission==='media'&&mediaFrame(contents,details)&&details.mediaTypes?.length===1&&details.mediaTypes[0]==='audio'));
     ipcMain.handle('native-load',event=>allowed(event)?session.load():{ok:false,error:'input'});
+    let accountWindow=null;
+    ipcMain.handle('native-account-setup',async(event,locale)=>{if(!allowed(event))return false;if(!account)return true;if(accountWindow)return false;if((await account.restore()).ok)return true;accountWindow=require('./native_account_window').openAccount(account,{parent:window,locale});try{return await accountWindow;}finally{accountWindow=null;}});
     ipcMain.handle('native-enter',event=>{if(!allowed(event))return {ok:false,error:'input'};endSetup();return session.enter();});
     ipcMain.handle('native-leave',event=>{if(!allowed(event))return {ok:false,error:'input'};endSetup();return session.leave();});
     ipcMain.handle('native-resume-report',event=>allowed(event)?session.resumeReport():{ok:false,error:'input'});
     ipcMain.handle('native-reference-view',(event,request)=>allowed(event)?session.referenceView(request):{ok:false,error:'input'});
     ipcMain.handle('native-shared-cards',(event,op,arg)=>allowed(event)&&shared?shared.invoke(op,arg):{ok:false,error:'input'});
-    ipcMain.handle('native-create',(event,character,locale,answers)=>{if(!allowed(event))return {ok:false,error:'input'};const r=session.create(character,locale,answers);if(r.ok)endSetup();return r;});
+    ipcMain.handle('native-create',async(event,character,locale,answers)=>{if(!allowed(event))return {ok:false,error:'input'};if(account&&!(await account.restore()).ok)return {ok:false,error:'account'};const r=session.create(character,locale,answers);if(r.ok)endSetup();return r;});
     ipcMain.handle('native-prepare',(event,answers)=>{if(!allowed(event))return {ok:false,error:'input'};const r=session.prepare(answers);if(r.ok)endSetup();return r;});
     ipcMain.handle('native-characters',event=>allowed(event)?session.characters():{ok:false,error:'input'});
     ipcMain.handle('native-select-character',(event,id)=>{if(!allowed(event))return {ok:false,error:'input'};endSetup();return session.selectCharacter(id);});
-    ipcMain.handle('native-create-character',(event,character,locale,answers)=>{if(!allowed(event))return {ok:false,error:'input'};const r=session.createCharacter(character,locale,answers);if(r.ok)endSetup();return r;});
+    ipcMain.handle('native-create-character',async(event,character,locale,answers)=>{if(!allowed(event))return {ok:false,error:'input'};if(account&&!(await account.restore()).ok)return {ok:false,error:'account'};const r=session.createCharacter(character,locale,answers);if(r.ok)endSetup();return r;});
     ipcMain.handle('native-warmup',event=>allowed(event)?session.warmup():{ok:false,error:'input'});
     ipcMain.handle('native-pulse',(event,paused)=>allowed(event)?session.pulse(paused):{ok:false,error:'input'});
     ipcMain.handle('native-calendar-settings',(event,value,locale)=>allowed(event)?session.calendarSettings(value,locale):{ok:false,error:'input'});
@@ -70,7 +72,7 @@ function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null,sha
         ipcMain.removeHandler('native-sealed-action');
         ipcMain.removeHandler('native-sealed-next');
         ipcMain.removeHandler('native-calendar-settings');
-        for(const name of ['native-enter','native-leave','native-resume-report','native-reference-view','native-set-locale','native-voice-setup','native-shared-cards'])ipcMain.removeHandler(name);
+        for(const name of ['native-enter','native-leave','native-resume-report','native-reference-view','native-set-locale','native-voice-setup','native-shared-cards','native-account-setup'])ipcMain.removeHandler(name);
     });
     void window.loadURL(url).catch(error=>{
         console.error('[word-native] Could not load the native page:',error.message);

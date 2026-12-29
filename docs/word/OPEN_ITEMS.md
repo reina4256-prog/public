@@ -1,6 +1,8 @@
 # 維持条件と保留の入口
 
-2026-12-29：[公開ルール／アカウントロビーの新通常入口](../specs/core/word_memory_card_game.md#native-shared-card-game)はコード接続を置換する実装を追加したが、`native_shared_v1`のDB規則は未配備。Firebase管理権限で既存TCG規則を保持した公開設定の配備、通常2アカウントと部外者での実認可検証が必要。Nativeの既存メールloginのみで、Steam資格でのNativeログイン／新規登録UIは未接続。Java／Firebase CLIがなくRules emulatorも未検証。実model／TTS・実回線／複数端末・本人受入は模擬成功から昇格しない。TURNなし・archive UI・遠隔声移転・原保存／全保留は維持。実測はCURRENT。
+2026-12-29最新：[Native起動時アカウント・会話操作](../specs/core/word_memory_card_game.md#native-shared-card-game)を追加。登録／既存接続・OS保護復元、起動専用debug、途中login撤去、会話の個別承認が今回の実装範囲。旧版Steamは本人指示で維持。Nativeの検証付きSteamサービスは、実App ID／Publisher資格・Admin署名権限／HTTPS配備・Steam起動設定が未供給で未配備。DB管理情報403／未認証一覧401を再確認したが、現配備内容・実2アカウント認可は未確認。実モデル／TTS・外部回線／複数端末と本人受入は模擬成功から昇格しない。本人save／試遊と水筒・両コンパス・全保留・%SystemDrive%/を保持。実測はCURRENT。
+
+2026-12-29（今回以前の保留記録）：[公開ルール／アカウントロビー](../specs/core/word_memory_card_game.md#native-shared-card-game)のDB規則は当時未配備。Nativeの既存メールloginのみだった認証範囲は今回の起動時登録／復元・検証付きSteam経路で置換した。公開設定／実認可・Steamサービスの現在の残件は上段と正本を優先する。Java／Firebase CLI・Rules emulator、実model／TTS・外部回線／複数端末・本人受入、TURNなし・archive UI・遠隔声移転・原保存／全保留は維持する。実測はCURRENT。
 
 2026-12-29：[明示的な独立カード／全枠生成](../specs/core/word_memory_card_game.md#native-shared-card-game)の候補保持・本人保存承認を追加。保存カード限定はこのフローで置換するが、任意自由ルール／効果を受理しない。実モデルが一生成で適合すること・実TTS／外部回線・複数端末／本人受入は未確認。候補disk保存自体が失敗したままアプリ終了した場合の復元は保証しない。将来の効果拡張は試遊根拠に個別対応し、汎用裁定・旧方式代替は実装しない。既存TURNなし・archive UI／遠隔声移転・旧不具合等の全保留を維持。今回の実測はCURRENT。
 

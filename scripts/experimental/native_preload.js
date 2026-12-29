@@ -1,6 +1,7 @@
 'use strict';
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('nativeMemory',Object.freeze({
+    accountSetup:locale=>ipcRenderer.invoke('native-account-setup',locale),
     load:()=>ipcRenderer.invoke('native-load'),
     enter:()=>ipcRenderer.invoke('native-enter'),
     leave:()=>ipcRenderer.invoke('native-leave'),

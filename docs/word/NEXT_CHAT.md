@@ -1,5 +1,19 @@
 # 次チャットの開始文
 
+## 現行：起動時アカウント・会話操作（2026-12-29）
+
+AGENTS／CURRENT・この先頭、現在routing／OWNERSから[shared正本](../specs/core/word_memory_card_game.md#native-shared-card-game)の最新「起動時アカウントと会話による操作」と必要依存だけを読む。下の開始文は過去状態で一括読了にしない。試遊は毎実装turnで再discoveryし、未読原本を範囲指定で実読・prefix hash ackする。
+
+最終検証：登録163files・4290pass、51checksすべてpassed、fail／cancel／skip／todo・pending／未実行0。raw incompleteは静的未分類30件とreading未記録を保持し、別の依存レビューはremaining0。登録外のaccount／sharedは49pass、後続の公式Firebase応答形式／UID照会・別UID／無効accountのaccount4と、会話4も成功。全3人物／七言語の会話journey33・shared237・account12（実OS保護／実非表示・復元失敗取消）、title129／reference95、人物別watch-tail各4、実同一PCWebRTC3が成功。結果確認と内部番号を出さない選択は各21組をNodeで補足。後続UI／Steam契約差分は専用最終runと構文／七言語で照合し、すべてが同一の全回帰snapshotだとはしない。実環境との区別・原ログ／source hash・commit／通常push結果はCURRENT。
+
+本人の今回指示で、途中loginとボタン中心の通常手順を置換。非Steam Nativeの「はじめから」開始時に登録／既存接続し、mainのcatalog／OS保護vaultで接続を保存・復元する。「つづきから」は未接続の既存世界でも割込みなし。本人が本編を閉じて `npm run start:word:native -- --account-debug` を起動した時だけ既存世界用の専用接続画面を使う。専用起動は世界を読まず、本人試遊をCodexが停止・起動・差替えしない。
+
+全人物共通の会話欄は、実取得一覧→番号／題名選択→固定rule確認→取込、ロビー探索／作成・参加→料金案内と今回生成への返事→candidate全内容→保存承認→共有の確認とready→双方start確認、本人指示／おまかせ・停止／再接続・明示再開・結果確認へ接続。選択だけを有料生成／保存／開始の同意にせず、重複返事や状態の変わった確認を再利用しない。会話例はPLAYER_GUIDEと七言語の補助画面。停止は判断／演出中も優先し、古い応答の進行許可を取り消す。原定義／全枠・人物条件／人格／口調／声／戦略、秘密／予算・原子的backup・候補保持／保存待機・一手保存→既存声／演出・全保留を保持する。
+
+本人回答「本当に旧版ならそのまま維持」に従い、旧 `electron_main.js`／`cloud_manager.js` は変更しない。NativeはSDK Web ticket→新HTTPSサービス→Valve本人性／所有権検証→Firebase custom sign-inの独立経路。自己申告Steam ID・固定password・試遊account fallback／既存account統合をしない。サービスは未配備、実App ID／Publisher資格／Admin署名権限・Steam起動設定が必要。正本／services/native-steam-auth/README.mdに具体設定。DBも管理規則403／未認証一覧401を再確認しただけで、現配備内容／通常2アカウントの利用可否は未確認。実Steam／実model／TTS・外部回線／複数端末・本人受入は模擬から昇格しない。
+
+今回証拠入口は `docs/.local-history/verification-runs/card-account-2026-12-29/`。最新の検証・残作業・commit／通常push結果はCURRENTへ集約する。本人試遊A35／B30・pending falseのfresh読取と元本編／声のhashを記録し、本人環境へ接続・生成・保存操作なし。開始時再discovery191sessions／77pending／errors0。ff1deace原9..10の入力／理解／reply・card-99の提案を実読し10までhash ack、11..18・他pendingは未読。歴史のsource供給や新理解規則を認定しない。
+
 ## 現行：公開ルールの自世界取込／アカウントロビー・本人指示（2026-12-29）
 
 最終検証：登録163files・4290pass／未実行0（raw incompleteは静的未分類16件・reading未記録、手動依存確認はremaining0）。登録外shared suiteも別途41pass。全3人物／七言語のshared237・journey33、通常おまかせ各4／solo各4、reference95・料金実文言／title129、同一PC実WebRTC3人物が成功。通常料金欄は直接catalogのshared.worldCostへ修正し、card／deck作成と対戦判断の有料／利用枠使用を事前表示。19JS構文／七言語16223・文書linkを確認。full後の料金UI／catalog・CSSと工具差分は対応renderer／手動依存記録で検証し、全source同一の単独runとはしない。詳細・証拠・最終commit／pushはCURRENT。

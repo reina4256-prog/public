@@ -10,6 +10,7 @@ function createClient({getState,getFile,responder,style=()=>'',fetcher=fetch,pee
     catalog=catalog||require('./native_shared_catalog').createCatalog({fetcher});
     let active=null,disk=null,current=null,busy=false,previewTicket=null,line=null,playback=null;
     let peer=null,peerDirectory=null,drafts={};
+    const conversation=require('./native_shared_conversation').createConversation({invoke:(op,arg)=>invoke(op,arg),getState,getOwner:getFile,getContext:()=>{const s=load();return JSON.stringify([getState().revision,catalog.identity()?.uid,s.rule,s.lobby?.id,s.profile,s.calls,s.control,Object.keys(pendingDrafts())]);}});
     function peers(){const directory=path.join(path.dirname(getFile()),'native-shared-peer-v1');if(peerDirectory!==directory){peer?.close();if(!peerFactory)throw Error('connection');peer=peerFactory({directory});peerDirectory=directory;}return peer;}
     function load(){const file=path.join(path.dirname(getFile()),'native-shared-cards-v1.json');if(active!==file){active=file;current=null;drafts={};disk=createStore(file,s=>valid(s)&&Object.values(s.drafts||{}).every(d=>validGenerated(d,s,'candidate'))&&(s.generated||[]).every(d=>validGenerated(d,s,'approved')));const r=disk.load();if(!r.ok)throw Error('save');current=r.value||{version:1,rule:null,profile:null,npc:null,local:null,remote:null,calls:0,allowance:100,pending:false,archives:[]};previewTicket=null;
         if(current.pending){const n=copy(current);n.pending=false;if(n.local)n.local=cards.pause(n.local,'recovered');save(n);}}
@@ -67,6 +68,12 @@ function createClient({getState,getFile,responder,style=()=>'',fetcher=fetch,pee
     }
     function approved(id){const s=state();if(Object.keys(pendingDrafts()).length)throw Error('candidate-wait');if(!previewTicket||id!==previewTicket.id||previewTicket.person||s.revision!==previewTicket.revision)throw Error('stale');return copy(previewTicket.profile);}
     async function invoke(op,arg={}){
+        if(op==='talk'){
+            const s=getState(),c=require('../../locales/'+(s?.locale||'ja')+'.json'),input=typeof arg?.input==='string'?arg.input.trim():'';
+            if([c['talk.command.stop'],c['shared.pause']].some(v=>v?.toLocaleLowerCase()===input.toLocaleLowerCase())||s?.locale==='ja'&&/^(?:停止|止めて|中断して)$/.test(input)){conversation.reset();const r=await invoke('pause');return {...r,armed:false,stopped:true,...(r.ok?{message:c['shared.pause'],speaker:s.character.name}:{})};}
+            const r=await conversation.handle(arg?.input);if(!r.ok&&!r.line)r.line=speak(r.error==='busy'?'busy':'input');if(r.ok&&r.message){const s=getState(),c=require('../../locales/'+s.locale+'.json');const wrap=c['talk.voice.'+(/関西|kansai/iu.test(style(s.game.origin.appearance))&&s.locale==='ja'?'ck':'c')];r.message=wrap.replace('{{0}}',r.message).replace('{{1}}',s.character.player);r.speaker=s.character.name;}return r;
+        }
+        if(op==='leave')conversation.reset();
         if(busy&&['pause','leave'].includes(op)){
             responder.cancel();try{if(current?.remote)return roomResult(safeRemote(await remote(op)));
                 if(current?.local){const n=copy(current);n.local=cards.pause(n.local,op==='pause'?'stopped':'offline');save(n);return roomResult(summary(n.local));}return {ok:true};
@@ -75,14 +82,15 @@ function createClient({getState,getFile,responder,style=()=>'',fetcher=fetch,pee
         if(busy)return {ok:false,error:'busy',line:speak('busy')};busy=true;
         try{load();state();if(!arg||typeof arg!=='object'||JSON.stringify(arg).length>128*1024)throw Error('input');
             if(op==='view')return {ok:true,...view(),candidates:draftView(),account:catalog.identity(),lobby:copy(current.lobby||null),control:current.control||'manual'};
-            if(op==='account-login')return {ok:true,account:await catalog.login(arg.email,arg.password)};
-            if(op==='account-logout'){if(current.lobby)throw Error('busy');catalog.logout();return {ok:true};}
+            if(current.lobby&&['generate','next','resume'].includes(op))await catalog.status(current.lobby.id);
+            // Account input belongs only to startup and the explicit debug window.
+            if(op==='account-login'||op==='account-logout')throw Error('account');
             if(op==='catalog-rules'||op==='catalog-lobbies')return {ok:true,items:await catalog.list(op==='catalog-rules'?'rules':'lobbies')};
             if(op==='world-rules'){const c=state().game.casino;return {ok:true,items:c.commands.filter(e=>e.request.kind==='rules').map(e=>({contract:cards.CONTRACT,version:1,rule:[e.turn,e.request.text]}))};}
             if(op==='publish-rule'){const available=state().game.casino.commands.find(e=>e.turn===arg.turn&&e.request.kind==='rules');if(!available)throw Error('rules-required');return {ok:true,publication:await catalog.publish({contract:cards.CONTRACT,version:1,rule:[available.turn,available.request.text]},{name:state().character.name,title:arg.title,description:arg.description})};}
             if(op==='adopt-rule'){
                 if(current.remote||current.lobby||current.local&&!current.local.match?.b.result||Object.keys(pendingDrafts()).length)throw Error('busy');
-                const source=await catalog.getRule(arg.id);if(!adoptRule)throw Error('input');
+                const source=await catalog.getRule(arg.id);if(arg.expected&&JSON.stringify(source)!==JSON.stringify(arg.expected))throw Error('stale');if(!adoptRule)throw Error('input');
                 // Save the fixed source before the ordinary-world atomic append.
                 const s=state(),pending=(current.imports||[]).findLast(e=>e.status==='requested'&&JSON.stringify(e.source)===JSON.stringify(source));
                 const existing=pending&&s.turns.find(t=>t.id===pending.expectedTurn&&t.input===pending.input&&t.status==='complete'&&t.result?.casino?.kind==='rules'&&t.result.casino.text===source.rule.rule[1]);
@@ -92,8 +100,11 @@ function createClient({getState,getFile,responder,style=()=>'',fetcher=fetch,pee
             }
             if(op==='lobby-create'||op==='lobby-join'){
                 if(current.remote||current.lobby||current.local&&!current.local.match?.b.result||Object.keys(pendingDrafts()).length)throw Error('busy');
-                let entry;if(op==='lobby-create'){const e=state().game.casino.commands.find(e=>e.turn===arg.turn&&e.request.kind==='rules');if(!e)throw Error('rules-required');entry=await catalog.create({contract:cards.CONTRACT,version:1,rule:[e.turn,e.request.text]},{name:state().character.name,title:arg.title});}else entry=await catalog.join(arg.id);
-                const n=copy(current);retainPreparation(n);n.rule=cards.readRule(entry.rule);n.profile=null;n.npc=null;n.lobby=entry;n.lobbyReady=false;n.control='manual';save(n);previewTicket=null;return {ok:true,lobby:entry,...view()};
+                let entry;if(op==='lobby-create'){const e=state().game.casino.commands.find(e=>e.turn===arg.turn&&e.request.kind==='rules');if(!e)throw Error('rules-required');const rule=cards.readRule({contract:cards.CONTRACT,version:1,rule:[e.turn,e.request.text]}),uid=catalog.identity()?.uid;if(!uid)throw Error('account');if(typeof arg.title!=='string'||!arg.title.trim()||arg.title.length>80||/[\u0000-\u001f\u007f]/u.test(arg.title))throw Error('input');
+                    const previous=current.lobbyRequest;if(previous&&(previous.uid!==uid||previous.title!==arg.title||JSON.stringify(previous.rule)!==JSON.stringify(rule)))throw Error('stale');
+                    if(!previous){const n=copy(current);n.lobbyRequest={id:randomUUID(),uid,title:arg.title,rule};save(n);}
+                    entry=await catalog.create(rule,{name:state().character.name,title:arg.title,requestId:current.lobbyRequest.id});}else entry=await catalog.join(arg.id,arg.expected);
+                const n=copy(current);retainPreparation(n);n.rule=cards.readRule(entry.rule);n.profile=null;n.npc=null;n.lobby=entry;n.lobbyReady=false;n.control='manual';delete n.lobbyRequest;save(n);previewTicket=null;return {ok:true,lobby:entry,...view()};
             }
             if(op==='lobby-status')return {ok:true,...await catalog.status(current.lobby?.id)};
             if(op==='lobby-ready'){approved(arg.approval);if(JSON.stringify(current.lobby?.rule)!==JSON.stringify(current.rule))throw Error('stale');const r=await catalog.ready(current.lobby.id),n=copy(current);n.lobbyReady=true;save(n);return {ok:true,...r};}

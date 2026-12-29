@@ -1,5 +1,7 @@
 # ゲーム仕様書インデックス
 
+2026-12-29最新：[Nativeの起動時アカウント・会話操作](core/word_memory_card_game.md#native-shared-card-game)が、途中login／メモリだけの接続・ボタン中心の通常手順を置換。新規開始の登録／既存接続とOS保護復元、`npm run start:word:native -- --account-debug`、会話の一覧／選択・個別承認を追加。本人回答で旧版Steamは維持し、Nativeの検証付き連携サービスは独立・未配備。DB現配備内容も管理権限不足で未確認。実測と残件はCURRENT／NEXT先頭、操作はPLAYER_GUIDE。下の同日通知はこの置換前の記録。
+
 2026-12-29置換：[公開ルール→自世界取込／通常会話生成・人物戦、通常アカウントロビー→room内独立生成・双方ready／start、本人指示／LLMおまかせ](core/word_memory_card_game.md#native-shared-card-game)を実装。コード／JSONは通常手順から閉じた互換詳細へ。新公開DB規則は未配備で、実アカウント間サービス稼働の完成扱いにしない。メールアカウント入口、固定版出所・非混在保存と既存秘密／全予算を維持。検証・設定の残件はCURRENT、操作はPLAYER_GUIDE。下のコード中心の通知は今回以前の状態。
 
 2026-12-29変更：[受取ルールからの独立カード／全枠生成](core/word_memory_card_game.md#native-shared-card-game)は明示生成→ホスト検査→未承認候補→本人確認／保存承認→共有再確認を追加。今回の明示生成について旧「保存カード限定・追加禁止」を置換し、cardlessの独立保存と全実在人物へ接続する。任意自由ルール／効果の対応ではない。実装検証・未確認・通常pushはCURRENT、操作はPLAYER_GUIDE。下の保存カード選択のみの通知は初期実装時点。

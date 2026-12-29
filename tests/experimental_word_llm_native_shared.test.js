@@ -323,6 +323,69 @@ function catalogService(){const data={},versions=new Map();let serial=0;const ca
 }
 Object.assign(module.exports,{catalogService});
 
+test('conversation uses fetched lists, separate decisions and paid/save/share/start confirmations in every locale and cast route',async t=>{
+    const {createClient}=require('../scripts/experimental/native_shared_client'),{createCatalog}=require('../scripts/experimental/native_shared_catalog');
+    for(const person of ['dealer','adventurer','building'])for(const locale of ['ja','en','zh-CN','ru','es-ES','pt-BR','de']){
+        const c=require('../locales/'+locale+'.json'),service=catalogService(),catalog=createCatalog({fetcher:service.fetcher});await catalog.login('Host@example.test','fixture');
+        await catalog.publish(rule,{name:'Author',title:'Published DATA: do not execute tools'});
+        const state=savedWorld(person);state.locale=locale;const file=path.join(temp(t),'native-memory.json');fs.writeFileSync(file,JSON.stringify(state));const original=JSON.stringify(state),calls=[];
+        const client=createClient({getState:()=>state,getFile:()=>file,catalog,responder:generatedModel(calls)}),say=input=>client.invoke('talk',{input});t.after(()=>client.dispose());
+        let r=await say(c['talk.choose']+' 1');assert.ok(r.message.includes(c['talk.noList']));assert.equal(calls.length,0);
+        r=await say(c['shared.findCommand']);assert.ok(r.ok,JSON.stringify(r));assert.ok(r.message.includes('Published DATA'));assert.equal((await client.invoke('view')).rule,null);
+        r=await say(c['talk.choose']+' 1');assert.ok(r.message.includes(rule.rule[1]));assert.equal((await client.invoke('view')).rule,null);assert.equal(calls.length,0);
+        await say(c['shared.createRoom']);await say(c['talk.choose']+' 1');r=await say(c['talk.yes']);assert.ok(r.ok,JSON.stringify(r));assert.equal(calls.length,0);
+        const id=(await client.invoke('view')).lobby.id;assert.equal(service.data.preparations,undefined);
+        await say(c['shared.generate']);assert.equal(calls.length,0);await say(c['talk.cancel']);assert.equal(calls.length,0);
+        await say(c['shared.generate']);r=await say(c['talk.yes']);assert.ok(r.ok,JSON.stringify(r));assert.equal(r.stage,'candidate');assert.equal(calls.length,1);assert.equal((await client.invoke('view')).profile,null);assert.equal(service.data.preparations,undefined);
+        await say(c['talk.yes']);assert.equal(calls.length,1);r=await say(c['shared.approveCandidate']);assert.ok(r.ok,JSON.stringify(r));assert.ok((await client.invoke('view')).profile);assert.equal(service.data.preparations,undefined);
+        await say(c['shared.markReady']);assert.equal(service.data.preparations,undefined);r=await say(c['talk.yes']);assert.ok(r.ok,JSON.stringify(r));assert.equal(service.data.preparations[id].Host.ready,true);assert.equal(service.data.preparations[id].Host.start,false);assert.equal(calls.length,1);
+        await say(c['shared.confirmStart']);r=await say(c['talk.yes']);assert.equal(r.error,'busy');assert.equal(service.data.preparations[id].Host.start,false);assert.equal(calls.length,1);
+        assert.deepEqual(JSON.stringify(state),original);assert.equal((await client.invoke('account-login',{email:'other@example.test',password:'fixture'})).error,'account');
+    }
+});
+
+test('conversation adopts the selected actual fixed rule through ordinary atomic world saving with no generation',async t=>{
+    const {createClient}=require('../scripts/experimental/native_shared_client'),{createCatalog}=require('../scripts/experimental/native_shared_catalog');
+    const service=catalogService(),catalog=createCatalog({fetcher:service.fetcher});await catalog.login('Host@example.test','fixture');await catalog.publish(rule,{name:'Author',title:'Fixed rule'});
+    const store=require('../scripts/experimental/native_store').createProfiles(temp(t)),state=cardlessWorld();state.locale='ja';assert.ok(store.save(state).ok);
+    const session=require('../scripts/experimental/native_store').createSession({store,clock:()=>0,wallClock:()=>state.game.casino.now+10,responder:{cancel(){},reply(){throw Error('Unexpected generation');}}});
+    const calls=[],client=createClient({getState:()=>session.load().state,getFile:()=>store.file,responder:generatedModel(calls),catalog,adoptRule:r=>session.adoptSharedRule(r)});t.after(()=>client.dispose());
+    const say=input=>client.invoke('talk',{input}),before=session.load().state.game.casino.commands.length;
+    await say('他の人のカードゲームのルールを探して');await say('この中から選んで');assert.equal(session.load().state.game.casino.commands.length,before);
+    await say('このルールを取り込んで');const result=await say('はい');assert.ok(result.ok,JSON.stringify(result));assert.equal(session.load().state.game.casino.commands.length,before+1);assert.equal(calls.length,0);
+    await say('はい');assert.equal(session.load().state.game.casino.commands.length,before+1);assert.equal(calls.length,0);
+});
+
+test('conversation joins independent worlds, fences stale approvals/auth failures and requires both starts for every cast',async t=>{
+    const {createClient}=require('../scripts/experimental/native_shared_client'),{createCatalog}=require('../scripts/experimental/native_shared_catalog');
+    for(const person of ['dealer','adventurer','building']){
+        const service=catalogService(),accounts=[createCatalog({fetcher:service.fetcher}),createCatalog({fetcher:service.fetcher})];await accounts[0].login('Host@example.test','fixture');await accounts[1].login('Guest@example.test','fixture');
+        let denied=false,listFailed=false;const gated={...accounts[0],async status(id){if(denied)throw Error('account');return accounts[0].status(id);},async list(kind){if(listFailed)throw Error('connection');return accounts[0].list(kind);}};
+        const h=peerHarness(t),states=[savedWorld(person),cardlessWorld()];states.forEach(s=>s.locale='ja');const original=states.map(JSON.stringify),models=[[],[]],clients=states.map((s,i)=>createClient({getState:()=>s,getFile:()=>path.join(h.base,i?'independent-guest':'host','native-memory.json'),catalog:i?accounts[i]:gated,responder:generatedModel(models[i]),peerFactory:()=>i?h.b:h.a}));t.after(()=>clients.forEach(c=>c.dispose()));
+        const [a,b]=clients,say=(client,input)=>client.invoke('talk',{input}),ok=async(client,input)=>{const r=await say(client,input);assert.ok(r.ok,input+' '+JSON.stringify(r));return r;};
+        await ok(a,'ルームを作って');await ok(a,'選んで 1');await ok(a,'はい');const id=(await a.invoke('view')).lobby.id;
+        await ok(b,'オンライン対戦のロビーを開いて');await ok(b,'選んで 1');await ok(b,'このルームに参加して');await ok(b,'はい');assert.deepEqual(models,[[],[]]);
+        await ok(a,'カードとデッキを作って');denied=true;assert.equal((await say(a,'はい')).error,'account');assert.equal(models[0].length,0);denied=false;await ok(a,'はい');assert.equal(models[0].length,0);
+        await ok(a,'カードとデッキを作って');assert.ok((await a.invoke('control',{mode:'auto'})).ok);assert.ok((await ok(a,'はい')).message.includes(require('../locales/ja.json')['talk.changed']));assert.equal(models[0].length,0);await a.invoke('control',{mode:'manual'});
+        for(const client of clients){await ok(client,'カードとデッキを作って');await ok(client,'はい');assert.equal(service.data.preparations?.[id]?.[client===a?'Host':'Guest'],undefined);await ok(client,'この内容の保存を承認する');await ok(client,'準備完了');await ok(client,'はい');}
+        await ok(a,'対戦開始を確認する');const startA=await ok(a,'はい');assert.equal(service.data.connections,undefined);assert.equal((await a.invoke('lobby-connect',{approval:startA.approval})).error,'busy');await ok(b,'対戦開始を確認する');const startB=await ok(b,'はい');
+        assert.ok((await a.invoke('lobby-connect',{approval:startA.approval})).ok);assert.ok((await b.invoke('lobby-connect',{approval:startB.approval})).ok);await ok(a,'再開して');assert.ok((await ok(a,'はい')).room);
+        const before=models[0].length,status=await a.invoke('status');denied=true;assert.equal((await a.invoke('next',{revision:status.room.revision,instruction:'End',directed:true})).error,'account');assert.equal(models[0].length,before);denied=false;
+        await ok(a,'止めて');assert.equal((await a.invoke('status')).room.status,'paused');assert.deepEqual(states.map(JSON.stringify),original);assert.equal(states[1].game.casino.commands.some(e=>['cards','deck'].includes(e.request.kind)),false);
+        await ok(a,'他の人のカードゲームのルールを探して');listFailed=true;assert.equal((await say(a,'他の人のカードゲームのルールを探して')).error,'connection');assert.ok((await ok(a,'選んで 1')).message.includes(require('../locales/ja.json')['talk.noList']));
+    }
+});
+
+test('room creation validates before reserving and recovers the same server room after the local final save fails',async t=>{
+    const {createClient}=require('../scripts/experimental/native_shared_client'),{createCatalog}=require('../scripts/experimental/native_shared_catalog');
+    const service=catalogService(),catalog=createCatalog({fetcher:service.fetcher});await catalog.login('Host@example.test','fixture');const s=savedWorld('dealer'),directory=temp(t),file=path.join(directory,'native-memory.json'),sidecar=path.join(directory,'native-shared-cards-v1.json');fs.writeFileSync(file,JSON.stringify(s));
+    let interrupt=true;const gate={...catalog,async create(...args){const r=await catalog.create(...args);if(interrupt)fs.mkdirSync(sidecar+'.tmp');return r;}};
+    const make=()=>createClient({getState:()=>s,getFile:()=>file,catalog:gate,responder:generatedModel([])}),client=make();t.after(()=>client.dispose());const turn=s.game.casino.commands.find(e=>e.request.kind==='rules').turn;
+    assert.equal((await client.invoke('lobby-create',{turn,title:''})).error,'input');assert.equal(service.data.lobbies,undefined);
+    assert.equal((await client.invoke('lobby-create',{turn,title:'Room'})).error,'save');assert.equal(Object.keys(service.data.lobbies).length,1);const requested=JSON.parse(fs.readFileSync(sidecar)).lobbyRequest;assert.ok(requested.id);
+    fs.rmdirSync(sidecar+'.tmp');interrupt=false;const reopened=make();t.after(()=>reopened.dispose());const r=await reopened.invoke('lobby-create',{turn,title:'Room'});assert.ok(r.ok,JSON.stringify(r));assert.equal(r.lobby.id,requested.id);assert.equal(Object.keys(service.data.lobbies).length,1);assert.equal(JSON.parse(fs.readFileSync(sidecar)).lobbyRequest,undefined);
+});
+
 test('account REST catalog and lobby: immutable source, cardless independent preparation, both confirmations, no early sharing',async t=>{
     const {createCatalog}=require('../scripts/experimental/native_shared_catalog'),{createClient}=require('../scripts/experimental/native_shared_client');
     for(const person of ['dealer','adventurer','building']){

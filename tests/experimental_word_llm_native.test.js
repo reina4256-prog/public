@@ -511,7 +511,7 @@ test('voice setup clears secret input and handles structured success and specifi
         if(!result.ok)assert.equal(button.disabled,false);
     }
 });
-test('native voice IPC rejects other senders, subframes and URLs and releases all handlers on close',()=>{
+test('native voice IPC rejects other senders, subframes and URLs and releases all handlers on close',async()=>{
     const vm=require('node:vm'),{EventEmitter}=require('node:events'),handlers=new Map(),ipcMain=new EventEmitter(),calls=[];
     ipcMain.handle=(name,fn)=>handlers.set(name,fn);ipcMain.removeHandler=name=>handlers.delete(name);
     const permissions={};
@@ -537,8 +537,8 @@ test('native voice IPC rejects other senders, subframes and URLs and releases al
     assert.equal(permissions.check(null,'media','file://',media),false);
     for(const [permission,details,expected]of [['media',media,true],['media',{...media,mediaTypes:['video']},false],['media',{...media,mediaTypes:['audio','video']},false],['display-capture',media,false]]){let answer;permissions.request(window.webContents,permission,v=>answer=v,details);assert.equal(answer,expected);}
     for(const channel of ['native-voice-load','native-voice-save','native-voice-generate','native-characters','native-select-character','native-create-character','native-mentor-start','native-mentor-next','native-mentor-intro','native-practice-next']){
-        const fn=handlers.get(channel);assert.equal(fn({...event,sender:{}}).ok,false);assert.equal(fn({...event,senderFrame:{url:event.senderFrame.url}}).ok,false);
-        const url=event.senderFrame.url;event.senderFrame.url='https://example.com/';assert.equal(fn(event).ok,false);event.senderFrame.url=url;assert.equal(fn(event,{voices:{robot:'Puck',seed:'Leda','mentor-adventurer':'Kore'}}).ok,true);
+        const fn=handlers.get(channel);assert.equal((await fn({...event,sender:{}})).ok,false);assert.equal((await fn({...event,senderFrame:{url:event.senderFrame.url}})).ok,false);
+        const url=event.senderFrame.url;event.senderFrame.url='https://example.com/';assert.equal((await fn(event)).ok,false);event.senderFrame.url=url;assert.equal((await fn(event,{voices:{robot:'Puck',seed:'Leda','mentor-adventurer':'Kore'}})).ok,true);
     }
     assert.deepEqual(calls,['load','load','save','generate','characters','select-character','create-character','mentor-start','mentor-next','mentor-intro','practice-next']);ipcMain.emit('native-voice-cancel',{...event,sender:{}});assert.equal(calls.length,11);
     assert.equal(handlers.get('native-voice-save')(event,{voices:{robot:'Leda'}}).ok,false);

@@ -350,6 +350,12 @@ body.play-active .reading>.paper,body.play-active .reading>.night{height:100%;ma
 #native-shared-cards img{object-fit:contain}
 .native-shared-open main{pointer-events:none}
 #native-shared-cards .shared-sidebar{min-width:0;min-height:0}
+#native-shared-cards .shared-conversation{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;flex-shrink:0;order:0}
+#native-shared-cards .shared-conversation input{min-width:0;width:100%;box-sizing:border-box}
+#native-shared-cards .shared-conversation p{grid-column:1/-1;font-size:.75rem;line-height:1.3;max-height:4em;overflow:auto;margin:0}
+#native-shared-cards .shared-conversation button{align-self:end;max-width:100%;white-space:normal}
+#native-shared-cards .shared-conversation details{grid-column:1/-1}
+#native-shared-cards[data-shared-stage=battle] .shared-conversation>p{display:none}
 #native-shared-cards .shared-setup>summary{cursor:pointer;padding:6px 0;color:#e7cd91}
 #native-shared-cards [data-shared-board][hidden]{display:none}
 #native-shared-cards[data-shared-stage=battle] .shared-body{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.42fr);gap:10px;overflow:hidden}
@@ -380,4 +386,4 @@ body.play-active .reading>.paper,body.play-active .reading>.night{height:100%;ma
 #native-shared-cards .sealed-card details p{font-size:.8rem;line-height:1.5}
 #native-shared-cards .sealed-zone>.sealed-row{min-height:76px}
 #native-shared-cards .sealed-card.sealed-back{background:repeating-linear-gradient(45deg,#132d43,#132d43 5px,#25516a 5px,#25516a 8px);border-color:#8ba5c3}
-@media(max-width:650px){#native-shared-cards[data-shared-stage=battle] .shared-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(140px,.4fr)}#native-shared-cards[data-shared-stage=battle] .shared-sidebar{grid-column:1;grid-row:2}#native-shared-cards[data-shared-stage=battle] .shared-output{flex:0 0 auto;max-height:70px}#native-shared-cards[data-shared-stage=battle] .shared-controls button{padding:7px;font-size:.78rem}}
+@media(max-width:650px){#native-shared-cards[data-shared-stage=battle] .shared-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(210px,.46fr)}#native-shared-cards[data-shared-stage=battle] .shared-sidebar{grid-column:1;grid-row:2}#native-shared-cards[data-shared-stage=battle] .shared-output{flex:0 0 auto;max-height:70px}#native-shared-cards[data-shared-stage=battle] .shared-controls button{padding:7px;font-size:.78rem}}
