@@ -209,7 +209,7 @@
     }
     function createIndoor(g,request,turn){
         if(active(g)||g.mode!=='idle'||!walk.casino.visitors(g).includes(request.opponent)||!g.casino.commands.some(e=>e.turn===turn&&e.request.kind==='talk'&&e.request.opponent===request.opponent))return null;
-        const p={id:'indoor-'+turn,indoor:{turn,contact:request.opponent},...(request.opponent==='building'?{npc:'building'}:{}),phase:'offer',suspended:false,attempts:{},lines:[],events:[],route:[],linkEnabled:true};
+        const p={id:'indoor-'+turn,indoor:{turn,contact:request.opponent,...(walk.casino.roomMoving(g)?{approach:true}:{})},...(request.opponent==='building'?{npc:'building'}:{}),phase:'offer',suspended:false,attempts:{},lines:[],events:[],route:[],linkEnabled:true};
         (g.practices||(g.practices=[])).push(p);return p;
     }
     function createFree(g,request,turn,input){if(!/^turn-[1-9]\d*$/.test(turn)||!validGather(g,request,input))return null;
@@ -301,11 +301,11 @@
         &&Array.isArray(c.experience)&&c.experience.length<=3&&c.experience.every(e=>keys(e,['kind','targetKind'])&&['observe','walk','survey-return'].includes(e.kind)&&['forest','mountain','other'].includes(e.targetKind))&&JSON.stringify(c).length<=1200;}
     const validLink=l=>keys(l,['grant','contact','quote'])&&typeof l.grant==='boolean'&&['adventurer','building'].includes(l.contact)&&(l.quote===undefined||short(l.quote,120));
     function validSpeech(lines){return Array.isArray(lines)&&lines.length<=7&&new Set(lines.map(l=>l?.slot)).size===lines.length&&lines.every(l=>keys(l,['slot','speaker','text'])&&slots.includes(l.slot)&&l.speaker===(['offer','feedback'].includes(l.slot)?'mentor':'companion')&&typeof l.text==='string'&&l.text.trim()&&l.text.length<=300&&!/[\u0000-\u001f\u007f]/.test(l.text));}
-    function supply(g){if(!current(g))return null;const result={context:context(g),speech:clone(current(g).lines)};
+    function supply(g){if(!current(g)||current(g).indoor?.approach)return null;const result={context:context(g),speech:clone(current(g).lines)};
         const i=introduction(g);if(i)result.introduction=i;
         while(result.speech.length&&JSON.stringify({practice:result}).length>4000)result.speech.shift();return result;}
     const validSupply=s=>keys(s,['context','speech','introduction'])&&(!s.introduction||validIntroduction(s.introduction))&&validContext(s.context)&&validSpeech(s.speech)&&JSON.stringify(s).length<=4000;
-    function due(p){if(!p||p.suspended||terminal.includes(p.phase))return null;
+    function due(p){if(!p||p.suspended||p.indoor?.approach||terminal.includes(p.phase))return null;
         if(['offer','decision','receive'].includes(p.phase))return p.attempts[p.phase]?null:p.phase;
         const observed=p.events.filter(e=>e.kind==='observed').length;
         for(let i=1;i<=Math.min(2,observed);i++)if(!p.attempts['observe'+i])return 'observe'+i;
@@ -359,7 +359,7 @@
         storage.sync(g);
         const a=result.affinity;if(!p.affinity&&a&&(p.builderEnabled?validBuilderAffinity({...a,slot},p):validAffinity({...a,slot},p)))p.affinity={...clone(a),slot};}
     function stop(g,failed=false){const p=current(g);if(!p||terminal.includes(p.phase))return;
-        p.phase=failed?'failed':'stopped';p.suspended=false;for(const s of slots)if(p.attempts[s]==='pending')p.attempts[s]='cancelled';if(p.remote||p.indoor)return;p.route=[];event(g,p,failed?'failed':'stopped');}
+        p.phase=failed?'failed':'stopped';p.suspended=false;for(const s of slots)if(p.attempts[s]==='pending')p.attempts[s]='cancelled';if(p.indoor){walk.casino.pause(g);return;}if(p.remote)return;p.route=[];event(g,p,failed?'failed':'stopped');}
     function suspend(g){const p=current(g);if(!p||terminal.includes(p.phase))return false;
         if(p.remote||p.indoor){stop(g);return true;}
         if(Object.values(p.attempts).includes('pending')){stop(g,true);return true;}if(p.suspended)return false;p.suspended=true;return true;}
@@ -369,7 +369,7 @@
         if(ackOnly(input)||!decision.quote.trim()||!['consult'].includes(p.phase)&&!p.suspended)return false;
         if(decision.choice==='resume'&&p.suspended){p.suspended=false;return true;}
         if(decision.choice==='accept'&&p.phase==='consult'){p.suspended=false;return decide(g,p,'accept');}return false;}
-    function tick(g,dt){const p=current(g);if(!p||p.suspended||!['outbound','survey','return'].includes(p.phase))return;
+    function tick(g,dt){const p=current(g);if(p?.indoor?.approach){if(g.casino?.room?.paused||!walk.casino.visitors(g).includes(p.indoor.contact)){stop(g);walk.casino.pause(g);return;}if(!walk.casino.roomMoving(g)){if(walk.casino.roomArrived(g,p.indoor.contact))delete p.indoor.approach;else stop(g);}return;}if(!p||p.suspended||!['outbound','survey','return'].includes(p.phase))return;
         if(!perception.asset(g,p.target)||!perception.asset(g,p.homeTarget)){stop(g,true);return;}
         // An actual observation owns its remark before any subsequent movement.
         const remark=due(p);if(remark==='observe1'||remark==='observe2')return;
@@ -383,7 +383,7 @@
     }
     function validIndoor(g,p,index){
         const contact=p.indoor?.contact,entry=g.casino?.commands.find(e=>e.turn===p.indoor?.turn&&e.request.kind==='talk');
-        return keys(p,['id','indoor','npc','phase','suspended','attempts','lines','events','route','linkEnabled','linkOffer','linkAccept','decisionAudience'])&&keys(p.indoor,['turn','contact'])&&!!entry&&entry.request.opponent===contact&&p.id==='indoor-'+entry.turn&&['adventurer','building'].includes(contact)&&(p.npc===undefined?contact==='adventurer':p.npc==='building'&&contact==='building')
+        return keys(p,['id','indoor','npc','phase','suspended','attempts','lines','events','route','linkEnabled','linkOffer','linkAccept','decisionAudience'])&&keys(p.indoor,['turn','contact','approach'])&&(p.indoor.approach===undefined||p.indoor.approach===true&&['offer','stopped','failed'].includes(p.phase)&&!p.lines.length&&!Object.keys(p.attempts).length)&&!!entry&&entry.request.opponent===contact&&p.id==='indoor-'+entry.turn&&['adventurer','building'].includes(contact)&&(p.npc===undefined?contact==='adventurer':p.npc==='building'&&contact==='building')
             &&p.linkEnabled===true&&compass.validFace(g,p,index)&&['offer','decision','feedback','done','stopped','failed'].includes(p.phase)&&typeof p.suspended==='boolean'&&!p.suspended
             &&(!p.linkOffer||p.linkOffer.slot==='offer')&&(!p.linkAccept||p.linkAccept.slot==='decision')
             &&Array.isArray(p.route)&&p.route.length===0&&Array.isArray(p.events)&&p.events.length===0&&keys(p.attempts,['offer','decision','feedback'])&&Object.values(p.attempts).every(v=>['pending','complete','cancelled','failed'].includes(v))

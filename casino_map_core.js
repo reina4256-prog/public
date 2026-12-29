@@ -6046,7 +6046,7 @@
     // casino economy, timers, menus or saved indoor state.
     if (window.NativeCasino) {
         const pictures = {};
-        const layout = Object.freeze({ width: MAP_W, height: MAP_H, player: Object.freeze({ x: 7, y: 7, dir: 'up' }), dealer: Object.freeze({ x: 7, y: 3.8, dir: 'down' }) });
+        const layout = window.NativeCasino.roomLayout;
         function load() {
             const poses = Object.entries(window.DUNGEON_SPRITES).filter(([key]) => /^(?:robot|seed|spirit|ghost|stone|magician|beetle|balloon|bird|machine|dragon|dealer|adventurer|builder)_(?:up|down|left|right)$/.test(key)).map(([, sprite]) => sprite);
             for (const { img } of [...Object.values(window.CASINO_SPRITES), ...poses]) if (!pictures[img]) {
@@ -6060,11 +6060,11 @@
             const sw = Math.min(art.sw, image.naturalWidth - art.sx), sh = Math.min(art.sh, image.naturalHeight - art.sy);
             if (sw > 0 && sh > 0) context.drawImage(image, art.sx, art.sy, sw, sh, x, y, width, height);
         }
-        function character(context, skin, dir, x, y, height) {
-            const pose = window.DUNGEON_SPRITES[skin + '_' + dir];
+        function character(context, skin, dir, x, y, height, frame=0) {
+            const pose = window.DUNGEON_SPRITES[skin + '_' + dir.split('_')[0]];
             if (!pose) return;
             const width = Math.min(height * pose.sw / pose.sh, height * 1.2);
-            if(window.EnvironmentArt?.character(context,skin,dir,x-width/2,y,width,height,0))return;
+            if(window.EnvironmentArt?.character(context,skin,dir,x-width/2,y,width,height,frame,true))return;
             sprite(context, pose, x - width / 2, y - height, width, height);
         }
         function draw(context, width, height, game) {
@@ -6081,7 +6081,9 @@
             window.NativeCasino.visitors(game).forEach((id, i) => character(context, window.NativeCasino.PEOPLE[id].skin, 'down', left + (3.5 + i * 7) * tile, top + 6.5 * tile, tile * 2));
             part('cfur_tcg_table_left', 6, 5.1); part('cfur_tcg_table_right', 7, 5.1);
             part('cfur_chair_up', 6.5, 6.3);
-            character(context, game.origin.appearance, layout.player.dir, left + layout.player.x * tile, top + layout.player.y * tile, tile * 1.7);
+            const room=game.casino.room||layout.player;
+            const motion=window.EnvironmentArt?.movement.sample('casino-companion','casino',room.x*tile,room.y*tile,performance.now()/1000,matchMedia('(prefers-reduced-motion: reduce)').matches);
+            character(context, game.origin.appearance, room.dir, left + room.x * tile, top + room.y * tile, tile * 1.7,motion?.frame||0);
             context.restore();
         }
         window.NativeCasinoInterior = { load, draw, character, layout };

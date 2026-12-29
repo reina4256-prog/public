@@ -12,7 +12,7 @@
         for(const a of d.cards.filter(a=>d.deck.includes(a[0]))){const item=node('article',group);picture(item,side==='n'?NativeCasino.rivalArt(duel.rival,a[0]):g.casino.album.find(m=>m.id===a[1]).skin);node('h4',item,a[0]+' · '+a[2]+' ×'+d.deck.filter(id=>id===a[0]).length,true);node('p',item,t('コスト：{{0}}',a[3]),true);node('p',item,NativeCasino.cardDisplay(a).effect,true);}}
     function opponentAvatar(parent){const avatar=node('span',parent),id=current?.l.match?.opponent||'dealer';avatar.className='native-dealer';avatar.setAttribute('role','img');avatar.setAttribute('aria-label',t(opponentName()));if(id!=='dealer'){avatar.style.backgroundImage='url("'+NativeCasino.PEOPLE[id].skin+'_battle_enemy.png")';avatar.style.backgroundPosition='center';avatar.style.backgroundSize='contain';avatar.style.backgroundRepeat='no-repeat';}return avatar;}
     function prepare(text){const input=document.getElementById('input');if(!input.value.trim())input.value=text;input.focus();input.scrollIntoView({block:'nearest'});}
-    function switchView(){const sealed=current?.g.casino?.sealed?.at(-1),active=!!current?.g.casino?.inside&&!!current?.l.match&&(!sealed||!!sealed.b.result)&&!window.NativeSealedUI?.visible(current?.g);document.body.classList.toggle('native-table-active',active&&!room);if(battle)battle.hidden=!active||room;const back=document.getElementById('native-table-return');if(back){back.hidden=!active||!room;back.textContent=t('対戦画面に戻る');}}
+    function switchView(){const sealed=current?.g.casino?.sealed?.at(-1),active=!!current?.g.casino?.inside&&!NativeCasino.roomMoving(current.g)&&!!current?.l.match&&(!sealed||!!sealed.b.result)&&!window.NativeSealedUI?.visible(current?.g);document.body.classList.toggle('native-table-active',active&&!room);if(battle)battle.hidden=!active||room;const back=document.getElementById('native-table-return');if(back){back.hidden=!active||!room;back.textContent=t('対戦画面に戻る');}}
     function inspect(item,canUse){if(playback)return;const a=current.l.cards.find(a=>a[0]===item.definition),groups=current.view?['c','n'].flatMap(s=>NativeCasino.tableStacks(current.view[s].field)):[],group=groups.find(g=>g.item.id===item.id||g.attachments.some(a=>a.item.id===item.id));
         const relation=(host,id)=>{const target=groups.flatMap(g=>[g.item,...g.attachments.map(a=>a.item)]).find(i=>i.id===id),name=current.l.cards.find(a=>a[0]===target?.definition)?.[2]||id;node('p',host,t('装着先：{{0}}',name+' ('+id+')'),true);};
         detail(host=>{const link=group?.attachments.find(a=>a.item.id===item.id);if(link)relation(host,link.parent);card(host,item,false,true);
@@ -41,7 +41,7 @@
         else{target.classList.add('native-arrive');target.dataset.fx=event.kind;setTimeout(()=>{target.classList.remove('native-arrive');delete target.dataset.fx;},1250);}}}
     function renderBattle(g,l){if(!battle){battle=node('section',document.getElementById('terrarium'));battle.id='native-table';battle.setAttribute('aria-label',t('カード対戦の盤面'));document.getElementById('terrarium').prepend(battle);const back=button(document.getElementById('terrarium'),'対戦画面に戻る',()=>{room=false;switchView();});back.id='native-table-return';back.hidden=true;}
         if(!g.casino?.inside||!l.match){finish();clearRows();document.getElementById('native-table-inspector')?.close();current={g,l};last=null;room=false;battleKey='';switchView();return;}
-        const identity=l.match.source+':'+g.casino.commands.find(e=>e.turn===l.match.source)?.at,next=JSON.stringify([identity,l.match,document.documentElement.lang]);if(next===battleKey){switchView();return;}const entering=!last||last.identity!==identity,advanced=!entering&&l.match.step>last.step;
+        const identity=l.match.source+':'+g.casino.commands.find(e=>e.turn===l.match.source)?.at,next=JSON.stringify([identity,l.match,document.documentElement.lang]);if(next===battleKey){current.g=g;switchView();return;}const entering=!last||last.identity!==identity,advanced=!entering&&l.match.step>last.step;
         const command=g.casino.commands.at(-1),started=entering&&!!current&&command?.request.kind==='start'&&command.turn!==current.g.casino?.commands.at(-1)?.turn;
         if(entering||advanced)room=false;if(entering)selected=null;battleKey=next;
         finish();current={g,l};const view=NativeCasino.table(l.match.board,l.cards,l.deck),plan=advanced&&view?NativeCasino.tableSequence(last.view,l.match.board,l.cards,l.deck):null,animations=advanced&&view?NativeCasino.tableChanges(last.view,view):[];
@@ -96,6 +96,8 @@
     const turnText=view=>t('TURN {{0}}',view.turn)+'\n'+t(view.active==='companion'?'YOUR TURN':'ENEMY TURN');
     async function present(turn,allowVoice){const p=playback;if(!p||p.turn!==turn)return false;if(p.done)return p.done;
         p.done=(async()=>{let voiced=false;try{
+            while(NativeCasino.roomMoving(current.g)&&!p.controller.signal.aborted){if(!allowVoice())return false;await new Promise(resolve=>setTimeout(resolve,40));}
+            if(p.controller.signal.aborted)return false;
             const frames=p.plan?.frames||[];
             const speeches=p.plan?NativeCasino.tableSpeech(p.plan,current.l.cards,t):[];
             if(p.started)await banner(p,t('BATTLE START !!')+'\n'+(current.l.match.opponent&&current.l.match.opponent!=='dealer'?t('対戦相手：{{0}}',t(opponentName())):t('VS DEALER')),'start');

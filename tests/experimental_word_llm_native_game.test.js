@@ -101,13 +101,14 @@ const make=()=>({...base.create({name:'Pico',self:'I',player:'you'},'en'),versio
 const response=(p,action=null)=>({reply:'I will try.',interpretation:{kind:'request',summary:'A request.'},memories:[],references:[],terms:[{word:p.input,quote:p.input}],action});
 
 function casinoOrder(s,input,kind,extra={},at=Date.now()){
+    for(let n=0;n<1000&&runtime.game.casino.roomMoving(s.game);n++)runtime.game.tick(s.game,.1);
     const b=runtime.begin(s,input,'en',at);
     // The synthetic referee authors a full independent design in the initial deal,
     // inside the one existing generation. Production uses the actual model here.
     if(kind==='start'&&b.packet.casino.rivalMissing&&extra.opponent){const {opponent,...design}=npcDefinition(extra.opponent);extra={...extra,design};}
     const r={...response(b.packet),terms:[],focus:null,confirmation:null,casino:{kind,quote:input,...extra}};
     assert.ok(runtime.validPacket(b.packet),'casino packet '+JSON.stringify({casino:b.packet.casino,valid:runtime.game.casino.validSupply(b.packet.casino),keys:Object.keys(b.packet)}));assert.ok(runtime.validResult(r,b.packet),'casino result '+kind+' '+JSON.stringify(b.packet.casino));
-    const next=runtime.finish(b.state,b.packet.id,b.state.revision,r);assert.ok(runtime.validState(next),'casino state '+kind+' '+JSON.stringify({history:runtime.validCasinoHistory(next),game:runtime.game.valid(next.game),casino:runtime.game.casino.valid(next.game),storage:runtime.game.practice.storage.valid(next.game),ground:runtime.game.practice.ground.valid(next.game),practice:runtime.game.practice.valid(next.game),results:next.turns.filter(t=>t.result&&!runtime.validResult(t.result,runtime.packet(next,t),true)).map(t=>t.id),snapshots:next.turns.filter(t=>t.inventory&&!runtime.game.practice.validInventorySnapshot(next.game,t)).map(t=>t.id)}));return next;
+    const next=runtime.finish(b.state,b.packet.id,b.state.revision,r);assert.ok(runtime.validState(next),'casino state '+kind+' '+JSON.stringify({history:runtime.validCasinoHistory(next),game:runtime.game.valid(next.game),casino:runtime.game.casino.valid(next.game),storage:runtime.game.practice.storage.valid(next.game),ground:runtime.game.practice.ground.valid(next.game),practice:runtime.game.practice.valid(next.game),results:next.turns.filter(t=>t.result&&!runtime.validResult(t.result,runtime.packet(next,t),true)).map(t=>t.id),snapshots:next.turns.filter(t=>t.inventory&&!runtime.game.practice.validInventorySnapshot(next.game,t)).map(t=>t.id)}));for(let n=0;n<1000&&runtime.game.casino.roomMoving(next.game);n++)runtime.game.tick(next.game,.1);if(kind==='exit')runtime.game.tick(next.game,.1);return next;
 }
 function npcDefinition(npc){const art=npc==='building'?['machine','machine']:['beetle','spirit'];const draft={
     opponent:npc,text:npc==='building'?'Protect the repairer; build a damaged machine into a durable attacker.':'Pair a beetle scout and exposed spirit guide; attack only when supported.',
@@ -160,7 +161,7 @@ test('independent guide attack and machine repair use their own definitions thro
     }
 });
 function casinoBoard(deck,change=()=>{}){const side=s=>({hp:10,vp:0,res:1,hand:deck.slice(0,4).map((_,i)=>s+(i+1)),deck:deck.slice(4).map((_,i)=>s+(i+5)),field:[],discard:[]}),b={turn:1,active:'companion',c:side('c'),n:side('n'),pending:[]};change(b);return JSON.stringify(b);}
-function casinoInsideFixture(initial=null){let s=builderMeeting(casinoMaterialFixture(true,initial));builderLine(s,'offer',{text:'Hello.',choice:null});builderLine(s,'decision',{text:'Thank you.',choice:'decline'});builderLine(s,'feedback',{text:'Until next time.',choice:null});s=casinoOrder(s,'Mark a site for the casino','site');s=casinoOrder(s,'Build the casino','build');const at=s.game.casino.build.readyAt+1;runtime.game.casino.refresh(s.game,at,s.character.name);s=casinoOrder(s,'Enter the casino','enter',{},at);for(let n=0;n<5000&&s.game.casino.travel;n++)runtime.game.tick(s.game,.1);assert.ok(s.game.casino.inside);assert.ok(runtime.validState(s));return s;}
+function casinoInsideFixture(initial=null){let s=builderMeeting(casinoMaterialFixture(true,initial));builderLine(s,'offer',{text:'Hello.',choice:null});builderLine(s,'decision',{text:'Thank you.',choice:'decline'});builderLine(s,'feedback',{text:'Until next time.',choice:null});s=casinoOrder(s,'Mark a site for the casino','site');s=casinoOrder(s,'Build the casino','build');const at=s.game.casino.build.readyAt+1;runtime.game.casino.refresh(s.game,at,s.character.name);s=casinoOrder(s,'Enter the casino','enter',{},at);for(let n=0;n<5000&&(s.game.casino.travel||runtime.game.casino.roomMoving(s.game));n++)runtime.game.tick(s.game,.1);assert.ok(s.game.casino.inside);assert.ok(runtime.validState(s));return s;}
 function casinoMatchFixture(start=true){let s=casinoInsideFixture();s=casinoOrder(s,'Create rules','rules',{text:'Alternate turns; draw one, gain one resource. Win at ten points.'});s=casinoOrder(s,'Create cards','cards',{cards:[['card-1',s.game.casino.album[0].id,'A','1','Gain one point.']]});s=casinoOrder(s,'Build a deck','deck',{ids:Array(20).fill('card-1')});return start?casinoOrder(s,'Start the card match','start',{board:casinoBoard(Array(20).fill('card-1'))}):s;}
 
 test('personal decks freeze real variants and revise once after five completed person/rule matches, excluding stop and old matches',()=>{
@@ -882,7 +883,7 @@ test('casino has three separate one-cell materials, separate site/build, five-mi
     const position=[s.game.x,s.game.y];s=casinoOrder(s,'止まって','pause');runtime.game.tick(s.game,.1);assert.deepEqual([s.game.x,s.game.y],position);assert.ok(runtime.validState(s));
     let other=directed(s,'Which place?',{focus:{targetId:'chip:palms_gift',quote:'Which place?'}});other=directed(other,'Yes',{confirmation:{targetId:'chip:palms_gift',quote:'Yes'}});other=directed(other,'walk there',{action:{kind:'walk',targetId:'chip:palms_gift',quote:'walk there'}});
     for(let n=0;n<30&&other.game.mode==='move';n++)runtime.game.tick(other.game,.1);assert.notDeepEqual([other.game.x,other.game.y],position);assert.equal(other.game.casino.travel.paused,true);assert.ok(runtime.validState(other));
-    s=casinoOrder(s,cinput,'enter',{},at+300001);for(let n=0;n<5000&&s.game.casino.travel;n++)runtime.game.tick(s.game,.1);assert.ok(s.game.casino.inside);assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));assert.equal(runtime.game.supply(s.game).location,'casino');
+    s=casinoOrder(s,cinput,'enter',{},at+300001);for(let n=0;n<5000&&(s.game.casino.travel||runtime.game.casino.roomMoving(s.game));n++)runtime.game.tick(s.game,.1);assert.ok(s.game.casino.inside);assert.ok(runtime.validState(JSON.parse(JSON.stringify(s))));assert.equal(runtime.game.supply(s.game).location,'casino');
     assert.ok(runtime.game.supply(s.game).visible.some(p=>p.id==='chip:casino_dealer'&&p.kind==='person'));
     const deposits=structuredClone(s.game.storage),practices=structuredClone(s.game.practices),commands=structuredClone(s.game.casino.commands);
     for(const [field,open,close]of [['inventoryView','Open inventory','インベントリを閉じて'],['taskView','Show task','Close task'],['affinityView','Show relationships','Close relationships']]){
@@ -938,7 +939,7 @@ test('casino board decoder only removes one surplus trailing brace without rewri
 test('casino authored rule alias and twenty numeric costs save atomically and never replay after cancellation or save failure',async()=>{
     let initial=builderMeeting(casinoMaterialFixture());builderLine(initial,'offer',{text:'Hello.',choice:null});builderLine(initial,'decision',{text:'Thank you.',choice:'decline'});builderLine(initial,'feedback',{text:'Until next time.',choice:null});
     initial=casinoOrder(initial,'Mark a site for the casino','site');initial=casinoOrder(initial,'Build the casino','build');const at=initial.game.casino.build.readyAt+1;runtime.game.casino.refresh(initial.game,at,initial.character.name);initial=casinoOrder(initial,'Enter the casino','enter',{},at);
-    for(let n=0;n<5000&&initial.game.casino.travel;n++)runtime.game.tick(initial.game,.1);assert.ok(initial.game.casino.inside);assert.ok(runtime.validState(initial));
+    for(let n=0;n<5000&&(initial.game.casino.travel||runtime.game.casino.roomMoving(initial.game));n++)runtime.game.tick(initial.game,.1);assert.ok(initial.game.casino.inside);assert.ok(runtime.validState(initial));
     const {createSession}=require('../scripts/experimental/native_store');
     for(const kind of ['rules','cards'])for(const mode of ['success','failure','cancel']){
         let saved=structuredClone(initial),saves=0,calls=0,proposal;const original=structuredClone(saved.game.casino),storage=structuredClone(saved.game.storage);
@@ -1584,11 +1585,12 @@ test('stopped and failed indoor prefixes keep inventory audit evidence and rejec
 
 test('indoor dialogue cancels late responses, stops on load and publishes no exchange on failed atomic save',async()=>{
     const {createSession}=require('../scripts/experimental/native_store'),pr=runtime.game.practice,c=runtime.game.casino;
-    for(const mode of ['load','cancel','save']){let saved=casinoInvitationFixture(false);saved.game.walk.builder.target=c.ID;const now=saved.game.walk.builder.nextAt-1;let pending,requests=0,fail=false;
-        const options={wallClock:()=>now,store:{load:()=>({ok:true,value:structuredClone(saved)}),save:value=>{assert.ok(runtime.validState(value));if(fail)return {ok:false,error:'save'};saved=structuredClone(value);return {ok:true};}},
+    for(const mode of ['load','cancel','save']){let saved=casinoInvitationFixture(false);saved.game.walk.builder.target=c.ID;const now=saved.game.walk.builder.nextAt-1;let pending,requests=0,fail=false,time=0;
+        const options={clock:()=>time,wallClock:()=>now,store:{load:()=>({ok:true,value:structuredClone(saved)}),save:value=>{assert.ok(runtime.validState(value));if(fail)return {ok:false,error:'save'};saved=structuredClone(value);return {ok:true};}},
             responder:{cancel(){},dispose(){},async reply(p){return {ok:true,proposal:{...response(p),terms:[],focus:null,confirmation:null,casino:{kind:'talk',opponent:'building',quote:p.input}}};}},
             practiceResponder:{cancel(){},dispose(){},async reply(){requests++;if(mode==='cancel')return new Promise(resolve=>pending=resolve);return {ok:true,proposal:{text:'Exchange contacts?',choice:null,linkOffer:{quote:'Exchange contacts?'}}};}}};
         const session=createSession(options);assert.ok(session.load().ok);const result=await session.submit('Talk to the builder','en');assert.ok(result.ok);const id=pr.current(saved.game).id;
+        if(mode!=='load')for(let i=0;i<500&&c.roomMoving(saved.game);i++){time+=100;assert.ok(session.pulse(false).ok);}
         if(mode==='load'){const restored=createSession(options);assert.ok(restored.load().ok);assert.equal(pr.current(saved.game).phase,'stopped');assert.equal((await restored.practiceNext(id)).ok,false);assert.equal(requests,0);restored.dispose();}
         else if(mode==='cancel'){const request=session.practiceNext(id);await new Promise(resolve=>setImmediate(resolve));session.cancel();pending({ok:true,proposal:{text:'Exchange contacts?',choice:null,linkOffer:{quote:'Exchange contacts?'}}});assert.equal((await request).error,'cancelled');assert.equal(pr.current(saved.game).lines.length,0);assert.equal(pr.current(saved.game).phase,'stopped');}
         else{const count=options.store.save;options.store.save=value=>{if(pr.current(value.game)?.lines.length)fail=true;return count(value);};assert.equal((await session.practiceNext(id)).error,'save');assert.equal(pr.current(saved.game).lines.length,0);assert.deepEqual(pr.compass.contacts(saved.game),['adventurer']);}
@@ -1629,9 +1631,9 @@ test('casino invitation requires one explicit current recipient, mutual agreemen
 test('casino invitations preserve travel on exit, stop incomplete calls, hold only the playing visitor, and expire without extending',()=>{
     let s=casinoInvitationFixture(),w=runtime.game.walk,pr=runtime.game.practice,c=w.casino,at=s.game.casino.now+1;
     s=inviteCasino(s,'adventurer',at);const p=pr.current(s.game),arrival=p.remote.trip.arriveAt;
-    s=casinoOrder(s,'Leave the casino','exit',{},at+2);for(let n=0;n<5000&&s.game.casino.travel;n++)runtime.game.tick(s.game,.1);assert.equal(s.game.casino.inside,false);
+    s=casinoOrder(s,'Leave the casino','exit',{},at+2);for(let n=0;n<5000&&(s.game.casino.travel||runtime.game.casino.roomMoving(s.game));n++)runtime.game.tick(s.game,.1);assert.equal(s.game.casino.inside,false);
     assert.equal(w.arrivals(s.game,arrival),true);assert.equal(w.location(s.game,'adventurer'),c.ID);assert.ok(runtime.validState(s));
-    s=casinoOrder(s,'Enter the casino','enter',{},arrival+1);for(let n=0;n<5000&&s.game.casino.travel;n++)runtime.game.tick(s.game,.1);
+    s=casinoOrder(s,'Enter the casino','enter',{},arrival+1);for(let n=0;n<5000&&(s.game.casino.travel||runtime.game.casino.roomMoving(s.game));n++)runtime.game.tick(s.game,.1);
     s=casinoOrder(s,'Create rules','rules',{text:'Alternate turns; win at ten points.'});s=casinoOrder(s,'Create cards','cards',{cards:[['card-1',s.game.casino.album[0].id,'A','1','Gain one point.']]});s=casinoOrder(s,'Build a deck','deck',{ids:Array(20).fill('card-1')});
     s=casinoOrder(s,'Start a card match with the adventurer','start',{opponent:'adventurer',board:casinoBoard(Array(20).fill('card-1'))});
     const deadline=s.game.walk.roaming.nextAt;assert.equal(deadline,arrival+w.stayMs);assert.equal(w.roam(s.game,deadline+1),false);assert.equal(s.game.walk.roaming.nextAt,deadline);
@@ -1734,7 +1736,7 @@ function builderMeeting(s){const pr=runtime.game.practice,target=s.game.walk.bui
     for(let i=0;i<2000&&s.game.mode==='move';i++)runtime.game.tick(s.game,.1);
     const p=pr.create(s.game,s.game.walk.encounter);assert.equal(p.npc,'building');return s;}
 
-function contactVisitFixture(){let s=casinoInvitationFixture(false);return directed(s,'Exit the casino',{casino:{kind:'exit',quote:'Exit the casino'}});}
+function contactVisitFixture(){let s=casinoInvitationFixture(false);s=directed(s,'Exit the casino',{casino:{kind:'exit',quote:'Exit the casino'}});for(let i=0;i<500&&s.game.casino.inside;i++)runtime.game.tick(s.game,.1);return s;}
 test('contact-purpose visits preserve the actual request, avoid builder work, and exchange only with original consent',()=>{
     const pr=runtime.game.practice,w=runtime.game.walk,protocol=require('../scripts/experimental/native_practice');
     const inputs=['コンパスの連絡先を建築士さんと交換したいから、建築士さんを探して','建築士さんとコンパスの連絡先を交換しに会いに行って','Find the builder to exchange compass contacts','找建筑师交换指南针联系方式','Найди строителя для обмена контактами компаса','Busca al arquitecto para intercambiar contactos de brújula','Procure o construtor para trocar contatos da bússola','Suche den Baumeister zum Austausch der Kompasskontakte'];
@@ -1789,13 +1791,13 @@ function homeFixture(materials=true){const pr=runtime.game.practice;let s=introd
     if(!materials)return s;
     for(let n=1;n<=3;n++){absence.advance(s.game,epoch+n*2*absence.HOUR);s=freely(s,'wood');completeCollection(s.game);}
     s=freely(s,'stone');completeCollection(s.game);assert.ok(runtime.validState(s));return s;}
-function homeOrder(s,input,kind){const b=runtime.begin(s,input,'en');assert.ok(runtime.game.practice.home.validRequest({kind,quote:input},b.packet),JSON.stringify({kind,home:b.packet.inventory.home,action:b.packet.world.currentAction,phase:b.packet.practice?.context.phase}));return directed(s,input,{home:{kind,quote:input}});}
+function homeOrder(s,input,kind){for(let n=0;n<1000&&s.game.home?.inside&&s.game.home?.roomRoute;n++)runtime.game.tick(s.game,.1);const b=runtime.begin(s,input,'en');assert.ok(runtime.game.practice.home.validRequest({kind,quote:input},b.packet),JSON.stringify({kind,home:b.packet.inventory.home,action:b.packet.world.currentAction,phase:b.packet.practice?.context.phase}));return directed(s,input,{home:{kind,quote:input}});}
 test('capacity installation never hides excess current-save possessions on an unrendered floor or overwrites their save',()=>{
     const fs=require('node:fs'),path=require('node:path'),{createStore,createSession}=require('../scripts/experimental/native_store');
     for(const inside of [false,true]){let s=inside?bedFixture():homeFixture();const pr=runtime.game.practice;
         if(inside){s=homeOrder(s,'Leave my house','exit');for(let n=0;n<500&&s.game.home.exit;n++)runtime.game.tick(s.game,.1);
             for(let n=0;n<7;n++){absence.advance(s.game,s.game.absence.now+2*absence.HOUR);s=freely(s,'wood');completeCollection(s.game);}
-            s=homeOrder(s,'Enter my house','enter');for(let n=0;n<2000&&!s.game.home.inside;n++)runtime.game.tick(s.game,.1);assert.ok(s.game.home.inside);assert.ok(pr.storage.migrationPlan(s.game).ok);
+            s=homeOrder(s,'Enter my house','enter');for(let n=0;n<2000&&(!s.game.home.inside||s.game.home.roomRoute);n++)runtime.game.tick(s.game,.1);assert.ok(s.game.home.inside);assert.ok(pr.storage.migrationPlan(s.game).ok);
         }
         const folder=fs.mkdtempSync(path.resolve('docs/.local-history/verification-runs/capacity-guard-')),store=createStore(folder);assert.ok(store.save(s).ok);const before=fs.readFileSync(store.file);
         const session=createSession({store,handCapacity:true,responder:{cancel(){},dispose(){}}});assert.equal(session.enter().error,'save');assert.deepEqual(fs.readFileSync(store.file),before);assert.equal(store.load().value.game.storage,undefined);session.dispose();
@@ -1865,7 +1867,7 @@ test('home proposal, separate confirmation/request and actual builder/companion 
 
 test('polite exit requests require personal acceptance and save; capability, negative, quoted and bare replies never exit',async()=>{
     const pr=runtime.game.practice;let inside=homeApprove(homePlan());pr.home.refresh(inside.game,inside.game.home.readyAt,pr);inside=homeOrder(inside,'Enter my house','enter');
-    for(let i=0;i<2000&&inside.game.home.travel;i++)runtime.game.tick(inside.game,.1);
+for(let i=0;i<2000&&(inside.game.home.travel||inside.game.home.roomRoute);i++)runtime.game.tick(inside.game,.1);
     assert.ok(inside.game.home.inside);const bag=structuredClone(inside.game.inventory);
     const inputs=['一旦家の外にでてほしいんだけど、できる？','家の外にでてくれる？'];
     for(const input of inputs){
@@ -1890,7 +1892,7 @@ test('polite exit requests require personal acceptance and save; capability, neg
 });
 
 function bedFixture(){const pr=runtime.game.practice;let s=homeApprove(homePlan());pr.home.refresh(s.game,s.game.home.readyAt,pr);s=homeOrder(s,'Enter my house','enter');
-    for(let i=0;i<2000&&s.game.home.travel;i++)runtime.game.tick(s.game,.1);assert.ok(s.game.home.inside);return s;}
+    for(let i=0;i<2000&&(s.game.home.travel||s.game.home.roomRoute);i++)runtime.game.tick(s.game,.1);assert.ok(s.game.home.inside);return s;}
 function reachBed(s){for(let i=0;i<300&&s.game.home.rest.stage==='walk';i++)runtime.game.tick(s.game,.1);assert.equal(s.game.home.rest.stage,'sleep');assert.ok(runtime.validState(s));return s;}
 
 function furnitureOrder(s,input,kind,target,preference){const pr=runtime.game.practice;
@@ -2021,7 +2023,7 @@ test('home clock rollback/reload/long absence complete once, real-route entrance
     s=JSON.parse(JSON.stringify(s));pr.home.refresh(s.game,start+100*86400000,pr);assert.equal(s.game.home.phase,'ready');assert.deepEqual(s.game.inventory,items);assert.ok(runtime.validState(s));
     const invented=structuredClone(s);invented.game.home.inside=true;assert.equal(runtime.validState(invented),false,'indoor state requires an actual explicit entry source');
     s=homeOrder(s,'Enter my house','enter');assert.ok(s.game.home.travel);assert.equal(s.game.home.inside,false);
-    for(let i=0;i<2000&&s.game.home.travel;i++)runtime.game.tick(s.game,.1);assert.equal(s.game.home.inside,true);assert.ok(runtime.validState(s));
+    for(let i=0;i<2000&&(s.game.home.travel||s.game.home.roomRoute);i++)runtime.game.tick(s.game,.1);assert.equal(s.game.home.inside,true);assert.ok(runtime.validState(s));
     const b=runtime.begin(s,'How are you?','en');assert.equal(b.packet.world.location,'home');assert.ok(b.packet.world.visible.some(v=>v.id==='chip:home_bed'));assert.ok(runtime.validPacket(b.packet));assert.ok(runtime.validState(b.state));
     const roomHistory=structuredClone(s.turns),roomInventory=structuredClone(s.game.inventory);
     for(const locale of runtime.locales){const packet=runtime.begin(s,'What can you see inside? ',locale,s.game.home.now).packet;
@@ -2029,7 +2031,7 @@ test('home clock rollback/reload/long absence complete once, real-route entrance
         assert.ok(runtime.prompt(packet).includes('BED REST IS IMPLEMENTED'));assert.equal(runtime.validResult({...response(packet),focus:{targetId:'chip:home_bed',quote:'inside'}},packet),false);}
     assert.deepEqual(s.turns,roomHistory);assert.deepEqual(s.game.inventory,roomInventory);
     // An old indoor save without a room position still exits through the real room entrance.
-    delete s.game.home.room;const insideSeed=structuredClone(s);s=homeOrder(s,'Exit the house','exit');assert.equal(s.game.home.inside,true);assert.equal(s.game.home.exit.phase,'walk');
+    delete s.game.home.room;delete s.game.home.roomRoute;const insideSeed=structuredClone(s);s=homeOrder(s,'Exit the house','exit');assert.equal(s.game.home.inside,true);assert.equal(s.game.home.exit.phase,'walk');
     const outdoor={x:s.game.x,y:s.game.y},startRoom=structuredClone(s.game.home.room);
     runtime.game.tick(s.game,.1);assert.notDeepEqual(s.game.home.room,startRoom);assert.deepEqual({x:s.game.x,y:s.game.y},outdoor);assert.ok(runtime.validState(s));
     const supply=runtime.game.supply(s.game);assert.equal(supply.currentAction,'move');assert.equal(supply.location,'home');assert.deepEqual(supply.availableActions,['stop']);

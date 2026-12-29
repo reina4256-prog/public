@@ -1,5 +1,7 @@
 # ゲーム仕様書インデックス
 
+2026-12-30：[屋内の8方向・4コマ歩行](core/native_environment_and_animation.md#屋内の8方向4コマ歩行2026-12-30)へ生成14姿を接続。島の姿と冒険家／建築士の巡回・招待移動の非表示は保持。家／カジノの入口・室内経路を実座標で歩く。自然な足運び／接地などの品質残件と最終検証はCURRENT参照。Steam実機・権限・キー・公開は保留。
+
 2026-12-29：[Native地域天気・四季タイル・8方向歩行](core/native_environment_and_animation.md)を追加。既定通信なし、評価設定＋明示取得だけ。暦・裁定／保存・人物条件を保持。森はGeminiで新規生成した四季の広葉樹を導入・目視確認。歩行は既存画像の仮stride／斜め加工で専用画像未完成。実天気／実GPSは未確認。Steam実機検証は保留のまま。
 
 2026-12-29：[Steam Windows非公開試遊](core/word_memory_card_game.md#native-steam-pc)を明示 `--steam-p2p` で追加。App6013530のSockets／relay・private lobby／直接rule転送・内容確認後の独立保存。旧版480／Firebase・HTTPは維持。実Steam／別PC・利用権設定は未確認、host不在時引継ぎは未実装。[起動・双方手順と外部残件](../../services/native-steam/README.md)、最新検証／発行はCURRENT／NEXT。

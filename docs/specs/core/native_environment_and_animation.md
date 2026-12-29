@@ -41,7 +41,32 @@
 | HTTP版 | Nativeと同じscene／各室内renderer。HTTPS／OS許可・配備先が別途必要。実Safariは未検証 |
 | 旧版の店舗／城／ダンジョン等 | 旧描画／進行を保持。Nativeから未接続の領域を現行の対象mapと偽らない。旧版全人物の歩行置換・全進化姿への適用は今回未実装 |
 
-### 全人物の歩行と仮表現
+### 屋内の8方向・4コマ歩行（2026-12-30）
+
+本人の追加指定を優先し、生成14姿はNativeの家／カジノ室内専用。島と探索小窓は従来の表示を保持する。冒険家・建築士の30分巡回とコンパス招待の島内移動は引き続き描画しない。実所在・経路・到着・在室資格は変更しない。将来のダンジョン／城での使用は今回接続していない。
+
+- `*_indoor_walk.png` は原本を残した128pxセル、4列×8行（下・左下・左・左上・上・右上・右・右下）。robot／seed／spirit／ghost／stone／magician／beetle／balloon／bird／machine／dragon／adventurer／builder／dealerの全14姿。元・整列SHA256と表示アンカーは[素材台帳](../../word/assets/indoor-walk-provenance.json)。Gemini生成原本と旧 `*_dungeon_walk.png` は上書きしない。
+- 家／カジノ所有rendererだけが共通characterのinterior=trueを指定する。通常起動でも当該屋内人物の画像を遅延読込し、未読込／読込失敗は旧画像へ戻す。検証用pack注入は別の非永続APIであり、通常起動の条件ではない。島からは新画像をロード／選択しない。
+- 全方向・全コマで倍率を一定にし、縦横比を保ち、画像下端111pxを足元表示基準へ合わせる。尾／杖を物理的な支持脚とは断定しない。実座標差から歩行周期を進め、停止はframe0。演出停止／OS動作軽減もframe0。dealerと実visitorは移動しない限り静止。
+- 家は既存の屋外実歩行後にROOM_DOORへ入室し、家具配置を避ける既存roomPathでROOM_STARTへ進む。入室途中もworld.homeTravel／stopを用い、既存のベッド・家具・退出経路と2tiles/secを共有する。室内rendererの所有はmyhome_map_coreのまま。停止／再読込は経路を取り消し、現在位置を保持する。旧roomなし保存の互換は保持する。
+- カジノは14×10の室内座標とBFSを持ち、壁・卓・椅子・実visitorのセルを避ける。`casino.room`のx／y／dir／routeは言語非依存で、原命令turn／kindと照合。入場は入口(7,9.5)→(7,7)、話しかける場合は実相手の一歩手前、カード作業／対戦は卓の手前、退出は入口まで2tiles/secで歩いてから屋外へ戻る。停止はpaused=trueと空経路を保持し、出口／相手と同じ座標で止めても次pulseで勝手に退出／会話しない。次の明示命令でのみ停止を解除する。屋外game.x/yを室内移動で書換えない。既存の対戦裁定・原カード・履歴・音声主体は保持する。
+- 対面会話は`indoor.approach`中に生成供給／dueを作らず、相手の実在と到着を確認してから既存offerを開始する。不在・途中停止・再読込は会話を止め、自動再試行しない。通常返答後の屋内歩行待ちだけUIのpulseを許可し、到着後に既存の一回の表示／音声へ進む。新しい音声生成枠は設けない。
+
+伏せ札・host実行方式も、採用された実matchを`room.tableMatch`で参照して相手／卓へ近づく。`sealed`の原カード・裁定・履歴は変更せず、架空の旧casino命令を追加しない。途中停止位置を保持し、次の明示対戦操作が受理された場合だけ再び近づく。自由裁定方式とともに、到着前は盤面／既存読上げを開始しない。
+
+**画像品質の残件**：全14姿を技術的に接続したが、自然な周期・物理的接地・人物間縮尺は最終承認済みではない。robot／ghostの横向き、magicianの歩幅、beetle／dragonの方向識別、machine／冒険家／建築士／dealerの横2・4コマの支持脚交代等が弱い。生成し直したことや画素差の機械的警告0を、自然な歩行の完成証拠にはしない。[全14比較](../../word/assets/walk-prepared-all14-overview.png)、[dealer全32コマ](../../word/assets/walk-dealer-draft.png)。
+
+### 屋内接続の検証（2026-12-30）
+
+- 全14の元／整列画像hash、512×1024／RGBA、8方向×4コマのcropと可視領域、停止／再移動／軽減を確認。通常同梱画像を使う七言語×11姿×島・家・カジノ＝231描画経路を`environment-UpDEKY`で確認し、各言語の比較画像、四季・継ぎ目、全14の448コマを目視した。[実画面の比較](../../word/assets/indoor-map-comparison.png)。画像品質の残件は直上のとおり。
+- `experimental_word_environment.test.js`23件＋`experimental_word_llm_native_indoor.test.js`6件＝29件。入退室、相手前への到着前供給禁止、三相手の伏せ札対戦経路と原command／match非変更、停止／再読込、旧roomなし保存、不正な出所拒否、出口／相手と完全一致での停止を検査する。全登録Node回帰の原結果と自動分類外10ファイルの手動依存照合はCURRENTのローカル証拠を参照する。
+- 最終全回帰`word-verification-zVcsx2`は165ファイル・4,320件成功、46実行checkすべてpassed・未実行0、七言語16323成功。raw statusは自動分類外10件とreading:not_recordedのためincompleteのまま残し、別の手動依存照合で未知0を記録した。HTTP用のローカルbundleでも新14PNGすべてがpublic manifestに含まれることを確認し、配備・公開はしていない。
+- `native-visitors-HV3WWu`は二人物の実入力→接近→各3発言・声主体・連絡先／水・七言語2幅と再開、`native-casino-reKRMa`は実建築／実入場・448コマと七言語2幅、`native-furniture-2C10wl`は家の家具回避／原石の出入れ・配置と保存再開を確認。`native-battle-presentation-9qAl4X`と`native-sealed-chat-TbGjR8`は二対戦方式の到着後表示・既存の声順序と七言語／再開を確認した。
+- すべて専用の非表示検証profile・模擬モデル／音声／天気／位置。本人保存・実モデル／TTS・実GPS／天気は使っていない。通常sandboxでのGPU起動失敗と先行工具の失敗も原ログを保持し、成功した別runに置き換えて消さない。実GPUのFPS、実サービス／公開HTTP・Safari、本人受入は未確認。Steam実機・権限・キー・公開は保留。
+
+### 素材制作記録（屋内導入前の経過）
+
+以下の「未生成dealer／本編採用0／仮表現」は各制作時点の記録。現行の採用範囲と残件は直上を優先する。
 
 2026-12-30・builder初稿受領（最新）：本人指定 `Gemini_Generated_Image_b56ca3596846ca8a.png` をDownloads非変更で `builder-walk-gemini-source.png` へcopy、SHA256 `44a028fb693501afeb43a5582b10593b8a0e3a9e3bed0ad638fbc3ae4997bdda` 一致。1408×2816／各352角、`walk-art-builder-d0208d7c` 静的／motion警告0、可視最下端324～337px。元参照／全32コマで白いhelmet・顔／作業服・toolbelt／bootsと8方向を比較。横向き2／4コマの反対足踏替えが読み取りにくく、自然な周期・helmet印／手元の細部・物理的接地／原参照縮尺は最終確認を残す。静的警告0だけで完成としない。
 
@@ -150,5 +175,5 @@ magicianの操作経緯：参照は本人が添付し、再起動前にChromeで
 ## 未決定事項・未検証
 
 - 商用天気provider／料金・契約・地域／再配信／cache条件、実GPS・OS拒否とNativeの実到達、実API・offline実機・HTTP公開環境／実Safari。模擬試験を実サービス成功にしない。
-- 専用歩行画像（特に斜め）・探索窓背景の季節差分、旧版全map／全進化姿。実画像の生成が止まった場合も、本人原画を上書きせず仮表現と残件を明示する。
+- 専用歩行画像の自然な周期／方向識別・接地／人物間縮尺の最終品質、探索窓背景の季節差分、旧版全map／全進化姿、将来ダンジョン／城への接続。実画像は14姿そろいNative屋内へ接続したが、旧領域の完成や本人受入済みとはしない。
 - 最新の実行結果は[CURRENT](../../CURRENT_IMPLEMENTATION.md)、操作は[PLAYER_GUIDE](../../word/PLAYER_GUIDE.md)。

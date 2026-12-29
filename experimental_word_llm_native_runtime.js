@@ -256,7 +256,7 @@
             if(unpack.length>1||unpack.length&&(!c.materials||unpack[0].turn!==c.materials.source||!source(unpack[0].turn)?.casino?.unpack||Number(c.materials.source.slice(5))<=Number(c.kit.source.slice(5))))return false;
             if(c.materials&&c.materials.source!==c.kit.source&&unpack.length!==1&&!(c.exchange?.status==='received'&&c.exchange.source===c.materials.source))return false;}
         if(c.build){const v=source(c.build.source)?.casino;if(!v?.presence.building||c.build.arrival!==v.presence.building.id||c.build.target!==v.presence.building.target||!same(c.site,v.site)||!marked||Number(marked.turn.slice(5))>=Number(c.build.source.slice(5))||c.commands.filter(e=>e.request.kind==='build').length!==1)return false;}
-        const movement=c.commands.findLast(e=>['enter','exit'].includes(e.request.kind));if(c.inside&&movement?.request.kind!=='enter'||c.travel&&movement?.turn!==c.travel.turn)return false;
+        const movement=c.commands.findLast(e=>['enter','exit'].includes(e.request.kind)),interruptedExit=movement?.request.kind==='exit'&&c.room&&(c.room.kind==='exit'&&c.room.turn===movement.turn||Number(c.room.turn.slice(5))>Number(movement.turn.slice(5))&&c.commands.some(e=>e.turn===c.room.turn&&e.request.kind===c.room.kind));if(c.inside&&movement?.request.kind!=='enter'&&!interruptedExit||c.travel&&movement?.turn!==c.travel.turn)return false;
         return s.turns.every(t=>{if(t.result?.casino&&!c.commands.some(e=>e.turn===t.id))return false;if(!t.casino)return true;const v=game.casino.unpackSupply(t.casino);
             const sent=t.casino.inside?{}:{practice:t.practice?.context.goal==='indoor-talk'?undefined:t.practice||undefined,mentorConversation:t.mentorConversation||undefined};if(!game.casino.validSupply(t.casino)||JSON.stringify({casino:t.casino,practice:sent.practice,mentorConversation:sent.mentorConversation}).length>game.casino.combinedLimit(v))return false;
             const prior={...c,commands:c.commands.filter(e=>Number(e.turn.slice(5))<Number(t.id.slice(5)))},l=game.casino.library(prior);
@@ -303,9 +303,9 @@
                     &&Reflect.ownKeys(o).length===Object.keys(o).length&&!Object.values(Object.getOwnPropertyDescriptors(o)).some(d=>d.get||d.set)&&typeof o.toJSON!=='function';
                 if(!plain(s)||!plain(s.game)||c&&!plain(c)||c?.travel&&!plain(c.travel)){clear();return validStaticHistory(s);}
                 // validCasinoHistory reads these complete sources only. Its
-                // only travel dependency is existence + command turn; now and
-                // route progress are independently checked by game.valid.
-                return history({version:s.version,character:s.character,locale:s.locale,revision:s.revision,turns:s.turns,game:{casino:c?{...c,now:null,...(c.travel?{travel:{turn:c.travel.turn}}:{})}:c,
+                // Movement history depends on command source/kind and inside;
+                // coordinate/route progress is independently checked by game.valid.
+                return history({version:s.version,character:s.character,locale:s.locale,revision:s.revision,turns:s.turns,game:{casino:c?{...c,now:null,...(c.travel?{travel:{turn:c.travel.turn}}:{}),...(c.room?{room:{turn:c.room.turn,kind:c.room.kind}}:{})}:c,
                     practices:s.game.practices,receipts:s.game.receipts}});};
         return {clear,validState(s){try{const ok=validateState(s,checkHistory);if(!ok)clear();return ok;}catch(error){clear();throw error;}}};
     }

@@ -4,7 +4,7 @@
     let host,key='',noticeKey='',game=null,playback=null,dismissed='';const pictures=new Map();
     const resultKey=m=>m.id+':'+m.log.length;
     const resultText=m=>m.b.result==='n'?t('sealed.say.resultWin',t(NativeCasino.PEOPLE[m.source?.rival?.person||'dealer'].name)):t('sealed.result.'+m.b.result);
-    function visible(g=game){const m=g?.casino?.sealed?.at(-1);return !!g?.casino?.inside&&!!m&&(!!playback||!m.b.result||dismissed!==resultKey(m));}
+    function visible(g=game){const m=g?.casino?.sealed?.at(-1);return !!g?.casino?.inside&&!NativeCasino.roomMoving(g)&&!!m&&(!!playback||!m.b.result||dismissed!==resultKey(m));}
     function node(tag,parent,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;n.dataset.i18nSkip='';parent.append(n);return n;}
     function name(item){return item.card?(item.card.length===9?item.card[2]:t(item.card[2])):t('sealed.hidden');}
     function describe(parent,item){const box=node('article',parent);box.className='sealed-card';box.dataset.instance=item.id;

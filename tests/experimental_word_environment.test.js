@@ -29,6 +29,60 @@ test('Native location permission is denied before explicit arm and to foreign/su
     mod.exports.openWindow({},{show:false,weather:{enabled:true,fetch:async()=>({})}});const details={isMainFrame:true,requestingUrl:url};assert.equal(check(contents,'geolocation',null,details),false);
     const event={sender:contents,senderFrame:contents.mainFrame};assert.ok(handlers.get('native-weather-location')(event).ok);assert.equal(check(contents,'geolocation',null,details),true);assert.equal(check(contents,'geolocation',null,{...details,isMainFrame:false}),false);assert.equal(check(contents,'geolocation',null,{...details,requestingUrl:'https://elsewhere.test'}),false);assert.equal(check({getURL:()=>url},'geolocation',null,details),false);let granted;request(contents,'geolocation',v=>granted=v,{isMainFrame:false});assert.equal(granted,false);assert.equal(handlers.get('native-weather-location')({...event,senderFrame:{url}}).ok,false);
 });
+function walkPreviewFixture(){
+    const skins=[...require('../experimental_word_start_questions').appearances,'adventurer','builder','dealer'],poses={},draws=[];let loads=0,transforms=0;
+    class Picture{constructor(){loads++;this.complete=true;this.naturalWidth=100;this.naturalHeight=100;}}
+    for(const skin of skins)for(const dir of ['up','down','left','right'])poses[skin+'_'+dir]={img:skin+'-old.png',sx:0,sy:0,sw:32,sh:64};
+    const window={GameEnvironment:env,DUNGEON_SPRITES:poses,ExperimentalWordStartQuestions:{appearances:skins.slice(0,11)}};
+    require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../experimental_word_environment_art'),'utf8'),{window,Image:Picture});
+    const pack={reviewOnly:true,sheets:skins.map((skin,index)=>({skin,frames:4,cellSize:128,top:8+index,image:{complete:true,naturalWidth:512,naturalHeight:1024,id:skin}}))};
+    const context={drawImage(...args){draws.push(args);},save(){},restore(){},translate(){transforms++;},transform(){transforms++;}};
+    return {art:window.EnvironmentArt,skins,pack,context,draws,loads:()=>loads,transforms:()=>transforms};
+}
+test('walk sheet review is disabled at startup, loads no draft, and never claims approval',()=>{
+    const f=walkPreviewFixture();assert.equal(f.art.walkPreviewStatus().enabled,false);assert.equal(f.loads(),0);
+    assert.equal(f.art.character(f.context,'robot','down',10,100,40,70,0),true);assert.equal(f.draws[0][0].src,'robot-old.png');
+    assert.equal(f.art.walkPreviewStatus().approvedForGame,false);
+});
+test('walk sheet review accepts only a complete valid 14-character pack and replaces it atomically',()=>{
+    const f=walkPreviewFixture();assert.equal(f.art.setWalkPreview(f.pack),true);
+    const changes=[p=>p.reviewOnly=false,p=>p.sheets.pop(),p=>p.sheets[1].skin=p.sheets[0].skin,p=>p.sheets[0].skin='unreleased',p=>p.sheets[0].image.complete=false,p=>p.sheets[0].image.naturalWidth=1,p=>p.sheets[0].image.naturalHeight=1,p=>p.sheets[0].top=112,p=>p.sheets[0].top=NaN,p=>p.sheets[0].frames=5,p=>p.sheets[0].cellSize=256];
+    for(const change of changes){const pack=structuredClone(f.pack);change(pack);assert.equal(f.art.setWalkPreview(pack),false);assert.equal(f.art.walkPreviewStatus().skins.length,14);}
+    assert.equal(f.art.setWalkPreview(null),false);assert.equal(f.art.walkPreviewStatus().enabled,true);
+});
+test('indoor pack never changes island callers; all 14 packaged atlases have eight rows and four columns',()=>{
+    const f=walkPreviewFixture();assert.ok(f.art.setWalkPreview(f.pack));
+    const fs=require('node:fs'),path=require('node:path');
+    for(const skin of f.skins){assert.ok(f.art.character(f.context,skin,'down',0,100,40,70,0));assert.equal(f.draws.at(-1)[0].src,skin+'-old.png');
+        const png=fs.readFileSync(path.resolve(__dirname,'../'+skin+'_indoor_walk.png'));assert.equal(png.readUInt32BE(16),512);assert.equal(png.readUInt32BE(20),1024);assert.equal(png[25],6);}
+});
+
+test('review drawing uses all 14 x 8 x 4 actual atlas cells, one aspect ratio and no diagonal shear',()=>{
+    const f=walkPreviewFixture(),before=JSON.stringify(f.pack),directions=['down','down_left','left','up_left','up','up_right','right','down_right'];assert.ok(f.art.setWalkPreview(f.pack));
+    for(const [index,skin]of f.skins.entries())for(const [row,dir]of directions.entries())for(let phase=0;phase<4;phase++){
+        assert.ok(f.art.character(f.context,skin,dir,10,100,40,70,phase,true));const args=f.draws.at(-1),scale=70/(112-f.pack.sheets[index].top);
+        assert.equal(args[0].id,skin);assert.deepEqual(args.slice(1,5),[phase*128,row*128,128,128]);assert.equal(args[5]+64*scale,30);assert.equal(args[6]+112*scale,100);assert.equal(args[7],128*scale);assert.equal(args[8],128*scale);
+    }
+    assert.equal(f.draws.length,448);assert.equal(f.transforms(),0);assert.equal(f.loads(),0);assert.equal(JSON.stringify(f.pack),before);
+});
+test('review respects reduced/off idle, invalid phases, missing images and explicit return to original art',()=>{
+    const f=walkPreviewFixture();assert.ok(f.art.setWalkPreview(f.pack));
+    for(const [effects,reduced,phase]of [['full',true,3],['off',false,2],['full',false,NaN],['full',false,-1],['full',false,4]]){f.art.configure('winter',effects,reduced);assert.ok(f.art.character(f.context,'robot','down_left',0,100,40,70,phase,true));assert.equal(f.draws.at(-1)[1],0);}
+    f.art.configure('summer','full',false);f.pack.sheets[0].image.complete=false;assert.ok(f.art.character(f.context,'robot','down',0,100,40,70,0));assert.equal(f.draws.at(-1)[0].src,'robot-old.png');
+    f.art.clearWalkPreview();assert.equal(f.art.walkPreviewStatus().enabled,false);assert.ok(f.art.character(f.context,'seed','down',0,100,40,70,0));assert.equal(f.draws.at(-1)[0].src,'seed-old.png');
+});
+
+test('all 14 review actors follow existing motion stop/restart/map reset without animating stationary actors',()=>{
+    const f=walkPreviewFixture();assert.ok(f.art.setWalkPreview(f.pack));
+    for(const skin of f.skins){
+        const sample=(map,x,time)=>{const p=f.art.movement.sample(skin,map,x,0,time);f.art.character(f.context,skin,p.direction,0,100,40,70,p.frame,true);assert.equal(f.draws.at(-1)[1],p.frame*128);return p;};
+        assert.equal(sample('island',0,0).frame,0);assert.equal(sample('island',5,.1).frame,1);
+        assert.equal(sample('island',5,.4).frame,0);assert.equal(sample('island',10,.5).frame,2);
+        assert.equal(sample('home',10,.6).frame,0);assert.equal(sample('home',15,.7).frame,1);
+        assert.equal(sample('casino',15,.8).frame,0);
+    }
+});
+
 test('browser weather gateway requires existing session and CSRF, stays disabled by default, no game runtime',async t=>{
     const {createServer}=require('../services/native-browser/http'),http=require('node:http');let calls=0;const accounts={async authenticate(headers,{write=false}={}){if(headers.cookie!=='session'||write&&headers['x-word-csrf']!=='token')throw Error('account');return {uid:'fixture'};}};
     async function server(enabled){const s=createServer({origin:'http://127.0.0.1',accounts,runtimeFactory:()=>{throw Error('game runtime must not be used');},weatherEvaluation:enabled,weatherFactory:()=>({fetch:async point=>{calls++;assert.deepEqual(point,{latitude:35.7,longitude:139.7});return body();}})});await new Promise(r=>s.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>s.close(r)));return s;}

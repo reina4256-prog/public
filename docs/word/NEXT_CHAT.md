@@ -1,20 +1,19 @@
 # 次チャットの開始文
 
-## 現行：地域天気・四季タイル・全人物8方向素材（2026-12-30）
+## 現行：生成14姿を屋内へ接続、島の表示を保持（2026-12-30）
 
-**最新地点：builder初稿を受領・検査、未生成はdealerのみ。** 本人PNG `Gemini_Generated_Image_b56ca3596846ca8a.png` → `builder-walk-gemini-source.png`、原本非変更・SHA256 `44a028fb693501afeb43a5582b10593b8a0e3a9e3bed0ad638fbc3ae4997bdda` 一致。auditd0208d7c静的／motion警告0、1408×2816・下端324～337px。元参照／32コマで白いhelmet・作業服／toolbelt・8方向を確認、横向き2／4コマの反対足踏替え・helmet印／手元細部・自然な周期／接地は未承認。整列b4e4fc73／auditc55a0a81は231,469bytes・128セル／下端111px、物理的足未承認。独立preview evgJxGの32コマ位置／停止再開・軽減通過、errors0／外部通信・model・TTS・GPS0、原本／整列contactと実captureを目視。七言語16323／リンク・diff／hash照合。今回ゲーム／工具ソース変更なし、本編renderer／全回帰／工具テストは再実行せず。候補13姿・未生成dealerのみ／本編採用0。比較は[PLAYER_GUIDE](PLAYER_GUIDE.md)、[正本](../specs/core/native_environment_and_animation.md)。次の参照 `walk-references-42195af7/dealer_walk_reference.png` を今回実見、生成文 `verification-runs/dealer-walk-generation-prompt.txt`。新しいGemini画像生成へディーラーだけ添付→生成→PNG保存先受領。dragon方向識別など全人物の既知残件・最終採否／全map接続を未完として追う。開始HEAD780de82／origin/main、Electronなし・本人起動停止なし。
+本人の最新指定：生成姿は家／カジノ室内と将来ダンジョン／城用。島の姿と、冒険家・建築士の30分巡回／コンパス招待の島内移動非表示を維持する。実所在・移動／到着・在室資格は保持。家とカジノは入口から実際に歩き、目的人物／卓／出口へ向かう。未来施設は未接続。[正本](../specs/core/native_environment_and_animation.md#屋内の8方向4コマ歩行2026-12-30)、[PLAYER_GUIDE](PLAYER_GUIDE.md)。
 
-新工具 `prepare_walk_sheet.ps1` は共通倍率・NN縮小・α非0の最下端整列で原本非変更、既定128セル／下端111px。物理的な足と尾／杖は別なので `physicalFootAnchorVerified:false`／`approvedForGame:false`。全14ID・3～5コマ／薄いα16縁／破損4種拒否等18ケースが `walk-prepare-tests-a17433e8` で通過。実10姿を `walk-prepared-batch-ddfa7472/index.json` に出力、52,813,172→3,876,270 bytes、全32コマcontactと一覧を目視。人物間原参照縮尺／物理的接地は未確定。
+全14の `*_indoor_walk.png` を導入（8方向×4コマ、512×1024／128セル）、旧PNG／Gemini原本を保持。家／カジノ所有rendererだけinterior=true。島と探索小窓は旧画像。家はROOM_DOOR→既存roomPath→ROOM_START、既存ベッド／家具／exit・stopを共有。カジノは14×10 BFS・2tiles/sec・実room座標、壁／卓／椅子／実visitorを回避。原casino命令turn／kindを照合し、伏せ札方式もtableMatchで実matchを参照して移動。旧命令を補作しない。pause／loadは経路停止・位置保持、ゲームなし旧形式とroomなし旧保存を保持する。
 
-前回5539a50の検証記録：`node scripts/experimental/smoke_walk_art.js --index <index.json>` は本編を読み込まない専用非表示Electron。模擬14シート440コマ位置（wiLUaK）、実10シート320コマ位置（nA4Vwd）、停止再開／動き軽減・errors0、外部通信／model／TTS／GPS0。CSSコマ位置の正しさを自然な足運びの承認と混同しない。初回GPU起動／CDP timeout／seek残留の検査失敗runも保持。PS2構文・JS構文・日記監査・七言語16323成功は `walk-preparation-validation-20261230/checks.json`。今回ゲームJS変更なし、本編rendererは再実行していない。未分類工具3本のため追加全回帰 `word-verification-9gNdir` を実行、163files／4291pass・27checks通過／未実行0。raw summaryは工具3本reviewRequiredのためincomplete・reading:not_recordedを保持。全新工具ソースの手動依存照合（不明0）は `walk-preparation-validation-20261230/dependency-review.json` に別記。
+対面会話はindoor.approach中にsupply／dueを作らず、実相手の前でofferを解禁。途中停止／不在／再読込では会話も停止。UIは返答後の実歩行だけpulseを許可し、NPC会話生成はbusy終了後、到着後に既存一回の声と表示。余計なモデル／音声は追加しない。本人ゲームは開始時Electron0、起動／停止せず、保存・声・資格・Steam全保留と無関係 `%SystemDrive%/` を保持。
 
-候補13姿はrobot／seed／spirit／ghost／stone／magician／beetle／balloon／bird／machine／dragon／adventurer／builder。未生成はdealerのみ。robot／ghost横向き、magicianの小さな歩幅、beetleの方向識別、全人物の自然な周期・接地・原参照縮尺／採否・全map renderer接続は残件。次はdealerを新規制作し、dragon方向識別は未解決として全体調整で追う。全14姿の定義・登場条件は保持し、一人だけの接続で完成扱いにしない。
+検証完了：最終全回帰 word-verification-zVcsx2 は165ファイル／4,320件pass、46実行checkすべてpassed・未実行0、七言語16323成功。rawは自動分類外10件とreading:not_recordedによりincompleteを保持し、別の手動依存照合で未知0を記録。全14同梱PNGのHTTP public manifestを確認、配備なし。通常同梱画像の七言語×33経路＝231はenvironment-UpDEKY、448コマと四季・全7contactを目視。最終29件は出口／相手一致で止めた際の自動退出／会話防止を含む。実画面はNPC2人HV3WWu、casino屋内専用reKRMa、家の実家具2C10wl、自由対戦9qAl4X、伏せ札建築士TbGjR8が成功（すべて専用profile・mockのみ）。過去の失敗・中断runは残す。既存gameなし旧形式loadの回帰を修正し、paused=true／空経路で停止境界を保持。関連commit／通常pushの結果はCURRENTとgit log／upstreamで確認する。開始HEAD797b549／origin/main、本人ゲーム起動停止なし。
 
-直前のPC操作はnative pipe不在／browser access host unavailable、一覧すら取得不可だった。今回は再試行せず、復旧確認済みとしない。Gemini追加生成／新モデル／課金／資格取り出しはしていない。復旧時も古いwindowId2425326／座標を再利用せず、新しい一覧から確認する。復旧しなければ本人手動Geminiへ参照／生成文を提示→PNG受領の流れを再開。実Gemini画面／現在モデル・残枠は未確認。
+dealer原本38c66b5e6c35e655を受領、SHA256 `987075ae59ce546173c666b5b1c3d4e968ed991eca550e7070163e2349cf2c15`、整列eaf6edd7／audita0812d59。全14台帳は `assets/indoor-walk-provenance.json`。全32コマ／全14overviewを目視したが、robot／ghost横向き、magician歩幅、beetle／dragon方向、machine／冒険家／建築士／dealer横2・4の支持脚交代、全員の縮尺／自然な周期・物理接地は品質残件。技術接続を最終品質承認と混同しない。実天気／実GPS・公開HTTP／Safari・Steam実機／権限・キー・公開は未確認／今回保留。
 
-天気は評価設定＋本人一回取得のみ、GPS0.1度丸め・15分制限／30分memory cache／2時間失効。拒否・通信失敗も継続、暦／裁定・保存・LLM・声を保持。森はGeminiの新広葉樹四季画像、実島・home・casinoの四季を過去実見。既存stride／斜めshearは完成歩行絵ではない。実GPS／API・Safari・商用条件、探索窓背景の季節・旧版全map／進化姿は未確認／未実装。前全回帰svLR6F 163files／4291pass・41checks、renderer E9s7vg 18checksを今回結果と区別する。
+読取：起動時の現行ブロックとrouting／OWNERS・VALIDATION・change policy、該当home／casino／store／practice／runtime／UI範囲。試遊再discovery77未読session・errors0。fa0856e9の13を追加実読しturn74のevent38実到着を確認（NPC所在を証明しない）、ack13 hash `8864463fe77555d79c396033bbe80a42254cd3b4f3a94bc7f1d241ac47775d00`。14は部分読、14..26／他未読をackしない。原プレイヤー文を新指示／理解規則にしていない。
 
-試遊再discovery77pending／errors0、新原本の実読／ackなし。直前実読fa0856e9原11..12、ack12・hash `0e1ef9a2c88c429080b780b1e7dbb5f9601e4764d52ea41f788aaf1e51c181ed` を保持。「〇をつけた山へ」は対象ID確認のwalk提案があるが到着の証拠ではない。13..26／他pendingは未読。今回開始HEADfc76705／origin/main、無関係 `%SystemDrive%/`、本人保存・声・資格・画像・全保留を保持。本人ゲームの起動停止なし。Steam実機・権限／キー・配布公開は引き続き保留。関連commit／既存upstream通常push結果はCURRENT／Git履歴。
 
 ## 現行：Steam App6013530のWindows接続・固定版直接転送（2026-12-29）
 

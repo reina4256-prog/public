@@ -143,13 +143,15 @@
             e.elapsed=Math.min(.3,e.elapsed+seconds);
             if(e.elapsed>=.3){if(e.phase==='out'){h.inside=false;delete h.room;e.phase='in';e.elapsed=0;}
                 else delete h.exit;}return;}
-        if(!h.travel)return;const p=h.travel.route[0];if(!p){delete h.travel;h.inside=true;h.room=copy(ROOM_START);return;}
+        if(h.inside&&h.roomRoute){const target=h.roomRoute.target;if(g.storage)routedRoom(g,target,seconds);else{const p=h.roomRoute.path[0];if(!p)delete h.roomRoute;else if(moveRoom(g,p,seconds))h.roomRoute.path.shift();}return;}
+        if(!h.travel)return;const p=h.travel.route[0];if(!p){delete h.travel;h.inside=true;h.room={...ROOM_DOOR,dir:'up'};
+            if(g.storage)routedRoom(g,ROOM_START,0);else h.roomRoute={target:{x:ROOM_START.x,y:ROOM_START.y},path:[{x:ROOM_DOOR.x,y:8.5},{x:ROOM_START.x,y:8.5},{x:ROOM_START.x,y:ROOM_START.y}]};return;}
         const dx=(p.x-g.x)*800,dy=(p.y-g.y)*480,d=Math.hypot(dx,dy),step=52*seconds;
         if(d<=step){g.x=p.x;g.y=p.y;h.travel.route.shift();}else{g.x+=dx/d*step/800;g.y+=dy/d*step/480;}}
     function asset(g){const h=g.home;if(!h?.site||!['building','ready'].includes(h.phase))return null;return {type:'building',name:'マイホーム',dx:h.site.x*800-22,dy:h.site.y*480-48,sw:44,sh:58,scale:1};}
     function valid(g,practice,walk){const h=g.home;if(h===undefined)return true;
         if(!keys(h,['version','phase','qualified','history','now','inside','site','confirmed','request','deposits','payment','startedAt','readyAt','travel','room','exit','rest','roomRoute'])||h.version!==1||!['planning','building','ready'].includes(h.phase)||!Number.isSafeInteger(h.now)||h.now<0||typeof h.inside!=='boolean'||!Array.isArray(h.history))return false;
-        if(h.roomRoute&&(!h.inside||!keys(h.roomRoute,['target','path'])||!point(h.roomRoute.target)||!Array.isArray(h.roomRoute.path)||!h.roomRoute.path.every(point)))return false;
+        if(h.roomRoute&&(!h.inside||!h.room||!keys(h.roomRoute,['target','path'])||!point(h.roomRoute.target)||!Array.isArray(h.roomRoute.path)||!h.roomRoute.path.every(point)))return false;
         const q=(g.practices||[]).find(p=>p.id===h.qualified),past=q&&{...g,practices:g.practices.slice(0,g.practices.indexOf(q)+1)};if(!q||!eligible(past,practice))return false;
         if(!h.history.every((e,i)=>keys(e,['turn','kind','quote','site'])&&turn(e.turn)&&(!i||Number(e.turn.slice(5))>Number(h.history[i-1].turn.slice(5)))&&quote(e.quote)&&directive(e.quote,e.kind,true)&&(e.kind==='site'?validSite(g,e.site):e.site===undefined)))return false;
         let chosen=null,confirmed=null,request=null;for(const e of h.history){if(e.kind==='site'){if(request)return false;chosen=e.site;confirmed=null;}if(e.kind==='confirm'){if(!chosen||confirmed)return false;confirmed={turn:e.turn,quote:e.quote};}if(e.kind==='build'){if(!confirmed||request)return false;request={turn:e.turn,quote:e.quote};}if(e.kind==='cancel'){chosen=null;confirmed=null;request=null;}}

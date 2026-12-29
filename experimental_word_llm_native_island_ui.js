@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
     const $=id=>document.getElementById(id),api=Object.fromEntries(Object.entries(window.nativeMemory).map(([key,method])=>[key,typeof method==='function'?(...args)=>Promise.resolve(method(...args)).then(result=>{if(result?.cardGate)failureSpeech=result.explanation||null;return result;}):method])),t=(s,...a)=>window.GameI18n.translate(s).replace(/\{\{(\d+)\}\}/g,(_,n)=>String(a[Number(n)]??''));
-    let state=null,busy=false,blocked=false,paused=false,answers=[],question=0,lastPulse=0,pulsing=false,screen='logo',startingNew=false;
+    let state=null,busy=false,blocked=false,paused=false,answers=[],question=0,lastPulse=0,pulsing=false,screen='logo',startingNew=false,indoorApproach=false;
     let strokes=[],pointer=null;
     let resuming=false,watchEpoch=0,failureSpeech=null;
     const passage=window.NativePassageUI=NativePassage.create();let lastFrame=0;
@@ -233,11 +233,15 @@
         const commandCount=state.game.casino?.commands.length||0,epoch=watchEpoch,m=state.game.casino?.sealed?.at(-1),expectation={match:m?.id||0,revision:m?.log.length||0,turn:state.turns.length};
         try{const result=await api.submit(input,$('locale').value,expectation);failureSpeech=result.explanation||null;if(result.state){window.NativeSealedUI?.prepare(result.ok?result.presentation:null);state=result.state;if($('input').value===input)$('input').value='';render();if(result.ok&&!result.sealed&&!result.cardGate)window.NativePracticeUI?.afterChat(state);}else if(failureSpeech)render();
             if(result.error==='save')blocked=true;status(result.ok?(state.turns.at(-1)?.actionCheck?.accepted===false?'行動案は実行条件を満たさず、実行していません。':''):result.reason==='casino_placement'?'配置フェーズの制約を満たさない返答だったため、盤面は変更していません。基本ユニットだけを配置し、準備ができたら配置完了を指示してください。':errors[result.error]||errors.failed);
-            const allowed=()=>!paused&&!document.hidden&&$('chat-view').hidden===false&&!$('input').value.trim(),handled=result.ok&&!result.cardGate&&(result.sealed?await window.NativeSealedUI.present(state.turns.at(-1).id,allowed):await window.NativeCasinoUI.present(state.turns.at(-1).id,allowed));
+            const allowed=()=>!paused&&!document.hidden&&$('chat-view').hidden===false&&!$('input').value.trim();
+            indoorApproach=result.ok&&NativeCasino.roomMoving(state.game);
+            while(indoorApproach&&NativeCasino.roomMoving(state.game)&&allowed()&&epoch===watchEpoch)await new Promise(resolve=>setTimeout(resolve,40));
+            indoorApproach=false;if(epoch!==watchEpoch||!allowed())return;
+            const handled=result.ok&&!result.cardGate&&(result.sealed?await window.NativeSealedUI.present(state.turns.at(-1).id,allowed):await window.NativeCasinoUI.present(state.turns.at(-1).id,allowed));
             if(result.ok&&!result.cardGate&&!handled&&allowed())await window.NativeVoiceUI.reply(state.turns.at(-1).id,!!result.autoplay);
             if(result.ok&&result.autoplay&&epoch===watchEpoch&&allowed())await watchBattle(result.autoplay,allowed,epoch);
             if(result.ok&&!result.cardGate&&!result.autoplay){const saved=state.game.casino?.commands.slice(commandCount).findLast(e=>['rules','cards','deck'].includes(e.request.kind));if(saved)reference.open(({rules:'rules',cards:'cards',deck:'deck'})[saved.request.kind],state,saved.request.cards?.map(a=>a[0])||[],{speaker:state.character.name,text:state.turns.at(-1).result.reply});}
-        }catch(_){status(errors.failed);}finally{busy=false;$('send').disabled=blocked;$('back-title').disabled=false;$('locale').disabled=false;$('cancel').hidden=true;if(!blocked&&!document.body.classList.contains('native-table-active'))$('input').focus();warmup();}};
+        }catch(_){status(errors.failed);}finally{indoorApproach=false;busy=false;$('send').disabled=blocked;$('back-title').disabled=false;$('locale').disabled=false;$('cancel').hidden=true;if(!blocked&&!document.body.classList.contains('native-table-active'))$('input').focus();warmup();}};
     $('cancel').onclick=()=>{passage.cancel();finishBattle();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();api.cancel();};$('pause').onclick=()=>{finishBattle();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();paused=!paused;meters();if(paused&&!busy)api.cancel();else warmup();};
     for(const tab of ['chat','diary','stars'])$('tab-'+tab).onclick=()=>{reference.close();reference.dismiss();finishBattle();window.NativePracticeUI?.interrupt();window.NativeVoiceUI.stop();for(const name of ['chat','diary','stars']){$(name+'-view').hidden=name!==tab;$('tab-'+name).setAttribute('aria-pressed',String(name===tab));}$('workspace').classList.toggle('reading',tab!=='chat');renderPanels();if(tab!=='chat'&&!busy)api.cancel();else warmup();};
     $('input').addEventListener('focus',warmup);$('input').addEventListener('input',()=>{interruptResume();finishBattle();window.NativeVoiceUI.stop();warmup();});
@@ -256,13 +260,13 @@
             if(window.NativeSharedUI?.opened)return;
             const suspended=paused||blocked||document.hidden||$('chat-view').hidden||!!$('input').value.trim()||reference.opened||window.NativeSharedUI?.opened;
             const preparation=state.turns.at(-1)?.result;
-            const stop=suspended||busy||window.NativeVoiceUI?.recording||window.NativePracticeUI?.pending||!!((preparation?.furnitureChoice||preparation?.handlingChoice&&preparation.gather)&&window.NativeVoiceUI?.pending)||passage.active&&state.game.home?.exit?.phase!=='in';
+            const stop=suspended||busy&&!indoorApproach||window.NativeVoiceUI?.recording||window.NativePracticeUI?.pending||!!((preparation?.furnitureChoice||preparation?.handlingChoice&&preparation.gather)&&window.NativeVoiceUI?.pending)||passage.active&&state.game.home?.exit?.phase!=='in';
             const idleReady=!idleHelp.offered&&!stop&&!resuming&&document.hasFocus()&&!window.NativeVoiceUI?.pending&&!window.NativeCasinoUI?.pending&&!window.NativeSealedUI?.pending&&!window.NativeSealedUI?.visible(state.game)&&!passage.active&&!document.querySelector('video:not([hidden]),dialog[open]')&&!NativeReference.occupied(state.game)&&reference.canOffer;
             if(reference.offered&&(paused||blocked||busy||document.hidden||!document.hasFocus()||$('chat-view').hidden||window.NativeVoiceUI?.pending||window.NativePracticeUI?.pending||passage.active||document.querySelector('dialog[open]')||NativeReference.occupied(state.game)))reference.dismiss();
             if(idleHelp.tick(dt,idleReady))reference.offer(state);
             if(time-lastPulse>100&&!pulsing){lastPulse=time;pulsing=true;const owner=state;try{const r=await api.pulse(stop);if(screen==='play'&&state===owner){if(r.game){const before=state.game,island=before.island;state.game={...r.game,island};passage.observe(before,state.game);meters();encounter();
                     const prepare=passage.current?.direction==='enter'&&passage.current.elapsed>=.65&&!suspended&&!busy;
-                    window.NativePracticeUI?.poll(state.game,(!stop&&!passage.active||prepare)&&!document.hidden);}if(!r.ok&&r.error==='save'){passage.cancel();blocked=true;$('send').disabled=true;status(errors.save);}}}catch(_){passage.cancel();status(errors.failed);}finally{pulsing=false;}}
+                    window.NativePracticeUI?.poll(state.game,(!stop&&!busy&&!passage.active||prepare)&&!document.hidden);}if(!r.ok&&r.error==='save'){passage.cancel();blocked=true;$('send').disabled=true;status(errors.save);}}}catch(_){passage.cancel();status(errors.failed);}finally{pulsing=false;}}
         }else idleHelp.touch();
     }
     window.addEventListener('blur',()=>{idleHelp.touch();reference.dismiss();});requestAnimationFrame(frame);window.addEventListener('pagehide',()=>{idleHelp.touch();reference.dismiss();passage.cancel();finishBattle();window.NativeVoiceUI.stop();api.cancel();});document.addEventListener('visibilitychange',()=>{idleHelp.touch();reference.dismiss();if(document.hidden){finishBattle();window.NativeVoiceUI.stop();void api.pulse(true);api.cancel();}else warmup();});

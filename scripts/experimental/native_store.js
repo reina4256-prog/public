@@ -119,8 +119,8 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             }
             if(state&&!blocked){const upgraded=core.upgrade(state);if(upgraded!==state){if(persist(upgraded,'map-upgrade').ok)state=upgraded;else blocked=true;}}
             if(state&&!blocked&&core.game.walk.searchActive(state.game)){const next=copy();core.game.walk.searchStop(next.game,'load');next.revision++;if(persist(next,'search-load').ok)state=next;else blocked=true;}
-            if(state&&!blocked&&practice.home.resting(state.game)){const next=copy();practice.home.stop(next.game);next.revision++;if(persist(next,'bed-load').ok)state=next;else blocked=true;}
-            if(state&&!blocked&&(state.game?.casino?.travel&&!state.game.casino.travel.paused||core.game.casino.pending(state.game))){const next=copy();core.game.casino.pause(next.game);next.revision++;if(persist(next,'casino-load').ok)state=next;else blocked=true;}
+            if(state&&!blocked&&(practice.home.resting(state.game)||state.game?.home?.roomRoute)){const next=copy();practice.home.stop(next.game);next.revision++;if(persist(next,'bed-load').ok)state=next;else blocked=true;}
+            if(state&&!blocked&&(state.game?.casino?.travel&&!state.game.casino.travel.paused||core.game.casino.pending(state.game)||core.game.casino.roomMoving(state.game))){const next=copy();core.game.casino.pause(next.game);next.revision++;if(persist(next,'casino-load').ok)state=next;else blocked=true;}
             if(state&&!blocked&&state.game?.storage?.motion){const next=copy();delete next.game.storage.motion;delete next.game.storage.open;next.revision++;if(persist(next,'furniture-load').ok)state=next;else blocked=true;}
             if(state&&!blocked&&practice.active(state.game)){const next=copy();if(practice.suspend(next.game)){next.revision++;if(persist(next,'practice-resume').ok)state=next;else blocked=true;}}
             if(state&&!blocked&&recoverMentor&&!state.mentorConversations?.length){const recovered=recoverMentor(copy());
@@ -193,7 +193,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             // Physical movement/recovery and casino completion are published
             // only together with their successful atomic save, even at dt zero.
             const casinoAt=wallClock(),c=state.game.casino,casinoReady=!!c?.build&&casinoAt>=c.build.readyAt&&!c.album.some(m=>m.kind==='construction'&&m.source===c.build.source);
-            const bedFrame=practice.home.resting(state.game)||practice.furniture.busy(state.game)||!!state.game.casino?.travel&&!state.game.casino.travel.paused||casinoReady,previous=bedFrame?state:null;if(bedFrame)state=copy();
+            const bedFrame=practice.home.resting(state.game)||!!state.game.home?.roomRoute||core.game.casino.roomMoving(state.game)||practice.furniture.busy(state.game)||!!state.game.casino?.travel&&!state.game.casino.travel.paused||casinoReady,previous=bedFrame?state:null;if(bedFrame)state=copy();
             core.game.casino.refresh(state.game,casinoAt,state.character.name);
             practice.home.refresh(state.game,wallClock(),practice);
             if(!state.game.absence)absence.install(state.game,wallClock());
@@ -330,7 +330,8 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             const ordinary=r?{reply:r.reply,interpretation:{kind:r.action?'request':'question',summary:r.summary},memories:[],references:[],terms:[],action:null,focus:null,confirmation:null}:null;
             const updated=core.finish(state,p.id,state.revision,ordinary);let presentation=null;
             if(r?.action&&r.action.kind!=='watch'){const match=sealedChat.advance(m,r.action,require('node:crypto').randomInt,preparation),list=updated.game.casino.sealed||(updated.game.casino.sealed=[]);
-                if(r.action.kind==='start')list.push(match);else {list[list.length-1]=match;presentation=sealedPresentation.build(match,m.log.length,{turnId:p.id,locale,character:state.character,style:speechStyle(state.game.origin.appearance),opponentName:require('../../locales/'+locale+'.json')[core.game.casino.PEOPLE[match.source?.rival?.person||'dealer'].name]});}}
+                if(r.action.kind==='start')list.push(match);else {list[list.length-1]=match;presentation=sealedPresentation.build(match,m.log.length,{turnId:p.id,locale,character:state.character,style:speechStyle(state.game.origin.appearance),opponentName:require('../../locales/'+locale+'.json')[core.game.casino.PEOPLE[match.source?.rival?.person||'dealer'].name]});}
+                if(!core.game.casino.approachTable(updated.game,match.source?.rival?.person||'dealer'))throw Error('indoor_path');}
             if(!persist(updated,'sealed-completion',p.id).ok){blocked=true;return {ok:false,error:'save',sealed:true};}
             state=updated;sealedPlayback=presentation?{ticket,plan:presentation}:null;sealedWatch=r?.action&&(r.action.kind==='watch'||r.action.autoplay===true)?{ticket,match:state.game.casino.sealed.at(-1).id,token:require('node:crypto').randomUUID()}:null;const error=accepted?null:ticket!==resumeTicket?'cancelled':result.ok?'output':result.error||'failed';
             log('result',{id:p.id,error,result:ordinary,sealedAction:r?.action||null,supplied:[],...(!accepted?{diagnostic:require('./gemini_reply').safeDiagnostic(result.diagnostic),validation:rejectedSealed(result,ticket!==resumeTicket)}:{})});
