@@ -7,6 +7,8 @@ window.aiPet=aiPet;
 window.NativeScene={
     visible(game){return game.perception===2?window.NativePerception.chips(game):window.NativeGame.supply(game).visible;},
     load(){
+        for(const file of Object.values(window.EnvironmentArt?.forestFiles||{}))window.EnvironmentArt.picture(file);
+        for(const skin of [...ExperimentalWordStartQuestions.appearances,'adventurer','builder','dealer'])for(const dir of ['up','down','left','right']){const pose=window.DUNGEON_SPRITES?.[skin+'_'+dir];if(pose)window.EnvironmentArt?.picture(pose.img);}
         for(const key of ['field','terrain','field_3','field_4','field_5','field_6','field_bg','room_bg',...ExperimentalWordStartQuestions.appearances]){
             const img=new Image();images[key]=img;totalImages++;
             img.onload=()=>imagesLoaded++;img.onerror=()=>{imagesLoaded++;console.error('Island asset could not load: '+key);};img.src=imageSources[key];
@@ -17,8 +19,10 @@ window.NativeScene={
         if(!game)return;
         const passage=window.NativePassageUI?.view();if(passage)game=passage.game;
         assets=game.island.assets;const skin=game.origin.appearance;
+        const weather=window.EnvironmentUI?.frame(game,time,reduced,window.GameI18n.language);
         aiPet.type=aiPet.baseType=aiPet.currentSkin=skin;aiPet.x=game.x*800;aiPet.y=game.y*480;
         aiPet.visualScale=passage?.scale??1;
+        aiPet.environmentPose=window.EnvironmentArt?.movement.sample('companion',game.casino?.inside?'casino':game.home?.inside?'home':'island',game.x*800,game.y*480,time,reduced);
         if(passage){const a=passage.target==='chip:player_home'?NativeHome.asset(game):NativePerception.asset(game,passage.target);
             if(a){const x=a.dx+a.sw*a.scale/2,y=a.dy+a.sh*a.scale/2,f=passage.direction==='enter'?passage.progress:1-passage.progress;aiPet.x+=(x-aiPet.x)*f;aiPet.y+=(y-aiPet.y)*f;}}
         const practice=window.NativePractice.current(game),practiceRoute=practice&&!practice.suspended?practice.route:[],travel=practiceRoute?.length>0&&!window.NativePracticeUI?.pending&&!window.NativePractice.due(practice);
@@ -41,6 +45,7 @@ window.NativeScene={
         if(game.home?.phase==='ready'){const h=game.home,sprite=defaultCatalog.hut,scale=Math.min(44/sprite.sw,58/sprite.sh);
             objects.push({...sprite,scale,dx:h.site.x*800-sprite.sw*scale/2,dy:h.site.y*480+10-sprite.sh*scale});}
         render(objects);
+        window.EnvironmentArt?.weather(ctx,canvas.width,canvas.height,weather,time,false);
         if(game.casino?.site&&(!game.casino.build||game.casino.now<game.casino.build.readyAt)){const s=game.casino.site;this.drawTarget({x:(s.x*800-camera.x)/800,y:(s.y*480-camera.y)/480,width:.055,height:.06});}
         window.NativeGroundArt?.draw(ctx,game,l=>l?.where==='ground'?{x:l.x-camera.x,y:l.y-camera.y}:null,22);
         const house=game.home;if(house?.site){const x=house.site.x*800-camera.x,y=house.site.y*480-camera.y;

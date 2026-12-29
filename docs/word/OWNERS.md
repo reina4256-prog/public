@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2026-12-29：[地域天気／四季／8方向歩行](../specs/core/native_environment_and_animation.md)は `experimental_word_environment`が設定値・天気code／cache／丸め・移動差分、`environment_art`が表示cache／仮stride・雨雪、`environment_ui`が明示操作／独立localStorage・七言語を所有。`native_weather`は固定provider／timeout・上限、window／preloadが位置許可armとIPC、browser HTTP／client／configurationが既存認証・CSRF／明示評価設定。scene・shared view・home／casinoの各rendererは自分のmap所有を維持。calendar／歩行graph／game save・LLM・声は非変更。旧版全mapと専用斜め画像の完成は未了。
+
 2026-12-29：[Steam PC接続](../specs/core/word_memory_card_game.md#native-steam-pc)は services/native-steam/{sdk,wire} が固定App／利用権・Sockets認証／SDK相手ID・lobby／招待・分割通信、native_shared_steam が固定host・rule-only／出所・両保存checkpoint／明示再接続、client／UI が方式分離・内容確認後の既存adopt／双方開始確認を所有する。Native起動・既存account／shared承認／全人物・owner/public／声・保存、配布／七localeは依存。新Steam単体・既存shared／account／browser／approval、全Node／監査・工具、全人物七言語shared／Steam rendererと配布manifestを検証。実Steam／別PCとhost不在時引継ぎ・Workshopは別の未完で、Firebase成功を代用しない。
 
 2026-12-29無料API：services/native-browser/{gemini,configuration,cloud_main,recover}がserver secret選択／固定provider・write-ahead／ID後GET・回収結果／期限・OS排他を所有。runtimeはworld別scopeで全人物の既存protocolへ接続。native_card_approvalは通常生成待ちの明示GET→候補／別保存、native_shared_clientはroomの原packet回収／候補保持を所有する。配布正本・shared正本を参照。native_gemini専用模擬試験、既存browser／approval／shared、全Node／監査・工具、全人物七言語renderer／i18nとbundleを検証。実API／外部配備／実Safariは別途未確認。

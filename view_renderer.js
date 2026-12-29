@@ -557,7 +557,8 @@ function drawAsset(a, key) {
     if (img && img.complete && img.naturalWidth !== 0) {
         ctx.save(); ctx.translate(a.dx + drawW/2, a.dy + drawH/2);
         if (a.flip) ctx.scale(-1, 1);
-        ctx.drawImage(img, visualData.sx, visualData.sy, visualData.sw, visualData.sh, -drawW/2, -drawH/2, drawW, drawH);
+        if(window.EnvironmentArt)window.EnvironmentArt.tile(ctx,img,{...visualData,type:a.type},key,-drawW/2,-drawH/2,drawW,drawH);
+        else ctx.drawImage(img, visualData.sx, visualData.sy, visualData.sw, visualData.sh, -drawW/2, -drawH/2, drawW, drawH);
         ctx.restore();
     } else {
         ctx.save(); ctx.strokeStyle = "red"; ctx.lineWidth = 1; ctx.strokeRect(a.dx, a.dy, drawW, drawH);
@@ -610,6 +611,7 @@ function drawCosmeticAura(targetPet, cx, cy, drawW, drawH, renderCtx) {
 
 function drawAICharacter(targetPet = window.aiPet) {
     if (!targetPet) return; 
+    if(targetPet.environmentPose&&window.EnvironmentArt&&!['sleep','eat_raw'].includes(targetPet.visualAction)){const p=targetPet.environmentPose,h=72*(targetPet.visualScale||1),base=p.direction.split('_')[0],pose=window.DUNGEON_SPRITES?.[targetPet.currentSkin+'_'+base],w=h*(pose?pose.sw/pose.sh:.64);if(window.EnvironmentArt.character(ctx,targetPet.currentSkin,p.direction,targetPet.x-w/2,targetPet.y+h*.5,w,h,p.frame))return;}
     
     let typeToDraw = 'robot';
     if (typeof currentMode !== 'undefined' && currentMode === 'ai_adjust' && typeof editingTarget !== 'undefined' && editingTarget === 'ai') { 
@@ -939,6 +941,7 @@ function drawCharacterInWindow(action, cx, cy, targetPet, renderCtx, faceDirecti
     const characterCtx = renderCtx || ctx;
     if (!targetPet) targetPet = typeof aiPet !== 'undefined' ? aiPet : window.aiPet;
     if (!targetPet) return; 
+    if(faceDirection&&targetPet.environmentPose&&window.EnvironmentArt&&action==='move'){const p=targetPet.environmentPose,skin=targetPet.currentSkin||targetPet.baseType,pose=window.DUNGEON_SPRITES?.[skin+'_'+p.direction.split('_')[0]],h=90,w=h*(pose?pose.sw/pose.sh:.64);if(window.EnvironmentArt.character(characterCtx,skin,p.direction,cx-w/2,cy+h/2,w,h,p.frame))return;}
     
     let typeToDraw = targetPet.currentSkin || targetPet.baseType || 'robot';
     if (!typeToDraw) typeToDraw = 'robot';

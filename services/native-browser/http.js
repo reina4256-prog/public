@@ -4,10 +4,10 @@ const fs=require('node:fs');
 const {createAccounts}=require('./accounts');
 // Transport boundary only. A gameplay runtime and reviewed asset manifest
 // MUST be supplied by the eventual launcher; this is not a standalone game.
-function createServer({directory,key,origin,accounts=createAccounts({directory,key,origin}),runtimeFactory,assets=new Map(),clock=()=>Date.now()}){
+function createServer({directory,key,origin,accounts=createAccounts({directory,key,origin}),runtimeFactory,assets=new Map(),clock=()=>Date.now(),weatherEvaluation=false,weatherFactory=require('../../scripts/experimental/native_weather').createWeather}){
     if(typeof runtimeFactory!=='function')throw Error('configuration');
     const parsed=new URL(origin);if(parsed.origin!==origin||parsed.protocol!=='https:'&&!(parsed.protocol==='http:'&&parsed.hostname==='127.0.0.1'))throw Error('configuration');
-    const host=parsed.host,runtimes=new Map();let loginTimes=[];
+    const host=parsed.host,runtimes=new Map(),weatherClients=new Map();let loginTimes=[];
     function json(res,value,status=200){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(value));}
     async function body(req){let size=0;const parts=[];for await(const chunk of req){size+=chunk.length;if(size>128*1024)throw Error('input');parts.push(chunk);}return JSON.parse(Buffer.concat(parts).toString('utf8'));}
     const server=http.createServer(async(req,res)=>{
@@ -19,6 +19,7 @@ function createServer({directory,key,origin,accounts=createAccounts({directory,k
             if(req.method==='GET'&&req.url==='/api/session'){
                 const a=await accounts.authenticate(req.headers);return json(res,{ok:true,account:{uid:a.uid},csrf:a.csrf});
             }
+            if(req.method==='GET'&&req.url==='/api/weather-config'){await accounts.authenticate(req.headers);return json(res,{enabled:weatherEvaluation});}
             if(['GET','HEAD'].includes(req.method)&&assets.has(req.url)){
                 const asset=assets.get(req.url);res.setHeader('Content-Type',asset.type);
                 if(!asset.file){res.end(req.method==='HEAD'?undefined:asset.bytes);return;}
@@ -41,6 +42,11 @@ function createServer({directory,key,origin,accounts=createAccounts({directory,k
                 return json(res,{ok:true,account:{uid:signed.uid},csrf:signed.csrf});
             }
             const a=await accounts.authenticate(req.headers,{write:true});
+            if(req.url==='/api/weather'){
+                if(!weatherEvaluation)return json(res,{ok:false,error:'unconfigured'});
+                let weather=weatherClients.get(a.uid);if(!weather){if(weatherClients.size>=32)throw Error('capacity');weather=weatherFactory({enabled:true});weatherClients.set(a.uid,weather);}
+                try{return json(res,{ok:true,value:await weather.fetch(input)});}catch(error){return json(res,{ok:false,error:['input','limit','response','timeout'].includes(error.message)?error.message:'connection'});}
+            }
             if(req.url==='/api/logout'){
                 const runtime=await runtimes.get(a.uid);await runtime?.disconnect?.();res.setHeader('Set-Cookie',accounts.logout(req.headers));return json(res,{ok:true});
             }

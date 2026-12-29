@@ -1,6 +1,6 @@
 'use strict';
 const path=require('node:path'),{pathToFileURL}=require('node:url');
-function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null,shared=null,account=null}={}) {
+function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null,shared=null,account=null,weather=null}={}) {
     const {BrowserWindow,ipcMain}=require('electron');
     const window=new BrowserWindow({width:1160,height:850,minWidth:380,minHeight:560,show:false,autoHideMenuBar:true,
         webPreferences:{preload:path.join(__dirname,'native_preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
@@ -10,9 +10,14 @@ function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null,sha
     const endSetup=()=>{setupSpecies=null;};
     const questions=require(path.resolve(__dirname,'../../experimental_word_start_questions'));
     const mediaSession=window.webContents.session;
+    let locationUntil=0;
+    const locationFrame=(contents,details)=>!legacy&&!window.isDestroyed()&&contents===window.webContents&&contents.getURL()===url&&details?.isMainFrame===true&&details.requestingUrl===url&&Date.now()<locationUntil;
     const mediaFrame=(contents,details)=>!legacy&&!window.isDestroyed()&&contents===window.webContents&&contents.getURL()===url&&details?.isMainFrame===true&&details.requestingUrl===url;
-    mediaSession.setPermissionCheckHandler((contents,permission,_origin,details)=>permission==='media'&&details?.mediaType==='audio'&&mediaFrame(contents,details));
-    mediaSession.setPermissionRequestHandler((contents,permission,callback,details)=>callback(permission==='media'&&mediaFrame(contents,details)&&details.mediaTypes?.length===1&&details.mediaTypes[0]==='audio'));
+    mediaSession.setPermissionCheckHandler((contents,permission,_origin,details)=>permission==='geolocation'?locationFrame(contents,details):permission==='media'&&details?.mediaType==='audio'&&mediaFrame(contents,details));
+    mediaSession.setPermissionRequestHandler((contents,permission,callback,details)=>callback(permission==='geolocation'?locationFrame(contents,details):permission==='media'&&mediaFrame(contents,details)&&details.mediaTypes?.length===1&&details.mediaTypes[0]==='audio'));
+    ipcMain.handle('native-weather-config',event=>allowed(event)?{enabled:!legacy&&!!weather?.enabled}:{enabled:false});
+    ipcMain.handle('native-weather-location',event=>{if(!allowed(event)||legacy||!weather?.enabled)return {ok:false,error:'unconfigured'};locationUntil=Date.now()+10000;return {ok:true};});
+    ipcMain.handle('native-weather-fetch',async(event,point)=>{if(!allowed(event)||legacy||!weather)return {ok:false,error:'unconfigured'};try{return {ok:true,value:await weather.fetch(point)};}catch(error){return {ok:false,error:['unconfigured','input','limit','response','timeout'].includes(error.message)?error.message:'connection'};}});
     ipcMain.handle('native-load',event=>allowed(event)?session.load():{ok:false,error:'input'});
     let accountWindow=null;
     ipcMain.handle('native-account-setup',async(event,locale)=>{if(!allowed(event))return false;if(!account)return true;if(accountWindow)return false;if((await account.restore()).ok)return true;accountWindow=require('./native_account_window').openAccount(account,{parent:window,locale});try{return await accountWindow;}finally{accountWindow=null;}});
@@ -60,6 +65,7 @@ function openWindow(session,{show=true,legacy=false,voice=null,phoneMic=null,sha
     if(show)window.once('ready-to-show',()=>window.show());
     window.on('hide',()=>{session.cancel();voice?.cancel();phoneMic?.dispose();});
     window.on('closed',()=>{
+        locationUntil=0;for(const name of ['native-weather-config','native-weather-location','native-weather-fetch'])ipcMain.removeHandler(name);
         mediaSession.setPermissionCheckHandler(null);mediaSession.setPermissionRequestHandler(null);
         session.dispose();voice?.dispose();phoneMic?.dispose();ipcMain.removeHandler('native-phone-mic');
         for(const name of ['native-load','native-create','native-prepare','native-characters','native-select-character','native-create-character','native-warmup','native-pulse','native-submit','native-voice-load','native-voice-save','native-voice-generate'])ipcMain.removeHandler(name);

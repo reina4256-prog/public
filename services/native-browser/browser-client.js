@@ -10,6 +10,9 @@
     const names=['load','enter','leave','resumeReport','create','prepare','characters','selectCharacter','createCharacter','warmup','pulse','setLocale','voiceSetup','submit','referenceView','sharedCards','cancel','mentorStart','mentorIntro','mentorNext','practiceNext','storageRotate','sealedAction','sealedNext','mentorStop','voiceLoad','voiceSave','voiceGenerate','voiceCancel'];
     const api={};for(const method of names)api[method]=async(...args)=>{try{if(!await ready)return {ok:false,error:'account'};return await request('/api/game',{id:crypto.randomUUID(),method,args});}catch(_){return {ok:false,error:'connection'};}};
     api.accountSetup=async()=>!!await ready;api.phoneMic=async()=>({ok:false,error:'unconfigured'});
+    api.weatherConfig=async()=>{try{if(!await ready)return {enabled:false};return await request('/api/weather-config');}catch(_){return {enabled:false};}};
+    api.weatherLocation=async()=>({ok:!!await ready});
+    api.weatherFetch=async point=>{try{if(!await ready)return {ok:false,error:'account'};return await request('/api/weather',point);}catch(_){return {ok:false,error:'connection'};}};
     window.nativeMemory=Object.freeze(api);
     // Resume the existing audio context in the user's actual gesture, before a
     // network response. No generation or replay is performed to unlock audio.

@@ -1,0 +1,77 @@
+# Native：地域の天気・四季タイル・歩行表示
+
+## 現在の実装仕様
+
+2026-12-29本人依頼。Steamの対戦実機・権限・キー・公開は保留したまま、表示専用の実装を追加する。本人の後続指示により歩行方向は上下左右＋斜め4方向の**8方向**を対象とする。以下はNative島版と同じHTMLを使うHTTP版の現在範囲。旧版のゲーム進行や未実装施設を移植しない。
+
+**同日の比較画像確認後の変更**：地面／道の加工は本人OK。ヤシの木の色替えは森の四季として不足との指示を受け、既存Geminiの画像生成で温帯広葉樹の春夏秋冬を新規制作した。`forest_spring.png`／`forest_summer.png`／`forest_autumn.png`／`forest_winter.png` を森の表示に使う。
+
+### 天気の選択とプライバシー
+
+- 島画面右上「空と季節の表示」で、島の表示／手動地域／現在地、演出の通常／少なめ／停止を選ぶ。既定は通信なし。HTTP版は既存認証／CSRFを通る専用天気口を使う。Nativeは検査付きIPCとmain取得。双方の接続は評価用設定を明示した場合のみ有効。
+- Native起動環境は `WORD_WEATHER_EVALUATION=1`、HTTP hostは `BROWSER_WEATHER_EVALUATION=1`。これはOpen-Meteoの評価／試作接続であり商用配信の許諾ではない。キーは不要で、同梱秘密や別API契約はない。現在稼働中の本人game／hostへ設定を適用・再起動しない。本人が後で起動する際に設定する。
+- 手動地域は東京・大阪・札幌・ロンドン・パリ・ベルリン・マドリード・モスクワ・サンパウロ・ニューヨーク・シドニー・シンガポールの12候補。選択だけでは通信せず、取得ボタンで一回要求する。任意地名検索／住所入力は未実装。
+- 現在地は目的と送信先の説明を表示し、現在地モードの取得ボタンを押したときだけ `getCurrentPosition`。`watchPosition`は使わない。閲覧・ログイン・起動／復元・地域選択だけでは位置取得も天気取得もしない。低精度設定、位置取得8秒／外側10秒timeout。Native geolocation権限は当該main frameの明示IPCから10秒だけ許可し、他窓／subframeを拒否。OSの対応／許可は別条件。
+- 座標はAPIの前に緯度経度とも0.1度へ丸める（緯度方向は約11km、経度方向は緯度で異なる）。正確な座標をlocalStorage／世界保存／私用試遊記録／通常LLM／対戦相手へ渡さない。丸めた点だけを固定Open-Meteo endpointへ渡す。HTTP方式では自分のhostも丸めた点を中継する。地域名選択・表示設定だけを独立localStorageへ保存し、GPS座標・観測値は保存しない。OS／位置プロバイダー自身のデータ処理まで禁止する保証ではない。
+- APIは `current=temperature_2m,weather_code`、UTC Unix時刻で検査。key／任意URL／redirect／認証cookieを付けず、8秒timeout、応答32KiB上限。WMO codeを晴／曇／霧／雨／雪／雷雨へ有限変換する。気温・時刻・未知codeを検査し、未来5分超／2時間超の値を採用しない。正確な観測所の実況ではなく地域の気象モデル値。
+- 操作・失敗を含む試行間隔は15分、clientの同地域cacheは30分。30分を超えた値は「前回の天気」、2時間超は描画に使わない。自動更新・追跡・自動再試行はしない。再起動時は設定だけ復元し、明示取得を待つ。取得拒否／位置不明／offline／timeout／429・不正応答でもゲームは継続し、有効な前回値か通信なしの表示を使う。設定変更は古いpending結果を無効にする。
+- Native側でも全試行15分制限、HTTP側は認証UID別15分制限（最大32UID）。残枠を消費するLLM／TTSを新設しない。weather設定はゲームの会話／入力ではなく表示用UIで、失敗理由と手動選択／継続方法を七言語の文字で示す。
+
+### 天気の反映範囲
+
+- 折りたたみ見出しに季節と取得した天気、詳細にモデル値・気温・元時刻・古さと出所を表示する。雨は細い雨筋、雪は小さい雪片、曇／霧は薄い色膜。雷雨は文字で区別し、閃光は使わない。通常44粒、少なめ12粒、停止0。OSの動きを減らす設定では移動しない少数粒にする。
+- 屋外の島だけへ重ね、家／カジノ室内へ雨雪を降らせない。森山の探索窓の背景／室内窓へ独自の天気は追加していない。元の島を表す下地と取得元の現地天気は区別する。
+- **裁定・体力・採集・釣り・資源補充・災害・対戦・日記経験・LLM供給・オンライン同期・世界保存は変更しない。** 旧版 `ai_core.updateWeather` の季節別ランダム天気／悪天候体力等へ接続しない。現行Nativeには従前の屋外実天気取得がなく、通信なしでは元の表示へ戻る。旧 `ui_controller` の雨雪overlayを参考にcanvas内へ限定した。
+
+### 四季のタイル
+
+- 既存 `NativeCalendar.snapshot` の端末日時／保存済みzone・hemisphere／language判定をそのまま利用する。暦の編集を復活させず、位置情報で半球・季節や時刻を変更しない。既存の季節判定が現実月基準であることと、新たな現実暦への強制変更は別。
+- `data.js` の `defaultCatalog`／`island_shared`生成資産を保持。元terrain cropは585×585、表示scale .1が基本であり、島の実chipは可変寸法・可変scale。固定32px等の別タイル規格を導入しない。`view_renderer.drawAsset` の同じ矩形・反転・描画順へ、表示用offscreen画像だけを渡す。衝突・経路・assetキー／所有は変更しない。
+- 草地と森／植物、道の周囲の草を加工する。春は明るい草色と小花色、夏は濃い緑、秋は黄橙と落葉色、冬は低彩度と雪色。道は冬も茶色の視認性を残す。同一source cropには同一加工を適用し、透明形状をsource-atopで保持。512px上限の表示cache、最大192件・超過時は最古を除去。元PNGは上書きしない。
+- 森の `palms`／`palms_*` は上記の色加工より先に新しい四季PNGを描く。既存 `nature` 識別子・資源・進行・矩形・反転・衝突・経路を保持し、同じ足元と中央へ縦横比を保って収める。読込前／失敗時だけ従来画像へfallback。四季PNGを起動時に先読みし、演出停止でも季節の静止画像は表示する。
+- 本人が添付した `field_2.png` を画風参考として既存ログイン済みGeminiへ送信し、広葉樹3本×四季2×2を1回生成。元2048×2048 RGBAは透明背景（角A=0）。生成元SHA256は `822fa0d8c927058e95d590f8959855dd9baaae4c7682077b33b71add52cfe000`。`scripts/experimental/prepare_forest_seasons.ps1` が全セル共通の(60,180,907,755)を切り出して512×427へ縮小する。最下端の季節差は元1024セルで7px以内。原本はローカル証拠へ保持し、完成済み原画を上書きしない。Adobeはログイン画面までで画像送信／処理なし、透過済みと分かり利用不要と訂正した。
+
+| 現行の描画経路 | 季節・天気・歩行の適用 |
+| --- | --- |
+| Native島／家・カジノの屋外建物と周囲 | 共通drawAssetで全grass／road／森に季節。建物の壁・屋根／海・水・橋・岩山／現物アイコンは素材の意味・視認性を保持するため季節加工しない。屋外天気を上乗せ。同じ子の8方向表示 |
+| 森／山の探索小窓 | 実経路で歩く同じ子の向き／歩行を共用。背景は専用の風景絵でありmap chipではなく、季節画像の描き下ろしは残件。屋外島の季節差分を窓背景の完成扱いにしない |
+| マイホーム室内 | `myhome_map_core`所有。床・家具は室内のため季節／降水なし。実room座標で歩行・停止。sleepは既存処理 |
+| カジノ室内 | `casino_map_core`所有。床・設備は室内のため季節／降水なし。本人／dealer／実visitorに同じ人物描画。定位置の人物は静止 |
+| 師匠／通信窓・カード盤面／立ち絵 | 移動していないため歩かせない。人格・声・絵・登場資格／所在条件を保持 |
+| HTTP版 | Nativeと同じscene／各室内renderer。HTTPS／OS許可・配備先が別途必要。実Safariは未検証 |
+| 旧版の店舗／城／ダンジョン等 | 旧描画／進行を保持。Nativeから未接続の領域を現行の対象mapと偽らない。旧版全人物の歩行置換・全進化姿への適用は今回未実装 |
+
+### 全人物の歩行と仮表現
+
+- 現行Nativeの本人11種族（robot, seed, spirit, ghost, stone, magician, beetle, balloon, bird, machine, dragon）と登場人物3人（adventurer, builder, dealer）の既存4方向 `DUNGEON_SPRITES`／`*_dungeon_walk.png` を再利用。現在のNative人物は[共有人物owner](word_memory_card_game.md)とwalk／casino.PEOPLEに従う。未解放職・王／隊長・旧版の進化系を追加解放しない。
+- 現在の画像は各方向1ポーズで、3～5枚の独立した歩行絵ではない。上体を保持し下部の左右を小さく交互に動かす手続き的strideを4phase（中立→左→中立→右）で描く。斜めは上下の既存cropを傾ける**仮表現**で、斜め専用画像ではない。人物の顔・服・配色を生成で取り替えず、画像追加なしで8方向の接続を検証する段階。専用画像完成とは扱わない。
+- 実際に更新された座標差分の角度から8方向を決め、移動距離5表示単位ごとにphaseを進める。描画フレーム数だけで歩かせない。180ms静止で中立、map変更／1秒以上間隔・大きなteleportでreset。render-onlyのMapへ保持し、world／saveの位置・経路・向き／collisionや停止条件を書き換えない。sleep／eatは既存アニメーションを保持。
+- 停止／待機するNPCはframe0。登場人物3人のmap上の所在変更は従来から期限・入室で離散的であり、その間を新しい経路で歩かせたり、森に未表示のNPCを出現させない。動き軽減・演出停止では静止pose。人物別の人格・声・資格・画像・保存を共用人物へ置換しない。
+
+### 外部サービス調査（2026-12-29）
+
+- [WxTech公式API](https://wxtech.weathernews.com/products/data/api/operations/)はAPIキー必須。[実況天気](https://wxtech.weathernews.com/products/data/services/past-live/)は指定地点1km mesh／10分値、[世界予報](https://wxtech.weathernews.com/products/data/api/operations/get5kmMeshGlobalWeatherForecast/)は別5km商品。料金は回数別段階・見積もりで、今回公開の確定金額は取得できていない。[契約の流れ](https://wxtech.weathernews.com/products/data/flow/)は法人向け相談／見積もり／契約。ブラウザーのCORS／Native製品での再配信・cache許容・全対応地域の契約条件は未確認で、無料の一般向けAPIと扱わない。trial申請／キー発行・契約／scrapingなし。
+- [Open-Meteo価格](https://open-meteo.com/en/pricing)は評価・試作のfree tierと商用subscriptionを区別。[規約](https://open-meteo.com/en/terms)は無料を非商用、1日10000／毎時5000／毎分600未満とする。データCC BY 4.0の利用許諾と無料APIへの商用アクセス許諾を混同しない。[API](https://open-meteo.com/en/docs)は世界の緯度経度を受け、地域モデルを選ぶ。ブラウザーもNativeも今回は固定server/main経由、ブラウザーへkeyを配らない。商用料金は契約前の未決定であり購入しない。
+- [Nano Banana Pro公式発表](https://blog.google/innovation-and-ai/products/nano-banana-pro/)の正式な説明はGemini 3 Pro Image。現時点の[Gemini画像ヘルプ](https://support.google.com/gemini/answer/14286560)／[利用枠](https://support.google.com/gemini/answer/16275805?hl=en)はNano Banana 3と変動するcompute枠を案内しており、Proを指定しただけで旧Proモデルを固定利用できるとは限らない。Gemini AppsのUIで「画像を作成」＋参照画像を使い、現物表示のモデル／残枠を確認する。APIの別従量課金へ切り替えず、追加credits購入・課金有効化なし。
+- 既存ChromeのGeminiへWindows操作スキルで接続し、本人添付を画面確認後に森林画像を生成・通常downloadした。画像入口の表示はNano Banana 3、送信欄のモデル表示はNeonであり内部の固定モデルID／残枠は確認できていない。追加credits／契約／キー発行なし。秘密情報／保存・声・証拠を参照画像として渡していない。本人がEscで操作を一時停止した理由は重さであり、生成依頼の撤回ではない。
+
+### 検証範囲（2026-12-29）
+
+- 全登録163ファイル／4291件・41checkを通過。失敗／中断／skip／todo・pending／未実行0。原工具のincomplete（未分類16・reading未登録）は保持し、変更owner／依存・実読範囲の手動照合をローカル `environment-dependency-review.json` へ別記した。全回帰開始後の差分を専用17件・最終構文／七言語／rendererで補うため、単一snapshotとは扱わない。
+- 最終専用rendererは18項目、14姿×8方向×4phase、七言語、位置許可／拒否／位置不明／timeout・通信失敗の模擬、屋内外・設定復元／保存非改変。実島／home／casino・四季比較を実見。100frame×14姿の描画251ms（この環境の模擬測定）。実API／GPS／モデル／TTSの呼出0。PNG原本と切出画像の透過・寸法／共通足元を検査した。
+- 七言語16323・変更JS19ファイルの構文、素材準備PowerShellの構文／実処理を確認。HTTP bundleの400ファイル／public344と四季PNG／environment4moduleの同梱を確認。外部配備・本人gameの再起動・Steam実機は実施していない。
+- 歩行の専用画像はGeminiで参照添付を試みたが、Windows操作工具がファイル選択欄をcached app stateから解決できず、再観測・keyboardでも回復しなかった。参照未送信・歩行画像生成0。仮strideの448姿が見える検証を、専用歩行画像の完成とは扱わない。
+
+## 確定している将来仕様
+
+- 8方向それぞれの専用歩行絵を3～5コマ、既存人物の同一性・足元／サイズ・透明縁を保って制作・並列比較・実装へ接続する依頼は継続中。既存四方向の加工だけでこの完了を宣言しない。全人物と各描画経路の接続・実画面検証を維持する。
+
+## 構想段階の案
+
+- 外部天気を体力・災害・採集・対戦裁定へ適用する拡張は採用していない。
+
+## 未決定事項・未検証
+
+- 商用天気provider／料金・契約・地域／再配信／cache条件、実GPS・OS拒否とNativeの実到達、実API・offline実機・HTTP公開環境／実Safari。模擬試験を実サービス成功にしない。
+- 専用歩行画像（特に斜め）・探索窓背景の季節差分、旧版全map／全進化姿。実画像の生成が止まった場合も、本人原画を上書きせず仮表現と残件を明示する。
+- 最新の実行結果は[CURRENT](../../CURRENT_IMPLEMENTATION.md)、操作は[PLAYER_GUIDE](../../word/PLAYER_GUIDE.md)。

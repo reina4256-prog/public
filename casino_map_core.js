@@ -6064,6 +6064,7 @@
             const pose = window.DUNGEON_SPRITES[skin + '_' + dir];
             if (!pose) return;
             const width = Math.min(height * pose.sw / pose.sh, height * 1.2);
+            if(window.EnvironmentArt?.character(context,skin,dir,x-width/2,y,width,height,0))return;
             sprite(context, pose, x - width / 2, y - height, width, height);
         }
         function draw(context, width, height, game) {

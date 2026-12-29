@@ -35,7 +35,8 @@
             const room=game.home.room||window.NativeHome.ROOM_START,skin=game.origin.appearance;
             const pose=window.DUNGEON_SPRITES[skin+'_'+room.dir];
             if(pose&&!window.NativeHome.sleeping(game)){const h=tile*1.6,w=h*pose.sw/pose.sh;
-                draw(pose,left+room.x*tile-w/2,top+room.y*tile-h,w,h);}
+                const motion=window.EnvironmentArt?.movement.sample('home-companion','home',room.x*tile,room.y*tile,performance.now()/1000,matchMedia('(prefers-reduced-motion: reduce)').matches);
+                if(!window.EnvironmentArt?.character(context,skin,room.dir,left+room.x*tile-w/2,top+room.y*tile,w,h,motion?.frame||0))draw(pose,left+room.x*tile-w/2,top+room.y*tile-h,w,h);}
             context.restore();
         }};
         return;

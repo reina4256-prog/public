@@ -43,6 +43,7 @@ else {
             'scripts/experimental/native_shared_steam.js','services/native-steam/sdk.js','services/native-steam/wire.js',
             'scripts/experimental/antigravity_install.js','scripts/experimental/playtest_store.js','experimental_word_reply_awareness.js',
             'experimental_word_llm_native_runtime.js','experimental_word_llm_native_game.js','experimental_word_llm_native_perception.js','experimental_word_llm_native_island.html',
+            'experimental_word_environment.js','experimental_word_environment_art.js','experimental_word_environment_labels.js','experimental_word_environment_ui.js','scripts/experimental/native_weather.js',
             'experimental_word_llm_native_reference.js','experimental_word_llm_native_island_ui.js','experimental_word_llm_native_scene.js','experimental_word_llm_native_passage.js','experimental_word_llm_native_book.js',
             'experimental_word_llm_native_drawing.js','experimental_word_llm_native_stars.js','scripts/experimental/native_island.js',
             'experimental_word_llm_native_book.css','experimental_word_llm_native_island.css','experimental_word_start_questions.js',
@@ -65,7 +66,8 @@ else {
         shared=require('./native_shared_client').createClient({getState:()=>session.load().state,getFile:()=>store.file,responder:sharedResponder,catalog:account,style:species=>voice.speechStyle(species),peerFactory:steamP2P?require('./native_shared_steam').createPeer:require('./native_shared_peer').createPeer,peerTransport:steamP2P?'steam':'firebase',copyText:text=>require('electron').clipboard.writeText(text),adoptRule:rule=>session.adoptSharedRule(rule)});
         session.sharedLine=id=>shared.line(id);session.sharedPlaybackLine=(id,index)=>shared.playbackLine(id,index);
         const phoneMic=require('./native_phone_mic').createPhoneMic(phoneConfig.load(directory,safeStorage,suppliedPhoneConfig));
-        window=require('./native_window').openWindow(session,{voice,phoneMic,shared,account:steamP2P?null:account});
+        const weather=require('./native_weather').createWeather({enabled:process.env.WORD_WEATHER_EVALUATION==='1'});delete process.env.WORD_WEATHER_EVALUATION;
+        window=require('./native_window').openWindow(session,{voice,phoneMic,shared,account:steamP2P?null:account,weather});
         window.on('show',()=>console.log('[word-native] Window visibility: '+String(window.isVisible())));
         window.webContents.on('did-fail-load',(_event,code)=>console.error('[word-native] Page load failed: '+code));
         window.webContents.on('render-process-gone',(_event,details)=>console.error('[word-native] Renderer stopped: '+details.reason+', code='+details.exitCode));

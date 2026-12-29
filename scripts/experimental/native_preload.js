@@ -1,6 +1,9 @@
 'use strict';
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('nativeMemory',Object.freeze({
+    weatherConfig:()=>ipcRenderer.invoke('native-weather-config'),
+    weatherLocation:()=>ipcRenderer.invoke('native-weather-location'),
+    weatherFetch:point=>ipcRenderer.invoke('native-weather-fetch',point),
     accountSetup:locale=>ipcRenderer.invoke('native-account-setup',locale),
     load:()=>ipcRenderer.invoke('native-load'),
     enter:()=>ipcRenderer.invoke('native-enter'),

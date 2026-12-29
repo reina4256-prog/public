@@ -1,5 +1,21 @@
 # 次チャットの開始文
 
+## 現行：地域天気・四季タイル・8方向歩行（2026-12-29、検証中）
+
+直近：本人がEscは重さによる一時停止と説明し再開依頼。既存Geminiの `field_2.png` 添付を実見し、広葉樹3本×四季2×2を1回生成・原本downloadした。`forest_{spring,summer,autumn,winter}.png` を共通crop／512×427／同じ足元で導入。森識別子・当たり判定は保持。原本SHA256／処理・対象は[表示正本](../specs/core/native_environment_and_animation.md)。透明PNGのRGBをviewerが灰色表示して一時誤認したがA=0を検査し訂正、Adobeはログイン画面までで処理不要。別サービス生成・課金・資格取得なし。
+
+本人依頼はSteam実機を保留し、1天気→2季節chip→3全人物歩行、模擬検証・文書・関連commit／既存origin/main通常push。後続で斜め4方向を追加指定。開始HEAD e4e4c33、対象外 `%SystemDrive%/` は保持。現在の実装・検証／発行結果はCURRENTを優先。正本は[Native環境表示](../specs/core/native_environment_and_animation.md)、操作はPLAYER_GUIDE。
+
+環境表示の独立module／七言語・Native IPC／HTTP既存認証CSRF、評価env＋明示クリックだけのOpen-Meteo・0.1度丸め／位置一回・15分間隔／30分cache・2時間失効を追加。暦・進行／保存・LLM供給／声・対戦相手への位置送信は非変更。grass／road草縁／森の季節cache加工、島／探索窓／home／casinoの共通仮strideを接続。現在14姿×8方向×4phaseをrendererで確認したが、斜めは上下cropのshearで専用絵ではなく、歩行の独立描き下ろしは未完成。旧版全map／全進化姿の置換は未実装。実GPS・実API／OS拒否／実Safari・商用provider契約は未確認。WNewsは公式キー必須・料金見積もり、契約／キー・課金操作なし。
+
+専用Nodeは森林画像／足元検査を追加して17pass。最終renderer environment-E9s7vgは七言語・14姿×8方向×4phase・実島／home／casino・設定復元・GPS拒否等模擬を含む18checks／errors0。四季比較／3map画像を実見。実GPS／実API成功とは区別する。全回帰svLR6Fは全163files／4291pass・41checks通過、fail等／pending／未実行0。raw incompleteは未分類16／reading未登録で、原本を保持しenvironment-dependency-review.jsonへ手動照合を別記。開始後の差分は専用検証で補足。19JS構文／七言語16323、HTTP bundle kFB3djの四季PNG／4module同梱を確認。発行結果はCURRENT／Git履歴へ。
+
+歩行専用画像は未完。Geminiの新規チャットからロボット参照添付を試したが、file dialogで `element 836/835 is not available in cached app state for chrome.exe`、coordinateがnon-targetと拒否され、再観測／再選択・keyboardでも正しい入力欄へ移れなかった。参照は未送信、歩行画像生成0。「開く」dialogが残っている可能性があり、次回は新鮮な画面から確認。本人の手動添付は実際の工具制約の回避であって、生成の再承認は不要。人物画像の原本や設定を上書きせず、全人物の専用8方向画像が揃うまでは仮表現を完成扱いにしない。
+
+最終照合environment-finalization.json：HTTP bundle関連19fileのhash一致、public344、変更文書の新規link不備0。specs索引の既存18anchor切れはHEAD／未変更ROADMAPと区別し、今回の無関係修正をしない。本人へrobot_dungeon_walk.pngの手動添付を依頼中。発行結果はCURRENT／Git履歴を確認する。
+
+試遊再discovery193sessions／78pending／errors0後、532d155f原5..6のHP8000新ルール依頼・native_result output/schema_action_or_context・reply／理解／casino提案を実読、6までhash5aa32c2032a3b65c961dc1958135f574113e83c5a23e82d545dbf4fec6bc7a15でack、pending77。巨大packetは先頭範囲のみ、他pendingは未読。新理解規則・歴史source供給を採用しない。下のSteam／無料APIと全保留を保持する。
+
 ## 現行：Steam App6013530のWindows接続・固定版直接転送（2026-12-29）
 
 本人依頼で実装／模擬検証／文書／関連commit・既存upstream通常pushを進めた。現在の詳細結果はCURRENTとGit履歴を優先。入口は[shared正本のSteam節](../specs/core/word_memory_card_game.md#native-steam-pc)と[起動・双方操作・外部設定](../../services/native-steam/README.md)。App6013530、store item1577027非使用、旧版480／Firebase・HTTP／本人保存・声／全保留を維持する。`--steam-p2p` は未配備Steam→Firebase認証と独立した、専用固定SDKの認証済Sockets／Valve relay・private lobby／招待画面・rule-only受取→全文／作者／hash確認→別の自世界保存。全人物の既存host裁定・承認・秘密投影／両保存・既存声を共用し、双方開始確認を追加。資格は各PC本人のままでPro保有を推定しない。
