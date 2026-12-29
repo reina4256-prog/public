@@ -43,7 +43,11 @@
 
 ### 全人物の歩行と仮表現
 
-2026-12-30・adventurer初稿受領（最新）：本人指定 `Gemini_Generated_Image_244dc0934b01d1f3.png` をDownloads非変更で `adventurer-walk-gemini-source.png` へcopy、SHA256 `74ee59c293aae1527d6160ce6c172cd745f6ac6976c6b6b7d92139c65de7b3fb` 一致。1408×2816／各352角、`walk-art-adventurer-7594ab21` 静的／motion警告0、可視最下端337～346px。元512角参照／全32コマを実見し、顔／茶髪・羽付き帽子／革jacket・緑shirt／boots・大型backpackとrollを維持、8方向の描き分けを確認。横向き4コマ目の反対足の踏替えは読み取りにくく、自然な周期の最終確認を残す。静的／motion警告0だけで歩行完成としない。
+2026-12-30・builder初稿受領（最新）：本人指定 `Gemini_Generated_Image_b56ca3596846ca8a.png` をDownloads非変更で `builder-walk-gemini-source.png` へcopy、SHA256 `44a028fb693501afeb43a5582b10593b8a0e3a9e3bed0ad638fbc3ae4997bdda` 一致。1408×2816／各352角、`walk-art-builder-d0208d7c` 静的／motion警告0、可視最下端324～337px。元参照／全32コマで白いhelmet・顔／作業服・toolbelt／bootsと8方向を比較。横向き2／4コマの反対足踏替えが読み取りにくく、自然な周期・helmet印／手元の細部・物理的接地／原参照縮尺は最終確認を残す。静的警告0だけで完成としない。
+
+整列候補 `walk-prepared-builder-b4e4fc73`／audit `walk-art-builder-c55a0a81` は5,095,113→231,469bytes、128セル／画像下端111px・physicalFootAnchorVerified:false／approvedForGame:false。整列32コマと実captureを目視。独立preview `walk-preview-renderer-evgJxG` は32コマ位置／停止再開・動き軽減通過、errors0／外部通信・model・TTS・GPS0、既存Electron非推奨警告保持・exit0。七言語16323／文書リンク・diff check／原本とcandidate hashを検査。比較PNGと文書だけを変更し、ゲーム／工具ソース・本人起動状態／保存・声／資格・Steam全保留を保持。本編renderer／全回帰／工具テストは今回再実行せず、試遊discovery77pending／errors0・新実読／ackなし。候補13姿・未生成dealerのみ／本編採用0。次のdealer元参照を実見し、低い位置の髪のまとめ・burgundy vest／白shirt／黒trousersと原体格を保持する生成文 `dealer-walk-generation-prompt.txt` を準備。全14姿の最終採否・自然な周期／接地／縮尺・全map renderer接続は未完。
+
+2026-12-30・adventurer初稿受領（当時の記録）：本人指定 `Gemini_Generated_Image_244dc0934b01d1f3.png` をDownloads非変更で `adventurer-walk-gemini-source.png` へcopy、SHA256 `74ee59c293aae1527d6160ce6c172cd745f6ac6976c6b6b7d92139c65de7b3fb` 一致。1408×2816／各352角、`walk-art-adventurer-7594ab21` 静的／motion警告0、可視最下端337～346px。元512角参照／全32コマを実見し、顔／茶髪・羽付き帽子／革jacket・緑shirt／boots・大型backpackとrollを維持、8方向の描き分けを確認。横向き4コマ目の反対足の踏替えは読み取りにくく、自然な周期の最終確認を残す。静的／motion警告0だけで歩行完成としない。
 
 整列候補 `walk-prepared-adventurer-89303d31`／audit `walk-art-adventurer-f2c1bdea` は5,941,838→332,186bytes、128セル／画像下端111px・physicalFootAnchorVerified:false／approvedForGame:false。整列32コマと実captureも目視。独立preview `walk-preview-renderer-PTANjD` は32コマ位置／停止再開・動き軽減通過、errors0／外部通信・model・TTS・GPS0。既存Electron非推奨警告を保持、exit0。七言語16323・文書リンク／diff check・原本／candidate hashを照合。ゲーム／工具ソース変更なし、本編renderer／全回帰／工具テストは今回再実行せず。試遊discovery77pending／errors0・新実読／ackなし。比較PNGをガイドへ掲載、候補12姿・未生成builder／dealerの2姿、本編採用0。次のbuilder参照を実見し、元の白いヘルメット／作業服・頭身を保持する生成文 `builder-walk-generation-prompt.txt` を準備。全14姿の自然な周期／接地／縮尺・採否・全map renderer接続は残件で、保存／声／資格／Steam全保留と起動状態を保持する。
 
@@ -93,7 +97,7 @@ dragon整列候補は `walk-prepared-dragon-4f66a1c3`、audit `walk-art-dragon-1
 | machine | 初稿と修正版32コマ・元参照／足元拡大を比較済み。左右の踏出し改善、反対足の識別・自然な周期／最終承認は残件。未採用 |
 | dragon | 初稿／修正候補32コマと元参照を比較、両候補の整列・独立preview検査済み。左右と手前斜めの識別不足は残件。自然な周期／物理的接地・採否未完 |
 | adventurer | 初稿32コマ・元参照比較、整列／独立preview検査済み。顔／服・リュック／8方向を確認、横向きの反対足踏替え・自然な周期／接地・採否未完 |
-| builder | 参照準備済み、未生成 |
+| builder | 初稿32コマ・元参照比較、整列／独立preview検査済み。横向き2／4の反対足踏替え・helmet印／手元の細部・自然な周期／接地・採否未完 |
 | dealer | 参照準備済み、未生成 |
 
 stoneは会話 `01cb182bed3cb329` の送信本文と完成を後から確認できた。実際の送信は同じ条件の英語版1件で、二重生成なし。通常download原本SHA256 `a9429877cf834797f01865b764f4a4299e8ebcc023bbd3cff2e44744c03a9997`、1408×2816／各352角、`walk-art-stone-90351ed6` の静的指摘0。元参照と全32コマを比較し、岩の顔・体形／配色と交互の足運びを実見。再生・最終採否／本編接続は未完。本人のChrome左・VS Code右の配置を保持し、旧ウィンドウ座標で操作しない。本文／画面遅延時は重複送信せず確認する。当時のmagician添付待ちは上記手動生成PNGの受領で解消。以下の12-29の素材数は当時の記録で、現在は6姿の候補・残る8姿未生成。
