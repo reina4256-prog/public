@@ -1,5 +1,7 @@
 # 新方式：普段読む入口
 
+2026-12-29：[Steam Windows非公開試遊](../specs/core/word_memory_card_game.md#native-steam-pc)をApp6013530・明示 `--steam-p2p` で追加。認証済Sockets／relay・private lobby／rule-only直接転送と内容確認後の独立保存。旧版480／Firebase・HTTPを維持。実Steam／別PC・利用権は未確認、host不在時引継ぎは未実装。[起動・双方手順](../../services/native-steam/README.md)、検証と発行はCURRENT／NEXT先頭。
+
 2026-12-29：[無料API接続](../specs/core/word_windows_playtest_distribution.md#現在の実装仕様)をHTTP hostへ明示選択で追加。Pro既定と全人物・承認／保存／秘密／既存声を保持。設定と起動は[README](../../services/native-browser/README.md#無料apiを明示して使う設定)。外部配備先・実APIのゲーム文脈／実Safariは未確認。最新検証・発行はCURRENT／NEXT先頭。
 
 2026-12-29作業中：[iPhone用HTTPゲーム接続](../specs/core/word_memory_card_game.md#native-shared-card-game)は独立保存・認証・共通会話UI／session・サーバー内裁定・既存Pro adapterと配布bundleを接続。通常公開と通常生成／保存／人物start承認も全人物共通化。外部配備先・Linux／Pro本人login・実account通し・実Safariは未確認、公開URLなし。別API採用／課金変更はしていない。起動／本人設定は[README](../../services/native-browser/README.md)、検証はCURRENT／NEXT先頭、操作はPLAYER_GUIDE。

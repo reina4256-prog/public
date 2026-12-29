@@ -1,5 +1,6 @@
 'use strict';
 const {app,safeStorage}=require('electron');
+if(process.argv.includes('--steam-p2p'))require('../../services/native-steam/sdk').enableOverlay();
 const fs=require('node:fs'),path=require('node:path');
 const phoneConfig=require('./native_phone_mic_config');
 // Consume before any CLI or credential-reader child can inherit these values.
@@ -18,12 +19,14 @@ else {
     app.on('second-instance',(_event,argv)=>{if(argv.includes('--account-debug'))return;if(window){window.show();window.focus();}});
     app.whenReady().then(async()=>{
         console.log('[word-native] Preparing the native window.');
-        const steamMode=process.argv.includes('--steam')||!!process.env.SteamAppId||!!process.env.WORD_STEAM_APP_ID||!!process.env.WORD_STEAM_AUTH_URL;
+        const steamP2P=process.argv.includes('--steam-p2p');
+        if(steamP2P)require('../../services/native-steam/sdk').getSDK();
+        const steamMode=!steamP2P&&(process.argv.includes('--steam')||!!process.env.SteamAppId||!!process.env.WORD_STEAM_APP_ID||!!process.env.WORD_STEAM_AUTH_URL);
         const steamAppId=Number(process.env.WORD_STEAM_APP_ID||process.env.SteamAppId),steamOrigin=process.env.WORD_STEAM_AUTH_URL;
         delete process.env.WORD_STEAM_AUTH_URL;delete process.env.WORD_STEAM_APP_ID;
         const account=require('./native_shared_catalog').createCatalog({vault:require('./native_account_vault').createVault(directory,safeStorage),
             steam:steamMode?require('./native_steam_account').createSteamLogin({appId:steamAppId,origin:steamOrigin}):null});
-        await account.restore();
+        if(!steamP2P)await account.restore();
         if(process.argv.includes('--account-debug')){await require('./native_account_window').openAccount(account,{debug:true});app.quit();return;}
         const store=createCurrentProfiles(directory);
         const suppliedVoiceKey=process.env.WORD_GEMINI_TTS_KEY;delete process.env.WORD_GEMINI_TTS_KEY;
@@ -37,6 +40,7 @@ else {
             'experimental_word_llm_native_shared_labels.js','experimental_word_llm_native.html','experimental_word_llm_native.css','scripts/experimental/native_store.js','scripts/experimental/native_sealed_chat.js','scripts/experimental/native_sealed_presentation.js','scripts/experimental/native_sealed_companion.js',
             'scripts/experimental/native_electron.js','scripts/experimental/native.js','scripts/experimental/native_preload.js','scripts/experimental/native_window.js','scripts/experimental/gemini_reply.js',
             'scripts/experimental/native_shared_catalog.js','scripts/experimental/native_shared_journey_locales.js','scripts/experimental/native_shared_directory.js','scripts/experimental/native_shared_peer.js','scripts/experimental/native_shared_peer_rtc.js','scripts/experimental/native_shared_peer_preload.js','scripts/experimental/native_shared_peer_worker.js','scripts/experimental/native_shared_peer_worker.html',
+            'scripts/experimental/native_shared_steam.js','services/native-steam/sdk.js','services/native-steam/wire.js',
             'scripts/experimental/antigravity_install.js','scripts/experimental/playtest_store.js','experimental_word_reply_awareness.js',
             'experimental_word_llm_native_runtime.js','experimental_word_llm_native_game.js','experimental_word_llm_native_perception.js','experimental_word_llm_native_island.html',
             'experimental_word_llm_native_reference.js','experimental_word_llm_native_island_ui.js','experimental_word_llm_native_scene.js','experimental_word_llm_native_passage.js','experimental_word_llm_native_book.js',
@@ -58,10 +62,10 @@ else {
         // The cloud voice key belongs to this main process, never the CLI or renderer.
         voice=require('./native_voice').createVoice({directory,session,key:()=>voiceKey});
         const sharedResponder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{protocol:require('./native_shared_cards').protocol,measure:true});
-        shared=require('./native_shared_client').createClient({getState:()=>session.load().state,getFile:()=>store.file,responder:sharedResponder,catalog:account,style:species=>voice.speechStyle(species),peerFactory:require('./native_shared_peer').createPeer,copyText:text=>require('electron').clipboard.writeText(text),adoptRule:rule=>session.adoptSharedRule(rule)});
+        shared=require('./native_shared_client').createClient({getState:()=>session.load().state,getFile:()=>store.file,responder:sharedResponder,catalog:account,style:species=>voice.speechStyle(species),peerFactory:steamP2P?require('./native_shared_steam').createPeer:require('./native_shared_peer').createPeer,peerTransport:steamP2P?'steam':'firebase',copyText:text=>require('electron').clipboard.writeText(text),adoptRule:rule=>session.adoptSharedRule(rule)});
         session.sharedLine=id=>shared.line(id);session.sharedPlaybackLine=(id,index)=>shared.playbackLine(id,index);
         const phoneMic=require('./native_phone_mic').createPhoneMic(phoneConfig.load(directory,safeStorage,suppliedPhoneConfig));
-        window=require('./native_window').openWindow(session,{voice,phoneMic,shared,account});
+        window=require('./native_window').openWindow(session,{voice,phoneMic,shared,account:steamP2P?null:account});
         window.on('show',()=>console.log('[word-native] Window visibility: '+String(window.isVisible())));
         window.webContents.on('did-fail-load',(_event,code)=>console.error('[word-native] Page load failed: '+code));
         window.webContents.on('render-process-gone',(_event,details)=>console.error('[word-native] Renderer stopped: '+details.reason+', code='+details.exitCode));

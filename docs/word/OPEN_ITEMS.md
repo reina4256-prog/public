@@ -1,5 +1,7 @@
 # 維持条件と保留の入口
 
+2026-12-29：[Steam追加経路](../specs/core/word_memory_card_game.md#native-steam-pc)はApp6013530の認証済Sockets／relay・private lobby／rule-only直接転送／独立保存を実装し、模擬とrendererを検証。実SDK初期化・双方のApp利用権／失効・異App拒否・SDR・別Windows／別回線の対戦・SteamPipe登録は未確認。固定hostのため切断時待機で、host不在時の自動裁定引継ぎ／単独代行とSteam招待だけの自動入室は未実装。旧Firebase lease／代行は維持する。Workshopは未実装で最小試遊を止めない。管理画面のキー／権限・build／公開等は未操作、初回Appのキー申請3週間条件の本人適用も未確認。[具体手順](../../services/native-steam/README.md)とCURRENT／NEXT先頭を参照。
+
 2026-12-29：[無料Gemini APIの明示接続](../specs/core/word_windows_playtest_distribution.md#現在の実装仕様)を非公開実装。既定Pro・PC Native・本人資格／保存声と全保留は保持。外部配備先／HTTPS・永続volume／secret manager・停止中の厳密な24時間期限削除job、Linux／実API文脈・残数／実account通し・実Safariは未確認。URLなし、無料で全ゲーム完走を保証しない。設定・起動・GETのみ回収は[README](../../services/native-browser/README.md#無料apiを明示して使う設定)。
 
 2026-12-29作業中：[iPhone接続](../specs/core/word_memory_card_game.md#native-shared-card-game)の認証／独立保存・重複防止／HTTPと共通game runtime／renderer・サーバー内裁定・既存Pro adapterを追加。残件は本人の外部配備先／HTTPS・永続volume・公式CLI／本人loginの設定、Linuxとこの用途の成立確認、実account通し・実Safari受入。公開URLなし。別API契約や課金変更は行わず、PC資格や本人世界をコピーしない。既存DB配備済みの事実・Steam未配備・全保留を維持する。

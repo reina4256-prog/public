@@ -1,0 +1,6 @@
+{
+  "name": "word-native-steam-transport",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": { "@hagicode/steamworks.js": "0.4.0" }
+}

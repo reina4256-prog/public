@@ -76,6 +76,7 @@ Object.assign(rows,{
 Object.assign(rows,require('./native_shared_journey_locales'));
 Object.assign(rows,require('./native_card_access_locales'));
 Object.assign(rows,require('./native_card_approval_locales'));
+Object.assign(rows,require('./native_steam_locales'));
 const zoneKeys={hand:'sealed.hand',field:'この子の場',traps:'sealed.trap',grave:'捨て札'};
 for(const [i,locale]of ['ja','en','zh-CN','ru','es-ES','pt-BR','de'].entries()){
     const file=path.resolve(__dirname,'../../locales',locale+'.json'),c=JSON.parse(fs.readFileSync(file,'utf8'));

@@ -1,5 +1,7 @@
 # Native Steam account service
 
+Native Steam P2P private testing has a separate [App 6013530 transport](../native-steam/README.md), selected with `--steam-p2p`. It does not require this service or Firebase login. This service and the existing `--steam` account/catalog path remain undeployed. Store item 1577027 is not an App ID; publisher secrets are never needed in the P2P distribution.
+
 This service is not deployed. It verifies a real Steam Web API ticket and app ownership before asking Firebase Admin to sign a custom account credential. It never accepts a client-provided Steam ID or uses the legacy email/password derivation. The legacy game remains unchanged.
 
 Deployment requirements and the current game contract are owned by [the card-game specification](../../docs/specs/core/word_memory_card_game.md#native-shared-card-game). Use Node 24.12 or later, or build the supplied Dockerfile in this directory. Install with `npm ci --omit=optional --ignore-scripts`. Firestore and Cloud Storage are not used by this service.

@@ -6,7 +6,7 @@
     const button=(parent,key,run)=>{const b=n('button',parent,t(key));b.type='button';b.onclick=()=>void run();return b;};
     const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     let reconnecting=false,resumeControl=null,candidateApproval=null,candidatePerson=null;
-    let journey=null,journeyPage='home',lobbyState=null,controlMode='manual',adoptedState=null,armed=false,lobbyStartArmed=false,controlEpoch=0;
+    let journey=null,journeyPage='home',lobbyState=null,controlMode='manual',adoptedState=null,armed=false,lobbyStartArmed=false,controlEpoch=0,steamMode=false;
     async function talk(input){
         if([t('shared.returnWorld'),t('talk.command.return')].some(s=>s.toLocaleLowerCase()===input.trim().toLocaleLowerCase())){await close();return;}
         const turn=controlEpoch,r=await call('talk',{input});if(!r.ok||turn!==controlEpoch&&!r.stopped)return;
@@ -33,6 +33,7 @@
     async function journeyView(page='home'){
         journeyPage=page;journey.replaceChildren();if(page!=='home')button(journey,'shared.home',()=>action(()=>journeyView('home')));
         n('h3',journey,t('shared.page.'+page));
+        if(page==='home'&&steamMode){n('p',journey,t('shared.steam.info'));button(journey,'shared.steam.open',()=>{const details=host.querySelector('.shared-setup');details.open=true;details.scrollIntoView({block:'nearest'});});const world=await call('world-rules');if(world.ok)for(const rule of world.items){const row=n('article',journey);n('p',row,rule.rule[1]);button(row,'shared.import',()=>action(async()=>{const r=await call('import',{rule});if(r.ok){approval=null;transfer.value=JSON.stringify(rule);output.textContent=t('shared.selected');}}));}return;}
         if(page==='home'){button(journey,'shared.find',()=>action(()=>journeyView('rules')));button(journey,'shared.lobby',()=>action(()=>journeyView('lobby')));return;}
         const v=await call('view');if(!v.ok)return;controlMode=v.control||'manual';
         if(page==='rules'||page==='lobby'){
@@ -125,7 +126,12 @@
         journey=n('section',sidebar);journey.className='shared-journey shared-controls';
         const setup=n('details',sidebar);setup.className='shared-setup';setup.open=false;n('summary',setup,t('shared.advanced'));n('p',setup,t('shared.privacy'));const tools=n('section',setup);tools.className='shared-controls';
         n('p',tools,t('shared.peer.privacy'));
-        const codeLabel=n('label',tools,t('shared.peer.code')),code=n('input',codeLabel);code.type='text';code.maxLength=71;code.autocomplete='off';code.spellcheck=false;
+        const steamTools=n('section',tools);steamTools.hidden=true;n('p',steamTools,t('shared.steam.info'));
+        let reviewedSource=null;
+        button(steamTools,'shared.steam.invite',()=>action(async()=>{await call('peer-invite');}));
+        button(steamTools,'shared.steam.reviewRule',()=>action(async()=>{const r=await call('peer-source');if(r.ok&&r.source){reviewedSource=r.source;output.textContent=r.source.author+'\n'+r.source.hash+'\n'+r.source.rule.rule[1];}}));
+        button(steamTools,'shared.steam.saveRule',()=>action(async()=>{if(!reviewedSource)return;const r=await call('peer-adopt',{expected:reviewedSource});if(r.state)adoptedState=r.state;if(r.ok){reviewedSource=null;output.textContent=t('shared.adopted');}}));
+        const codeLabel=n('label',tools,t('shared.peer.code')),code=n('input',codeLabel);code.type='text';code.maxLength=140;code.autocomplete='off';code.spellcheck=false;
         button(tools,'shared.peer.create',()=>action(async()=>{const r=await call('peer-create',{approval});if(r.ok){room=r.room;code.value=r.code;output.textContent=t('shared.peer.created');lastRevision=null;draw();}}));
         button(tools,'shared.peer.copy',()=>action(async()=>{const r=await call('peer-copy');if(r.ok)output.textContent=t('shared.peer.copied');}));
         button(tools,'shared.peer.receive',()=>action(async()=>{const r=await call('peer-receive',{code:code.value.trim()});if(r.ok){approval=null;peerInvitation=true;output.textContent=t('shared.selected');}}));
@@ -145,7 +151,7 @@
         const service=n('details',tools);n('summary',service,t('shared.server'));const url=n('label',service,t('shared.server'));origin=n('input',url);origin.type='url';origin.placeholder='https://';
         button(service,'shared.create',()=>action(async()=>{const r=await call('create',{approval,origin:origin.value});if(r.ok){room=r.room;transfer.value=JSON.stringify(r.invitation);lastRevision=null;draw();}}));
         button(tools,'shared.join',()=>action(async()=>{if(!peerInvitation&&!invitation)invitation=JSON.parse(transfer.value);const r=await call(peerInvitation?'peer-join':'join',{approval,invitation});if(r.ok){room=r.room;lastRevision=null;draw();}}));
-        const controls=n('section',sidebar);controls.className='shared-controls shared-match-controls';button(controls,'shared.peer.reconnect',()=>action(async()=>{connectionPending(false);const r=await call('peer-reconnect');if(r.ok){connectionPending(true);stalled=true;output.textContent=t('shared.peer.connecting');}}));
+        const controls=n('section',sidebar);controls.className='shared-controls shared-match-controls';button(controls,'shared.peer.reconnect',()=>action(async()=>{connectionPending(false);const r=await call('peer-reconnect',{code:code.value.trim()});if(r.ok){if(r.code)code.value=r.code;if(r.peerInvitation)peerInvitation=true;connectionPending(true);stalled=true;output.textContent=t('shared.peer.connecting');}}));
         const mode=n('p',controls);mode.dataset.sharedControl='';mode.textContent=t('shared.manual');
         button(controls,'shared.manual',()=>action(async()=>{const r=await call('control',{mode:'manual'});if(r.ok){armed=false;controlMode='manual';mode.textContent=t('shared.manual');}}));
         n('p',controls,t('shared.moveCost'));
@@ -160,7 +166,7 @@
         const board=n('section',body);board.dataset.sharedBoard='';board.hidden=true;board.setAttribute('aria-label',t('sealed.board'));const records=n('details',sidebar);n('summary',records,t('対戦記録'));n('pre',records).dataset.sharedRecords='';
         suspended.inert.forEach(([el])=>el.inert=true);host.hidden=false;opened=true;document.body.classList.add('native-shared-open');
         host.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();void close();}if(e.key==='Tab'){const a=[...host.querySelectorAll('button,input,textarea,select,[tabindex]')].filter(x=>!x.disabled),first=a[0],last=a.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}};
-        header.querySelector('button').focus();const r=await call('view');if(r.ok){budget.value=r.allowance;controlMode=r.control||'manual';mode.textContent=t(controlMode==='auto'?'shared.auto':'shared.manual');output.textContent=t('shared.calls',r.calls,r.allowance);people.replaceChildren();for(const p of r.people){const opt=n('option',people,p.name);opt.value=p.id;}room=r.local;controls.hidden=!r.connected&&!r.local?.view;if(r.connected){const s=await call('status');if(s.ok)room=s.room;}lastRevision=null;draw();await journeyView(r.lobby&&!room?'prepare':'home');if(initialInput)await action(()=>talk(initialInput));chat.focus();}
+        header.querySelector('button').focus();const r=await call('view');if(r.ok){steamMode=r.peerTransport==='steam';steamTools.hidden=!steamMode;if(steamMode)setup.querySelector('summary').textContent=t('shared.steam.open');budget.value=r.allowance;controlMode=r.control||'manual';mode.textContent=t(controlMode==='auto'?'shared.auto':'shared.manual');output.textContent=t('shared.calls',r.calls,r.allowance);people.replaceChildren();for(const p of r.people){const opt=n('option',people,p.name);opt.value=p.id;}room=r.local;controls.hidden=!r.connected&&!r.local?.view;if(r.connected){const s=await call('status');if(s.ok)room=s.room;}lastRevision=null;draw();await journeyView(r.lobby&&!room?'prepare':'home');if(initialInput)await action(()=>talk(initialInput));chat.focus();}
         if(token===epoch&&opened)timer=setInterval(()=>void poll(),1500);
     }
     window.NativeSharedUI={open,close,get opened(){return opened;},get busy(){return working||playing;},intent(input){return [t('shared.openCommand'),t('shared.findCommand'),t('shared.lobbyCommand'),t('talk.command.create'),t('talk.command.publish'),'shared card room'].some(s=>s.toLocaleLowerCase()===input.trim().toLocaleLowerCase())||window.GameI18n.language==='ja'&&/^(?:(?:他の人|公開).*ルール.*(?:探|見せ|一覧)|(?:保存|自分|この).*ルール.*公開|(?:オンライン.*)?ロビー.*(?:探|開|見せ))/u.test(input.trim());}};

@@ -1,5 +1,15 @@
 # 次チャットの開始文
 
+## 現行：Steam App6013530のWindows接続・固定版直接転送（2026-12-29）
+
+本人依頼で実装／模擬検証／文書／関連commit・既存upstream通常pushを進めた。現在の詳細結果はCURRENTとGit履歴を優先。入口は[shared正本のSteam節](../specs/core/word_memory_card_game.md#native-steam-pc)と[起動・双方操作・外部設定](../../services/native-steam/README.md)。App6013530、store item1577027非使用、旧版480／Firebase・HTTP／本人保存・声／全保留を維持する。`--steam-p2p` は未配備Steam→Firebase認証と独立した、専用固定SDKの認証済Sockets／Valve relay・private lobby／招待画面・rule-only受取→全文／作者／hash確認→別の自世界保存。全人物の既存host裁定・承認・秘密投影／両保存・既存声を共用し、双方開始確認を追加。資格は各PC本人のままでPro保有を推定しない。
+
+検証は全163files／4291pass・38checks通過・fail／cancel／skip／todo・未実行0。原incompleteは未分類10件／reading未記録で、原flagを変更せず専用依存レビューで補足。Steam模擬12pass、旧shared／account／browser／approval等72passは別runで、合算して重複を隠さない。最終Steam renderer aD1Y4Mは全3人物×七言語＋双方開始24checks、既存shared 9e21oRは237checks、errors0・実model／TTS／Steam init0。七言語16276・14JS構文、配布681filesのsource／依存599＋runtime76一致、同梱ElectronのSDK非initロード成功。配布folderはCURRENTのHDyjxy、Start-Steam.cmdで起動する。実機成功や外部配布とは扱わない。
+
+模擬と実機を区別する。実Steam初期化・両者利用権／異App実拒否・SDR・別PC／別回線対戦・SteamPipe配布は未確認。Steam版は固定hostで切断時待機、host不在時の自動引継ぎ／単独代行とSteam招待だけの自動入室は未実装。host再接続→新コードをguestへ→guest再接続→双方記録確認／明示再開。キー発行／権限付与・build upload・公開・購入／課金変更は未操作。公式には初回ゲームのキー申請にApp作成後3週間の待機条件があり、本人環境での適用は未確認。Workshopは別の未実装項目で直接転送の先行条件にしない。
+
+開始時はAGENTS／CURRENT／ここだけの現行block・routing／OWNERSから正本／依存へ。試遊は再discovery。今回193sessions／79pending／error0、ff1deace原17..18の入力／当時理解・replyだけを実読、18までhash b6d79a97cfa8ed2f5bd9d5f08f9a7a10d45db9dd8dab76770928177659e85f52でack。巨大packet／supplied・他pending／過去開始文は未読のまま。本人本編2255 complete・A/B pending falseをfresh確認し、起動／停止・再接続や声key／資格・保存・%SystemDrive%/を操作しない。最新の検証・配布folder／commit・pushはCURRENTへ。
+
 ## 現行：無料Gemini APIの明示接続を実装・模擬検証（2026-12-29）
 
 本人依頼は設計だけでなく実装・検証・文書・関連commitと既存upstream通常pushまで。BROWSER_PROVIDER=gemini-free-api時だけ固定gemini-3.8-flashへ共通responderで接続。Pro既定・PC Native／保存声・検証工具は保持。server secret資格、暗号化write-ahead／結果・ID後GET／unknown非再生成、全人物の通常候補とroom生成の明示回収→別保存／開始承認を追加した。配布正本の同意範囲を確認済みで、同意再要求・実キー取得／送信・課金変更・本人game起動なし。設定・正確なbuild／起動は[README](../../services/native-browser/README.md#無料apiを明示して使う設定)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md)。下の無料API「未実装」は今回以前の監査記録。

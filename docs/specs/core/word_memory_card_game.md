@@ -6,6 +6,28 @@
 
 ### 自作カードゲームの交換・LLMルーム対戦（2026-12-28）
 
+<a id="native-steam-pc"></a>
+
+#### Steam Windows非公開試遊の追加経路（2026-12-29）
+
+正式App IDは **6013530**（AIテラリウム -観測者の島-）。store item1577027とは別。`--steam-p2p` で明示選択するNative専用経路を追加した。既存Firebase／WebRTC（STUNのみ、TURNなし）とHTTP版・旧版 `electron_main.js` の480を保持し、通信失敗時の自動fallbackはしない。従来 `--steam`／`native_steam_account`／未配備のSteam→Firebase認証は公開catalog用の別経路で、新通信に必須ではない。
+
+`services/native-steam` の専用固定SDKはSteam Networking Socketsの認証済接続とValve relay、private 2席lobby／招待画面を使う。現在Appと本人の利用権をSDKで検査し、認証Current／接続Connected・SDK由来の相手Steam ID・lobby member／固定protocolを照合する。自己申告IDを本人確認にせず、IP接続／認証無効化／Publisher key配布はない。旧SDK0.4.0のticket発行だけを相手ticket検証済みと扱わない。今回の本人性はSocketsの認証であり、別個のBeginAuthSession／所有権再照会ではない。実利用権・失効／異App拒否・SDK初期化／SDR到達は未実機確認。
+
+`native_shared_steam` はrule-only直接転送と有限検査、認証済転送元Steam ID／App／全文hashの受取記録を所有する。全文と出所の表示→別の自世界保存をclientの既存原子的adoptへ接続する。受取準備sidecarと通常世界への独立保存を分ける。作者card／deck・私的履歴／声登録はruleに含めない。hashは固定版一致用で、第三者への作者署名／改変クライアント耐性ではない。各自の世界・room専用保存、人物別人格／口調・登場条件・戦略／独立原定義と全枠、既存声を保持する。
+
+料金／枠→今回生成承認→候補全内容→別保存→profile再確認／共有・入室→**双方の明示開始承認**を使う。閲覧・受取・login・入室・再接続だけでは生成しない。生成は各PC本人の既存設定・資格／利用枠で行い、相手のPro資格を推定せず、無料HTTPへの変更／本人資格・音声keyの配布をしない。追加音声生成は条件にしない。
+
+host裁定・owner/public投影・伏せ／反転・罠／任意選択待ち、一手の両保存→既存声／演出→次手と結果返却を共用する。連番／hash付きstage→guest fsync→host確定→guest確定の後だけ成功を返す。両PC専用領域への秘密状態保存は下の既存同意を使い、PC所有者の保存閲覧／改変まで防ぐとは説明しない。未確定stageは再接続で照合し、active／不明生成を停止、巻戻し・自動生成再実行をしない。新lobbyも元本人account／相手だけを許可し、再接続同期と双方再開を分ける。
+
+**未完：Steam版は固定hostで、片方の通信断では待機。host不在中の自動裁定引継ぎ／単独代行は未実装。** 下のFirebase版server時刻lease／切断代行をSteam lobby metadataだけで代用しない。同等完成・別回線成功とは扱わない。Steam招待承諾／cold launchからの自動入室も未実装で、明示コード受取が必要。通常保存・旧対戦と全保留を維持する。
+
+設定、配布folder・正確な起動／双方操作・管理画面／別PC残件は[Steam README](../../../services/native-steam/README.md)。[公式Testing On Steam](https://partner.steamgames.com/doc/store/testing)の非公開試遊と一般発売を区別し、ストア素材完成を先行条件にしない。[Steam Keys](https://partner.steamgames.com/doc/features/keys)の初回App作成後3週間の申請条件と、双方accountの利用権・package／Release State・SDK条件を本人が別途確認する。キー発行・権限変更／build upload・設定公開・購入／契約・課金有効化は未操作。
+
+Workshopは作者不在の検索／配布向けの未実装項目。UGC有効化／preview用Cloud quota・公開範囲・同意／item更新が必要で、直接転送には不要。自動更新で対戦中の固定版を置換しない。検証結果はCURRENT／NEXT先頭へ記録し、模擬Steam・同一PC旧WebRTC・実Steam・別PC／回線を区別する。
+
+今回の検証：全登録163files／4291pass・全38checks通過、未実行0。自動未分類10件／reading未記録の原flagは保持し、専用依存レビューで補足する。Steam模擬12pass、既存経路等の別run72pass、最終rendererは全3人物×七言語のSteam24checks／既存shared237checks・errors0、実model／TTS／Steam initなし。七言語16276・14JS構文と配布681filesのsource／依存599＋runtime76ファイル一致、SDKを初期化しない同梱Electronからのmodule loadを確認した。実Steam・別PC／回線の受入とは別である。
+
 #### 無料Gemini APIの明示接続（2026-12-29）
 
 HTTP hostはBROWSER_PROVIDER=gemini-free-apiの明示時だけ固定Gemini 3.8 Flashへ接続する。省略時Pro／PC Nativeは維持。通常人物会話・mentor／practice／resume・通常候補／人物start・shared生成／owner-public判断の既存protocolへ共通responderを接続する。人格／口調／登場条件・独立原定義／全枠／戦略・保存声、ホスト裁定／秘密投影・固定rule出所／作者card非コピーは維持。資格／保持／制限は[配布正本](word_windows_playtest_distribution.md#現在の実装仕様)、設定・起動は[host README](../../../services/native-browser/README.md#無料apiを明示して使う設定)を参照する。

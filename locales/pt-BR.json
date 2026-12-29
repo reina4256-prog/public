@@ -16911,5 +16911,15 @@
   "内容の世界保存は確認できたけれど、承認の確認記録を保存できなかったよ。同じ保存承認をもう一度伝えて、記録だけを確認し直してね。生成や対戦開始は繰り返さないよ。": "O mundo foi salvo, mas não o registro de aprovação. Repita a mesma aprovação de salvamento para recuperar apenas o registro. A geração e o início não se repetirão.",
   "保存するなら「{{0}}」、やめるなら「取り消し」と話しかけてね。「はい」だけでは保存しないよ。": "Diga “{{0}}” para salvar, ou Cancelar. Apenas Sim não salva.",
   "カード作成・デッキ作成・対戦判断には、今の接続先の料金・利用枠が適用されます。": "Criar cartas, baralhos e pensar jogadas usa os custos e a cota da conexão atual.",
-  "この依頼の生成が終わったか、候補まで保存できたかを確認できないよ。自動では繰り返さないよ。結果を取り戻せる接続なら「はい」で同じ結果だけを確認するね。見つかった内容も保存の承認を別に待つよ。やめる場合は「取り消し」と話しかけてね。": "Não confirmo se a geração terminou ou a proposta foi salva. Não repetirei automaticamente. Se esta conexão permitir recuperar resultados, Sim consulta apenas o mesmo resultado. Para salvar, ainda é necessária outra autorização. Diga Cancelar para abandonar."
+  "この依頼の生成が終わったか、候補まで保存できたかを確認できないよ。自動では繰り返さないよ。結果を取り戻せる接続なら「はい」で同じ結果だけを確認するね。見つかった内容も保存の承認を別に待つよ。やめる場合は「取り消し」と話しかけてね。": "Não confirmo se a geração terminou ou a proposta foi salva. Não repetirei automaticamente. Se esta conexão permitir recuperar resultados, Sim consulta apenas o mesmo resultado. Para salvar, ainda é necessária outra autorização. Diga Cancelar para abandonar.",
+  "shared.steam.info": "Conexão Steam (6013530). Ambos confirmam o início. Após desconectar, use o novo código do anfitrião. A geração usa a conexão e a cota de cada pessoa.",
+  "Steam接続（6013530）。両者の開始確認後に進みます。切断時は保存して待機し、ホストの新しい招待コードで再接続してください。生成の料金・利用枠は各自の接続先に従います。": "Conexão Steam (6013530). Ambos confirmam o início. Após desconectar, use o novo código do anfitrião. A geração usa a conexão e a cota de cada pessoa.",
+  "shared.steam.invite": "Abrir convites do Steam",
+  "Steamの招待画面を開く": "Abrir convites do Steam",
+  "shared.steam.reviewRule": "Revisar regra recebida, autor e versão fixa",
+  "受取ルールの作者・固定版・全文を確認する": "Revisar regra recebida, autor e versão fixa",
+  "shared.steam.saveRule": "Salvar a regra revisada de forma independente no meu mundo",
+  "確認したルールを自分の世界へ独立保存する": "Salvar a regra revisada de forma independente no meu mundo",
+  "shared.steam.open": "Conectar e trocar regras pelo Steam",
+  "Steamで接続・ルールを受け渡す": "Conectar e trocar regras pelo Steam"
 }

@@ -16911,5 +16911,15 @@
   "内容の世界保存は確認できたけれど、承認の確認記録を保存できなかったよ。同じ保存承認をもう一度伝えて、記録だけを確認し直してね。生成や対戦開始は繰り返さないよ。": "The world save is confirmed, but the approval receipt could not be saved. Repeat the same saving approval to recover only the receipt. Generation and match start will not be repeated.",
   "保存するなら「{{0}}」、やめるなら「取り消し」と話しかけてね。「はい」だけでは保存しないよ。": "Say “{{0}}” to save, or Cancel. Yes alone does not save.",
   "カード作成・デッキ作成・対戦判断には、今の接続先の料金・利用枠が適用されます。": "Card/deck creation and move decisions use the current connection’s costs and allowance.",
-  "この依頼の生成が終わったか、候補まで保存できたかを確認できないよ。自動では繰り返さないよ。結果を取り戻せる接続なら「はい」で同じ結果だけを確認するね。見つかった内容も保存の承認を別に待つよ。やめる場合は「取り消し」と話しかけてね。": "I cannot confirm whether this request finished or its candidate was saved. I will not repeat it automatically. If this connection supports recovery, Yes checks only the same result. Recovered content still needs separate permission to save. Say Cancel to abandon it."
+  "この依頼の生成が終わったか、候補まで保存できたかを確認できないよ。自動では繰り返さないよ。結果を取り戻せる接続なら「はい」で同じ結果だけを確認するね。見つかった内容も保存の承認を別に待つよ。やめる場合は「取り消し」と話しかけてね。": "I cannot confirm whether this request finished or its candidate was saved. I will not repeat it automatically. If this connection supports recovery, Yes checks only the same result. Recovered content still needs separate permission to save. Say Cancel to abandon it.",
+  "shared.steam.info": "Steam connection (6013530). Both players confirm the start. Disconnection waits for reconnection using the host’s new invitation code. Generation uses each player’s own connection and allowance.",
+  "Steam接続（6013530）。両者の開始確認後に進みます。切断時は保存して待機し、ホストの新しい招待コードで再接続してください。生成の料金・利用枠は各自の接続先に従います。": "Steam connection (6013530). Both players confirm the start. Disconnection waits for reconnection using the host’s new invitation code. Generation uses each player’s own connection and allowance.",
+  "shared.steam.invite": "Open Steam invitations",
+  "Steamの招待画面を開く": "Open Steam invitations",
+  "shared.steam.reviewRule": "Review received rule, author and fixed version",
+  "受取ルールの作者・固定版・全文を確認する": "Review received rule, author and fixed version",
+  "shared.steam.saveRule": "Save the reviewed rule independently in my world",
+  "確認したルールを自分の世界へ独立保存する": "Save the reviewed rule independently in my world",
+  "shared.steam.open": "Connect and exchange rules through Steam",
+  "Steamで接続・ルールを受け渡す": "Connect and exchange rules through Steam"
 }

@@ -1,5 +1,7 @@
 # ゲーム仕様書インデックス
 
+2026-12-29：[Steam Windows非公開試遊](core/word_memory_card_game.md#native-steam-pc)を明示 `--steam-p2p` で追加。App6013530のSockets／relay・private lobby／直接rule転送・内容確認後の独立保存。旧版480／Firebase・HTTPは維持。実Steam／別PC・利用権設定は未確認、host不在時引継ぎは未実装。[起動・双方手順と外部残件](../../services/native-steam/README.md)、最新検証／発行はCURRENT／NEXT。
+
 2026-12-29：[無料APIゲーム接続](core/word_windows_playtest_distribution.md#現在の実装仕様)は明示選択BROWSER_PROVIDER=gemini-free-apiで全人物共通protocolへ接続。Pro既定／声設定保持、write-ahead・同ID回収／unknown停止・候補の別保存承認を追加。設定／起動は[README](../../services/native-browser/README.md#無料apiを明示して使う設定)。外部配備／実API文脈・残数／実Safariは未確認、URLなし。下の「別API未実装」は今回以前。最新検証はCURRENT／NEXT。
 
 2026-12-29作業中：[iPhone用HTTPゲーム接続](core/word_memory_card_game.md#native-shared-card-game)へ独立保存・認証・実行前receiptと共通game session／会話UI・サーバー内裁定・Pro adapter／配布bundleを追加。通常公開と通常生成／保存／人物startの個別承認も共通化。外部配備先・Linux／Pro本人login・実account通し／実Safariは未確認、URL未発行。別API契約・課金変更なし。設定と起動は[README](../../services/native-browser/README.md)、最新実測はCURRENT／NEXT先頭。
