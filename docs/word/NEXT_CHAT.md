@@ -1,5 +1,21 @@
 # 次チャットの開始文
 
+## 現行：公開ルールの自世界取込／アカウントロビー・本人指示（2026-12-29）
+
+最終検証：登録163files・4290pass／未実行0（raw incompleteは静的未分類16件・reading未記録、手動依存確認はremaining0）。登録外shared suiteも別途41pass。全3人物／七言語のshared237・journey33、通常おまかせ各4／solo各4、reference95・料金実文言／title129、同一PC実WebRTC3人物が成功。通常料金欄は直接catalogのshared.worldCostへ修正し、card／deck作成と対戦判断の有料／利用枠使用を事前表示。19JS構文／七言語16223・文書linkを確認。full後の料金UI／catalog・CSSと工具差分は対応renderer／手動依存記録で検証し、全source同一の単独runとはしない。詳細・証拠・最終commit／pushはCURRENT。
+
+AGENTS／CURRENTとこの先頭、現在routing・OWNERSから[shared正本](../specs/core/word_memory_card_game.md#native-shared-card-game)と必要依存だけを読む。試遊を再discoveryし、必要な未読原本を範囲実読する。下の過去開始文を一括読了にしない。
+
+今回の本人指示で、通常のJSON／招待コード／接続先設定・専用交換内に閉じたlocal準備を置換。通常UIは「他の人のルールを探す」「オンラインのロビーへ」。公開版をこの子に頼む→mainの通常runtime begin／finishで世界のruleを追記→普段の会話cards／deck／全実在人物startへ。作者card／deckを配らず、sidecar importsに作者UID／版UUID／固定全文と採用turnを追跡し、過去定義／全枠を保持する。世界save後の確認記録失敗は区別して説明し、同じ版の再依頼で重複追加なしに再確認可。
+
+`native_shared_catalog`は既存Firebase通常メールアカウントのmain認証と、新`native_shared_v1`のrule-only公開／一覧・2席lobby／本人ready・双方start／private接続。新DB規則は未配備、実アカウント間サービス稼働を完成扱いにしない。Firebase管理画面でrepositoryのdatabase.rules.jsonを既存TCG規則ごと確認・配備し、通常2アカウント／部外者の実認可を確認する作業が残る。CLI／Java・配備資格はない。Steam資格のNative login／登録UIは未接続。実model／TTS・複数端末／回線・本人受入も未検証。
+
+roomは参加後に各自の明示生成→検査→candidate→本人の内容確認・保存承認→ready→双方start確認。room card／全deckは専用保存で通常世界へ混ぜず、承認前共有なし。ready後は再生成／ルール差替え不可。同じ画面の開始確認に続く接続／初回開始は重ねて再確認させず、開き直しは明示操作を待つ。本人指示1000文字は当該owner/public packet・合算6200内だけ、全合法手／host applyを共用。manual／auto切替え自体では生成せず、busy・revision・ticketと画面世代／明示進行許可で重複や再接続時の有料生成を防ぐ。既存全人物の人格／声・条件・独立定義／戦略、秘密・予算／容量・原子的backup、切断代行／双方終了・保存待機／明示再開、全選択待ち・一手保存→声／演出・結果確認を保持。
+
+最終検証・未完了・commit／push結果はCURRENTを優先。原証拠は`docs/.local-history/verification-runs/card-journey-2026-12-29/`。試遊再discovery190／76pending／errors0、ff1deace原7..8入力／理解／replyを実読して8までhash ack。9..18・他pendingと歴史packetの未読を維持。本人試遊A35／B30・pending falseのsidecarをfresh読取しただけで、停止／再起動／保存差替え・モデル／TTS要求なし。CIM権限拒否・当時Get-Processにelectronなしのため古いrunning PIDを現稼働の証明にしない。本人save・設定／画像／証拠・水筒／交換済み両コンパス・全保留・%SystemDrive%/非操作を維持。
+
+最新の本人追記：ゲーム画面のボタン／説明へLLM・モデル等の技術用語を出さず、世界内は「この子」「考える」「任せる」で示す。料金・利用枠の事前案内は残す。七言語shared文とPLAYER_GUIDEを更新した。通常世界authored版のおまかせもsealedNext→main限定shared.decideへ接続し、一手LLM判断の累計debit・owner/public／既存host検査・一手save→既存声／演出を共用する。保存済みretired v1だけ従前方策を維持。取消／文字枠・生成失敗／上限で保存待機し、旧方策へ自動代替しない。全人物の模擬応答／実renderer・七言語と全回帰の最終結果はCURRENTに集約する。
+
 ## 現行：受取ルールからの独立生成（2026-12-29・実装／検証済み）
 
 今回の本人指示で、新規生成の明示フローについて保存カード限定／自動追加禁止を置換する。[正本](../specs/core/word_memory_card_game.md#native-shared-card-game)・[PLAYER_GUIDE](PLAYER_GUIDE.md)・CURRENT先頭を読む。受取／再接続だけでは課金生成せず、利用1回を案内した生成操作→現在実行器の全定義／全枠検査→未承認候補→本人内容確認／保存承認→共有プロフィール再確認→local／peer／独立サービス対戦へ接続。全人物の人格／声・独立定義・戦略・実登場条件、原カード／全枠・過去試合・秘密／待機・既存予算・原子的backupを保持する。一般自由ルール／効果、汎用裁定・旧方式代替や無断ルール変更は追加しない。

@@ -17,7 +17,7 @@
         window.NativeSealedUI.notice('sealed.watching');meters();
         try{while(token&&epoch===watchEpoch&&allowed()){
             const m=state.game.casino.sealed.at(-1),r=await api.sealedNext({token,match:m.id,revision:m.log.length,turn:state.turns.length});
-            if(!r.ok){if(r.error==='save')blocked=true;if(r.error==='save'||epoch===watchEpoch&&allowed()){failureSpeech=r.explanation||null;render();status(errors[r.error]||errors.failed);}break;}
+            if(!r.ok){if(r.error==='save')blocked=true;if(r.error==='save'||epoch===watchEpoch&&allowed()){failureSpeech=r.explanation||null;render();status(errors[r.error]||errors.failed);if(failureSpeech?.id&&allowed())await window.NativeVoiceUI.shared(failureSpeech.id);}break;}
             window.NativeSealedUI.prepare(epoch===watchEpoch&&allowed()?r.presentation:null);state=r.state;render();
             if(epoch!==watchEpoch||!allowed())break;
             await window.NativeSealedUI.present(state.turns.at(-1).id,()=>epoch===watchEpoch&&allowed());token=r.autoplay;
@@ -107,6 +107,7 @@
         screen='play';$('entry').hidden=true;document.body.classList.remove('entry-active');document.body.classList.add('play-active');
         $('questions').hidden=$('setup').hidden=true;$('play').hidden=false;$('character-name').textContent=state.character.name;$('nameplate').textContent=state.character.name;
         $('chat-view').prepend($('voice-status'));
+        let fee=$('native-card-generation-note');if(!fee){fee=el('p',$('compose'),null,'native-card-fee-note',true);fee.id='native-card-generation-note';$('compose').insertBefore(fee,$('input'));}fee.hidden=!state.game.casino?.inside;fee.textContent=window.GAME_I18N_CATALOGS?.[window.GameI18n.language]?.['shared.worldCost']||window.NativeSharedLabels['shared.worldCost'];
         const a=state.game.absence,reunions=[...(a?.reportHistory||[]),...(a?.report?[a.report]:[])].filter(r=>r.text),entries=[...state.turns.filter(t=>t.world),...reunions].sort((a,b)=>a.at-b.at);
         $('conversation').replaceChildren();for(const entry of entries){if(entry.input){el('p',$('conversation'),entry.input,'utterance',true);if(entry.result)el('p',$('conversation'),entry.result.reply,'utterance assistant',true);}else el('p',$('conversation'),entry.text,'utterance assistant',true);}
         const latest=entries.findLast(e=>e.text||e.result?.reply);$('bubble').textContent=latest?.text||latest?.result?.reply||'';
@@ -224,7 +225,7 @@
         if(window.NativeSharedUI?.intent(input)){
             if(paused||NativeReference.occupied(state.game)||window.NativeVoiceUI.pending||window.NativePracticeUI?.pending){status('現在の進行・選択を優先してください。');return;}
             reference.close();reference.dismiss();passage.cancel();finishBattle();api.cancel();$('input').value='';void api.pulse(true);
-            await window.NativeSharedUI.open(state,()=>{void api.pulse(true);warmup();});return;
+            await window.NativeSharedUI.open(state,adopted=>{if(adopted){state=adopted;render();}void api.pulse(true);warmup();});return;
         }
         if(readReference(input)){$('input').value='';return;}reference.close();reference.dismiss();passage.cancel();finishBattle();
         if(window.NativePracticeUI?.interrupt())api.cancel();window.NativeVoiceUI.stop();window.NativeVoiceUI.prime();

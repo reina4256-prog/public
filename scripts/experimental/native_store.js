@@ -81,7 +81,7 @@ function createProfiles(directory){
     }catch(_){return fail();}}
     return {load:()=>blocked?fail():store.load(),save:value=>blocked?fail():store.save(value),list,select,create,get file(){return store?.file;}};
 }
-function createSession({store,responder,mentorResponder=null,practiceResponder=null,resumeResponder=null,recoverMentor=null,speechStyle=()=>'',handCapacity=false,record=()=>{},clock=()=>performance.now(),wallClock=()=>Date.now(),islandFactory=()=>require('./native_island').createIsland()}) {
+function createSession({store,responder,mentorResponder=null,practiceResponder=null,resumeResponder=null,recoverMentor=null,speechStyle=()=>'',handCapacity=false,record=()=>{},clock=()=>performance.now(),wallClock=()=>Date.now(),islandFactory=()=>require('./native_island').createIsland(),sealedDecider=null}) {
     const stylePacket=p=>{const style=speechStyle(state?.game?.origin.appearance);return typeof style==='string'&&style.trim()&&style.length<=300?{...p,speechStyle:style}:p;};
     const styled=r=>r?{reply:p=>r.reply(stylePacket(p)),prepare:()=>r.prepare?.()||{ok:true},cancel:()=>r.cancel?.(),dispose:()=>r.dispose?.()}:null;
     responder=styled(responder);mentorResponder=styled(mentorResponder);practiceResponder=styled(practiceResponder);resumeResponder=styled(resumeResponder);
@@ -130,7 +130,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         }
         return blocked ? {ok:false,error:'save'} : {ok:true,state:copy()};
     }
-    function leave(){load();resumeTicket++;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();if(blocked)return {ok:false,error:'save'};
+    function leave(){load();resumeTicket++;sealedDecider?.cancel?.();resumeReady=null;resumeAudio=null;resumeResponder?.cancel();if(blocked)return {ok:false,error:'save'};
         if(!state?.game||!mainActive)return {ok:true};const next=copy();practice.home.stop(next.game);core.game.casino.pause(next.game);absence.depart(next.game,wallClock());next.game.absence.lastCalendar=core.game.walk.calendar.snapshot(next.game.absence.now,next.game.calendarSettings,next.locale);
         if(!persist(next,'leave-main').ok)return {ok:false,error:'save'};state=next;mainActive=false;return {ok:true};}
     function enter(){load();if(blocked||busy||!state?.game)return {ok:false,error:blocked?'save':'input'};
@@ -340,21 +340,28 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
     function hasSealedPresentation(turnId){const plan=sealedPlayback?.plan,last=state?.turns.at(-1),match=state?.game?.casino?.sealed?.at(-1);return !!plan&&!blocked&&!busy&&sealedPlayback.ticket===resumeTicket&&last?.id===turnId&&last.status==='complete'&&state.game.casino.inside&&plan.turnId===turnId&&plan.locale===state.locale&&match?.id===plan.match&&match.log.length===plan.to;}
     function sealedLine(turnId,index,revision){if(!hasSealedPresentation(turnId)||!Number.isSafeInteger(index)||index<0)return null;const plan=sealedPlayback.plan,line=plan.frames[index]?.speech;if(!line||sealedPlayback.watch&&revision===undefined||revision!==undefined&&revision!==plan.to)return null;const person=state.game.casino.sealed.at(-1).source?.rival?.person||'dealer';return {text:line.text,locale:plan.locale,revision:plan.to,side:line.side,subject:line.side==='n'?core.game.casino.PEOPLE[person].subject:state.game.origin.appearance};}
     // Delegation is session-only. Saved progress never auto-resumes on reopen.
-    function sealedNext(request){const result=sealedNextInternal(request);if(!result.ok&&state?.game?.casino)result.explanation=failureLine(result.error,null,state.locale);return result;}
-    function sealedNextInternal(request){load();const m=state?.game?.casino?.sealed?.at(-1),c=state?.game?.casino,w=sealedWatch;
+    async function sealedNext(request){const result=await sealedNextInternal(request);if(!result.ok&&state?.game?.casino&&!result.explanation)result.explanation=failureLine(result.error,null,state.locale);return result;}
+    async function sealedNextInternal(request){load();const m=state?.game?.casino?.sealed?.at(-1),c=state?.game?.casino,w=sealedWatch;
         if(blocked||busy||practicePending||!mainActive||!c?.inside||state.game.mode!=='idle'||practice.active(state.game)||!w||w.ticket!==resumeTicket||!m||m.b.result||w.match!==m.id
             ||!request||Object.keys(request).sort().join(',')!=='match,revision,token,turn'||request.token!==w.token||request.match!==m.id||request.revision!==m.log.length||request.turn!==state.turns.length)return {ok:false,error:blocked?'save':'input'};
         busy=true;
         try{const next=copy();if(Buffer.byteLength(JSON.stringify(next))+6200>MAX_BYTES){sealedWatch=null;return {ok:false,error:'save',reason:'size'};}
-            const move=sealed.actor(m)==='n'?sealed.ai(m):require('./native_sealed_companion').decide(sealed.view(m,'c'),sealed.legal(m),sealed.trapDecision);
-            if(!move||!sealed.legal(m).some(a=>JSON.stringify(a)===JSON.stringify(move)))throw Error('companion_action');
+            let move;if(sealed.actor(m)==='n')move=sealed.ai(m);else if(m.version===1)move=require('./native_sealed_companion').decide(sealed.view(m,'c'),sealed.legal(m),sealed.trapDecision);else{
+                if(!sealedDecider?.reply){sealedWatch=null;return {ok:false,error:'failed'};}
+                const ticket=resumeTicket,revision=state.revision,profile={identity:structuredClone(state.character),appearance:state.game.origin.appearance,persona:JSON.stringify(state.game.origin.settings||{}),speechStyle:speechStyle(state.game.origin.appearance),strategy:m.strategy||'Use the saved rules and only your visible information.'};
+                const packet=require('./native_shared_cards').modelPacket({id:'world-'+m.id,revision:m.log.length,rule:{rule:[m.source.rule[0],m.rules]},profiles:{c:profile},match:m},'c',state.locale);
+                const r=await sealedDecider.reply(packet);if(ticket!==resumeTicket||state.revision!==revision||!mainActive){sealedWatch=null;return {ok:false,error:'cancelled'};}
+                if(!r.ok){sealedWatch=null;return {ok:false,error:r.error||'failed',explanation:r.explanation};}move=r.proposal?.action;
+            }
+            const legal=move&&(move.kind==='select'||m.version===4&&move.kind==='summon'?sealed.authored.accepts(m,move):sealed.legal(m).some(a=>JSON.stringify(a)===JSON.stringify(move)));
+            if(!legal){sealedWatch=null;return {ok:false,error:'output',explanation:sealedDecider?.explain?.('generation')};}
             const match=sealed.apply(m,move,sealed.needsCoin(m,move)?require('node:crypto').randomInt(2):null),turnId=state.turns.at(-1).id,locale=state.locale;
             const plan=sealedPresentation.build(match,m.log.length,{turnId,locale,character:state.character,style:speechStyle(state.game.origin.appearance),opponentName:require('../../locales/'+locale+'.json')[core.game.casino.PEOPLE[match.source?.rival?.person||'dealer'].name]});
             next.game.casino.sealed[next.game.casino.sealed.length-1]=match;next.revision++;
             if(!persist(next,'sealed-watch-step',turnId).ok){blocked=true;sealedWatch=null;return {ok:false,error:'save'};}
             state=next;sealedPlayback={ticket:resumeTicket,plan,watch:true};if(match.b.result)sealedWatch=null;
             return {ok:true,state:copy(),sealed:true,presentation:structuredClone(plan),autoplay:sealedWatch?.token||null};
-        }catch(_){sealedWatch=null;return {ok:false,error:'input'};}finally{busy=false;lastClock=clock();}
+        }catch(e){sealedWatch=null;const reason=e.message==='packet-limit'?'packet-limit':'input';return {ok:false,error:reason,explanation:reason==='packet-limit'?sealedDecider?.explain?.(reason):undefined};}finally{busy=false;lastClock=clock();}
     }
     function sealedAction(request){const result=sealedActionInternal(request);if(!result.ok&&state?.game?.casino)result.explanation=failureLine(result.error,null,state.locale);return result;}
     function sealedActionInternal(request){load();const c=state?.game?.casino,last=c?.sealed?.at(-1);
@@ -375,7 +382,16 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
     // private playtest evidence. Never promote this diagnostic into memory.
     function referenceView(r){if(!state?.game||!r||Object.keys(r).sort().join(',')!=='locale,text,view'||!core.locales.includes(r.locale)||typeof r.text!=='string'||!r.text.trim()||r.text.length>4000||!['help','rules','deck','cards','close','diary','stars','decline'].includes(r.view))return {ok:false,error:'input'};
         log('reference_input',{text:r.text,locale:r.locale,view:r.view,reader:'local-ui',stage:'request',model:false});return {ok:true};}
-    return {referenceView,sealedNext,sealedAction,sealedLine,hasSealedPresentation,load,create,prepare,characters,selectCharacter,createCharacter,calendarSettings,setLocale,warmup,pulse,submit,enter,leave,resumeReport,resumeLine,mentorIntro,mentorStart,mentorNext,mentorStop,mentorLine:talk.line,practiceNext,practiceLine,storageRotate,cancel:()=>{resumeTicket++;sealedWatch=null;sealedPlayback=null;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();practiceCancel();mentorStop();responder.cancel();},dispose:()=>{
+    function adoptSharedRule(rule){
+        load();if(blocked||busy||practicePending||!state?.game?.casino?.inside||require('../../experimental_word_llm_native_reference').occupied(state.game))return {ok:false,error:blocked?'save':'busy'};
+        try{require('./native_shared_cards').readRule(rule);const c=require('../../locales/'+state.locale+'.json'),input=c['shared.adoptRequest'],b=core.begin(state,input,state.locale,wallClock());
+            const result={reply:c['shared.adopted'],interpretation:{kind:'request',summary:input},memories:[],references:[],terms:[],action:null,focus:null,confirmation:null,casino:{kind:'rules',quote:input,text:rule.rule[1]}};
+            if(!core.validResult(result,b.packet))return {ok:false,error:'input'};
+            const next=core.finish(b.state,b.packet.id,b.state.revision,result);if(!persist(next,'shared-rule-adopt',b.packet.id).ok)return {ok:false,error:'save'};
+            state=next;log('reference_input',{text:input,view:'rules',locale:state.locale,reader:'shared-rule-adopt',model:false});return {ok:true,state:copy(),turn:b.packet.id};
+        }catch(_){return {ok:false,error:'input'};}
+    }
+    return {adoptSharedRule,referenceView,sealedNext,sealedAction,sealedLine,hasSealedPresentation,load,create,prepare,characters,selectCharacter,createCharacter,calendarSettings,setLocale,warmup,pulse,submit,enter,leave,resumeReport,resumeLine,mentorIntro,mentorStart,mentorNext,mentorStop,mentorLine:talk.line,practiceNext,practiceLine,storageRotate,cancel:()=>{resumeTicket++;sealedDecider?.cancel?.();sealedWatch=null;sealedPlayback=null;resumeReady=null;resumeAudio=null;resumeResponder?.cancel();practiceCancel();mentorStop();responder.cancel();},dispose:()=>{
         leave();resumeResponder?.dispose();
         practiceCancel();practiceResponder?.dispose();
         mentorStop();

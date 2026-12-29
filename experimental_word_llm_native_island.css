@@ -338,6 +338,7 @@ body.play-active .reading>.paper,body.play-active .reading>.night{height:100%;ma
 }
 #native-shared-cards{position:fixed;inset:2vh 2vw;z-index:12000;display:flex;flex-direction:column;min-height:0;background:#10232e;color:#e8f8ff;border:1px solid #71cde4;border-radius:12px;box-shadow:0 12px 60px #000b;padding:12px;box-sizing:border-box;overflow:hidden}
 #native-shared-cards[hidden]{display:none}
+.native-card-fee-note{font-size:.72rem;line-height:1.3;max-height:2.6em;overflow:auto;margin:0}
 #native-shared-cards>header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}
 #native-shared-cards h2{font-size:1.1rem;margin:0 0 8px}
 #native-shared-cards .shared-body{overflow:auto;min-height:0;overscroll-behavior:contain}
@@ -362,6 +363,11 @@ body.play-active .reading>.paper,body.play-active .reading>.night{height:100%;ma
 #native-shared-cards[data-shared-stage=battle] .shared-controls button{max-width:100%;overflow-wrap:anywhere;white-space:normal}
 #native-shared-cards [data-shared-board]>h3{font-size:.9rem;margin:4px 0}
 #native-shared-cards [data-shared-board]>p,#native-shared-cards [data-shared-board]>details{font-size:.8rem;margin:5px 0}
+#native-shared-cards [hidden]{display:none!important}
+#native-shared-cards .shared-journey{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0}
+#native-shared-cards .shared-journey article{padding:12px;border:1px solid #b99a6260;border-radius:8px;background:#10292d}
+#native-shared-cards .shared-journey p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+#native-shared-cards .shared-journey form{display:flex;flex-direction:column;gap:10px}
 #native-shared-cards .shared-portrait{width:42px;height:42px;object-fit:contain;flex:0 0 42px}
 #native-shared-cards .shared-own-portrait{transform:scaleX(-1)}
 #native-shared-cards .sealed-card{box-sizing:border-box;flex:0 0 112px;min-height:100px;padding:5px;border-color:#b99a62;background:linear-gradient(#16292e,#061318);font-size:.65rem;box-shadow:0 3px 5px #0007}

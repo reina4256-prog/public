@@ -1,5 +1,150 @@
 {
   "rules": {
+    "native_shared_v1": {
+      "rules": {
+        ".indexOn": ["created"],
+        ".read": "auth != null && auth.token.firebase.sign_in_provider != 'anonymous'",
+        "$id": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider != 'anonymous' && ((!data.exists() && newData.child('author').val() == auth.uid) || (!newData.exists() && data.child('author').val() == auth.uid))",
+          ".validate": "newData.hasChildren(['id','author','name','title','description','created','rule'])",
+          "id": {
+            ".validate": "newData.val() == $id"
+          },
+          "author": {
+            ".validate": "newData.val() == auth.uid"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+          },
+          "title": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+          },
+          "description": {
+            ".validate": "newData.isString() && newData.val().length <= 400"
+          },
+          "created": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+          },
+          "rule": {
+            ".validate": "newData.hasChildren(['contract','version','rule'])",
+            "contract": {
+              ".validate": "newData.val() == 'native-shared-card-game-v1' && (!data.exists() || newData.val() == data.val())"
+            },
+            "version": {
+              ".validate": "newData.val() == 1 && (!data.exists() || newData.val() == data.val())"
+            },
+            "rule": {
+              "0": {
+                ".validate": "newData.isString() && newData.val().matches(/^turn-[1-9][0-9]*$/) && (!data.exists() || newData.val() == data.val())"
+              },
+              "1": {
+                ".validate": "newData.isString() && newData.val().length <= 500 && (!data.exists() || newData.val() == data.val())"
+              },
+              ".validate": "newData.hasChildren(['0','1'])",
+              "$other": {
+                ".validate": false
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "lobbies": {
+        ".indexOn": ["created"],
+        ".read": "auth != null && auth.token.firebase.sign_in_provider != 'anonymous'",
+        "$room": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider != 'anonymous' && newData.exists() && ((!data.exists() && newData.child('host').val() == auth.uid && !newData.child('guest').exists() && newData.child('status').val() == 'waiting') || (data.exists() && data.child('host').val() == auth.uid && newData.child('guest').val() == data.child('guest').val()) || (data.child('guest').val() == auth.uid && newData.child('guest').val() == auth.uid && (newData.child('status').val() == 'closed' || newData.child('status').val() == 'playing')) || (data.child('status').val() == 'waiting' && data.child('expires').val() > now && !data.child('guest').exists() && data.child('host').val() != auth.uid && newData.child('guest').val() == auth.uid && newData.child('status').val() == data.child('status').val()))",
+          ".validate": "newData.hasChildren(['id','host','name','title','rule','status','created','expires'])",
+          "id": {
+            ".validate": "newData.val() == $room"
+          },
+          "host": {
+            ".validate": "newData.isString() && (!data.exists() || newData.val() == data.val())"
+          },
+          "guest": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 100 && (!data.exists() || newData.val() == data.val())"
+          },
+          "title": {
+            ".validate": "newData.isString() && newData.val().length <= 80 && (!data.exists() || newData.val() == data.val())"
+          },
+          "created": {
+            ".validate": "newData.isNumber() && (!data.exists() || newData.val() == data.val())"
+          },
+          "expires": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 86460000 && (!data.exists() || newData.val() == data.val())"
+          },
+          "status": {
+            ".validate": "newData.val() == 'waiting' || newData.val() == 'playing' || newData.val() == 'closed'"
+          },
+          "rule": {
+            ".validate": "newData.hasChildren(['contract','version','rule'])",
+            "contract": {
+              ".validate": "newData.val() == 'native-shared-card-game-v1' && (!data.exists() || newData.val() == data.val())"
+            },
+            "version": {
+              ".validate": "newData.val() == 1 && (!data.exists() || newData.val() == data.val())"
+            },
+            "rule": {
+              "0": {
+                ".validate": "newData.isString() && newData.val().matches(/^turn-[1-9][0-9]*$/) && (!data.exists() || newData.val() == data.val())"
+              },
+              "1": {
+                ".validate": "newData.isString() && newData.val().length <= 500 && (!data.exists() || newData.val() == data.val())"
+              },
+              ".validate": "newData.hasChildren(['0','1'])",
+              "$other": {
+                ".validate": false
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "preparations": {
+        "$room": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider != 'anonymous' && (root.child('native_shared_v1/lobbies').child($room).child('host').val() == auth.uid || root.child('native_shared_v1/lobbies').child($room).child('guest').val() == auth.uid)",
+          "$uid": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider != 'anonymous' && auth.uid == $uid && (root.child('native_shared_v1/lobbies').child($room).child('host').val() == auth.uid || root.child('native_shared_v1/lobbies').child($room).child('guest').val() == auth.uid) && root.child('native_shared_v1/lobbies').child($room).child('status').val() == 'waiting'",
+            ".validate": "newData.hasChildren(['ready','start'])",
+            "ready": {
+              ".validate": "newData.val() == true"
+            },
+            "start": {
+              ".validate": "newData.isBoolean() && (!data.exists() || data.val() == false || newData.val() == true) && (newData.val() == false || (root.child('native_shared_v1/preparations').child($room).child(root.child('native_shared_v1/lobbies').child($room).child('host').val()).child('ready').val() == true && root.child('native_shared_v1/preparations').child($room).child(root.child('native_shared_v1/lobbies').child($room).child('guest').val()).child('ready').val() == true))"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      },
+      "connections": {
+        "$room": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider != 'anonymous' && (root.child('native_shared_v1/lobbies').child($room).child('host').val() == auth.uid || root.child('native_shared_v1/lobbies').child($room).child('guest').val() == auth.uid) && root.child('native_shared_v1/preparations').child($room).child(root.child('native_shared_v1/lobbies').child($room).child('host').val()).child('start').val() == true && root.child('native_shared_v1/preparations').child($room).child(root.child('native_shared_v1/lobbies').child($room).child('guest').val()).child('start').val() == true",
+          ".write": "auth != null && auth.token.firebase.sign_in_provider != 'anonymous' && root.child('native_shared_v1/lobbies').child($room).child('host').val() == auth.uid && !data.exists() && root.child('native_shared_v1/preparations').child($room).child(root.child('native_shared_v1/lobbies').child($room).child('host').val()).child('start').val() == true && root.child('native_shared_v1/preparations').child($room).child(root.child('native_shared_v1/lobbies').child($room).child('guest').val()).child('start').val() == true",
+          ".validate": "newData.hasChildren(['code'])",
+          "code": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{6}-[a-f0-9]{64}$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "tcg_p2p_rooms": {
       "$roomCode": {
         ".read": "auth != null && $roomCode.matches(/^[A-HJ-NP-Z2-9]{6}$/)",

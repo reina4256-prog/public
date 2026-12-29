@@ -25,7 +25,7 @@ function createReferee({directory,clock=()=>Date.now(),rng,lease=LEASE,offline=O
         if(n.room.pending&&clock()-n.room.pending.started>=lease){n.room=game.pause(n.room,'generation');changed=true;}
         if(n.room.status==='active'&&!live(n,'c')&&!live(n,'n')){n.room=game.pause(n.room,'offline');changed=true;}
         return changed?commit(n):v;}
-    function summary(v,s){const room=v.room;return {id:room.id,rule:copy(room.rule),side:s,revision:room.revision,status:room.status,reason:room.reason,used:room.used,limit:room.limit,acknowledged:room.ack[s],online:{c:live(v,'c'),n:live(v,'n')},view:room.match?game.observation(room,s):null,opponent:room.profiles[other(s)]?{identity:copy(room.profiles[other(s)].identity),appearance:room.profiles[other(s)].appearance}:null,records:copy(room.receipts.filter(r=>r.sequence>room.ack[s])),resultSeen:room.resultSeen[s]};}
+    function summary(v,s){const room=v.room;return {id:room.id,rule:copy(room.rule),side:s,decisionSide:room.match?engine.actor(room.match):null,revision:room.revision,status:room.status,reason:room.reason,used:room.used,limit:room.limit,acknowledged:room.ack[s],online:{c:live(v,'c'),n:live(v,'n')},view:room.match?game.observation(room,s):null,opponent:room.profiles[other(s)]?{identity:copy(room.profiles[other(s)].identity),appearance:room.profiles[other(s)].appearance}:null,records:copy(room.receipts.filter(r=>r.sequence>room.ack[s])),resultSeen:room.resultSeen[s]};}
     function create({rule,profile,limit=100}){
         if(fs.readdirSync(directory).filter(n=>n.endsWith('.json')).length>=100)throw Error('capacity');
         const room=game.createRoom(rule,profile,{id:randomUUID(),limit}),v={version:1,room,invite:secret(),auth:{c:secret(),n:null},seen:[clock(),0]};commit(v);
@@ -55,7 +55,7 @@ function createReferee({directory,clock=()=>Date.now(),rng,lease=LEASE,offline=O
             const actor=engine.actor(v.room.match);if(actor!==s&&live(v,actor))return {waiting:true,...summary(v,s)};
             if(body.revision!==v.room.revision)throw Error('stale');
             if(Buffer.byteLength(JSON.stringify(v))+RESERVE>game.MAX_BYTES){const n=copy(v);n.room=game.pause(n.room,'capacity');commit(n);return summary(n,s);}
-            const n=copy(v);let r;try{r=game.reserve(n.room,actor,s,body.locale);}catch(error){if(!['packet-limit','limit'].includes(error.message))throw error;n.room=game.pause(n.room,error.message);commit(n);return summary(n,s);}n.room=r.room;n.room.pending.started=clock();n.seen[index(s)]=clock();commit(n);
+            const n=copy(v);let r;try{r=game.reserve(n.room,actor,s,body.locale,actor===s?body.instruction||'':'');}catch(error){if(!['packet-limit','limit'].includes(error.message))throw error;n.room=game.pause(n.room,error.message);commit(n);return summary(n,s);}n.room=r.room;n.room.pending.started=clock();n.seen[index(s)]=clock();commit(n);
             return {ticket:copy(n.room.pending),packet:r.packet,...summary(n,s)};
         }
         if(op==='complete'){

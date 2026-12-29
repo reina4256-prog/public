@@ -51,6 +51,7 @@ else{
             assert.equal(await evaluate('document.getElementById("casino-panel")'),null);
             for(const locale of core.locales){
                 await evaluate('document.getElementById("locale").value='+JSON.stringify(locale)+';document.getElementById("locale").dispatchEvent(new Event("change"));true');await until(()=>session.load().state.locale===locale);
+                await until(async()=>await evaluate('document.getElementById("native-card-generation-note").textContent')===require('../../locales/'+locale+'.json')['shared.worldCost']);
                 await evaluate('NativeVoiceUI.sealed("unavailable-test-turn",0,0)');
                 assert.equal(await evaluate('document.getElementById("voice-status").textContent'),require('../../locales/'+locale+'.json')['今は声が出せないみたい。文字でお話ししよう。']);
                 for(const [width,height]of [[1200,850],[720,850],[420,560]]){

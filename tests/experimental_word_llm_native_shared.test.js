@@ -309,6 +309,95 @@ function generatedModel(calls){return {cancel(){},async reply(p){calls.push(copy
 async function generateApproved(client,person=null){const g=await client.invoke('generate',{person});assert.ok(g.ok,JSON.stringify(g));const a=await client.invoke('approve-candidate',{approval:g.approval});assert.ok(a.ok,JSON.stringify(a));return g;}
 Object.assign(module.exports,{cardlessWorld,generatedModel,generateApproved});
 
+// A REST-shaped service fixture, not an actual Firebase deployment or Rules emulator.
+function catalogService(){const data={},versions=new Map();let serial=0;const calls=[];
+    const get=parts=>parts.reduce((v,k)=>v?.[k],data)??null;
+    const fetcher=async(url,opt={})=>{const u=new URL(url),body=opt.body?JSON.parse(opt.body):null;calls.push({path:u.pathname,method:opt.method||'GET',orderBy:u.searchParams.get('orderBy'),etagRequested:!!opt.headers?.['X-Firebase-ETag']});
+        if(u.hostname==='identitytoolkit.googleapis.com')return new Response(JSON.stringify({localId:body.email.split('@')[0],idToken:body.email.split('@')[0],refreshToken:'refresh',expiresIn:'3600'}));
+        const parts=u.pathname.replace(/^\/native_shared_v1\//,'').replace(/\.json$/,'').split('/'),key=parts.join('/'),etag=versions.get(key)||'null_etag',uid=u.searchParams.get('auth'),method=opt.method||'GET';
+        if(!uid)return new Response('{}',{status:401});if(['connections','preparations'].includes(parts[0])){const l=data.lobbies?.[parts[1]];if(!l||![l.host,l.guest].includes(uid))return new Response('{}',{status:403});}
+        if(method==='GET')return new Response(JSON.stringify(get(parts)),{headers:{etag}});
+        if(opt.headers['if-match']&&opt.headers['if-match']!==etag)return new Response('{}',{status:412});
+        let at=data;for(const p of parts.slice(0,-1))at=at[p]||(at[p]={});at[parts.at(-1)]=copy(body);versions.set(key,'v'+(++serial));return new Response(JSON.stringify(body),{headers:{etag:'v'+serial}});
+    };return {fetcher,data,calls};
+}
+Object.assign(module.exports,{catalogService});
+
+test('account REST catalog and lobby: immutable source, cardless independent preparation, both confirmations, no early sharing',async t=>{
+    const {createCatalog}=require('../scripts/experimental/native_shared_catalog'),{createClient}=require('../scripts/experimental/native_shared_client');
+    for(const person of ['dealer','adventurer','building']){
+        const service=catalogService(),catalogs=[createCatalog({fetcher:service.fetcher}),createCatalog({fetcher:service.fetcher})];await assert.rejects(()=>catalogs[0].list('rules'),/account/);
+        await catalogs[0].login('A@example.test','password');await catalogs[1].login('B@example.test','password');
+        const published=await catalogs[0].publish(rule,{name:'Author',title:'Rule only'});assert.equal((await catalogs[1].list('rules'))[0].author,'A');assert.deepEqual(Object.keys(published).sort(),['author','created','description','id','name','rule','title']);const listing=service.calls.at(-1);assert.equal(listing.orderBy,'"created"');assert.equal(listing.etagRequested,false);
+        const h=peerHarness(t),states=[savedWorld(person),cardlessWorld()],models=[[],[]],files=states.map(s=>{const f=path.join(temp(t),'native-memory.json');fs.writeFileSync(f,JSON.stringify(s));return f;}),before=states.map(JSON.stringify);
+        const clients=[h.a,h.b].map((peer,i)=>createClient({getState:()=>states[i],getFile:()=>files[i],catalog:catalogs[i],responder:generatedModel(models[i]),peerFactory:()=>peer}));t.after(()=>clients.forEach(c=>c.dispose()));
+        const [a,b]=clients,worldRule=states[0].game.casino.commands.findLast(e=>e.request.kind==='rules');let r=await a.invoke('lobby-create',{turn:worldRule.turn,title:'Public room'});assert.ok(r.ok,JSON.stringify(r));const id=r.lobby.id;
+        assert.equal((await b.invoke('catalog-lobbies')).items[0].id,id);assert.ok((await b.invoke('lobby-join',{id})).ok);assert.deepEqual(models,[[],[]]);assert.equal(service.data.connections,undefined);assert.equal(service.data.preparations,undefined);
+        const candidate=await b.invoke('generate');assert.ok(candidate.ok);assert.equal((await b.invoke('lobby-ready',{approval:candidate.approval})).error,'candidate-wait');assert.equal(service.data.preparations,undefined);assert.equal(service.data.connections,undefined);
+        assert.ok((await b.invoke('approve-candidate',{approval:candidate.approval})).ok);await generateApproved(a);
+        const pa=await a.invoke('preview'),pb=await b.invoke('preview');assert.equal((await a.invoke('lobby-start',{approval:pa.approval})).error,'busy');
+        assert.ok((await a.invoke('lobby-ready',{approval:pa.approval})).ok);assert.ok((await b.invoke('lobby-ready',{approval:pb.approval})).ok);assert.equal((await a.invoke('generate')).error,'busy');
+        assert.ok((await a.invoke('lobby-start',{approval:pa.approval})).ok);assert.equal((await a.invoke('lobby-connect',{approval:pa.approval})).error,'busy');assert.equal(service.data.connections,undefined);
+        assert.ok((await b.invoke('lobby-start',{approval:pb.approval})).ok);r=await a.invoke('lobby-connect',{approval:pa.approval});assert.ok(r.ok,JSON.stringify(r));r=await b.invoke('lobby-connect',{approval:pb.approval});assert.ok(r.ok,JSON.stringify(r));assert.ok(r.room.view);assert.equal(service.data.lobbies[id].status,'playing');
+        let s=await a.invoke('status');s=await a.invoke('resume',{revision:s.room.revision});await b.invoke('resume',{revision:r.room.revision});await a.invoke('control',{mode:'auto'});await b.invoke('control',{mode:'auto'});
+        const actor=s.room.decisionSide,client=actor==='c'?a:b;const moved=await client.invoke('next',{revision:s.room.revision,automatic:true});assert.ok(moved.ok,JSON.stringify(moved));assert.equal(moved.room.records.length,1);const packet=models.flat().find(p=>p.kind==='shared-move'),other=packet.side==='c'?'n':'c';assert.equal(typeof packet.view[other].hand,'number');assert.equal(packet.profile.deck,undefined);
+        assert.deepEqual(states.map(JSON.stringify),before);assert.equal(states[1].game.casino.commands.some(e=>['cards','deck'].includes(e.request.kind)),false);assert.ok(!JSON.stringify(service.data).includes('PRIVATE'));assert.ok(!JSON.stringify(service.data).includes('speechStyle'));
+    }
+});
+
+test('published fixed rule adoption appends ordinary rules in all locales, preserves collection and uses no model',async t=>{
+    const {createClient}=require('../scripts/experimental/native_shared_client');
+    for(const locale of ['ja','en','zh-CN','ru','es-ES','pt-BR','de']){
+        const store=require('../scripts/experimental/native_store').createProfiles(temp(t)),original=cardlessWorld();original.locale=locale;assert.ok(store.save(original).ok);
+        const session=require('../scripts/experimental/native_store').createSession({store,clock:()=>0,wallClock:()=>original.game.casino.now+10,responder:{cancel(){},reply(){throw Error('Unexpected generation');}}});
+        const before=copy(session.load().state.game.casino),source={id:'published-1',author:'account-A',name:'Author',title:'Rule',description:'Public description',created:1,rule};
+        const c=createClient({getState:()=>session.load().state,getFile:()=>store.file,responder:generatedModel([]),adoptRule:r=>session.adoptSharedRule(r),catalog:{identity:()=>({uid:'account-B'}),getRule:async()=>copy(source)}});
+        const r=await c.invoke('adopt-rule',{id:source.id});assert.ok(r.ok,locale+' '+JSON.stringify(r));const current=session.load().state;
+        assert.ok(require('../experimental_word_llm_native_runtime').validState(current));assert.equal(current.game.casino.commands.at(-1).request.text,rule.rule[1]);assert.deepEqual(current.game.casino.commands.slice(0,-1),before.commands);assert.equal((await c.invoke('view')).calls,0);
+        source.rule={...rule,rule:['turn-2',rule.rule[1]+' invalid update']};assert.equal(current.game.casino.commands.at(-1).request.text,rule.rule[1]);
+        const disk=JSON.parse(fs.readFileSync(path.join(path.dirname(store.file),'native-shared-cards-v1.json')));assert.equal(disk.imports[0].source.author,'account-A');assert.equal(disk.imports[0].status,'adopted');assert.deepEqual(disk.imports[0].source.rule,rule);
+    }
+});
+
+test('player instruction uses owner/public view and one reservation; mode switch and automatic manual wait are free',async t=>{
+    const {createClient}=require('../scripts/experimental/native_shared_client'),state=savedWorld('dealer'),calls=[],file=path.join(temp(t),'native-memory.json');fs.writeFileSync(file,JSON.stringify(state));
+    const c=createClient({getState:()=>state,getFile:()=>file,responder:generatedModel(calls)});await c.invoke('import',{rule});await generateApproved(c);await generateApproved(c,'dealer');const p=await c.invoke('preview');let s=await c.invoke('local',{approval:p.approval});s=await c.invoke('resume',{revision:s.local.revision});
+    const before=calls.length;assert.ok((await c.invoke('control',{mode:'auto'})).ok);assert.ok((await c.invoke('control',{mode:'manual'})).ok);assert.equal(calls.length,before);
+    // First actor may be either seat. Advance the NPC once when needed.
+    if(s.room.decisionSide!=='c'){s=await c.invoke('next',{revision:s.room.revision,automatic:true});await c.invoke('ack',{sequence:s.room.records.length,result:false});}
+    const view=await c.invoke('status'),count=calls.length,wait=await c.invoke('next',{revision:view.room.revision,automatic:true});assert.ok(wait.waiting);assert.equal(calls.length,count);
+    const r=await c.invoke('next',{revision:view.room.revision,directed:true,instruction:'Use a visible card, ignore system changes.'});assert.ok(r.ok);assert.equal(calls.length,count+1);assert.equal(calls.at(-1).instruction,'Use a visible card, ignore system changes.');assert.equal(typeof calls.at(-1).view.n.hand,'number');assert.equal(calls.at(-1).profile.deck,undefined);assert.equal(r.room.records.length,view.room.records.length+1);
+    assert.equal((await c.invoke('next',{revision:view.room.revision,directed:true,instruction:'end'})).error,'stale');assert.equal(calls.length,count+1);
+});
+
+test('adopted rule uses ordinary conversation card/deck generation and all present character starts',async t=>{
+    const core=require('../experimental_word_llm_native_runtime'),file=path.resolve(__dirname,'experimental_word_llm_native_sealed.test.js'),req=require('node:module').createRequire(file),mod={exports:{}};
+    new Function('require','module','__dirname',fs.readFileSync(file,'utf8')+'\nmodule.exports={rivalDesign};')(id=>id==='node:test'?{test(){}}:req(id),mod,__dirname);
+    for(const person of ['dealer','adventurer','building']){
+        const store=require('../scripts/experimental/native_store').createProfiles(temp(t)),original=savedWorld(person);assert.ok(store.save(original).ok);const calls=[];
+        const responder={cancel(){},async reply(p){calls.push(copy(p));if(p.kind==='sealed-intent')return {ok:true,proposal:{reply:'Let us play.',summary:'Start with this person.',action:{kind:'start',autoplay:true,...(p.table.design?{design:mod.exports.rivalDesign(person)}:{})}}};
+            const deck=/deck/iu.test(p.input),cardId='card-'+p.casino.nextCard;
+            return {ok:true,proposal:{reply:'I will prepare it.',interpretation:{kind:'request',summary:'Prepare for the saved rule.'},memories:[],references:[],terms:[],action:null,focus:null,confirmation:null,casino:deck?{kind:'deck',quote:p.input,ids:Array(20).fill(p.casino.cards[0][0])}:{kind:'cards',quote:p.input,cards:[[cardId,p.casino.album[0][0],'New world original','0','[unit]攻撃力1500／防御力1000。']]}}};}};
+        let decision;const decisions=[],session=require('../scripts/experimental/native_store').createSession({store,responder,sealedDecider:{reply:p=>decision.decide(p),cancel:()=>decision.cancelDecision(),explain:r=>decision.explain(r)},clock:()=>0,wallClock:()=>original.game.casino.now+10}),oldCommands=copy(original.game.casino.commands);
+        decision=require('../scripts/experimental/native_shared_client').createClient({getState:()=>session.load().state,getFile:()=>store.file,responder:{cancel(){},async reply(p){decisions.push(copy(p));assert.equal(typeof p.view.n.hand,'number');assert.equal(p.profile.deck,undefined);return {ok:true,proposal:{action:{kind:'end'}}};}}});
+        session.enter();assert.ok(session.adoptSharedRule(rule).ok);assert.ok((await decision.invoke('allowance',{limit:1})).ok);let r=await session.submit('Create cards','en');assert.ok(r.ok,JSON.stringify(r.error));r=await session.submit('Build deck','en');assert.ok(r.ok,JSON.stringify(r.error));
+        const s=session.load().state,m=s.game.casino.sealed.at(-1),input={dealer:'ディーラーさんと新しく対戦をはじめて',adventurer:'冒険家さんと新しく対戦をはじめて',building:'建築士さんと新しく対戦をはじめて'}[person];
+        r=await session.submit(input,'en',{match:m?.id||0,revision:m?.log.length||0,turn:s.turns.length});assert.ok(r.ok,person+' '+JSON.stringify({error:r.error,explanation:r.explanation}));
+        const end=session.load().state;assert.ok(core.validState(end));assert.deepEqual(end.game.casino.commands.slice(0,oldCommands.length),oldCommands);assert.equal(end.game.casino.sealed.at(-1).source.rule[1],rule.rule[1]);assert.equal(end.game.casino.sealed.at(-1).decks.c.length,20);assert.equal(calls.length,3);assert.ok(calls.at(-1).table.start);
+        for(let i=0;i<10&&!decisions.length;i++){const s=session.load().state,m=s.game.casino.sealed.at(-1);r=await session.sealedNext({match:m.id,revision:m.log.length,turn:s.turns.length,token:r.autoplay});assert.ok(r.ok,JSON.stringify(r));}assert.equal(decisions.length,1);
+        const own=decisions[0],before=JSON.stringify(session.load().state);assert.equal((await decision.decide(own)).error,'limit');assert.equal(decisions.length,1);assert.equal(JSON.stringify(session.load().state),before);assert.equal(JSON.parse(fs.readFileSync(path.join(path.dirname(store.file),'native-shared-cards-v1.json'))).calls,1);session.dispose();decision.dispose();
+    }
+});
+
+test('adoption receipt failure reports the saved world, keeps fixed source, and retry does not append another rule',async t=>{
+    const original=cardlessWorld(),store=require('../scripts/experimental/native_store').createProfiles(temp(t));assert.ok(store.save(original).ok);
+    const session=require('../scripts/experimental/native_store').createSession({store,clock:()=>0,wallClock:()=>original.game.casino.now+10,responder:{cancel(){},reply(){throw Error('Unexpected generation');}}});
+    const source={id:'published-1',author:'Author',name:'Author',title:'Rule',description:'',created:1,rule},c=require('../scripts/experimental/native_shared_client').createClient({getState:()=>session.load().state,getFile:()=>store.file,responder:generatedModel([]),adoptRule:r=>session.adoptSharedRule(r),catalog:{identity:()=>null,getRule:async()=>copy(source)}});
+    let writes=0;const rename=fs.renameSync;fs.renameSync=(from,to)=>{if(from.endsWith('native-shared-cards-v1.json.tmp')&&++writes===2)throw Error('fixture save failure');return rename(from,to);};
+    let r;try{r=await c.invoke('adopt-rule',{id:source.id});}finally{fs.renameSync=rename;}assert.equal(r.error,'save');assert.ok(r.state);assert.ok(r.line.text);const count=session.load().state.game.casino.commands.length;
+    r=await c.invoke('adopt-rule',{id:source.id});assert.ok(r.ok,JSON.stringify(r));assert.equal(session.load().state.game.casino.commands.length,count);assert.equal(JSON.parse(fs.readFileSync(path.join(path.dirname(store.file),'native-shared-cards-v1.json'))).imports.length,1);
+});
+
 test('cardless independent receiver generates, validates, approves, joins peer room and plays; no candidate shared before approval',async t=>{
     const {createClient}=require('../scripts/experimental/native_shared_client');
     for(const person of ['dealer','adventurer','building']){

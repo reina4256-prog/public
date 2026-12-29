@@ -6,14 +6,15 @@ const copy=x=>structuredClone(x);
 function validGenerated(d,s,status){try{return d.status===status&&typeof d.id==='string'&&Number.isSafeInteger(d.revision)&&d.provenance.kind==='shared-generated-v1'&&d.provenance.world===s.worldId&&typeof d.provenance.request==='string'&&!!cards.validateProfile(d.profile,d.rule)&&!!cards.readRule(d.rule);}catch(_){return false;}}
 function valid(s){try{return s.version===1&&(!s.rule||!!cards.readRule(s.rule))&&(!s.profile||!!cards.validateProfile(s.profile,s.rule))&&(!s.npc||!!cards.validateProfile(s.npc,s.rule))&&(!s.local||cards.validRoom(s.local))&&Number.isSafeInteger(s.allowance)&&s.allowance>=1&&s.allowance<=1000&&Number.isSafeInteger(s.calls)&&s.calls>=0&&s.calls<=s.allowance&&typeof s.pending==='boolean'&&(!s.remote||typeof s.remote.origin==='string'&&typeof s.remote.id==='string'&&typeof s.remote.token==='string');}catch(_){return false;}}
 function endpoint(value){const u=new URL(value);if(u.username||u.password||u.search||u.hash||u.pathname!=='/'||u.protocol!=='https:'&&!(u.protocol==='http:'&&['127.0.0.1','[::1]'].includes(u.hostname)))throw Error('endpoint');return u.origin;}
-function createClient({getState,getFile,responder,style=()=>'',fetcher=fetch,peerFactory=null,copyText=null}){
+function createClient({getState,getFile,responder,style=()=>'',fetcher=fetch,peerFactory=null,copyText=null,catalog=null,adoptRule=null}){
+    catalog=catalog||require('./native_shared_catalog').createCatalog({fetcher});
     let active=null,disk=null,current=null,busy=false,previewTicket=null,line=null,playback=null;
     let peer=null,peerDirectory=null,drafts={};
     function peers(){const directory=path.join(path.dirname(getFile()),'native-shared-peer-v1');if(peerDirectory!==directory){peer?.close();if(!peerFactory)throw Error('connection');peer=peerFactory({directory});peerDirectory=directory;}return peer;}
     function load(){const file=path.join(path.dirname(getFile()),'native-shared-cards-v1.json');if(active!==file){active=file;current=null;drafts={};disk=createStore(file,s=>valid(s)&&Object.values(s.drafts||{}).every(d=>validGenerated(d,s,'candidate'))&&(s.generated||[]).every(d=>validGenerated(d,s,'approved')));const r=disk.load();if(!r.ok)throw Error('save');current=r.value||{version:1,rule:null,profile:null,npc:null,local:null,remote:null,calls:0,allowance:100,pending:false,archives:[]};previewTicket=null;
         if(current.pending){const n=copy(current);n.pending=false;if(n.local)n.local=cards.pause(n.local,'recovered');save(n);}}
         if(!current)throw Error('save');return current;}
-    function save(next){if(!disk.save(next).ok)throw Error('save');current=next;}
+    function save(next){if(active!==path.join(path.dirname(getFile()),'native-shared-cards-v1.json'))throw Error('stale');if(!disk.save(next).ok)throw Error('save');current=next;}
     function retainPreparation(n){if(n.profile||n.npc)n.preparations=[...(n.preparations||[]),{rule:copy(n.rule),profile:copy(n.profile),npc:copy(n.npc)}];}
     function pendingDrafts(){return {...(load().drafts||{}),...drafts};}
     function draftView(){return Object.values(pendingDrafts()).map(d=>copy(d));}
@@ -21,11 +22,11 @@ function createClient({getState,getFile,responder,style=()=>'',fetcher=fetch,pee
     function speak(reason){const s=getState(),locale=s?.locale||'ja',c=require('../../locales/'+locale+'.json'),key='shared.reason.'+reason,body=c[key]||c['shared.reason.input'];
         const wrap=c['native.cardFailure.'+(/関西|kansai/iu.test(style(s?.game?.origin.appearance))&&locale==='ja'?'ck':'c')];
         line={id:randomUUID(),text:wrap.replace('{{0}}',body),speaker:s?.character.name||'',subject:s?.game?.origin.appearance,locale,source:'host-fallback'};return copy(line);}
-    const safeRemote=r=>{const {token,invite,...summary}=r;return summary;};
-    function archiveRemote(result){const n=copy(load());n.archives.push({connection:copy(n.remote),result:copy(result)});n.remote=null;save(n);}
+    const safeRemote=r=>{const {token,invite,code,...summary}=r;return summary;};
+    function archiveRemote(result){const n=copy(load());n.archives.push({connection:copy(n.remote),result:copy(result),lobby:copy(n.lobby||null)});n.remote=null;n.lobby=null;n.lobbyReady=false;save(n);}
     const roomResult=r=>({ok:true,room:r,...(r.status==='paused'&&['generation','quota','limit','capacity','packet-limit'].includes(r.reason)?{line:speak(r.reason)}:{})});
     function view(){const s=load(),g=state().game,c=require('../../experimental_word_llm_native_casino');return {rule:copy(s.rule),profile:copy(s.profile),npc:copy(s.npc),calls:s.calls,allowance:s.allowance,local:s.local?summary(s.local):null,connected:!!s.remote,line:copy(line),people:['dealer',...c.visitors(g)].map(id=>({id,name:require('../../locales/'+getState().locale+'.json')[c.PEOPLE[id].name]||c.PEOPLE[id].name}))};}
-    function summary(room){return {id:room.id,rule:copy(room.rule),side:'c',revision:room.revision,status:room.status,reason:room.reason,used:room.used,limit:room.limit,acknowledged:room.ack.c,view:room.match?cards.observation(room,'c'):null,records:copy(room.receipts),opponent:room.profiles.n?{identity:copy(room.profiles.n.identity),appearance:room.profiles.n.appearance}:null};}
+    function summary(room){if(!room)throw Error('connection');return {id:room.id,rule:copy(room.rule),side:'c',decisionSide:room.match?engine.actor(room.match):null,revision:room.revision,status:room.status,reason:room.reason,used:room.used,limit:room.limit,acknowledged:room.ack.c,view:room.match?cards.observation(room,'c'):null,records:copy(room.receipts),opponent:room.profiles.n?{identity:copy(room.profiles.n.identity),appearance:room.profiles.n.appearance}:null};}
     async function request(origin,route,body,token){if(origin.startsWith('peer:')){const op=route.split('/').at(-1);return {ok:true,...await peers().request(op,body,token)};}const r=await fetcher(endpoint(origin)+route,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(15000)});
         const raw=await r.text();if(raw.length>cards.MAX_BYTES)throw Error('capacity');const out=JSON.parse(raw);if(!r.ok||out.ok!==true)throw Error(['save','limit','stale','generation','quota'].includes(out.error)?out.error:'connection');return out;}
     async function remote(op,body={}){const r=load().remote;if(!r)throw Error('connection');return request(r.origin,'/rooms/'+r.id+'/'+op,body,r.token);}
@@ -36,6 +37,7 @@ function createClient({getState,getFile,responder,style=()=>'',fetcher=fetch,pee
         const end=copy(current);end.pending=false;try{save(end);}catch(error){if(!retain)throw error;}
         return !result.ok&&['failed','timeout','output'].includes(result.error)?{...result,error:'generation'}:result;}
     async function generate(person=null){
+        if(current.lobbyReady)throw Error('busy');if(current.lobby){const s=await catalog.status(current.lobby.id);if(s.ready[s.uid]?.ready)throw Error('busy');}
         if(current.remote||current.local&&!current.local.match?.b.result)throw Error('busy');
         const s=state(),rule=load().rule;if(!rule)throw Error('rules-required');
         const key=person||'companion';if(pendingDrafts()[key])throw Error('candidate-wait');
@@ -72,12 +74,46 @@ function createClient({getState,getFile,responder,style=()=>'',fetcher=fetch,pee
         }
         if(busy)return {ok:false,error:'busy',line:speak('busy')};busy=true;
         try{load();state();if(!arg||typeof arg!=='object'||JSON.stringify(arg).length>128*1024)throw Error('input');
-            if(op==='view')return {ok:true,...view(),candidates:draftView()};
+            if(op==='view')return {ok:true,...view(),candidates:draftView(),account:catalog.identity(),lobby:copy(current.lobby||null),control:current.control||'manual'};
+            if(op==='account-login')return {ok:true,account:await catalog.login(arg.email,arg.password)};
+            if(op==='account-logout'){if(current.lobby)throw Error('busy');catalog.logout();return {ok:true};}
+            if(op==='catalog-rules'||op==='catalog-lobbies')return {ok:true,items:await catalog.list(op==='catalog-rules'?'rules':'lobbies')};
+            if(op==='world-rules'){const c=state().game.casino;return {ok:true,items:c.commands.filter(e=>e.request.kind==='rules').map(e=>({contract:cards.CONTRACT,version:1,rule:[e.turn,e.request.text]}))};}
+            if(op==='publish-rule'){const available=state().game.casino.commands.find(e=>e.turn===arg.turn&&e.request.kind==='rules');if(!available)throw Error('rules-required');return {ok:true,publication:await catalog.publish({contract:cards.CONTRACT,version:1,rule:[available.turn,available.request.text]},{name:state().character.name,title:arg.title,description:arg.description})};}
+            if(op==='adopt-rule'){
+                if(current.remote||current.lobby||current.local&&!current.local.match?.b.result||Object.keys(pendingDrafts()).length)throw Error('busy');
+                const source=await catalog.getRule(arg.id);if(!adoptRule)throw Error('input');
+                // Save the fixed source before the ordinary-world atomic append.
+                const s=state(),pending=(current.imports||[]).findLast(e=>e.status==='requested'&&JSON.stringify(e.source)===JSON.stringify(source));
+                const existing=pending&&s.turns.find(t=>t.id===pending.expectedTurn&&t.input===pending.input&&t.status==='complete'&&t.result?.casino?.kind==='rules'&&t.result.casino.text===source.rule.rule[1]);
+                let adopted,index;if(existing){adopted={ok:true,state:copy(s),turn:existing.id};index=current.imports.indexOf(pending);}else{const n=copy(current);n.imports=[...(n.imports||[]),{source:copy(source),status:'requested',expectedTurn:'turn-'+(s.turns.length+1),input:require('../../locales/'+s.locale+'.json')['shared.adoptRequest']}];save(n);index=n.imports.length-1;adopted=adoptRule(source.rule);if(!adopted.ok)throw Error(adopted.error||'save');}
+                const end=copy(current);end.imports[index].status='adopted';end.imports[index].turn=adopted.turn;try{save(end);}catch(_){return {ok:false,error:'save',state:adopted.state,line:speak('import-save')};}
+                return {ok:true,state:adopted.state,source};
+            }
+            if(op==='lobby-create'||op==='lobby-join'){
+                if(current.remote||current.lobby||current.local&&!current.local.match?.b.result||Object.keys(pendingDrafts()).length)throw Error('busy');
+                let entry;if(op==='lobby-create'){const e=state().game.casino.commands.find(e=>e.turn===arg.turn&&e.request.kind==='rules');if(!e)throw Error('rules-required');entry=await catalog.create({contract:cards.CONTRACT,version:1,rule:[e.turn,e.request.text]},{name:state().character.name,title:arg.title});}else entry=await catalog.join(arg.id);
+                const n=copy(current);retainPreparation(n);n.rule=cards.readRule(entry.rule);n.profile=null;n.npc=null;n.lobby=entry;n.lobbyReady=false;n.control='manual';save(n);previewTicket=null;return {ok:true,lobby:entry,...view()};
+            }
+            if(op==='lobby-status')return {ok:true,...await catalog.status(current.lobby?.id)};
+            if(op==='lobby-ready'){approved(arg.approval);if(JSON.stringify(current.lobby?.rule)!==JSON.stringify(current.rule))throw Error('stale');const r=await catalog.ready(current.lobby.id),n=copy(current);n.lobbyReady=true;save(n);return {ok:true,...r};}
+            if(op==='lobby-start'){approved(arg.approval);return {ok:true,...await catalog.ready(current.lobby?.id,true)};}
+            if(op==='lobby-connect'){
+                const s=await catalog.status(current.lobby?.id);if(!s.lobby.guest||![s.lobby.host,s.lobby.guest].every(uid=>s.ready[uid]?.start))throw Error('busy');
+                if(current.remote){if(s.uid===s.lobby.host&&!await catalog.connection(s.lobby.id))await catalog.connection(s.lobby.id,peers().code());return {ok:true,room:safeRemote(await remote('status'))};}
+                const profile=approved(arg.approval);let result;
+                if(s.uid===s.lobby.host){result=await peers().create({rule:current.rule,profile,limit:current.allowance});const n=copy(current);n.remote={origin:'peer:'+result.code,id:result.id,token:result.token};save(n);await catalog.connection(s.lobby.id,result.code);}
+                else{const code=await catalog.connection(s.lobby.id);if(!code)return {ok:true,waiting:true};const received=await peers().connect(code);if(JSON.stringify(received.rule)!==JSON.stringify(current.rule))throw Error('incompatible');result=await peers().request('join',{profile});const n=copy(current);n.remote={origin:'peer:'+code,id:result.id,token:result.token};save(n);}
+                if(result.view)await catalog.playing(s.lobby.id);previewTicket=null;return {ok:true,room:safeRemote(result)};
+            }
+            if(op==='lobby-close'){if(current.remote)throw Error('busy');await catalog.close(current.lobby?.id);const n=copy(current);n.lobby=null;n.lobbyReady=false;save(n);return {ok:true};}
+            if(op==='control'){if(!['manual','auto'].includes(arg.mode))throw Error('input');const n=copy(current);n.control=arg.mode;save(n);return {ok:true,control:arg.mode};}
             if(op==='generate')return {ok:true,...await generate(arg.person||null)};
             if(op==='candidate'){const key=arg.person||'companion',d=copy(pendingDrafts()[key]);if(!d)throw Error('deck-required');cards.eligible(state(),d.profile.deck.person);if(JSON.stringify(d.rule)!==JSON.stringify(current.rule))throw Error('stale');d.id=randomUUID();d.revision=state().revision;drafts[key]=d;return {ok:true,candidate:copy(d),preview:copy(d.profile),approval:d.id};}
             if(op==='approve-candidate')return {ok:true,...approveCandidate(arg.approval)};
             if(op==='discard-candidate'){const key=arg.person||'companion',n=copy(current);n.drafts=pendingDrafts();delete n.drafts[key];save(n);delete drafts[key];return {ok:true};}
             if(['import','peer-receive','build'].includes(op)&&Object.keys(pendingDrafts()).length)throw Error('candidate-wait');
+            if(current.lobby&&['import','peer-receive','build','local','create','join','peer-create','peer-join'].includes(op))throw Error('busy');
             if(current.remote?.waitingResult&&['peer-create','peer-receive','peer-join','local','create','join','import'].includes(op))throw Error('receipt-wait');
             if(op==='peer-copy'){if(!current.remote?.origin.startsWith('peer:')||!copyText)throw Error('connection');copyText(peers().code());return {ok:true};}
             if(op==='peer-reconnect'){if(!current.remote?.origin.startsWith('peer:'))throw Error('connection');await peers().reconnect();return {ok:true};}
@@ -120,19 +156,22 @@ function createClient({getState,getFile,responder,style=()=>'',fetcher=fetch,pee
             if(op==='ack'){if(current.remote){const r=safeRemote(await remote('ack',arg));if(arg.result&&r.status==='result'){if(current.remote.origin.startsWith('peer:')&&r.allResultsSeen!==true){const n=copy(current);n.remote.waitingResult=true;save(n);}else archiveRemote(r);}return {ok:true,room:r};}
                 const n=copy(current);if(!Number.isSafeInteger(arg.sequence)||arg.sequence<n.local.ack.c||arg.sequence>n.local.receipts.length)throw Error('input');n.local.ack.c=arg.sequence;if(arg.result&&n.local.status==='result')n.local.resultSeen.c=true;const result=summary(n.local);if(arg.result&&n.local.status==='result'){n.archives.push({local:n.local});n.local=null;}save(n);return {ok:true,room:result};}
             if(op==='next'){
-                if(current.remote){const r=await remote('claim',{revision:arg.revision,locale:state().locale});if(!r.ticket)return {ok:true,room:safeRemote(r)};
+                if(arg.instruction!==undefined&&(typeof arg.instruction!=='string'||arg.instruction.length>1000||/[\u0000-\u001f\u007f]/u.test(arg.instruction)))throw Error('input');
+                if((current.control||'manual')==='manual'&&arg.directed!==true&&arg.automatic===true){const r=current.remote?safeRemote(await remote('status')):summary(current.local);if(r.decisionSide===r.side)return {ok:true,room:r,waiting:true};}
+                if(current.remote){const r=await remote('claim',{revision:arg.revision,locale:state().locale,instruction:arg.instruction||''});if(!r.ticket)return {ok:true,room:safeRemote(r)};
                     let result;try{result=await call(r.packet);}catch(error){result={ok:false,error:error.message};}
                     return roomResult(safeRemote(await remote('complete',{ticket:r.ticket,result:result.ok?{ok:true,proposal:result.proposal}:{ok:false,error:result.error}})));}
                 const room=current.local;if(!room||room.status!=='active'||room.revision!==arg.revision||room.ack.c<room.receipts.length)throw Error('stale');
-                let x;try{x=cards.reserve(room,engine.actor(room.match),'c',state().locale);}catch(error){if(!['packet-limit','limit'].includes(error.message))throw error;const n=copy(current);n.local=cards.pause(n.local,error.message);save(n);return roomResult(summary(n.local));}const n=copy(current);n.local=x.room;save(n);
+                let x;try{x=cards.reserve(room,engine.actor(room.match),'c',state().locale,engine.actor(room.match)==='c'?arg.instruction||'':'');}catch(error){if(!['packet-limit','limit'].includes(error.message))throw error;const n=copy(current);n.local=cards.pause(n.local,error.message);save(n);return roomResult(summary(n.local));}const n=copy(current);n.local=x.room;save(n);
                 let r;try{r=await call(x.packet);}catch(error){r={ok:false,error:error.message};}
                 const end=copy(current);if(!end.local.pending||JSON.stringify(end.local.pending)!==JSON.stringify(x.ticket))return roomResult(summary(end.local));try{end.local=cards.finish(end.local,x.ticket,r);}catch(_){end.local=cards.pause(end.local,'generation');}save(end);return roomResult(summary(end.local));
             }
             throw Error('input');
-        }catch(error){const reason=['cards-required','deck-required','unsupported-card','unsupported-rule','incompatible','rules-required','absent','packet-limit','capacity','save','quota','limit','stale','busy','connection','endpoint','generation','receipt-wait','candidate-wait'].includes(error.message)?error.message:'input';return {ok:false,error:reason,line:speak(reason),...(Array.isArray(error.ids)?{details:{cards:copy(error.ids)}}:{})};}
+        }catch(error){const reason=['account','online-permission','cards-required','deck-required','unsupported-card','unsupported-rule','incompatible','rules-required','absent','packet-limit','capacity','save','quota','limit','stale','busy','connection','endpoint','generation','receipt-wait','candidate-wait'].includes(error.message)?error.message:'input';return {ok:false,error:reason,line:speak(reason),...(Array.isArray(error.ids)?{details:{cards:copy(error.ids)}}:{})};}
         finally{busy=false;}
     }
-    return {invoke,line:id=>line?.id===id?copy(line):null,playbackLine(id,index){if(playback?.owner!==active||id!==playback.plan.turnId)return null;const f=playback.plan.frames[index];if(!f?.speech)return null;
+    async function decide(packet){if(busy)return {ok:false,error:'busy',explanation:speak('busy')};busy=true;try{load();if(packet?.kind!=='shared-move'||!cards.protocol.valid(packet))throw Error('packet-limit');if(current.remote||current.local&&!current.local.match?.b.result)throw Error('busy');const r=await call(packet);return r.ok?r:{...r,explanation:speak(['quota','limit','capacity','save'].includes(r.error)?r.error:'generation')};}catch(e){const reason=['save','limit','capacity','busy','stale','packet-limit'].includes(e.message)?e.message:'generation';return {ok:false,error:reason,explanation:speak(reason)};}finally{busy=false;}}
+    return {invoke,decide,cancelDecision:()=>responder.cancel(),explain:speak,line:id=>line?.id===id?copy(line):null,playbackLine(id,index){if(playback?.owner!==active||id!==playback.plan.turnId)return null;const f=playback.plan.frames[index];if(!f?.speech)return null;
         const room=current.local,subject=room?(f.speech.side==='c'?getState().game.origin.appearance:require('../../experimental_word_llm_native_casino').PEOPLE[room.profiles.n.deck.person]?.subject):f.speech.side===(playback.plan.initial.c&&Array.isArray(playback.plan.initial.c.hand)?'c':'n')?getState().game.origin.appearance:null;
         return subject?{text:f.speech.text,subject,locale:playback.plan.locale}:null;},dispose(){responder.cancel();peer?.close();},get busy(){return busy;}};
 }

@@ -1,5 +1,7 @@
 # 維持条件と保留の入口
 
+2026-12-29：[公開ルール／アカウントロビーの新通常入口](../specs/core/word_memory_card_game.md#native-shared-card-game)はコード接続を置換する実装を追加したが、`native_shared_v1`のDB規則は未配備。Firebase管理権限で既存TCG規則を保持した公開設定の配備、通常2アカウントと部外者での実認可検証が必要。Nativeの既存メールloginのみで、Steam資格でのNativeログイン／新規登録UIは未接続。Java／Firebase CLIがなくRules emulatorも未検証。実model／TTS・実回線／複数端末・本人受入は模擬成功から昇格しない。TURNなし・archive UI・遠隔声移転・原保存／全保留は維持。実測はCURRENT。
+
 2026-12-29：[明示的な独立カード／全枠生成](../specs/core/word_memory_card_game.md#native-shared-card-game)の候補保持・本人保存承認を追加。保存カード限定はこのフローで置換するが、任意自由ルール／効果を受理しない。実モデルが一生成で適合すること・実TTS／外部回線・複数端末／本人受入は未確認。候補disk保存自体が失敗したままアプリ終了した場合の復元は保証しない。将来の効果拡張は試遊根拠に個別対応し、汎用裁定・旧方式代替は実装しない。既存TURNなし・archive UI／遠隔声移転・旧不具合等の全保留を維持。今回の実測はCURRENT。
 
 2026-12-28追加：旧Firebase／WebRTCを使う[Native PC間ルーム](../specs/core/word_memory_card_game.md#native-shared-card-game)へ接続。本人は両PC専用領域の対戦秘密保存を承認し、各LLM／通常画面はowner/publicのまま。実Firebase＋実WebRTCの同一PC確認と、離れた回線／複数端末・新経路の実モデル／実TTS／本人受入を区別する。TURNなしのNAT制限、唯一の最新checkpointを持つPCが戻らない場合の再開不能を残す。独立HTTPSの未配備と、旧dealer watch timeout等の全保留は維持する。検証の最新値はCURRENT。

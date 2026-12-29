@@ -33,4 +33,4 @@ function createDirectory({fetcher=fetch}={}){
         await request(code,'meta','PUT',meta,r.etag);return meta.witness;}
     return {create,read,fence,request,diagnostic:()=>diagnostic,close(){credential=null;refresh=null;expires=0;}};
 }
-module.exports={createDirectory,DATABASE,ROOT,PROTOCOL,LEASE,codeOK};
+module.exports={createDirectory,DATABASE,API_KEY,ROOT,PROTOCOL,LEASE,codeOK};
