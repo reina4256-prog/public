@@ -8,6 +8,8 @@
 
 #### 起動時アカウントと会話による操作（2026-12-29・今回の置換）
 
+**同日11:23 JST・公開DB規則の配備を確認**：本人の新規登録後に公開一覧が拒否されたため、管理ログイン後に現配備を読み戻した。`native_shared_v1` がなく、既存 `tcg_p2p_rooms` と既定拒否だけだった。既存全枝のJSON一致・退避とFirebaseのdry-run成功を確認して `database.rules.json` を当該DBだけへ配備し、再読取でrepositoryとの完全一致・既存全枝保持を確認した。実ネットワークで一時的な通常メールアカウント2件から、実catalogの100件queryによるrules／lobbies読取4件が成功（各0件）、匿名／未認証の両一覧拒否4件も成功。一時アカウント3件は削除済み、DBデータの書込0、本人の資格／セーブ／試遊は使用していない。公開設定未配備の残件はこの範囲で解消した。ルール公開・取込／席参加・双方準備／対戦の実アカウント間通し確認、本人環境での再試行、Steamサービスは未確認／未配備のまま。以下の未配備説明はSteamサービスについてである。
+
 今回の本人指示は、下の旧「途中メールlogin・mainメモリのみ」「ボタンからだけ生成」を置換する。アカウントは保存世界と独立し、接続によるsave upload／復元・人物／カード／全デッキ枠／進行／記録の統合・交換・上書きをしない。本人の回答により、旧版 `electron_main.js`／`cloud_manager.js` のSteam連携は変更せず維持する。比較用Native試遊への自動移行もしない。
 
 - 非SteamのNativeは「はじめから」の開始時に専用の登録／既存アカウント接続画面を開く。接続済みなら同じ確認画面を重ねない。閉じて取り消した場合は七つの質問へ進まず、main側の新規作成IPCでも接続を検査する。通常の「つづきから」は登録画面を割り込ませず、未接続でも既存ローカル世界を読み込める。
@@ -24,7 +26,7 @@
 - 対戦中も会話欄で本人指示・「おまかせ」「本人指示」「止めて」「再接続して」「再開して」「結果を確認」を使う。方式変更だけでは生成せず、再開の料金案内と返事を待つ。停止は判断／演出中も優先する。古い確認は世界・アカウント・選択rule・profile・利用数／候補・方式が変われば失効し、重複返事を次の生成／保存へ流用しない。busy／revision／ticket・進行許可を共用し、一手保存→既存声／演出→次手、伏せ／反転／任意効果／罠と結果確認を維持する。
 - 全人物の実登場条件・独立定義／全枠・人格／保存口調／声／戦略を変更しない。この子の確認済み事実による七言語の短い返答を使い、説明だけの追加生成／音声生成を要求しない。各言語の会話例は補助画面内でも読める。未対応の言い回しは確認を求め、任意自然文の汎用操作解釈を保証しない。ゲーム表示に内部の生成器名や認証内部用語を出さない。
 
-**サービス管理者に必要な設定・未配備**：`services/native-steam-auth/` をNode 24.12以降の管理型HTTPS環境へ配備する。サーバーだけに `STEAM_APP_ID`、当該AppのPublisher Web API key `STEAM_PUBLISHER_KEY`、Firebaseプロジェクト `GOOGLE_CLOUD_PROJECT=ai-pet-game` とAdmin署名権限（ADC）を設定する。公開入口は `/steam/exchange`、HTTPS終端・要求サイズ制限・共有rate limit・秘密／リクエスト本文を記録しない設定が必要。ゲーム側は `WORD_STEAM_APP_ID` と `WORD_STEAM_AUTH_URL=https://<配備先>/steam/exchange` を設定し、Steamworksの当該App起動をNative入口へ向ける。実App ID／Publisher権限／ADC／配備先はこの環境に供給されておらず未配備。メール認証の有効化と既存 `database.rules.json` の管理者確認・配備、通常2アカウント／Steam実機の実認可確認も必要。2026-12-29の読取再確認は管理規則403／未認証一覧401で、現在の配備内容・通常認証後の利用可否は確認できない。前回未配備の残件を解消済みとはしない。設定値や秘密をチャット／Gitへ貼る必要はない。実測と未検証はCURRENT、操作はPLAYER_GUIDEを参照する。
+**サービス管理者に必要な設定・Steam未配備**：`services/native-steam-auth/` をNode 24.12以降の管理型HTTPS環境へ配備する。サーバーだけに `STEAM_APP_ID`、当該AppのPublisher Web API key `STEAM_PUBLISHER_KEY`、Firebaseプロジェクト `GOOGLE_CLOUD_PROJECT=ai-pet-game` とAdmin署名権限（ADC）を設定する。公開入口は `/steam/exchange`、HTTPS終端・要求サイズ制限・共有rate limit・秘密／リクエスト本文を記録しない設定が必要。ゲーム側は `WORD_STEAM_APP_ID` と `WORD_STEAM_AUTH_URL=https://<配備先>/steam/exchange` を設定し、Steamworksの当該App起動をNative入口へ向ける。実App ID／Publisher権限／ADC／配備先はこの環境に供給されておらず未配備。メール登録と通常2アカウントの一覧読取、既存 `database.rules.json` の管理者確認・配備は上の同日11:23 JSTの実確認で解消した。通常アカウント間の公開・取込・参加／対戦の通しとSteam実機の実認可確認は残る。設定値や秘密をチャット／Gitへ貼る必要はない。実測と未検証はCURRENT、操作はPLAYER_GUIDEを参照する。
 
 実連携の根拠：[Steamの本人性検証](https://partner.steamgames.com/doc/features/auth)、[所有権確認](https://partner.steamgames.com/doc/webapi/ISteamUser#CheckAppOwnership)、[Firebase custom token](https://firebase.google.com/docs/auth/admin/create-custom-tokens)、[Auth REST](https://firebase.google.com/docs/reference/rest/auth)。模擬応答による経路検証をSteam実環境・実サービス認証の成功と扱わない。
 

@@ -1,5 +1,7 @@
 # 新方式：普段読む入口
 
+2026-12-29 11:23 JST：[公開ルール／ロビー](../specs/core/word_memory_card_game.md#native-shared-card-game)のDB規則を配備・再読取照合。既存全枝保持・実通常2accountの一覧成功（各0件）・未認証／匿名拒否を確認。再登録不要、閉じた補助画面を同じ会話から再表示できる。公開・参加・対戦の実通し／Steamサービス配備は残る。下のDB未配備はこの確認前。
+
 2026-12-29最新：[起動時アカウントと会話操作](../specs/core/word_memory_card_game.md#native-shared-card-game)。Native新規開始の登録／既存接続・OS保護復元、既存save用 `npm run start:word:native -- --account-debug` と、公開ルール／ロビー・生成／保存／共有／開始を会話で確認する共通経路を追加。途中loginを撤去。旧版Steamは本人回答により維持、Nativeの本人性検証付きサービスは未配備。実測・未検証はCURRENT、操作はPLAYER_GUIDE。下の「登録／Steam未接続」は今回以前の状態。
 
 2026-12-29通常入口を置換：[公開ルールをこの子に頼んで自世界へ取り込み、通常会話でcards／deck／全人物戦へ／アカウントロビーでroom参加・独立準備・双方開始確認](../specs/core/word_memory_card_game.md#native-shared-card-game)。ルームは本人指示／LLMおまかせを共用。新公開DB規則は未配備、実アカウント間サービスは未確認。旧JSON／コード経路は互換詳細で維持。現在の操作はPLAYER_GUIDE、実測・設定残件はCURRENT／NEXT先頭。

@@ -2,6 +2,8 @@
 
 ## 現行：起動時アカウント・会話操作（2026-12-29）
 
+同日11:23 JST追記：本人の登録後の一覧拒否は、本番規則に `native_shared_v1` が未配備だった。管理ログイン後に現規則を退避し、既存全枝JSON一致・dry-run成功後にDB規則だけ配備。再読取でrepository完全一致・既存全枝保持。実メール2accountの実catalog一覧4件成功（各0件）、匿名／未認証拒否4件、一時3account削除・DBデータ書込0。本人資格／save／試遊不使用。本人は閉じた補助画面を会話から開き直して再試行でき、本編再起動／再登録不要。公開・参加・対戦の実通しとSteamサービス未配備は残る。証拠 `docs/.local-history/verification-runs/card-service-2026-12-29/`。今回ゲームcode変更なし・全回帰／renderer／七言語再実行なし。下の管理規則403／現配備未確認は今回の管理ログイン以前の状態。
+
 AGENTS／CURRENT・この先頭、現在routing／OWNERSから[shared正本](../specs/core/word_memory_card_game.md#native-shared-card-game)の最新「起動時アカウントと会話による操作」と必要依存だけを読む。下の開始文は過去状態で一括読了にしない。試遊は毎実装turnで再discoveryし、未読原本を範囲指定で実読・prefix hash ackする。
 
 最終検証：登録163files・4290pass、51checksすべてpassed、fail／cancel／skip／todo・pending／未実行0。raw incompleteは静的未分類30件とreading未記録を保持し、別の依存レビューはremaining0。登録外のaccount／sharedは49pass、後続の公式Firebase応答形式／UID照会・別UID／無効accountのaccount4と、会話4も成功。全3人物／七言語の会話journey33・shared237・account12（実OS保護／実非表示・復元失敗取消）、title129／reference95、人物別watch-tail各4、実同一PCWebRTC3が成功。結果確認と内部番号を出さない選択は各21組をNodeで補足。後続UI／Steam契約差分は専用最終runと構文／七言語で照合し、すべてが同一の全回帰snapshotだとはしない。実環境との区別・原ログ／source hash・commit／通常push結果はCURRENT。

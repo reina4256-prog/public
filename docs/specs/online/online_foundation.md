@@ -4,6 +4,8 @@
 
 ## 現在の実装仕様
 
+- 2026-12-29 11:23 JST：Native公開DB規則を管理権限で配備・再読取照合した。既存全枝保持、実通常2accountの一覧取得と匿名／未認証拒否のみ確認済み。実公開・参加・対戦の通しとSteamサービス配備は残る。詳細は[カードゲーム正本](../core/word_memory_card_game.md#native-shared-card-game)。下のDB未配備／現配備未確認はこの管理ログイン前の状態。
+
 - 2026-12-29最新：Nativeの登録・既存接続／OS保護復元・起動専用debugと、Steamのticket検証／所有権確認→Firebase custom sign-inを別経路で実装。会話でのオンライン操作・個別承認と設定／未配備は[カードゲーム正本](../core/word_memory_card_game.md#native-shared-card-game)が所有する。本人回答により下の旧版 `electron_main.js`／`cloud_manager.js` はそのまま維持し、アカウント／saveの自動統合・移行はしない。Native実サービス／Steam実環境の成功を意味しない。
 
 - 2026-12-29：Nativeの公開ルール一覧・アカウントロビーは、既存の通常メールアカウントをmainで明示認証する接続を追加した。匿名のP2P待合せとは別の認可境界で、公開範囲・固定版・席本人／部外者制限と未配備のDB規則、現在のNative認証範囲は[カードゲーム正本](../core/word_memory_card_game.md#native-shared-card-game)が所有する。実アカウント間サービスの稼働確認済みとはしない。
