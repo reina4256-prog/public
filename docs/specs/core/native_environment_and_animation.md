@@ -43,7 +43,11 @@
 
 ### 全人物の歩行と仮表現
 
-2026-12-30・dragon修正候補受領（最新）：本人指定 `Gemini_Generated_Image_9ace9de1258d25d5.png` を初稿／Downloads非変更で `dragon-walk-gemini-revision-source.png` へcopy、SHA256 `ae5a944351ecb1b02efcb33237aece94b7c86fdb34af4510450d7e857f0681fb` 一致。1408×2816／各352角、`walk-art-dragon-0df4abf9` 静的／motion警告0、最下端322～341px。初稿・元参照／修正32コマを比較、白い体・青い目・金色の角／腹／翼は維持。腹／足の描き分けに変更はあるがleft/down_left、right/down_rightの顔／体の向きは依然近く、識別不足は解消扱いにしない。修正候補を保持し、方向・自然な周期／物理的接地・原参照縮尺の最終調整を残す。本編採用0。
+2026-12-30・adventurer初稿受領（最新）：本人指定 `Gemini_Generated_Image_244dc0934b01d1f3.png` をDownloads非変更で `adventurer-walk-gemini-source.png` へcopy、SHA256 `74ee59c293aae1527d6160ce6c172cd745f6ac6976c6b6b7d92139c65de7b3fb` 一致。1408×2816／各352角、`walk-art-adventurer-7594ab21` 静的／motion警告0、可視最下端337～346px。元512角参照／全32コマを実見し、顔／茶髪・羽付き帽子／革jacket・緑shirt／boots・大型backpackとrollを維持、8方向の描き分けを確認。横向き4コマ目の反対足の踏替えは読み取りにくく、自然な周期の最終確認を残す。静的／motion警告0だけで歩行完成としない。
+
+整列候補 `walk-prepared-adventurer-89303d31`／audit `walk-art-adventurer-f2c1bdea` は5,941,838→332,186bytes、128セル／画像下端111px・physicalFootAnchorVerified:false／approvedForGame:false。整列32コマと実captureも目視。独立preview `walk-preview-renderer-PTANjD` は32コマ位置／停止再開・動き軽減通過、errors0／外部通信・model・TTS・GPS0。既存Electron非推奨警告を保持、exit0。七言語16323・文書リンク／diff check・原本／candidate hashを照合。ゲーム／工具ソース変更なし、本編renderer／全回帰／工具テストは今回再実行せず。試遊discovery77pending／errors0・新実読／ackなし。比較PNGをガイドへ掲載、候補12姿・未生成builder／dealerの2姿、本編採用0。次のbuilder参照を実見し、元の白いヘルメット／作業服・頭身を保持する生成文 `builder-walk-generation-prompt.txt` を準備。全14姿の自然な周期／接地／縮尺・採否・全map renderer接続は残件で、保存／声／資格／Steam全保留と起動状態を保持する。
+
+2026-12-30・dragon修正候補受領（当時の記録）：本人指定 `Gemini_Generated_Image_9ace9de1258d25d5.png` を初稿／Downloads非変更で `dragon-walk-gemini-revision-source.png` へcopy、SHA256 `ae5a944351ecb1b02efcb33237aece94b7c86fdb34af4510450d7e857f0681fb` 一致。1408×2816／各352角、`walk-art-dragon-0df4abf9` 静的／motion警告0、最下端322～341px。初稿・元参照／修正32コマを比較、白い体・青い目・金色の角／腹／翼は維持。腹／足の描き分けに変更はあるがleft/down_left、right/down_rightの顔／体の向きは依然近く、識別不足は解消扱いにしない。修正候補を保持し、方向・自然な周期／物理的接地・原参照縮尺の最終調整を残す。本編採用0。
 
 整列候補 `walk-prepared-dragon-22614281`／audit `walk-art-dragon-fb24e834` は6,405,271→459,000bytes、128セル／画像下端111px、原本hash保持・physicalFootAnchorVerified:false／approvedForGame:false。全32コマの整列contactと実captureを目視。独立preview `walk-preview-renderer-8U75aJ` は32コマ位置・停止再開／動き軽減、errors0／外部通信・model・TTS・GPS0。既存Electron非推奨警告を保持、exit0。七言語16323／文書リンク／diff check成功。変更は比較PNGと文書のみ、ゲーム／工具ソース・本人起動状態／保存／声・全保留を保持、本編renderer／全回帰／工具テストは今回再実行せず。試遊discovery77pending／errors0・新実読／ackなし。初稿と修正版をガイドで比較できるようにし、未生成adventurer／builder／dealerの制作を先に進め、方向識別は全体調整の残件として追う。一人だけの接続で完成にせず、全14姿の採否／全map renderer接続は未完。
 
@@ -88,7 +92,7 @@ dragon整列候補は `walk-prepared-dragon-4f66a1c3`、audit `walk-art-dragon-1
 | bird | 修正候補で左右の踏出し・持上げを追加、初稿／元参照／全コマ・足元拡大比較済み。整列／自然な周期・採否未完 |
 | machine | 初稿と修正版32コマ・元参照／足元拡大を比較済み。左右の踏出し改善、反対足の識別・自然な周期／最終承認は残件。未採用 |
 | dragon | 初稿／修正候補32コマと元参照を比較、両候補の整列・独立preview検査済み。左右と手前斜めの識別不足は残件。自然な周期／物理的接地・採否未完 |
-| adventurer | 参照準備済み、未生成 |
+| adventurer | 初稿32コマ・元参照比較、整列／独立preview検査済み。顔／服・リュック／8方向を確認、横向きの反対足踏替え・自然な周期／接地・採否未完 |
 | builder | 参照準備済み、未生成 |
 | dealer | 参照準備済み、未生成 |
 
