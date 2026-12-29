@@ -1,5 +1,7 @@
 # ゲーム仕様書インデックス
 
+2026-12-29作業中：[iPhone用HTTPゲーム接続](core/word_memory_card_game.md#native-shared-card-game)へ独立保存・認証・実行前receiptと共通game session／会話UI・サーバー内裁定・Pro adapter／配布bundleを追加。通常公開と通常生成／保存／人物startの個別承認も共通化。外部配備先・Linux／Pro本人login・実account通し／実Safariは未確認、URL未発行。別API契約・課金変更なし。設定と起動は[README](../../services/native-browser/README.md)、最新実測はCURRENT／NEXT先頭。
+
 2026-12-29 11:23 JST：[公開ルール／ロビー](core/word_memory_card_game.md#native-shared-card-game)のDB規則を管理者ログイン後に配備・再読取照合し、既存全枝保持と実通常2accountの一覧取得（各0件）・未認証／匿名拒否を確認した。下の現配備未確認／新namespace未配備はこの確認前の状態。公開・参加・対戦の実通しとSteamサービス未配備は残る。
 
 2026-12-29最新：[Nativeの起動時アカウント・会話操作](core/word_memory_card_game.md#native-shared-card-game)が、途中login／メモリだけの接続・ボタン中心の通常手順を置換。新規開始の登録／既存接続とOS保護復元、`npm run start:word:native -- --account-debug`、会話の一覧／選択・個別承認を追加。本人回答で旧版Steamは維持し、Nativeの検証付き連携サービスは独立・未配備。DB現配備内容も管理権限不足で未確認。実測と残件はCURRENT／NEXT先頭、操作はPLAYER_GUIDE。下の同日通知はこの置換前の記録。

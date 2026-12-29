@@ -53,6 +53,14 @@ function setup(t, options = {}) {
     } });
     return { directory, responder, calls, finish(value, code = 0) { const child = calls.at(-1).child; child.stdout.write(JSON.stringify({ event: 'result', result: { status: 'SUCCESS', ...value } })+'\n'); child.exitCode = code; child.emit('close', code); } };
 }
+
+test('explicit external official binary requires an absolute path and exact SHA512 without changing the native default',async t=>{
+    const crypto=require('node:crypto'),binary=process.execPath,binarySha512=crypto.createHash('sha512').update(fs.readFileSync(binary)).digest('hex');
+    const s=setup(t,{binary,binarySha512});const pending=s.responder.reply(packet());assert.equal(s.calls[0].executable,binary);s.finish({response:'Verified.'});assert.equal((await pending).ok,true);s.responder.dispose();
+    for(const options of [{binary,binarySha512:'0'.repeat(128)},{binary:'relative-cli',binarySha512},{binary,binarySha512:''}]){
+        const bad=setup(t,options);assert.equal((await bad.responder.reply(packet())).error,'missing');assert.equal(bad.calls.length,0);bad.responder.dispose();
+    }
+});
 test('CLI capacity preface permits only supplied normal gathering preparations and keeps all other full-hand limits',async t=>{
     for(const kind of ['prepare','empty','ordinary','observation']){const s=setup(t,{protocol:{valid:()=>true,prompt:()=> 'actual protocol',maxLength:1000,decode:text=>({proposal:{reply:text}})}}),input=packet();
         if(kind==='observation')input.context={collection:{handFull:true}};else input.inventory={capacity:{wood:false,stone:false,flower:false,water:false},...(kind==='ordinary'?{}:{handling:{prepare:kind==='prepare'?[[1,0,1]]:[]}})};

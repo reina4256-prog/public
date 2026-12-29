@@ -1,5 +1,7 @@
 # 維持条件と保留の入口
 
+2026-12-29作業中：[iPhone接続](../specs/core/word_memory_card_game.md#native-shared-card-game)の認証／独立保存・重複防止／HTTPと共通game runtime／renderer・サーバー内裁定・既存Pro adapterを追加。残件は本人の外部配備先／HTTPS・永続volume・公式CLI／本人loginの設定、Linuxとこの用途の成立確認、実account通し・実Safari受入。公開URLなし。別API契約や課金変更は行わず、PC資格や本人世界をコピーしない。既存DB配備済みの事実・Steam未配備・全保留を維持する。
+
 2026-12-29 11:23 JST：公開DB規則の未配備は解消。現配備に新namespaceがないことを管理権限で確認し、既存全枝を保持して配備・再読取一致。実通常2accountの一覧取得・匿名／未認証拒否のみ実サービス確認済み。実公開・取込・参加から対戦までの通し、本人再試行、Steamサービス配備と実機は引き続き未確認。詳細は[shared正本](../specs/core/word_memory_card_game.md#native-shared-card-game)。下の現配備内容未確認は今回確認以前の状態。
 
 2026-12-29最新：[Native起動時アカウント・会話操作](../specs/core/word_memory_card_game.md#native-shared-card-game)を追加。登録／既存接続・OS保護復元、起動専用debug、途中login撤去、会話の個別承認が今回の実装範囲。旧版Steamは本人指示で維持。Nativeの検証付きSteamサービスは、実App ID／Publisher資格・Admin署名権限／HTTPS配備・Steam起動設定が未供給で未配備。DB管理情報403／未認証一覧401を再確認したが、現配備内容・実2アカウント認可は未確認。実モデル／TTS・外部回線／複数端末と本人受入は模擬成功から昇格しない。本人save／試遊と水筒・両コンパス・全保留・%SystemDrive%/を保持。実測はCURRENT。

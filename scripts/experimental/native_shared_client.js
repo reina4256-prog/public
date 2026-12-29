@@ -87,7 +87,14 @@ function createClient({getState,getFile,responder,style=()=>'',fetcher=fetch,pee
             if(op==='account-login'||op==='account-logout')throw Error('account');
             if(op==='catalog-rules'||op==='catalog-lobbies')return {ok:true,items:await catalog.list(op==='catalog-rules'?'rules':'lobbies')};
             if(op==='world-rules'){const c=state().game.casino;return {ok:true,items:c.commands.filter(e=>e.request.kind==='rules').map(e=>({contract:cards.CONTRACT,version:1,rule:[e.turn,e.request.text]}))};}
-            if(op==='publish-rule'){const available=state().game.casino.commands.find(e=>e.turn===arg.turn&&e.request.kind==='rules');if(!available)throw Error('rules-required');return {ok:true,publication:await catalog.publish({contract:cards.CONTRACT,version:1,rule:[available.turn,available.request.text]},{name:state().character.name,title:arg.title,description:arg.description})};}
+            if(op==='publish-rule'){const available=state().game.casino.commands.find(e=>e.turn===arg.turn&&e.request.kind==='rules');if(!available)throw Error('rules-required');
+                const rule=cards.readRule({contract:cards.CONTRACT,version:1,rule:[available.turn,available.request.text]}),uid=catalog.identity()?.uid;if(!uid)throw Error('account');
+                const data={uid,rule,name:state().character.name,title:arg.title,description:arg.description||''};
+                require('./native_shared_catalog').publication({id:randomUUID(),author:uid,...data,created:Date.now()});
+                if(current.publishRequest&&JSON.stringify(current.publishRequest.data)!==JSON.stringify(data))throw Error('stale');
+                if(!current.publishRequest){const n=copy(current);n.publishRequest={id:randomUUID(),data};save(n);}
+                const publication=await catalog.publish(rule,{...data,requestId:current.publishRequest.id});const n=copy(current);delete n.publishRequest;
+                try{save(n);}catch(_){return {ok:false,error:'save',publication,line:speak('publication-save')};}return {ok:true,publication};}
             if(op==='adopt-rule'){
                 if(current.remote||current.lobby||current.local&&!current.local.match?.b.result||Object.keys(pendingDrafts()).length)throw Error('busy');
                 const source=await catalog.getRule(arg.id);if(arg.expected&&JSON.stringify(source)!==JSON.stringify(arg.expected))throw Error('stale');if(!adoptRule)throw Error('input');

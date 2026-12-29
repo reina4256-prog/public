@@ -30,7 +30,7 @@ const rows=[
 ['今の進行を止めて','Stop the current activity','停止当前行动','Останови текущее действие','Detén la actividad actual','Pare a atividade atual','Stoppe den laufenden Vorgang'],
 ['カジノを出て','Leave the casino','从赌场出去','Выйди из казино','Salir del casino','Saia do cassino','Verlasse das Kasino'],
 ['新しいルールを作って','Create new rules','制定新规则','Создай новые правила','Crea reglas nuevas','Crie novas regras','Erstelle neue Regeln'],
-['思い出からカードを作って','Make cards from memories','用回忆创建卡牌','Создай карты из воспоминаний','Crea cartas con los recuerdos','Crie cartas a partir das memórias','Erstelle Karten aus Erinnerungen'],
+['思い出からカードを作って','Make cards from memories','用回忆创建卡牌','Создай карты из воспоминаний','Crea cartas con los recuerdos','Crie cartas a partir das memórias','Erzeuge Karten aus Erinnerungen'],
 ['デッキを組んで','Build a deck','组建牌组','Собери колоду','Construye un mazo','Monte um baralho','Stelle ein Deck zusammen'],
 ['{{0}}さんと新しく対戦をはじめて','Start a new match with {{0}}','与{{0}}开始新的对战','Начни новый бой с {{0}}','Empieza una nueva partida con {{0}}','Comece uma nova partida com {{0}}','Beginne eine neue Partie gegen {{0}}'],
 ['家を出て','Leave the house','从家里出去','Выйди из дома','Salir de casa','Saia de casa','Verlasse das Haus'],

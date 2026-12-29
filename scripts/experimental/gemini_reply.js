@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
-const { cliEntry, installed } = require('./antigravity_install');
+const { cliEntry, installed, verify } = require('./antigravity_install');
 const awareness = require('../../experimental_word_reply_awareness');
 const locales = ['ja', 'en', 'zh-CN', 'ru', 'es-ES', 'pt-BR', 'de'];
 function sessionSettings() {
@@ -92,7 +92,8 @@ function createResponder(directory, options = {}) {
         // Keep paid fallback disabled both when preparing and when actually sending.
         try { writeSettings(config); } catch (_) { return 'settings'; }
         if (!options.skipAuthCheck && !fs.existsSync(config.credential)) return 'login';
-        if (options.entry ? !fs.existsSync(options.entry) : !installed()) return 'missing';
+        if(options.binary){if(!path.isAbsolute(options.binary)||!/^[a-f0-9]{128}$/.test(options.binarySha512||'')||!verify(options.binary,options.binarySha512))return 'missing';}
+        else if (options.entry ? !fs.existsSync(options.entry) : !installed()) return 'missing';
         return null;
     }
     function createJob(started, prestarted) {
@@ -143,7 +144,7 @@ function createResponder(directory, options = {}) {
             if (model) args.push('--model', model);
             try {
                 mark('spawnRequested');
-                child = spawnChild(options.executable || (options.entry ? process.execPath : cliEntry), args, { cwd: config.cwd, env: config.env, windowsHide: true, shell: false, stdio: ['pipe','pipe','pipe'] });
+                child = spawnChild(options.binary || options.executable || (options.entry ? process.execPath : cliEntry), args, { cwd: config.cwd, env: config.env, windowsHide: true, shell: false, stdio: ['pipe','pipe','pipe'] });
                 child.on('spawn', () => mark('spawned'));
                 timer = setTimeout(() => job.finish({ ok: false, error: 'timeout' },'timeout'), options.idleTimeout || 120000);
                 timer.unref?.();

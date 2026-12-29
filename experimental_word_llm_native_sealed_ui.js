@@ -23,7 +23,7 @@
         const c=g.casino;host.hidden=!c?.inside||!c?.sealed?.length;if(host.hidden){finish(false);document.body.classList.remove('native-sealed-active');key='';return;}
         const list=c.sealed||[],m=list.at(-1);
         if(playback&&(playback.plan.match!==m.id||playback.plan.to!==m.log.length||playback.plan.locale!==window.GameI18n.language))finish(false);
-        const v=playback?playback.view:NativeSealed.view(m,'c');host.hidden=!visible(g);document.body.classList.toggle('native-sealed-active',!host.hidden);
+        const v=playback?playback.view:m.browserView||NativeSealed.view(m,'c');host.hidden=!visible(g);document.body.classList.toggle('native-sealed-active',!host.hidden);
         const stamp=JSON.stringify([list.length,m?.log.length,document.documentElement.lang,playback?.step,dismissed]);if(key===stamp)return;key=stamp;host.replaceChildren();
         const heading=node('header',host);heading.className='sealed-heading';node('h3',heading,t('sealed.board'));
         const help=node('details',heading);node('summary',help,t('対戦ルール'));node('p',help,t('sealed.conversation'));node('p',help,m.version>=2?m.rules:t('sealed.rules'));node('p',help,t(m.version>=2?'sealed.authoredTimings':'sealed.timings'));if(noticeKey){const notice=node('p',host,t(noticeKey));notice.id='native-sealed-status';notice.setAttribute('role','status');}

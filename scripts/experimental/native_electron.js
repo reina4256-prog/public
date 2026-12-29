@@ -6,7 +6,8 @@ const phoneConfig=require('./native_phone_mic_config');
 const suppliedPhoneConfig=phoneConfig.takeEnvironment(process.env);
 const core=require('../../experimental_word_llm_native_runtime');
 const {randomUUID}=require('node:crypto');
-const {createCurrentProfiles,createSession}=require('./native_store');
+const {createCurrentProfiles}=require('./native_store');
+const {createSession}=require('./native_card_approval');
 const directory=path.join(app.getPath('appData'),'AIPetGame-WordLearning-LLMNative');
 app.setPath('userData',directory);
 if(!app.requestSingleInstanceLock()){
@@ -44,6 +45,7 @@ else {
             'experimental_word_island_boot.js','experimental_word_island_navigation.js','data.js','island_shared.js','game_settings_core.js','experimental_word_llm_native_music.js',
             'view_renderer.js','localization_core.js','localization_catalog.js','locales/ja.json','locales/en.json','locales/zh-CN.json','locales/ru.json','locales/es-ES.json','locales/pt-BR.json','locales/de.json','experimental_word_llm_native_voice.js',
             'experimental_word_llm_native_voice_ui.js','experimental_word_llm_native_own_voice_ui.js','experimental_word_llm_native_phone_mic_ui.js','experimental_word_phone_mic_peer.js','scripts/experimental/native_phone_mic.js','scripts/experimental/native_phone_mic_config.js','experimental_word_llm_native_voice_design.js','scripts/experimental/native_voice_designs.js','scripts/experimental/native_voice.js','scripts/experimental/native_voice_replication.js','scripts/experimental/native_voice_routing.js','scripts/experimental/native_voice_credentials.js','scripts/experimental/native_voice_key.js',
+            'scripts/experimental/native_card_approval.js','scripts/experimental/native_card_approval_locales.js',
             'scripts/experimental/native_mentor.js','experimental_word_llm_native_mentor_ui.js','experimental_word_llm_native_mentor.css','experimental_word_master_window.js','experimental_word_master_window.css','experimental_word_llm_native_walk.js',
             'experimental_word_llm_native_calendar.js','experimental_word_llm_native_compass.js','experimental_word_llm_native_practice.js','scripts/experimental/native_practice.js']});
         const sessionId=randomUUID();let sequence=0;

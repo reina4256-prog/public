@@ -1,6 +1,18 @@
 # 次チャットの開始文
 
-## 現行：PCとiPhoneの実ゲーム接続を追加する（次チャットで実装、2026-12-29依頼）
+## 現行：HTTPゲーム接続を実装、外部配備・本人Pro・実Safariは残件（2026-12-29）
+
+元依頼はPC→iPhone別accountの固定rule取込・独立生成／承認・全人物戦とオンライン対戦までの実装／検証／文書／commit・通常push。本人はPC停止中も使える外部サービスを選択したがserver未用意。「同じProのGeminiは使えないか」が最新質問。API必須という前提は訂正し、別API契約・課金変更・実生成はしていない。公式外部login／headlessの本人用経路と共通Pro quotaを確認したが、この具体的ゲーム常駐用途・Linux／本人loginは未確認。公式interface許可とraw inference backend／枠共有の制限を混同しない。
+
+services/native-browserに暗号化資格／cookie・UID別独立world・Origin／CSRF・実行前receipt、共通native session／会話UI／声・server内peer裁定、本人／公開projection・Range asset、明示binary／SHA512のPro adapter・bundle／Docker雛形を追加。PC私用save／声・OS vault／CLI資格を参照／copyしない。単一process／replica、session32／receipt1000件・16MiBで停止、自動削除なし。任意外部URL／一般fs配信を公開しない。起動と全秘密設定、配備・本人login／実機手順は[README](../../services/native-browser/README.md)。**外部配備先・HTTPS／永続volume・CLI artifact／公式loginは未用意で、公開URLなし。Linux Docker・実account間通し・実iPhoneは未検証、依頼全体は未完了。**
+
+共通修正：会話「自分のルールを公開して」→実保存一覧→選択／原文と公開先確認→別個の返事、先行公開UUIDで確認保存失敗回復。通常cards／deck／人物startはnative_card_approvalが料金→一回だけ返事→有限検査済み候補全内容／全枠→別の保存承認。人物戦はさらに明示開始。容量予約・候補sidecar・停止／再読込・不明生成停止・保存失敗保持／既知提案の再検査とreceipt回復を接続。PC／browser全人物に適用。Germanカード例は追加alias Erzeuge Karten、従来認識／歴史解釈は変更しない。通常人物戦の進行中秘密もHTTP投影で除去する。
+
+最終検証：全登録163files／4291passを6VLOEK完了136files・3526pass＋OSo1NG残27files・765passで重複なし集計、fail／cancel／skip／todo／pending／未実行0。前者は外側30分timeoutで部分TAP不計上、後者の全check passed。raw running／incomplete・未分類30件／reading flagを保持し、50files・6依存群を手動照合してsource残0、単一snapshot成功とはしない。専用browser9／通常承認4、shared45・正しいaccount4／CLI23も通過。HTTP画面D5c7Xf24checks（21人物×locale＋active投影表示fixture3）、既存shared237／journey33／account12／同一PC RTC3人物が成功。最初の誤ったaccount引数は実行対象になっていなかったため正しいfileの4件を別runで確認した。七言語16271、構文／diff・文書file link欠損0、既存root anchor18件はHEAD由来。原失敗・依存別差分／source hashと発行はCURRENT、集計はcard-browser-discovery-2026-12-29/final-verification-aggregate.json。個人6filesはfresh観測から最終まで不変。配布bundle DsQUk1（388files／336public、最新guard同期・23JS照合）。GPU／network crash・RTC timeout・HTTP画像／reload工具不備と補修の失敗原本を保持し、実Firebase／Pro／TLS／iPhoneと混同しない。Linux Docker・Pro本人loginとこの用途の成立、外部RTC到達性・実accountの取込／対戦・実Safariは未確認、公開URLなし。Steam未配備・DB配備済み／公開0件・旧Steamを維持し、本番に架空データを補充しない。
+
+再discovery193sessions／79pending／errors0。ff1deace原13..14の入力・当時理解／reply・card-101提案を実読し14までhash ack、15..18他は未読。d640933b原2..3はresume packet（水筒full／水1／不在683秒）とlogin失敗／replyなしを実読、原1巨大metadata未読・ackなし。過去開始文を一括既読にしない。fresh本人6files hashとprocessは証拠card-browser-discovery-2026-12-29へ記録し、本人試遊／資格を操作しない。%SystemDrive%/非操作。水筒・交換済み両コンパス・全保留・既存UI方針を保持する。
+
+## 着手前の依頼：PCとiPhoneの実ゲーム接続を追加する（2026-12-29）
 
 本人は次チャットで、PCで公開したruleをiPhone Safariの別account・独立保存で取得し、会話での選択／自世界取込、独自card／全deck生成・本人の内容確認／保存承認、人物戦とPC対iPhoneのオンライン対戦まで試したい。閲覧専用ページだけでは依頼完了にならない。今回のturnではゲームcode／配備変更なし、将来仕様への合意記録だけ。既存NativeのElectron IPC／main・vault／disk保存と既存web serveのloopback制限から、現状iPhone用URLはない。ブラウザー認証／生成資格／独立永続保存・host裁定と秘密分離／HTTPS・配備を調査し、設計を左右する未決定点は該当code変更より先に質問する。PC本人saveのコピー・統合／操作やPCポートの無検討公開をしない。
 

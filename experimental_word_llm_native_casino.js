@@ -351,6 +351,9 @@
         // A complete current authoring request, not a physical-action wish. Never rewrite the saved input or quote.
         const s=kind==='rules'&&ruleWishes.some(pattern=>pattern.test(header))?'create rules':header;
         if(/[「」『』“”]|[?？]|しない|ないで|なくて|ません|とは|意味|できる|できます|したい|don't|do not|never|\bnot\b|не |不要|别|不用|não|nicht|\b(?:can|could|would|may|what|why|how)\b/u.test(s)||/^(?:はい|うん|yes|sí|sim|ja|да|对|是的)[。.!！\s]*$/u.test(s))return false;
+        // A new unambiguous German card alias. Keep historical "erstelle"
+        // recognition unchanged so saved original requests remain verifiable.
+        if(kind==='cards'&&/\berzeuge\b/u.test(s)&&/\bkarten?\b/u.test(s))return true;
         const personal=/専用|独自|personal|eigen|独立|专属|персональ|собствен|propio|personaliz|próprio|proprio/iu.test(s),prepare=/準備|作って|組んで|prepare|create|build|erstelle|bereite|创建|准备|создай|подготовь|prepara|crie|mont[ae]/iu.test(s);
         if(kind==='rival')return personal&&prepare&&!!PROFILE[challenged(s)];
         if(kind==='talk')return !!personas[challenged(s)]&&/話しかけて|会話して|お話して|話して|連絡先.*交換して|talk to|speak (?:to|with)|exchange.*contacts?|和.*交谈|跟.*说话|交换.*联系|поговори|обменяй.*контакт|habla con|intercambia.*contact|fale com|converse com|troque.*contat|sprich mit|tausche.*kontakt/iu.test(s);

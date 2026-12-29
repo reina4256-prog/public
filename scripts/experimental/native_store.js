@@ -81,7 +81,7 @@ function createProfiles(directory){
     }catch(_){return fail();}}
     return {load:()=>blocked?fail():store.load(),save:value=>blocked?fail():store.save(value),list,select,create,get file(){return store?.file;}};
 }
-function createSession({store,responder,mentorResponder=null,practiceResponder=null,resumeResponder=null,recoverMentor=null,speechStyle=()=>'',handCapacity=false,record=()=>{},clock=()=>performance.now(),wallClock=()=>Date.now(),islandFactory=()=>require('./native_island').createIsland(),sealedDecider=null}) {
+function createSession({store,responder,mentorResponder=null,practiceResponder=null,resumeResponder=null,recoverMentor=null,speechStyle=()=>'',handCapacity=false,record=()=>{},clock=()=>performance.now(),wallClock=()=>Date.now(),islandFactory=()=>require('./native_island').createIsland(),sealedDecider=null,reviewCard=null}) {
     const stylePacket=p=>{const style=speechStyle(state?.game?.origin.appearance);return typeof style==='string'&&style.trim()&&style.length<=300?{...p,speechStyle:style}:p;};
     const styled=r=>r?{reply:p=>r.reply(stylePacket(p)),prepare:()=>r.prepare?.()||{ok:true},cancel:()=>r.cancel?.(),dispose:()=>r.dispose?.()}:null;
     responder=styled(responder);mentorResponder=styled(mentorResponder);practiceResponder=styled(practiceResponder);resumeResponder=styled(resumeResponder);
@@ -233,7 +233,10 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         try {
             const result=await responder.reply(next.packet);
             const receivedMs=performance.now()-started;
-            const accepted=result.ok && core.validResult(result.proposal,next.packet);
+            let accepted=result.ok && core.validResult(result.proposal,next.packet),declined=false;
+            if(accepted&&reviewCard&&['cards','deck','rival','start'].includes(result.proposal.casino?.kind)){
+                declined=!await reviewCard({packet:next.packet,proposal:result.proposal,kind:'ordinary'});accepted=!declined;
+            }
             const updated=core.finish(state,next.packet.id,next.state.revision,accepted?result.proposal:null);
             if (!persist(updated,'completion',next.packet.id,accepted?result.proposal:null).ok) { blocked=true;return {ok:false,error:'save',state:copy()}; }
             state=updated;
@@ -242,7 +245,7 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
             if(accepted&&result.proposal.gather&&practice.current(state.game)?.id==='gather-'+next.packet.id&&practice.active(state.game)&&!practice.current(state.game).suspended)practiceArmed=true;
             if(accepted&&result.proposal.compass?.kind==='call'&&practice.current(state.game)?.id==='compass-'+next.packet.id)practiceArmed=true;
             if(accepted&&result.proposal.casino?.kind==='talk'&&practice.current(state.game)?.id==='indoor-'+next.packet.id)practiceArmed=true;
-            const error=accepted?null:(result.ok?'output':result.error || 'failed');
+            const error=accepted?null:declined?'cancelled':(result.ok?'output':result.error || 'failed');
             log('result',{id:next.packet.id,error,result:accepted?result.proposal:null,supplied:next.packet.memories.map(m=>m.sourceId),
                 ...(!accepted?{diagnostic:require('./gemini_reply').safeDiagnostic(result.diagnostic),validation:rejectedResult(result,next.packet)}:{}),
                 timing:{helper:result.timing||null,receivedMs,totalMs:performance.now()-started}});
@@ -321,7 +324,9 @@ function createSession({store,responder,mentorResponder=null,practiceResponder=n
         if(!persist(next.state,'input',p.id).ok)return {ok:false,error:'save'};
         state=next.state;busy=true;const ticket=resumeTicket;log('input',{packet:stylePacket(p),revision:state.revision});
         try{
-            const result=await responder.reply(p),accepted=ticket===resumeTicket&&result.ok&&sealedChat.proposal(result.proposal,m,preparation),r=accepted?result.proposal:null;
+            const result=await responder.reply(p);let accepted=ticket===resumeTicket&&result.ok&&sealedChat.proposal(result.proposal,m,preparation);
+            if(accepted&&reviewCard&&result.proposal.action?.kind==='start')accepted=await reviewCard({packet:p,proposal:result.proposal,kind:'sealed',preparation})&&ticket===resumeTicket;
+            const r=accepted?result.proposal:null;
             const ordinary=r?{reply:r.reply,interpretation:{kind:r.action?'request':'question',summary:r.summary},memories:[],references:[],terms:[],action:null,focus:null,confirmation:null}:null;
             const updated=core.finish(state,p.id,state.revision,ordinary);let presentation=null;
             if(r?.action&&r.action.kind!=='watch'){const match=sealedChat.advance(m,r.action,require('node:crypto').randomInt,preparation),list=updated.game.casino.sealed||(updated.game.casino.sealed=[]);

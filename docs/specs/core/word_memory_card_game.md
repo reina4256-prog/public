@@ -6,6 +6,14 @@
 
 ### 自作カードゲームの交換・LLMルーム対戦（2026-12-28）
 
+#### iPhone用HTTPゲーム接続（2026-12-29、外部配備・実機は未確認）
+
+本人はPC停止中も使える外部サービス方式を選択。`services/native-browser/` が既存catalogの通常game account・暗号化資格／HttpOnly cookie・Origin／CSRF・UID別新worldと、既存全人物session／通常会話UI・声・サーバー内Electron peer裁定を接続する。同じaccountを端末間で使えてもPC世界の移動／統合はしない。本人のPC save・既存声・OS vault／CLI資格を参照／コピーしない。固定method・明示asset map／Range・page世代と実行前receiptで境界を作り、相手手札／山札順／裁定checkpointを通常人物戦とオンライン双方でサーバーに留める。完了記録の既存開示契約は維持する。単一process／replica用。session32件・receipt1000件／16MiBで停止、自動削除なし。配布は依存allowlistから新bundleを生成する。起動／秘密設定と残件は[接続README](../../../services/native-browser/README.md)。
+
+生成は別APIを採用せず、公式非改変CLIの絶対path／SHA512指定・本人専用game account binding・server秘密を継承しないenv・超過credits無効／tool拒否・一要求ずつの既存Pro接続adapterを追加した。Pro枠はPCと共用。公式外部login／headless対応だけで、この具体的ゲーム常駐用途の成立やLinux／本人loginを確認済みとしない。本人設定・HTTPS配備先／永続volume・CLI artifactと公式loginは未用意。外部公開URL・実account間通し・実iPhoneは未確認で、依頼全体は未完了。iPhone音は本人タップで既存AudioContextを解放し、拒否時は次の操作を待つ。マイク新経路は未接続。後段の将来仕様は継続する。
+
+共通Native／browser sessionの通常カード・全deck・人物startは `native_card_approval` が料金／利用枠案内→今回だけの返事→既存有限検査後の原文／全枠候補→別個の保存承認を所有する。人物startは承認済候補の別保存後、さらに「この内容で対戦開始を承認する」を待つ。未承認は通常世界へ採用せず、通常候補sidecarとroom専用保存を混ぜない。容量予約・失敗候補保持・不明生成の非再実行・再読込後の明示採用時の既知提案再検査（生成なし）・receipt回復を行う。共通会話の「カードゲームのルールを公開したい」は実保存一覧→選択／原文・作者／題名・公開先確認→今回の「はい」で公開。公開UUIDを先行保存し、公開後の確認保存失敗も同版照合で回復する。人物の条件・原定義・人格／保存口調／声・戦略を保つ。Germanのカード依頼例はdeck依頼と曖昧にならない `Erzeuge Karten` を追加し、従来認識と過去入力の解釈を変更しない。
+
 #### 起動時アカウントと会話による操作（2026-12-29・今回の置換）
 
 **同日11:23 JST・公開DB規則の配備を確認**：本人の新規登録後に公開一覧が拒否されたため、管理ログイン後に現配備を読み戻した。`native_shared_v1` がなく、既存 `tcg_p2p_rooms` と既定拒否だけだった。既存全枝のJSON一致・退避とFirebaseのdry-run成功を確認して `database.rules.json` を当該DBだけへ配備し、再読取でrepositoryとの完全一致・既存全枝保持を確認した。実ネットワークで一時的な通常メールアカウント2件から、実catalogの100件queryによるrules／lobbies読取4件が成功（各0件）、匿名／未認証の両一覧拒否4件も成功。一時アカウント3件は削除済み、DBデータの書込0、本人の資格／セーブ／試遊は使用していない。公開設定未配備の残件はこの範囲で解消した。ルール公開・取込／席参加・双方準備／対戦の実アカウント間通し確認、本人環境での再試行、Steamサービスは未確認／未配備のまま。以下の未配備説明はSteamサービスについてである。
@@ -297,9 +305,15 @@
 
 ## 確定している将来仕様
 
-### iPhoneブラウザーからの取込・対戦（2026-12-29本人依頼、次チャットで実装）
+### iPhoneブラウザーからの取込・対戦（2026-12-29本人依頼、実装作業中）
 
-本人の端末はWindows PCとiPhone。閲覧だけの検証ページに限定せず、PCで実公開した固定ルールをiPhoneの別アカウント・独立保存で実取得し、会話による選択／取込、独自カード・全デッキ生成と本人承認、人物対戦およびPCとのオンライン対戦まで試せるブラウザー接続を求めている。今回のチャットでは実装を開始せず、次チャットの作業範囲として合意した。現NativeはElectron IPC／main・OS保護vault／ローカル保存を使い、既存web serveはloopbackのみなので、現状そのままiPhoneから遊べるURL／コマンドはない。既存の認証・保存・生成資格・料金／承認・有限host検査・秘密分離・再接続・全人物／七言語の契約を保ち、ブラウザー用の境界・保存先・配備方法を先に調査する。PCの本人セーブや秘密を公開ディレクトリへ置かず、自動コピー・統合しない。実装を左右する未決定事項はコード変更前に質問する。具体的なiPhone用URL／PC起動コマンド、必要な本人設定と実Safari受入の残件を示す。Steamサービスの実装・配備完了をこの依頼から推定しない。
+同日作業中の本人回答：外部サービスへ独立配備し、iPhone単独でも使う。配備先はまだ用意されていない。PCのメール登録ゲームaccountもiPhoneから扱えることを希望（保存世界の無断統合は承認しない）。生成サービスを別にする場合の料金を先に知りたいと質問し、続けてPCのProのGeminiを使えるか確認した。**別API採用・有料契約／実生成は未承認**。APIが必須だと決めず、本人専用・公式interfaceのPro接続が成立するかを先に確認する。
+
+料金の説明に使った2026-12-29の公式情報：[Proの共通利用枠と超過設定](https://antigravity.google/docs/plans/)、[公式CLIの外部本人login](https://antigravity.google/docs/install/)、[headless](https://antigravity.google/docs/cli/headless/)、[利用条件第6項](https://antigravity.google/terms/)。公式interfaceによる非改変runtime利用の許可と、raw inference backend化・資格の直接転用／複数利用者間pool等の制限を区別する。外部本人loginの手順の存在だけで、このゲームの外部常駐運用の適合・配備成功を認定しない。現PCコードのCLI導入はWindows x64固定であり、Linuxでの動作は未検証。PCの資格抽出／コピー、別APIへの自動切替えは行わない。
+
+別APIを選ぶ場合に説明した参考値は[Google料金表](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen)のHydrogen標準入力$1.50／出力（思考込み）$7.50／各100万tokens。無料枠は回数・データ利用条件が異なり、このゲームの完走を保証しない。入力5000／思考込み出力1000を100回という仮定なら文字$1.50で、実ゲーム見積りではなく声・税・serverを除く。外部serverは別料金で、[Railway Free](https://docs.railway.com/pricing/free-plan)は月$5相当の資源枠・0.5GB volume、枠消費時停止、[Hobby](https://docs.railway.com/pricing/plans)は月$5から超過分別。どちらも今回の配備先として確定／契約していない。無料API検証・Cloudflareの過去同意を新規の公開／課金同意へ拡張しない。
+
+本人の端末はWindows PCとiPhone。閲覧だけの検証ページに限定せず、PCで実公開した固定ルールをiPhoneの別アカウント・独立保存で実取得し、会話による選択／取込、独自カード・全デッキ生成と本人承認、人物対戦およびPCとのオンライン対戦まで試せるブラウザー接続を求めている。着手前の合意を今回の実装依頼で進めており、現在の到達点は[現行接続節](#native-shared-card-game)のHTTPゲーム実装まで（外部配備・実機は未確認）。現NativeはElectron IPC／main・OS保護vault／ローカル保存を使い、既存web serveはloopbackのみで、現状iPhoneから遊べるURL／コマンドはない。既存の認証・保存・生成資格・料金／承認・有限host検査・秘密分離・再接続・全人物／七言語の契約を保つ。PCの本人セーブや秘密を公開ディレクトリへ置かず、自動コピー・統合しない。実装を左右する未決定事項は該当コード変更前に質問する。実接続時には具体的なURL／起動コマンド、必要な本人設定と実Safari受入の残件を示す。Steamサービスの配備完了をこの依頼から推定しない。
 
 <a id="native-shared-card-game-agreement"></a>
 
