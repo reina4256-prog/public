@@ -2,17 +2,17 @@
 
 ## 現行：地域天気・四季タイル・全人物8方向素材（2026-12-30）
 
-**最新地点：beetle修正版受領、次はballoon。** 本人手動GeminiのDownloads/Gemini_Generated_Image_2258279c8ff975ed.pngを初稿非変更でverification-runs/beetle-walk-gemini-revision-source.pngへcopy・hash一致。SHA256 a359aa736db09593dc224b236cbe19b766f89c492f05c694da0b03ab0df6b3d3、1408×2816／各352角、walk-art-beetle-9371677aは静的／motion警告0。修正・初稿32コマと元参照を実見し、左右の横長・前傾が解消、顔・角・甲殻／橙の腹を確認。左右と斜めの識別／自然な周期・最下端318～335pxの整列は未完。本編採用0、比較をPLAYER_GUIDEへ追加。開始HEAD088ce49／origin/main、Electronなし・起動停止なし。
+**最新地点：balloon受領、次はbird。** 本人手動GeminiのDownloads/Gemini_Generated_Image_5d3ea387939e365e.pngを元非変更でverification-runs/balloon-walk-gemini-source.pngへcopy・hash一致。SHA256 a49e2ccb2a3b17b888f44a3d080aff2c3d5cd3366a21df62daf3abd594af84b5、1408×2816／各352角、walk-art-balloon-640aa10eは静的／motion警告0・各方向可視4種類。元参照と全32コマを実見し、丸い体形・黄／橙／緑と顔・8方向／交互の足を確認。最下端325～332pxの整列・実周期／採否・本編接続は未完、本編採用0。比較をPLAYER_GUIDEへ追加。開始HEADe4818a2／origin/main、Electronなし・起動停止なし。
 
 audit_walk_sheet.ps1に8方向別の可視コマ重複・隣接／下半身差分の参考値と警告を追加し、test_walk_sheet.ps1の模擬10ケースが通過（60249e08）。実5姿も再auditで静的／機械警告0だが、画素差は自然な足運びを証明せず、全人物本編採用0を保持。PS2構文・日記監査exit0・七言語16323成功はwalk-motion-validation-20261230/checks.json。ゲームJS変更なし、全回帰／本編rendererは再実行していない。文書整合後の関連commit／既存upstream通常push結果はCURRENTとGit履歴を確認する。対象外%SystemDrive%/とSteam等の全保留を維持。
 
 依頼は天気→季節chip→全人物8方向歩行、実装・模擬検証・文書・関連commit／既存upstream通常pushまで。Steam実機・権限／キー・配布公開を保留し、本人game起動停止・保存・声・画像・資格・全保留と対象外 `%SystemDrive%/` を保持。正本は[環境表示](../specs/core/native_environment_and_animation.md)、操作・四季／候補比較は[PLAYER_GUIDE](PLAYER_GUIDE.md)、実測・発行はCURRENT。
 
-専用歩行絵の本編採用0。全14姿中robot／seed／spirit／ghost／stone／magician／beetleの7姿に各32コマの初稿／候補がある。robot／seedは実Chromeの再生表示確認済み、robot／ghost横向きの動き・beetle左右と斜めの識別／自然な周期・全人物の接地整列／採否・本編接続は未完。原本hash／全14姿一覧は正本。周期の実Chrome確認はspirit／ghost／stone／magician／beetleでは未完。
+専用歩行絵の本編採用0。全14姿中robot／seed／spirit／ghost／stone／magician／beetle／balloonの8姿に各32コマの初稿／候補がある。robot／seedは実Chromeの再生表示確認済み、robot／ghost横向きの動き・beetle左右と斜めの識別／自然な周期・全人物の接地整列／採否・本編接続は未完。原本hash／全14姿一覧は正本。周期の実Chrome確認はspirit／ghost／stone／magician／beetle／balloonでは未完。
 
-今は本人がGeminiを操作し、こちらが参照／生成文を提示→保存先PNGを受領・検査する流れ。次はballoon参照walk-references-42195af7/balloon_walk_reference.png（黄／橙／緑の丸い体・小さな腕／橙の短い足）と生成文を提示する。前回のPC操作接続はnative pipe不在／browser host unavailable、今回は再試行せず復旧確認済みとしない。将来復旧時も古いwindowId2425326／座標を使わない。
+今は本人がGeminiを操作し、こちらが参照／生成文を提示→保存先PNGを受領・検査する流れ。次はbird参照walk-references-42195af7/bird_walk_reference.png（水色の丸い鳥・巻いた長い冠羽・橙のくちばし／足）と生成文を提示する。前回のPC操作接続はnative pipe不在／browser host unavailable、今回は再試行せず復旧確認済みとしない。将来復旧時も古いwindowId2425326／座標を使わない。
 
-未生成はballoon／bird／machine／dragon／adventurer／builder／dealerの7姿。beetleは修正候補まで受領。prepare_walk_references.ps1は原PNG非破壊、builder/dealerの既存crop下端29px超はcanvas同様clipとしてmanifestへ記録。audit_walk_sheet.ps1はcontact/report/単体preview、approvedForGame:falseを保持。素材の静的検査を全人物／全map接続・歩行周期・停止／再移動・性能／七言語の完成にしない。
+未生成はbird／machine／dragon／adventurer／builder／dealerの6姿。beetleは修正候補まで受領。prepare_walk_references.ps1は原PNG非破壊、builder/dealerの既存crop下端29px超はcanvas同様clipとしてmanifestへ記録。audit_walk_sheet.ps1はcontact/report/単体preview、approvedForGame:falseを保持。素材の静的検査を全人物／全map接続・歩行周期・停止／再移動・性能／七言語の完成にしない。
 
 天気は評価設定＋本人一回取得のみ、GPS0.1度丸め・15分制限／30分memory cache／2時間失効。拒否・通信失敗も継続し、暦／裁定・保存・LLM・声を変更しない。森はGeminiで新広葉樹の四季を生成・共通cropのforest四画像を導入、四季／実島・home・casinoを実見済み。既存仮stride／斜めshearは専用歩行絵の完成ではない。実GPS／API・Safari・商用条件、探索窓背景の季節・旧版全map／進化姿は未確認／未実装。
 
