@@ -2,6 +2,12 @@
 
 ## 現行：地域天気・四季タイル・8方向歩行（2026-12-29、検証中）
 
+最新素材作業：本人の「ロボット添付済み」後、CUA native getAppでChromeへ回復し、添付を実見してGemini会話a6de2725923443ddでロボット8方向×4コマを1回生成・通常download。原本robot-walk-gemini-source.png／SHA256 b11491fe84a1abf79f48bd75b7360b4906495d354e5d73f14b64f8ed6e174c68、1408×2816、各352角。全32コマを目視、透過／境界／空コマ／足元検査0問題。再生と採否は未完、他13姿は未生成、本編への新歩行絵採用0。次の画像タブがget_window_state→再接続get_windowともtimeout、無断の再起動／別モデル切替はしない。
+
+独立工具2本：prepare_walk_references.ps1が全14姿の軽量512角参照をwalk-references-42195af7へ作成（約78～250KB／枚）、全人物比較を実見。audit_walk_sheet.ps1がcontact／report／単体preview.htmlを作成、画素検査だけではapprovedにしない。最終robot検査／再生previewはwalk-art-robot-2e331aa0。工具の模擬6画像＋14参照で7項目成功（walk-tools-test-aea84dd7）、2PS構文・日記監査・七言語16323成功。元14PNG＋dungeon_renderのhash一致15file。今回ゲームJSなし、全Node／本編rendererは再実行せず前runと区別する。
+
+次の本人操作：新しいGemini画像タブへ `C:\Users\isaon\dev\game\public\docs\.local-history\verification-runs\walk-references-42195af7\seed_walk_reference.png` の手動添付を依頼済み。添付後の新鮮な画面を確認し、前ロボットと混ぜずseedの8方向×4コマ条件を入力して生成を続ける。再承認不要。Adobeは本人がlogin済みだが素材は透過済みで追加処理不要。下の「生成0／参照未送信」はこの作業前の停止記録。
+
 直近：本人がEscは重さによる一時停止と説明し再開依頼。既存Geminiの `field_2.png` 添付を実見し、広葉樹3本×四季2×2を1回生成・原本downloadした。`forest_{spring,summer,autumn,winter}.png` を共通crop／512×427／同じ足元で導入。森識別子・当たり判定は保持。原本SHA256／処理・対象は[表示正本](../specs/core/native_environment_and_animation.md)。透明PNGのRGBをviewerが灰色表示して一時誤認したがA=0を検査し訂正、Adobeはログイン画面までで処理不要。別サービス生成・課金・資格取得なし。
 
 本人依頼はSteam実機を保留し、1天気→2季節chip→3全人物歩行、模擬検証・文書・関連commit／既存origin/main通常push。後続で斜め4方向を追加指定。開始HEAD e4e4c33、対象外 `%SystemDrive%/` は保持。現在の実装・検証／発行結果はCURRENTを優先。正本は[Native環境表示](../specs/core/native_environment_and_animation.md)、操作はPLAYER_GUIDE。

@@ -43,6 +43,12 @@
 
 ### 全人物の歩行と仮表現
 
+2026-12-29素材制作の続き：本人添付のロボット原画をGeminiで実見し、会話 `a6de2725923443dd` へ8方向×4コマを1回依頼。原本 `Gemini_Generated_Image_deedd4845e603353.png` は1408×2816 RGBA、4列×8行の各セル352角、SHA256 `b11491fe84a1abf79f48bd75b7360b4906495d354e5d73f14b64f8ed6e174c68`。ローカル証拠へ保存し、全32コマをチェッカー背景へ並べて目視した。方向・顔／青と黄の配色は維持、透過・空コマ／境界・足元の静的検査は問題0、最下端は343～345px。コマ間の動きが小さい方向があるため、自然な周期の再生確認・採否は未完。**本編には未採用で、ロボットだけの完成でも全人物完成でもない。** 他13姿の新規画像は未生成。次のGemini画面取得／再接続が連続timeoutし、本人へ軽量seed参照の手動添付を依頼している。
+
+素材工具は `scripts/experimental/prepare_walk_references.ps1 -PoseFile <poses.json>` と `audit_walk_sheet.ps1 -Source <png> -Character <skin> [-Frames 4]`。前者は既存 `DUNGEON_SPRITES` の対象14姿×4方向の `{skin,poses:{down,left,up,right}}` 配列を受け取り、原PNGを変更せず各512角の参照・全人物比較・出所／crop／hash manifestをローカル証拠へ出す。今回のposes.jsonは当該辞書の対象定義だけから抽出した。builder／dealerは既存定義が元PNG下端より29px大きいため、canvas同様に可視sourceだけを切り、元の縮尺・余白を保ってmanifestへ記録する。ゲームの既存定義は修正しない。
+
+後者は3～5コマ×8方向の寸法／透過・空コマ／境界／同方向内の足元差を調べ、`contact.png`／`report.json`／外部通信のない単体 `preview.html`（左は静止、右は周期、停止／再生とOS動き軽減対応）を作る。画素検査だけでは方向・同一性・動きの自然さを認定せず、`approvedForGame:false` と手動確認必須を常に保持する。入力原本を上書きしない。再生プレビューのコマをゲームへ自動登録する機能はない。
+
 - 現行Nativeの本人11種族（robot, seed, spirit, ghost, stone, magician, beetle, balloon, bird, machine, dragon）と登場人物3人（adventurer, builder, dealer）の既存4方向 `DUNGEON_SPRITES`／`*_dungeon_walk.png` を再利用。現在のNative人物は[共有人物owner](word_memory_card_game.md)とwalk／casino.PEOPLEに従う。未解放職・王／隊長・旧版の進化系を追加解放しない。
 - 現在の画像は各方向1ポーズで、3～5枚の独立した歩行絵ではない。上体を保持し下部の左右を小さく交互に動かす手続き的strideを4phase（中立→左→中立→右）で描く。斜めは上下の既存cropを傾ける**仮表現**で、斜め専用画像ではない。人物の顔・服・配色を生成で取り替えず、画像追加なしで8方向の接続を検証する段階。専用画像完成とは扱わない。
 - 実際に更新された座標差分の角度から8方向を決め、移動距離5表示単位ごとにphaseを進める。描画フレーム数だけで歩かせない。180ms静止で中立、map変更／1秒以上間隔・大きなteleportでreset。render-onlyのMapへ保持し、world／saveの位置・経路・向き／collisionや停止条件を書き換えない。sleep／eatは既存アニメーションを保持。
@@ -60,7 +66,7 @@
 - 全登録163ファイル／4291件・41checkを通過。失敗／中断／skip／todo・pending／未実行0。原工具のincomplete（未分類16・reading未登録）は保持し、変更owner／依存・実読範囲の手動照合をローカル `environment-dependency-review.json` へ別記した。全回帰開始後の差分を専用17件・最終構文／七言語／rendererで補うため、単一snapshotとは扱わない。
 - 最終専用rendererは18項目、14姿×8方向×4phase、七言語、位置許可／拒否／位置不明／timeout・通信失敗の模擬、屋内外・設定復元／保存非改変。実島／home／casino・四季比較を実見。100frame×14姿の描画251ms（この環境の模擬測定）。実API／GPS／モデル／TTSの呼出0。PNG原本と切出画像の透過・寸法／共通足元を検査した。
 - 七言語16323・変更JS19ファイルの構文、素材準備PowerShellの構文／実処理を確認。HTTP bundleの400ファイル／public344と四季PNG／environment4moduleの同梱を確認。外部配備・本人gameの再起動・Steam実機は実施していない。
-- 歩行の専用画像はGeminiで参照添付を試みたが、Windows操作工具がファイル選択欄をcached app stateから解決できず、再観測・keyboardでも回復しなかった。参照未送信・歩行画像生成0。仮strideの448姿が見える検証を、専用歩行画像の完成とは扱わない。
+- 本人手動添付後にロボット候補1枚を生成・検査した。今回の工具検証は、正常・欠け／不透明背景／境界／足元差／不割切寸法の6模擬画像と全14参照の7項目通過。2本のPowerShell構文、日記監査、七言語16323を再確認。元14PNG＋描画定義のGit hash一致15ファイルを確認した。**今回ゲームJS・保存・声・設定は変更しておらず、全Node／ゲームrendererは再実行していない。** 直前の4291件・18項目成功は前節のrunの記録であり、今回の新規歩行絵の実機成功ではない。仮strideの448姿が見える検証も専用画像の完成とは扱わない。
 
 ## 確定している将来仕様
 
