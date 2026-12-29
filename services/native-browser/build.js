@@ -9,7 +9,7 @@ function build(){
     const html=fs.readFileSync(path.join(ROOT,'experimental_word_llm_native_island.html'),'utf8');
     for(const m of html.matchAll(/(?:src|href)="([^"?#]+)"/g))if(!m[1].startsWith('data:')){publicFiles.add(m[1]);add(m[1]);}
     add('experimental_word_llm_native_island.html');
-    for(const file of ['cloud_main.js','launch.js','browser-client.js'])add('services/native-browser/'+file);
+    for(const file of ['cloud_main.js','launch.js','browser-client.js','recover.js'])add('services/native-browser/'+file);
     for(const file of ['native_account.html','native_account.css','native_account_ui.js','native_shared_peer_worker.html','native_shared_peer_worker.js','native_shared_peer_preload.js'])add('scripts/experimental/'+file);
     for(const locale of ['ja','en','zh-CN','ru','es-ES','pt-BR','de'])add('locales/'+locale+'.json');
     // These are source-only dependencies read by the existing island factory.

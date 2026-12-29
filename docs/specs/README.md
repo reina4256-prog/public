@@ -1,5 +1,7 @@
 # ゲーム仕様書インデックス
 
+2026-12-29：[無料APIゲーム接続](core/word_windows_playtest_distribution.md#現在の実装仕様)は明示選択BROWSER_PROVIDER=gemini-free-apiで全人物共通protocolへ接続。Pro既定／声設定保持、write-ahead・同ID回収／unknown停止・候補の別保存承認を追加。設定／起動は[README](../../services/native-browser/README.md#無料apiを明示して使う設定)。外部配備／実API文脈・残数／実Safariは未確認、URLなし。下の「別API未実装」は今回以前。最新検証はCURRENT／NEXT。
+
 2026-12-29作業中：[iPhone用HTTPゲーム接続](core/word_memory_card_game.md#native-shared-card-game)へ独立保存・認証・実行前receiptと共通game session／会話UI・サーバー内裁定・Pro adapter／配布bundleを追加。通常公開と通常生成／保存／人物startの個別承認も共通化。外部配備先・Linux／Pro本人login・実account通し／実Safariは未確認、URL未発行。別API契約・課金変更なし。設定と起動は[README](../../services/native-browser/README.md)、最新実測はCURRENT／NEXT先頭。
 
 2026-12-29 11:23 JST：[公開ルール／ロビー](core/word_memory_card_game.md#native-shared-card-game)のDB規則を管理者ログイン後に配備・再読取照合し、既存全枝保持と実通常2accountの一覧取得（各0件）・未認証／匿名拒否を確認した。下の現配備未確認／新namespace未配備はこの確認前の状態。公開・参加・対戦の実通しとSteamサービス未配備は残る。

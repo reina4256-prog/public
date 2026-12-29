@@ -6,9 +6,17 @@
 
 ### 自作カードゲームの交換・LLMルーム対戦（2026-12-28）
 
+#### 無料Gemini APIの明示接続（2026-12-29）
+
+HTTP hostはBROWSER_PROVIDER=gemini-free-apiの明示時だけ固定Gemini 3.8 Flashへ接続する。省略時Pro／PC Nativeは維持。通常人物会話・mentor／practice／resume・通常候補／人物start・shared生成／owner-public判断の既存protocolへ共通responderを接続する。人格／口調／登場条件・独立原定義／全枠／戦略・保存声、ホスト裁定／秘密投影・固定rule出所／作者card非コピーは維持。資格／保持／制限は[配布正本](word_windows_playtest_distribution.md#現在の実装仕様)、設定・起動は[host README](../../../services/native-browser/README.md#無料apiを明示して使う設定)を参照する。
+
+暗号化write-ahead／ID後GET・結果保存／原子的backupを追加。重複は同じ要求だけ、ID不明は新規createを全hostで停止する。通常生成待ちの「はい」、ルームの同じ人物・revision・ruleの生成再確認では同packetの回収だけを行い、別保存承認を待つ。候補保存失敗は保持。料金／枠→今回生成承認→候補全内容→別保存→共有／開始承認、伏せ／反転・任意効果／罠待機、一手保存→既存声／演出→次手、停止・切断／明示再開・結果返却は維持。閲覧・取込・login・入室・再接続から生成せず、別世界／別人物・変更済み文脈へ遅延結果を適用しない。一般会話／進行中一手の遅延結果は保管・GET回収できても古いrevisionへ自動適用しない。
+
+模擬API／一時保存の検証は実APIの残数・実モデル裁定品質・実Safari成功を意味しない。外部配備先／URL・Linux／TLS／停止中の厳密な期限削除job・実account通し・実iPhoneは未確認。今回依頼が下記の直前時点の「別API採用未承認／未実装」をこの非公開接続範囲に限り更新する。
+
 #### iPhone用HTTPゲーム接続（2026-12-29、外部配備・実機は未確認）
 
-同日最新：本人は問い合わせを前提にしない無料APIテストを希望。既存の固定文検証・非保存のキー入力とPC音声用保護保存を[配布正本の監査節](word_windows_playtest_distribution.md#free-api-credential-audit)で再確認した。以下は既存Pro adapterの実装状態であり、無料APIへのゲーム接続・会話用資格保存は未実装。今回の監査で実生成・支払設定・キー保存／移転は行っていない。
+同日の直前監査：既存の固定文検証・非保存のキー入力とPC音声用保護保存を[配布正本の監査節](word_windows_playtest_distribution.md#free-api-credential-audit)で再確認した。当時未実装だった無料APIゲーム接続は上の明示方式を追加。以下は先行したHTTP共通基盤とPro方式の説明で、無料方式でも共通基盤を維持する。実生成・支払設定・PCキー保存／移転は行っていない。
 
 本人はPC停止中も使える外部サービス方式を選択。`services/native-browser/` が既存catalogの通常game account・暗号化資格／HttpOnly cookie・Origin／CSRF・UID別新worldと、既存全人物session／通常会話UI・声・サーバー内Electron peer裁定を接続する。同じaccountを端末間で使えてもPC世界の移動／統合はしない。本人のPC save・既存声・OS vault／CLI資格を参照／コピーしない。固定method・明示asset map／Range・page世代と実行前receiptで境界を作り、相手手札／山札順／裁定checkpointを通常人物戦とオンライン双方でサーバーに留める。完了記録の既存開示契約は維持する。単一process／replica用。session32件・receipt1000件／16MiBで停止、自動削除なし。配布は依存allowlistから新bundleを生成する。起動／秘密設定と残件は[接続README](../../../services/native-browser/README.md)。
 
@@ -308,6 +316,8 @@
 ## 確定している将来仕様
 
 ### iPhoneブラウザーからの取込・対戦（2026-12-29本人依頼、実装作業中）
+
+今回の無料API接続依頼で、非公開HTTP hostの生成接続は[現行節](#native-shared-card-game)の明示選択方式まで実装した。以下の「別API採用未承認」は直前の経緯で、今回の非公開実装を妨げる未決定事項ではない。外部配備／公開URL・実サービス通し／実Safariは引き続き将来の受入条件。
 
 同日後続の本人希望は、問い合わせを前提にしない無料APIのテスト。無料project／既存キーの画面確認後、既存検証経路と安全な保存先を監査した段階で、無料APIによる実ゲーム運用の成立や有料契約・実生成の承認へ拡張しない。下のPro用途先行確認はそれ以前の経緯として保持する。
 

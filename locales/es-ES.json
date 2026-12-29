@@ -16786,7 +16786,7 @@
   "対戦状態は両方の端末の専用領域に保存します。この子と通常画面には、その側に見える情報だけを伝えます。以前の招待コードを使う場合は、招待したい相手だけに渡してください。": "La partida se guarda por separado en ambos dispositivos. Tu compañero y la pantalla solo reciben su información visible. Si usas un código de invitación antiguo, dáselo solo al rival elegido.",
   "双方の準備ができました。この子が一手を考えるたびに料金・利用枠を使います。開始を確認してください。": "Ambos listos. Cada jugada que piense tu compañero consume un uso de pago. Confirma el inicio.",
   "この子が一手を考えるたびに料金・利用枠を使います。おまかせ中は一手ずつ続けます。切替えだけでは始めません。停止すると保存して待ちます。": "Cada jugada que piense tu compañero consume un uso de pago. El modo automático continúa jugada a jugada. Cambiar de modo no inicia nada. Detener guarda y espera.",
-  "shared.worldCost": "Crear cartas, mazos y pensar jugadas usa cupo de pago.",
+  "shared.worldCost": "Crear cartas, mazos y pensar jugadas usa los costes y el cupo de la conexión actual.",
   "この子が一手考えるごとに、料金・利用枠を使います。": "Pensar cada jugada consume un uso de pago.",
   "カード作成・デッキ作成・対戦判断は有料（利用枠使用）。": "Crear cartas, mazos y pensar jugadas usa cupo de pago.",
   "ゲームアカウントの接続を確認できないよ。オンラインの操作は止めて待つね。非Steam版の既存の世界は、専用のアカウント接続用起動から接続し直せるよ。Steam版はSteamとサービスの接続を確認して開き直してね。": "No confirmo la conexión de la cuenta. Las acciones en línea esperan. En mundos sin Steam, usa el inicio dedicado a conectar cuentas. En Steam, revisa Steam y el servicio y abre el juego de nuevo.",
@@ -16903,11 +16903,13 @@
   "この内容で対戦開始を承認する": "Apruebo iniciar la partida con este contenido",
   "cardApproval.startHelp": "Di «Apruebo iniciar la partida con este contenido» para empezar, o Cancelar. Aprobar el guardado no inicia la partida.",
   "対戦を始めるなら「この内容で対戦開始を承認する」、始めないなら「取り消し」と話しかけてね。保存の承認だけでは始めないよ。": "Di «Apruebo iniciar la partida con este contenido» para empezar, o Cancelar. Aprobar el guardado no inicia la partida.",
-  "cardApproval.uncertain": "No puedo confirmar si terminó la generación o se guardó su propuesta. No repetiré automáticamente. Revisa lo guardado y di Cancelar para abandonarla.",
+  "cardApproval.uncertain": "No puedo confirmar si terminó la generación o se guardó su propuesta. No repetiré automáticamente. Si esta conexión permite recuperar resultados, Sí consulta solo el mismo resultado. Guardarlo sigue necesitando otro permiso. Di Cancelar para abandonarla.",
   "この依頼の生成が終わったか、候補まで保存できたかを確認できないよ。自動では繰り返さないよ。保存状態を確認し、やめる場合は「取り消し」と話しかけてね。": "No puedo confirmar si terminó la generación o se guardó su propuesta. No repetiré automáticamente. Revisa lo guardado y di Cancelar para abandonarla.",
   "cardApproval.unsaved": "La propuesta está aquí, pero no pudo guardarse. Puede perderse al cerrar. No se adoptó, publicó ni inició partida.",
   "候補は今ここで確認できるけれど、候補の保存に失敗したよ。終了すると戻せない場合があるよ。まだ採用・公開・対戦開始はしていないよ。": "La propuesta está aquí, pero no pudo guardarse. Puede perderse al cerrar. No se adoptó, publicó ni inició partida.",
   "cardApproval.receiptFailed": "El mundo se guardó, pero no el recibo de aprobación. Repite la misma aprobación de guardado para recuperar solo el recibo. No se repetirá la generación ni el inicio.",
   "内容の世界保存は確認できたけれど、承認の確認記録を保存できなかったよ。同じ保存承認をもう一度伝えて、記録だけを確認し直してね。生成や対戦開始は繰り返さないよ。": "El mundo se guardó, pero no el recibo de aprobación. Repite la misma aprobación de guardado para recuperar solo el recibo. No se repetirá la generación ni el inicio.",
-  "保存するなら「{{0}}」、やめるなら「取り消し」と話しかけてね。「はい」だけでは保存しないよ。": "Di «{{0}}» para guardar, o Cancelar. Un Sí solo no guarda."
+  "保存するなら「{{0}}」、やめるなら「取り消し」と話しかけてね。「はい」だけでは保存しないよ。": "Di «{{0}}» para guardar, o Cancelar. Un Sí solo no guarda.",
+  "カード作成・デッキ作成・対戦判断には、今の接続先の料金・利用枠が適用されます。": "Crear cartas, mazos y pensar jugadas usa los costes y el cupo de la conexión actual.",
+  "この依頼の生成が終わったか、候補まで保存できたかを確認できないよ。自動では繰り返さないよ。結果を取り戻せる接続なら「はい」で同じ結果だけを確認するね。見つかった内容も保存の承認を別に待つよ。やめる場合は「取り消し」と話しかけてね。": "No puedo confirmar si terminó la generación o se guardó su propuesta. No repetiré automáticamente. Si esta conexión permite recuperar resultados, Sí consulta solo el mismo resultado. Guardarlo sigue necesitando otro permiso. Di Cancelar para abandonarla."
 }

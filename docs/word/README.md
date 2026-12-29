@@ -1,5 +1,7 @@
 # 新方式：普段読む入口
 
+2026-12-29：[無料API接続](../specs/core/word_windows_playtest_distribution.md#現在の実装仕様)をHTTP hostへ明示選択で追加。Pro既定と全人物・承認／保存／秘密／既存声を保持。設定と起動は[README](../../services/native-browser/README.md#無料apiを明示して使う設定)。外部配備先・実APIのゲーム文脈／実Safariは未確認。最新検証・発行はCURRENT／NEXT先頭。
+
 2026-12-29作業中：[iPhone用HTTPゲーム接続](../specs/core/word_memory_card_game.md#native-shared-card-game)は独立保存・認証・共通会話UI／session・サーバー内裁定・既存Pro adapterと配布bundleを接続。通常公開と通常生成／保存／人物start承認も全人物共通化。外部配備先・Linux／Pro本人login・実account通し・実Safariは未確認、公開URLなし。別API採用／課金変更はしていない。起動／本人設定は[README](../../services/native-browser/README.md)、検証はCURRENT／NEXT先頭、操作はPLAYER_GUIDE。
 
 2026-12-29 11:23 JST：[公開ルール／ロビー](../specs/core/word_memory_card_game.md#native-shared-card-game)のDB規則を配備・再読取照合。既存全枝保持・実通常2accountの一覧成功（各0件）・未認証／匿名拒否を確認。再登録不要、閉じた補助画面を同じ会話から再表示できる。公開・参加・対戦の実通し／Steamサービス配備は残る。下のDB未配備はこの確認前。

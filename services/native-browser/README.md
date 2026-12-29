@@ -1,5 +1,35 @@
 # Nativeゲームのブラウザー接続
 
+2026-12-29追加：`BROWSER_PROVIDER=gemini-free-api` を明示した場合だけ無料Gemini APIへ接続する。省略時Pro、既存PC Nativeの起動・保存・設定は維持。WindowsのブラウザーもこのHTTPゲームを使える。外部配備先／HTTPS URLは未用意で、PC停止中のiPhone利用は配備後。実APIのゲーム文脈・実Safariは未検証。
+
+## 無料APIを明示して使う設定
+
+配備先のsecret managerからhost processだけへ下記を注入する。キー本文をコマンド・設定file・Git・会話・生成入力・ログ・ブラウザー画面／storageへ書かない。既存word-playtest-feasibilityの無料Default Gemini Project所属を運用者が確認する。有料Tier 1のai-pet-gameや音声資格を流用しない。APIから無料所属／残数を証明する機能ではなく、確認flagで有料projectを無料化できない。
+
+| 設定 | 無料API方式の値・意味 |
+| --- | --- |
+| BROWSER_PROVIDER | `gemini-free-api`。省略または `pro` は従来のPro |
+| BROWSER_GEMINI_KEY | 無料projectの既存キーをsecret managerから注入。file保存しない |
+| BROWSER_GEMINI_FREE_PROJECT_CONFIRMED | `true`。運用者が無料project所属を確認したことを明示 |
+| BROWSER_DIRECTORY／BROWSER_STORAGE_KEY | 下記共通設定。本人PCの保存とは別の永続volumeと保護した暗号鍵 |
+| BROWSER_ORIGIN／BROWSER_OWNER_EMAILS／PORT | 下記共通設定。HTTPS originと本人ゲームaccount最大2件 |
+
+API方式ではPro binary／SHA512／loginは不要。WORD_GEMINI_MODELでは変更せず `gemini-3.8-flash` 固定。WORD_GEMINI_TTS_KEYは任意の別音声資格で、会話キーの代用にしない。未設定なら文字で進行し、保存声の置換／再作成なし。server secretはmainに取り込み、renderer／RTC／Pro子を作る前に環境から除く。
+
+repositoryで `node services/native-browser/build.js`。出力directory内で `npm install --omit=dev --no-audit --no-fund`。共通設定と上記secretを配備環境に設定後、そのbundle内で `node services/native-browser/launch.js`。Linux非Dockerは `xvfb-run -a node services/native-browser/launch.js`。下記TLS／永続volume／Electron sandboxを満たす単一process・replicaに限る。この作業では本人環境を起動・配備していない。本人がWindowsでloopback試験をする場合だけBROWSER_ORIGINを `http://127.0.0.1:4189` にし、同URLをPCブラウザーで開く。iPhoneからloopbackへは接続できない。
+
+### 制限と明示回収
+
+- 既存の全人物prompt／会話／カード／裁定protocolをそのまま使う。各要求は独立したbackground:true／store:true／stream:falseで、tools／任意URL／過去Interactionへの連結なし。料金／枠案内→今回承認→候補全内容→別保存→共有／開始承認を保持。閲覧・取込・login・入室・再接続では生成しない。
+- host全体のPOSTは最短60秒間隔・Pacific日20回、入力UTF-8最大200,000bytes。残数表示ではなく保守的なローカル上限。他用途の消費・project実上限は別。短い間隔でも保存停止となる。429／providerのquota失敗でその日の新規生成を停止し、課金・model／provider fallback・自動create再送なし。
+- BROWSER_DIRECTORY/free-apiの暗号化台帳へworld／protocol／packetのfingerprintと送信印を原子的に保存してから一度だけPOST。キー／prompt本文は台帳に保存しない。応答IDの保存後だけGETする。ID前の喪失はunknownでhost全体の新規生成を止め、別ID／account／翌日でも迂回しない。台帳削除／改名で再試行しない。1000件／4MiBで自動削除せず停止。
+- GET20秒以上、要求全体で120回／1日、一回の回収は最大9分。429は60秒以上待機してその回収を停止。404／期限切れ・failed／未完成は完成扱いにしない。停止／切断も同じIDを保持し、追加生成／発声しない。
+- 通常カード／deck／人物開始の生成待ちでは「はい」で同じ結果だけ照会する。原packet・現在の人物／世界／ルールを再検査し、候補の別保存、人物戦の別開始承認を待つ。ルームも同じ人物・世界の生成手順を明示再確認すると保存済み要求を照会し、追加生成回数を消費しない。候補保存失敗は保持する。
+- 運用者のGETのみ回収入口は、host停止中、同じsecret設定を注入したbundleで `node services/native-browser/recover.js`。OS listener排他で同時実行を拒否。表示は件数／状態だけ、ID／本文／資格なし。世界へ自動適用しない。一般会話／進行中一手の遅延結果を古いrevisionへ適用・再演する救済ではない。保存済みの進行／結果を確認して明示再開する。
+- 回収用結果payloadは別の暗号化fileに保存。候補の永続保存、または要求ごとの世界保存・HTTP receipt成功で受取確認し、中間payloadとbackup／tmpを削除する。他の同時要求・別accountの成功では受取確認しない。未確認は受付から24時間を期限に、稼働中30秒周期／次アクセス／次回起動で削除する。停止中の物理削除時刻は保証しない。本人が採用した世界保存／候補、重複抑止metadataは別に保持する。停止中も厳密な期限削除が必要なら配備先jobが必要で、未配備。Google側1日保持と無料データ利用は別条件。
+
+2026-12-29に[公式価格](https://aistudio.google.com/docs/pricing#gemini-3.8-flash)の無料入力／出力、[背景実行](https://aistudio.google.com/docs/background-execution)、[無料1日保持](https://aistudio.google.com/docs/interactions-overview#data-storage-retention)、[project単位の制限](https://aistudio.google.com/docs/rate-limits)を確認。[無料データ条件](https://aistudio.google.com/docs/terms#unpaid-services)では入力／出力が改善・人手レビュー対象になり得る。既存同意済みの18歳以上・日本国内・個人情報等を含めない非公開試遊に限る。実APIの残数・裁定品質・ゲーム完走／声継続は保証しない。
+
 2026-12-29：外部サービスへ独立配備するHTTPゲーム接続。既存の全人物session・会話UI・catalog・サーバー内Electron RTC／裁定を接続した。**外部配備・Linux Docker・Pro本人login・実アカウント間の通し・実iPhone Safariは未検証。公開URLは未発行で、依頼全体は未完了。**
 
 PCと同じ通常ゲームaccountを利用できるが、サーバーはUID別の新しい世界。PCのsave・声・OS vault・生成loginを参照／コピー／統合しない。単一process／単一replicaに限定する。
@@ -57,7 +87,9 @@ iPhoneではHTTPS入口→本人のゲームaccount→新しい世界として�
 
 ```powershell
 node --test tests/experimental_word_native_browser.test.js tests/experimental_word_native_card_approval.test.js
+node --test tests/experimental_word_native_gemini.test.js
 node scripts/experimental/smoke_native_browser.js <bundle-directory>/services/native-browser/public-manifest.json
+node scripts/experimental/smoke_native_browser.js --gemini-mock <bundle-directory>/services/native-browser/public-manifest.json
 ```
 
 Node／loopback HTTP／一時保存／非表示desktop Electronの模擬サービス検証と、実Firebase／Pro／外部TLS／実iPhoneを区別する。最終結果・途中失敗原本・未完はCURRENT／NEXT。

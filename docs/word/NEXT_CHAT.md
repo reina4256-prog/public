@@ -1,6 +1,14 @@
 # 次チャットの開始文
 
-## 最新確認：無料API検証経路・資格保存の監査（2026-12-29）
+## 現行：無料Gemini APIの明示接続を実装・模擬検証（2026-12-29）
+
+本人依頼は設計だけでなく実装・検証・文書・関連commitと既存upstream通常pushまで。BROWSER_PROVIDER=gemini-free-api時だけ固定gemini-3.8-flashへ共通responderで接続。Pro既定・PC Native／保存声・検証工具は保持。server secret資格、暗号化write-ahead／結果・ID後GET／unknown非再生成、全人物の通常候補とroom生成の明示回収→別保存／開始承認を追加した。配布正本の同意範囲を確認済みで、同意再要求・実キー取得／送信・課金変更・本人game起動なし。設定・正確なbuild／起動は[README](../../services/native-browser/README.md#無料apiを明示して使う設定)、操作は[PLAYER_GUIDE](PLAYER_GUIDE.md)。下の無料API「未実装」は今回以前の監査記録。
+
+全登録163files／4291pass・全34check成功、pending／未実行0。raw incompleteの静的7件とreadingは別のdependency-review.jsonで実読と検証を照合しremaining0、原summaryは維持。新API15＋既存browser／approval13＝28pass、最終分類／ACK3pass、shared結合69pass、probe工具51pass、HTTP最終renderer QI0Rwwの全人物×七言語／候補・秘密投影24checks／errorsとmissing0、journey33、14JS構文／七言語16271を確認。後続ACK・料金欄差分は専用検証で補足し単一snapshotとはしない。失敗原本・証拠入口・発行結果はCURRENT／Git履歴を参照。
+
+受取確認は候補の永続保存または当該要求の世界保存／HTTP receipt成功から行い、中間payload／backupを削除する。同時閲覧／別accountからのACK流用なし、未確認最大24時間。外部配備先・URL／Linux／TLS／実account通し・実APIのゲーム文脈／残数・実Safariは未確認。停止中の厳密な24時間削除は配備先jobが必要。一般会話／一手の遅延結果は古いrevisionへ自動適用しない。試遊再discovery193／79pending／error0、ff1deace原15..16のinput／理解／reply・card-102を実読し16までhash ack。17..18他は未読。本人6fileのfresh hash／初期process・本編2255 complete／A35 B30 pending falseをread-only確認し、起動／停止／再接続・%SystemDrive%/非操作。
+
+## 直前の確認：無料API検証経路・資格保存の監査（2026-12-29）
 
 本人はPro用途の問い合わせを前提にしない無料APIテストを希望し、無料Default Gemini Project／既存word-playtest-feasibilityキーの画面を提示。今回の依頼は既存経路と安全な保存先の確認だけ。コード／設定変更・課金・実送信・キー再取得／保存・本人game操作はなし。下のPro主体の接続は既存実装で、無料APIへ切替済みではない。
 

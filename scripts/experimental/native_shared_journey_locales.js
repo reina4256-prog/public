@@ -1,7 +1,7 @@
 'use strict';
 // ja, en, zh-CN, ru, es-ES, pt-BR, de
 module.exports={
-'shared.worldCost':['カード作成・デッキ作成・対戦判断は有料（利用枠使用）。','Card/deck creation and move decisions use paid allowance.','创作卡牌、牌组及思考行动均消耗收费额度。','Создание карт/колод и решения тратят платный лимит.','Crear cartas, mazos y pensar jugadas usa cupo de pago.','Criar cartas, baralhos e pensar jogadas usa limite pago.','Karten, Decks, Zugideen: kostenpflichtiges Kontingent.'],
+'shared.worldCost':['カード作成・デッキ作成・対戦判断には、今の接続先の料金・利用枠が適用されます。','Card/deck creation and move decisions use the current connection’s costs and allowance.','创作卡牌、牌组及思考行动适用当前连接的费用与额度。','К созданию карт, колод и решениям применяются оплата и лимиты текущего подключения.','Crear cartas, mazos y pensar jugadas usa los costes y el cupo de la conexión actual.','Criar cartas, baralhos e pensar jogadas usa os custos e a cota da conexão atual.','Für Karten, Decks und Zugentscheidungen gelten Kosten und Kontingente der aktuellen Verbindung.'],
 'shared.profileFoundation':['最初の基礎知識：{{0}}','Initial basic knowledge: {{0}}','初始基础知识：{{0}}','Начальные базовые знания: {{0}}','Conocimientos básicos iniciales: {{0}}','Conhecimentos básicos iniciais: {{0}}','Anfängliches Grundwissen: {{0}}'],
 'shared.profileLife':['最初の暮らしの知識：{{0}}','Initial everyday knowledge: {{0}}','初始生活知识：{{0}}','Начальные бытовые знания: {{0}}','Conocimientos cotidianos iniciales: {{0}}','Conhecimentos cotidianos iniciais: {{0}}','Anfängliches Alltagswissen: {{0}}'],
 'shared.profileSpeech':['最初の表現：{{0}}','Initial expression: {{0}}','初始表达方式：{{0}}','Начальное выражение: {{0}}','Expresión inicial: {{0}}','Expressão inicial: {{0}}','Anfänglicher Ausdruck: {{0}}'],

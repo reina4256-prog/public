@@ -42,13 +42,27 @@ function createClient({getState,getFile,responder,style=()=>'',fetcher=fetch,pee
         if(current.remote||current.local&&!current.local.match?.b.result)throw Error('busy');
         const s=state(),rule=load().rule;if(!rule)throw Error('rules-required');
         const key=person||'companion';if(pendingDrafts()[key])throw Error('candidate-wait');
-        const packet=cards.generationPacket(s,rule,{person,style:style(s.game.origin.appearance)});previewTicket=null;
+        let packet=cards.generationPacket(s,rule,{person,style:style(s.game.origin.appearance)});previewTicket=null;
         if(!current.worldId){const n=copy(current);n.worldId=randomUUID();save(n);}
-        const result=await call(packet,{retain:true});if(!result.ok)throw Error(result.error||'generation');
+        let result;
+        if(responder.supportsRecovery){
+            const pending=load().apiRecovery;
+            if(pending){
+                if(pending.person!==person||pending.revision!==s.revision||JSON.stringify(pending.rule)!==JSON.stringify(rule))throw Error('stale');
+                packet=pending.packet;result=await responder.recover(packet);
+            }else{
+                const n=copy(current);n.apiRecovery={packet:copy(packet),person,revision:s.revision,rule:copy(rule)};save(n);
+                result=await call(packet,{retain:true});
+            }
+        }else result=await call(packet,{retain:true});
+        if(!result.ok){
+            if(responder.supportsRecovery&&!result.pending){const n=copy(current);delete n.apiRecovery;save(n);}
+            throw Error(result.error||'generation');
+        }
         if(state().revision!==s.revision)throw Error('stale');
         const profile=cards.generatedProfile(s,rule,result.proposal,{person,style:person?'':style(s.game.origin.appearance)});
         const draft={id:randomUUID(),status:'candidate',rule:copy(rule),profile,provenance:{kind:'shared-generated-v1',world:current.worldId,character:copy(profile.identity),person,request:packet.id,revision:s.revision},revision:s.revision};
-        drafts[key]=draft;const n=copy(current);n.pending=false;n.drafts=pendingDrafts();save(n);
+        drafts[key]=draft;const n=copy(current);n.pending=false;delete n.apiRecovery;n.drafts=pendingDrafts();save(n);responder.ack?.(packet);
         return {candidate:copy(draft),preview:copy(profile),approval:draft.id};
     }
     function approveCandidate(id){

@@ -22,14 +22,26 @@ else{
             const accounts=require('../../services/native-browser/accounts').createAccounts({directory:privateRoot,key,origin,catalogFactory:o=>require('./native_shared_catalog').createCatalog({...o,fetcher}),allowedEmails:['Host@example.test']});
             const store=require('./native_store').createCurrentProfiles(accounts.world('Host')),state=f.savedWorld(person);assert.ok(store.save(state).ok);
             const casino=require('../../experimental_word_llm_native_casino');
-            server=require('../../services/native-browser/http').createServer({directory:privateRoot,key,origin,accounts,assets:require('../../services/native-browser/assets').createAssets(root,manifest),runtimeFactory:a=>require('../../services/native-browser/runtime').createRuntime({...a,key,sessionOptions:{clock:()=>0,wallClock:()=>state.game.casino.now+10},responderFactory:()=>({cancel(){},dispose(){},async reply(p){
+            let apiFactory=null,packet=null,apiClock=Date.now();
+            const model={cancel(){},dispose(){},async reply(p){
                 calls++;if(!p.casino)throw Error('Unexpected generation on browse or restore');const v=casino.unpackSupply(p.casino)||p.casino;
                 return {ok:true,proposal:{reply:'Candidate',interpretation:{kind:'request',summary:'Cards'},memories:[],references:[],terms:[],action:null,focus:null,confirmation:null,casino:{kind:'cards',quote:p.input,cards:[['card-'+v.nextCard,v.album[0][0],'Browser candidate','0','[unit]攻撃力1300／防御力1100。']]}}};
-            }})})});
+            }};
+            if(process.argv.includes('--gemini-mock'))apiFactory=require('../../services/native-browser/gemini').createGeminiFactory({directory:path.join(privateRoot,'mock-free-api'),key,apiKey:'synthetic-renderer-key',freeProjectConfirmed:true,clock:()=>apiClock,sleep:async ms=>{apiClock+=ms;},fetcher:async(_url,opt)=>{
+                if(opt.method==='POST')return Response.json({id:'synthetic-renderer-result',status:'in_progress'});
+                const result=await model.reply(packet);return Response.json({id:'synthetic-renderer-result',status:'completed',steps:[{type:'model_output',content:[{type:'text',text:JSON.stringify(result.proposal)}]}]});
+            }});
+            const responderFactory=(protocol,scope)=>{if(!apiFactory)return model;const api=apiFactory(protocol,scope);return {...api,reply:p=>{packet=p;return api.reply(p);}};};
+            if(apiFactory)responderFactory.withReceipt=apiFactory.withReceipt;
+            server=require('../../services/native-browser/http').createServer({directory:privateRoot,key,origin,accounts,assets:require('../../services/native-browser/assets').createAssets(root,manifest),runtimeFactory:a=>require('../../services/native-browser/runtime').createRuntime({...a,key,sessionOptions:{clock:()=>0,wallClock:()=>state.game.casino.now+10},responderFactory})});
             await new Promise(r=>server.listen(port,'127.0.0.1',r));
             window=new BrowserWindow({show:false,width:755,height:850,webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,partition:'browser-smoke-'+person}});window.webContents.setBackgroundThrottling(false);
+            const pendingImages=new Set();
+            window.webContents.session.webRequest.onBeforeRequest((d,done)=>{if(d.resourceType==='image'&&d.url.startsWith(origin))pendingImages.add(d.id);done({});});
             window.webContents.on('console-message',(_event,level,message)=>{if(level>=3)errors.push({step,message});});
-            window.webContents.session.webRequest.onCompleted(d=>{if(d.statusCode>=400&&d.url.startsWith(origin)&&!d.url.endsWith('/api/session'))missing.push({step,url:d.url,status:d.statusCode});});
+            window.webContents.session.webRequest.onCompleted(d=>{pendingImages.delete(d.id);if(d.statusCode>=400&&d.url.startsWith(origin)&&!d.url.endsWith('/api/session'))missing.push({step,url:d.url,status:d.statusCode});});
+            window.webContents.session.webRequest.onErrorOccurred(d=>{pendingImages.delete(d.id);if(d.resourceType==='image'&&d.url.startsWith(origin))errors.push({step,message:'Image request failed: '+d.error});});
+            async function settleImages(){for(;;){await until(()=>pendingImages.size===0);await sleep(250);if(pendingImages.size===0)return;}}
             step=person+'/login';await window.loadURL(origin+'/account');await until(()=>evaluate('!document.querySelector("form").hidden'));
             await evaluate('document.getElementById("email").value="Host@example.test";document.getElementById("password").value="fixture";document.getElementById("login").click();true');
             await until(()=>evaluate('location.pathname==="/"&&!!window.NativeSharedUI&&document.readyState==="complete"'));
@@ -37,9 +49,10 @@ else{
             await enter();assert.equal(calls,0);
             for(const locale of ['ja','en','zh-CN','ru','es-ES','pt-BR','de']){
                 step=person+'/'+locale+'/publication';const words=require('../../locales/'+locale+'.json');
-                const changed=await evaluate('nativeMemory.setLocale('+JSON.stringify(locale)+')');assert.ok(changed.ok);
+                const changed=await evaluate('document.getElementById("locale").value='+JSON.stringify(locale)+';document.getElementById("locale").onchange().then(()=>nativeMemory.load())');assert.ok(changed.ok);
                 await evaluate('GameI18n.setLanguage('+JSON.stringify(locale)+');NativeSharedUI.open('+JSON.stringify(changed.state)+',()=>{},'+JSON.stringify(words['talk.command.publish'])+').then(()=>true)');
                 await until(()=>evaluate('!!document.querySelector(".shared-conversation input")&&!NativeSharedUI.busy'));
+                await until(()=>evaluate('document.getElementById("native-card-generation-note")?.textContent==='+JSON.stringify(words['shared.worldCost'])));
                 const say=async input=>{await until(()=>evaluate('!NativeSharedUI.busy'));await evaluate('(()=>{const f=document.querySelector(".shared-conversation");f.querySelector("input").value='+JSON.stringify(input)+';f.requestSubmit();})()');await until(()=>evaluate('!NativeSharedUI.busy'));};
                 await say(words['talk.choose']+' 1');assert.ok((await evaluate('document.querySelector(".shared-output").textContent')).includes(words['talk.publishConfirm'].split('{{0}}')[0]));
                 assert.equal(Object.keys(service.data.rules||{}).length,checks.filter(c=>c.person===person).length);
@@ -53,19 +66,19 @@ else{
             const compose=async input=>{await until(()=>evaluate('!document.getElementById("send").disabled'));await evaluate('document.getElementById("input").value='+JSON.stringify(input)+';document.getElementById("compose").requestSubmit();true');await until(()=>evaluate('!document.getElementById("send").disabled&&document.getElementById("input").value===""'));};
             await compose('Create cards');assert.equal(calls,0);await compose('Yes');assert.equal(calls,1);
             assert.ok((await evaluate('document.getElementById("native-card-failure-panel").textContent')).includes('Browser candidate'));
-            await evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');await sleep(100);
+            await evaluate('document.getElementById("native-card-failure-panel").scrollTop=0;new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');await sleep(500);
             const form=await evaluate('(()=>{const r=document.getElementById("send").getBoundingClientRect();return {bottom:r.bottom,height:innerHeight};})()');assert.ok(form.bottom<=form.height,JSON.stringify(form));
             fs.writeFileSync(path.join(directory,person+'-candidate-390.png'),(await window.webContents.capturePage()).toPNG());
             await compose(require('../../locales/en.json')['talk.command.save']);assert.equal(calls,1);
-            step=person+'/reload';const reloaded=new Promise(resolve=>window.webContents.once('did-finish-load',resolve));window.reload();await reloaded;await until(()=>evaluate('location.pathname==="/"&&!!window.NativeSharedUI&&document.readyState==="complete"'));await enter();assert.equal(calls,1);
+            step=person+'/reload';await settleImages();const reloaded=new Promise(resolve=>window.webContents.once('did-finish-load',resolve));window.reload();await reloaded;await until(()=>evaluate('location.pathname==="/"&&!!window.NativeSharedUI&&document.readyState==="complete"'));await enter();assert.equal(calls,1);
             step=person+'/owner-projection';const match=require('../../experimental_word_llm_native_sealed').create(1,n=>n-1);match.source={rival:{person}};
             const projected=require('../../services/native-browser/projection').projectState({game:{casino:{inside:true,sealed:[match]}}}).game;
             const board=await evaluate('(()=>{NativeSealedUI.render('+JSON.stringify(projected)+');return {owner:document.querySelectorAll("#native-sealed-table [data-zone=hand] .sealed-card").length,hidden:document.querySelectorAll("#native-sealed-table .sealed-hidden-hand span").length};})()');assert.ok(board.owner>0&&board.hidden>0,JSON.stringify(board));assert.equal(calls,1);
             checks.push({person,event:'active referee fixture renders from owner/public projection only; no private match sent'});
-            assert.equal(Object.keys(service.data.rules).length,7);window.destroy();await new Promise(r=>server.close(r));server=null;
+            assert.equal(Object.keys(service.data.rules).length,7);await settleImages();window.destroy();await new Promise(r=>server.close(r));server=null;await apiFactory?.close();
         }
         // A first unauthenticated session check is expected; all asset/game failures are retained.
         assert.deepEqual(missing,[]);assert.deepEqual(errors.filter(e=>!e.message.includes('401 (Unauthorized)')),[]);
-        fs.writeFileSync(path.join(directory,'summary.json'),JSON.stringify({checks,errors,missing,environment:'Hidden desktop Electron over actual loopback HTTP without preload; mocked Firebase and generator; no iPhone, TLS, live service or Pro login'},null,2));console.log(JSON.stringify({directory,checks:checks.length}));clearTimeout(timer);app.exit(0);
+        fs.writeFileSync(path.join(directory,'summary.json'),JSON.stringify({checks,errors,missing,geminiAdapter:process.argv.includes('--gemini-mock'),environment:'Hidden desktop Electron over actual loopback HTTP without preload; mocked Firebase and generator; no iPhone, TLS, live service or Pro login'},null,2));console.log(JSON.stringify({directory,checks:checks.length}));clearTimeout(timer);app.exit(0);
     }).catch(error=>{fs.writeFileSync(path.join(directory,'summary.json'),JSON.stringify({checks,errors,missing,step,error:error.stack},null,2));console.error(directory,step,error);server?.close();clearTimeout(timer);app.exit(1);});
 }

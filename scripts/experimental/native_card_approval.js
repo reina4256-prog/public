@@ -7,8 +7,14 @@ const {createStore}=require('./native_shared_store');
 const copy=v=>structuredClone(v),hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 function createSession(options){
     let disk=null,receiptDisk=null,lastReceipt=null,file=null,entry=null,hold=null,running=null,signal=null,replay=null,staging=false;
-    const original=options.responder;
-    const responder={reply:p=>replay?Promise.resolve({ok:true,proposal:copy(replay)}):original.reply(p),prepare:()=>original.prepare?.()||{ok:true},cancel:()=>original.cancel?.(),dispose:()=>original.dispose?.()};
+    const original=options.responder;let lastPacket=null;
+    const responder={reply:p=>{
+        if(replay)return Promise.resolve({ok:true,proposal:copy(replay)});
+        lastPacket=p;
+        // Retain the exact approved context for explicit GET-only recovery.
+        if(original.supportsRecovery&&entry?.phase==='generating')try{save({...entry,packet:copy(p)});}catch(_){return Promise.resolve({ok:false,error:'save'});}
+        return original.reply(p);
+    },prepare:()=>original.prepare?.()||{ok:true},cancel:()=>original.cancel?.(),dispose:()=>original.dispose?.()};
     const session=require('./native_store').createSession({...options,responder,reviewCard:review});
     function select(){const target=path.join(path.dirname(options.store.file),'native-card-approval-v1.json');if(file!==target){const nextDisk=createStore(target,v=>v===null||v.version===1&&['fee','generating','candidate','saved','adopting'].includes(v.phase)&&typeof v.input==='string'&&typeof v.context==='string'&&typeof v.locale==='string');const r=nextDisk.load();if(!r.ok)throw Error('save');
         const nextReceipt=createStore(path.join(path.dirname(target),'native-card-approval-receipt-v1.json'),v=>v?.version===1&&Number.isSafeInteger(v.turn)&&Number.isSafeInteger(v.revision));const prior=nextReceipt.load();if(!prior.ok)throw Error('save');file=target;disk=nextDisk;entry=r.value;receiptDisk=nextReceipt;lastReceipt=prior.value;}return entry;}
@@ -40,7 +46,7 @@ function createSession(options){
     async function review(value){
         if(replay)return true;
         const state=session.load().state;entry={version:1,phase:'candidate',input:entry.input,locale:entry.locale,feeContext:entry.context,context:context(state),...copy(value)};
-        let persisted=true;try{save(entry);}catch(_){persisted=false;}
+        let persisted=true;try{save(entry);original.ack?.(entry.packet);}catch(_){persisted=false;}
         const decision=new Promise(resolve=>{hold=resolve;});signal?.(response(state,persisted?null:t(state,'cardApproval.unsaved')));signal=null;return decision;
     }
     function release(accept){const resolve=hold;hold=null;resolve?.(accept);}
@@ -63,7 +69,18 @@ function createSession(options){
                 const completed=running.then(result=>{if(!hold){signal=null;try{if(entry?.phase==='generating'&&result.ok){remember(result.state||state);save(null);}}catch(_){};}return result;});
                 const result=await Promise.race([offered,completed]);staging=false;return result;
             }
-            if(entry.phase==='generating'||staging)return response(state);
+            if(entry.phase==='generating'||staging){
+                if(!staging&&yes&&entry.packet&&original.recover){
+                    if(entry.context!==context(state))return response(state,t(state,'talk.changed'));
+                    const result=await original.recover(entry.packet);if(!result.ok)return response(state);
+                    const sealed=entry.packet.kind==='sealed-intent';
+                    const preparation=sealed?require('../../experimental_word_llm_native_sealed').authored.readiness(state.game.casino,casino.challenged(entry.input)):null;
+                    const valid=sealed?require('./native_sealed_chat').proposal(result.proposal,state.game.casino.sealed?.at(-1),preparation):core.validResult(result.proposal,entry.packet);
+                    if(!valid)return response(state);
+                    try{save({...entry,phase:'candidate',proposal:copy(result.proposal),kind:sealed?'sealed':'ordinary',...(sealed?{preparation}:{}),reservation:undefined});original.ack?.(entry.packet);}catch(_){return response(state,t(state,'shared.reason.save'));}
+                }
+                return response(state);
+            }
             if(approve&&startCandidate(entry)&&entry.phase==='candidate'){try{save({...entry,phase:'saved'});}catch(_){return response(state,t(state,'shared.reason.save'));}return response(state);}
             if((approve&&!startCandidate(entry))||(start&&entry.phase==='saved')||entry.phase==='adopting'&&(approve||start)){
                 const prior=entry;
@@ -89,7 +106,7 @@ function createSession(options){
             note();
             try{save({version:1,phase:'fee',input,locale,context:context(state)});}catch(_){return {ok:false,error:'save',state};}return response(state);
         }
-        return session.submit(input,locale,expectation);
+        const result=await session.submit(input,locale,expectation);if(result.ok&&lastPacket)original.ack?.(lastPacket);return result;
     }
     return {...session,load:loaded,submit,sealedAction:request=>request?.action?.kind==='start'?{ok:false,error:'input'}:session.sealedAction(request),warmup:()=>{try{select();return entry?{ok:true}:session.warmup();}catch(_){return {ok:false,error:'save'};}},resumeReport:()=>{const r=loaded();return !r.ok||r.cardReview?Promise.resolve(r):session.resumeReport();},
         cancel(){release(false);session.cancel();},dispose(){release(false);session.dispose();},get cardApprovalPending(){select();return !!entry;}};

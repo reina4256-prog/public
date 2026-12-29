@@ -1,5 +1,7 @@
 # 維持条件と保留の入口
 
+2026-12-29：[無料Gemini APIの明示接続](../specs/core/word_windows_playtest_distribution.md#現在の実装仕様)を非公開実装。既定Pro・PC Native・本人資格／保存声と全保留は保持。外部配備先／HTTPS・永続volume／secret manager・停止中の厳密な24時間期限削除job、Linux／実API文脈・残数／実account通し・実Safariは未確認。URLなし、無料で全ゲーム完走を保証しない。設定・起動・GETのみ回収は[README](../../services/native-browser/README.md#無料apiを明示して使う設定)。
+
 2026-12-29作業中：[iPhone接続](../specs/core/word_memory_card_game.md#native-shared-card-game)の認証／独立保存・重複防止／HTTPと共通game runtime／renderer・サーバー内裁定・既存Pro adapterを追加。残件は本人の外部配備先／HTTPS・永続volume・公式CLI／本人loginの設定、Linuxとこの用途の成立確認、実account通し・実Safari受入。公開URLなし。別API契約や課金変更は行わず、PC資格や本人世界をコピーしない。既存DB配備済みの事実・Steam未配備・全保留を維持する。
 
 2026-12-29 11:23 JST：公開DB規則の未配備は解消。現配備に新namespaceがないことを管理権限で確認し、既存全枝を保持して配備・再読取一致。実通常2accountの一覧取得・匿名／未認証拒否のみ実サービス確認済み。実公開・取込・参加から対戦までの通し、本人再試行、Steamサービス配備と実機は引き続き未確認。詳細は[shared正本](../specs/core/word_memory_card_game.md#native-shared-card-game)。下の現配備内容未確認は今回確認以前の状態。

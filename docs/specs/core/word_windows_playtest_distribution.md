@@ -4,6 +4,16 @@
 
 ## 現在の実装仕様
 
+### 無料APIのゲーム会話接続（2026-12-29、非公開実装）
+
+本人の今回実装依頼でservices/native-browser/gemini.jsを追加。BROWSER_PROVIDER=gemini-free-apiの明示選択だけで固定Gemini 3.8 FlashのInteractions背景実行へ接続する。既定Pro／PC Native・検証工具は維持。旧unknownと成功済みprobeの再送なし。設定・正確なbuild／起動・GETのみ回収は[host README](../../../services/native-browser/README.md#無料apiを明示して使う設定)を参照。人物別会話／候補／裁定と通常世界・ルーム別保存は[カード正本](word_memory_card_game.md#native-shared-card-game)を参照する。
+
+資格は無料Default Gemini Project所属を確認した運用者のserver secretだけ。音声用vault／WORD_GEMINI_TTS_KEY、有料ai-pet-gameは流用しない。確認flagはAPIによる課金状態／残数証明ではない。送信前の暗号化台帳、world／protocol／packet hash、ID永続化後GET、unknownの新規生成全停止、暗号化結果／原子的backupを実装。POST60秒間隔／Pacific日20回、GET20秒以上／最大120回／1日、1000件／4MiBで停止。課金有効化・model／provider fallback・自動POST再送なし。無料枠でゲーム全体が完走する保証ではない。
+
+通常候補の明示「はい」とルームの同じ生成依頼の明示再確認で、同packetの結果だけを回収して検査し、別保存承認を待つ。host停止中のrecover.jsもGETのみで自動適用なし。一般会話／一手の遅延結果を古いrevisionへ適用しない。私用中間payloadは候補の永続保存または当該要求の世界保存・HTTP receipt成功で受取確認し、backup／tmp含め削除する。非同期の要求別ACK集合で別account／同時閲覧の成功を流用しない。未確認は受付から24時間を期限に稼働中30秒周期／アクセス／次起動で削除、重複抑止metadataは残す。停止中の物理削除時刻は保証しないため、外部の厳密な期限削除jobは別の未配備条件。D1／公開汎用中継・複数replicaへ昇格した実装ではない。
+
+2026-12-29に[公式価格](https://aistudio.google.com/docs/pricing#gemini-3.8-flash)の無料対象、[API形式／無料1日保持](https://aistudio.google.com/docs/interactions-overview#data-storage-retention)、[背景実行](https://aistudio.google.com/docs/background-execution)のmodel対応とApi-Revision 2026-05-20、[project別制限](https://aistudio.google.com/docs/rate-limits)、[無料データ利用条件](https://aistudio.google.com/docs/terms#unpaid-services)を確認。下記に記録済みの実ゲーム文脈・保持への同意範囲で非公開実装し、再同意・実キー取得／実API送信・配備・課金変更は行わない。模擬・実サービス・実Safariは区別し、最新検証はCURRENT／NEXT先頭。下の監査節は実装前時点の記録。
+
 <a id="free-api-credential-audit"></a>
 
 ### 無料API経路と資格保存の再確認（2026-12-29、読取監査）

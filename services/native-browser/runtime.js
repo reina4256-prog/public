@@ -12,11 +12,12 @@ const core=require('../../experimental_word_llm_native_runtime');
 function createRuntime({directory,catalog,key,responderFactory,peerFactory,voiceKey='',voiceFactory=createVoice,sessionOptions={}}){
     const store=createCurrentProfiles(directory),receipts=createOperations(path.join(directory,'browser-operations.bin'),key);let shared,voice,setupSpecies=null,page=null;
     const world=()=>createHash('sha256').update(store.file).digest('hex');
-    const session=createSession({...sessionOptions,store,responder:responderFactory(require('../../scripts/experimental/native_sealed_chat').protocol(core.protocol)),
-        mentorResponder:responderFactory(require('../../scripts/experimental/native_mentor').protocol),practiceResponder:responderFactory(require('../../scripts/experimental/native_practice').protocol),resumeResponder:responderFactory(require('../../scripts/experimental/native_resume').protocol),
+    const responder=protocol=>responderFactory(protocol,()=>store.file);
+    const session=createSession({...sessionOptions,store,responder:responder(require('../../scripts/experimental/native_sealed_chat').protocol(core.protocol)),
+        mentorResponder:responder(require('../../scripts/experimental/native_mentor').protocol),practiceResponder:responder(require('../../scripts/experimental/native_practice').protocol),resumeResponder:responder(require('../../scripts/experimental/native_resume').protocol),
         handCapacity:true,speechStyle:species=>voice?.speechStyle(species)||'',sealedDecider:{reply:p=>shared.decide(p),cancel:()=>shared?.cancelDecision(),explain:r=>shared.explain(r)}});
     voice=voiceFactory({directory,session,key:()=>voiceKey});
-    shared=createClient({getState:()=>session.load().state,getFile:()=>store.file,catalog,responder:responderFactory(require('../../scripts/experimental/native_shared_cards').protocol),style:s=>voice.speechStyle(s),peerFactory,adoptRule:r=>session.adoptSharedRule(r)});
+    shared=createClient({getState:()=>session.load().state,getFile:()=>store.file,catalog,responder:responder(require('../../scripts/experimental/native_shared_cards').protocol),style:s=>voice.speechStyle(s),peerFactory,adoptRule:r=>session.adoptSharedRule(r)});
     session.sharedLine=id=>shared.line(id);session.sharedPlaybackLine=(id,index)=>shared.playbackLine(id,index);
     const cancel=()=>{session.cancel();voice.cancel();shared.cancelDecision();};
     function attach(value){if(!/^[a-f0-9-]{36}$/.test(value))throw Error('input');if(page!==value){cancel();page=value;setupSpecies=null;}return {ok:true};}
@@ -65,6 +66,6 @@ function createRuntime({directory,catalog,key,responderFactory,peerFactory,voice
         }
         return result;
     }
-    return {invoke,attach,disconnect(){cancel();},dispose(){cancel();shared.dispose();session.dispose();voice.dispose();}};
+    return {invoke:(...args)=>responderFactory.withReceipt?responderFactory.withReceipt(()=>invoke(...args)):invoke(...args),attach,disconnect(){cancel();},dispose(){cancel();shared.dispose();session.dispose();voice.dispose();}};
 }
 module.exports={createRuntime};
