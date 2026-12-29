@@ -43,6 +43,10 @@
 
 ### 全人物の歩行と仮表現
 
+2026-12-30・dragon初稿受領（最新）：本人指定 `Gemini_Generated_Image_8ec2ffb941b786e1.png` を元非変更で `dragon-walk-gemini-source.png` へcopy、SHA256 `2c6c1094757373634c84e19f458399cc8be303013285a422cc1764a28eea6a31` 一致。1408×2816／各352角、`walk-art-dragon-2f806c49` は静的／motion警告0。元参照／全32コマを比較し白い体・青い目・金色の角／腹／翼と足の踏出しを確認。ただしleftとdown_left、rightとdown_rightの体／顔の向きが近く、8方向の識別が不十分。真横と手前斜めの描き分け修正が必要で、本編採用しない。原本の可視最下端は327～341pxで異なり、尾と物理的足の接地も手動確認を残す。
+
+dragon整列候補は `walk-prepared-dragon-4f66a1c3`、audit `walk-art-dragon-1d1a7822`、6,380,229→434,584bytes。既定128セル／画像最下端111px・原本hash保持・physicalFootAnchorVerified:false／approvedForGame:false。原本／整列後の全32コマと実preview captureを目視。独立preview `walk-preview-renderer-NpfXjJ` は32コマ位置・停止再開／動き軽減、errors0／外部通信・model・TTS・GPS0。既存Electron console-messageの非推奨警告を保持、検証exit0。PowerShell5にないConvertTo-Json -AsArrayでindex作成だけ一度失敗し、results配列へ修正して既存工具を再実行、ゲーム／工具ソースは非変更。七言語16323・文書リンク／diff checkとhash照合を実施し、本編renderer／全回帰／工具テストの再実行はしない。候補は計11姿、未生成adventurer／builder／dealerの3姿。本編採用0。修正文はローカル `dragon-walk-direction-revision-prompt.txt`、初稿を上書きせず全4列×8行の修正版を受領する。
+
 2026-12-30・machine修正版と離席中の独立検証：本人指定 `Gemini_Generated_Image_85ff799fa460eae7.png` を元非変更で `machine-walk-gemini-revision-source.png` へ保存、SHA256 `f323a37f13b32f5cd453fb9eab2ed5cc212d2d1c1d5b357000bcc65c41d0604e` 一致。`walk-art-machine-7f5ca170` は静的／motion警告0。元参照・全32コマ・原寸足元を比較し左右の踏出し／持上げ改善を確認。ただし2／4コマの反対足の識別・自然な周期の最終承認は未完。初稿を保持し、修正版と10姿の整列候補比較をPLAYER_GUIDEへ掲載。本編採用0、残4姿（dragon／adventurer／builder／dealer）は未生成。以下の日付付き受領経緯は当時の記録であり、現在の候補数はこの段落と一覧を優先する。
 
 素材整列工具 `powershell -NoProfile -File scripts/experimental/prepare_walk_sheet.ps1 -Source <png> -Character <skin> [-Frames 4] [-CellSize 128]` を追加。全14ID・3～5コマ対応。原本を上書きせず、シート全体に共通の倍率／NearestNeighborを使い、元セル中央のXを維持する。αが非0の最下端を既定128セルの111pxへ合わせ、余白とhashを検査。色／αを塗り直さず、縮小後の下端欠落は整数平行移動で補正。尾・杖等の最下端は物理的な足ではないため `physicalFootAnchorVerified:false`、`approvedForGame:false` を固定し、自動で本編へ登録しない。人物間の原参照縮尺・自然な周期・物理的接地の手動調整は残件。
@@ -79,7 +83,7 @@
 | balloon | 手動生成の候補32コマを受領・元参照と全コマ比較／静的検査済み。整列／周期・採否未完 |
 | bird | 修正候補で左右の踏出し・持上げを追加、初稿／元参照／全コマ・足元拡大比較済み。整列／自然な周期・採否未完 |
 | machine | 初稿と修正版32コマ・元参照／足元拡大を比較済み。左右の踏出し改善、反対足の識別・自然な周期／最終承認は残件。未採用 |
-| dragon | 参照準備済み、未生成 |
+| dragon | 初稿32コマと元参照を比較／整列候補・独立preview検査済み。左右と手前斜めの向きが近く修正必要。自然な周期／物理的接地・採否未完 |
 | adventurer | 参照準備済み、未生成 |
 | builder | 参照準備済み、未生成 |
 | dealer | 参照準備済み、未生成 |
