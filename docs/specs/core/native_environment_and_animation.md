@@ -43,6 +43,14 @@
 
 ### 全人物の歩行と仮表現
 
+2026-12-30・machine修正版と離席中の独立検証：本人指定 `Gemini_Generated_Image_85ff799fa460eae7.png` を元非変更で `machine-walk-gemini-revision-source.png` へ保存、SHA256 `f323a37f13b32f5cd453fb9eab2ed5cc212d2d1c1d5b357000bcc65c41d0604e` 一致。`walk-art-machine-7f5ca170` は静的／motion警告0。元参照・全32コマ・原寸足元を比較し左右の踏出し／持上げ改善を確認。ただし2／4コマの反対足の識別・自然な周期の最終承認は未完。初稿を保持し、修正版と10姿の整列候補比較をPLAYER_GUIDEへ掲載。本編採用0、残4姿（dragon／adventurer／builder／dealer）は未生成。以下の日付付き受領経緯は当時の記録であり、現在の候補数はこの段落と一覧を優先する。
+
+素材整列工具 `powershell -NoProfile -File scripts/experimental/prepare_walk_sheet.ps1 -Source <png> -Character <skin> [-Frames 4] [-CellSize 128]` を追加。全14ID・3～5コマ対応。原本を上書きせず、シート全体に共通の倍率／NearestNeighborを使い、元セル中央のXを維持する。αが非0の最下端を既定128セルの111pxへ合わせ、余白とhashを検査。色／αを塗り直さず、縮小後の下端欠落は整数平行移動で補正。尾・杖等の最下端は物理的な足ではないため `physicalFootAnchorVerified:false`、`approvedForGame:false` を固定し、自動で本編へ登録しない。人物間の原参照縮尺・自然な周期・物理的接地の手動調整は残件。
+
+出力はローカル `verification-runs/walk-prepared-<skin>-<id>/candidate.png` とmanifest（出所hash／共通倍率／各セル境界／平行移動／監査先）。`test_prepare_walk_sheet.ps1` は14ID・3～5コマ・薄いα16縁・原本hash・8方向と非承認保持、破損4種拒否の計18ケースを検証。`node scripts/experimental/smoke_walk_art.js --index <prepared-index.json>` は独立した非表示Electronで監査previewのみを表示し、本編を読み込まない。引数は `{character,directory}` 配列、または同要素を含むresults。専用一時profile／権限拒否／外部通信拒否／180秒watchdog、各方向のCSSコマ位置・静止枠・Pause再開・prefers-reduced-motionを検査し、画像とreportを保存する。コマseekとページ操作検査は再読込で分離し、手動WAAPI状態を混ぜない。
+
+今回の成功証拠：`walk-prepare-tests-a17433e8` 18通過、`walk-preview-renderer-wiLUaK` 模擬14シート440コマ位置、`walk-preview-renderer-nA4Vwd` 実10シート320コマ位置、双方errors0／外部通信・model・TTS・GPS0。実10姿の全32コマ整列contactと一覧、machineの実captureを目視確認。`walk-prepared-batch-ddfa7472/index.json` は52,813,172→3,876,270 bytes、各512×1024／decoded2,097,152bytes。これは素材容量であり本編FPSの測定ではない。`walk-preparation-validation-20261230/checks.json` はPS2構文・JS構文・日記監査・七言語16323成功。初回GPU helper起動失敗、空ページCDP timeout、seek残留でPause／reduced失敗した各runも保持し、修正後成功と区別。ゲームコード変更なし、本編renderer・実サービス／GPSは再検証していない。追加依存planが新工具3本を未分類としたため全Node回帰を実行し、`word-verification-9gNdir` は163files／4291pass・27checks通過、未実行0。raw summaryは工具3本reviewRequiredのためincomplete、reading:not_recordedを保持。工具全ソースの手動依存照合は `walk-preparation-validation-20261230/dependency-review.json` へ別記し、不明な工具依存0。ブラウザー操作はnative pipe不在／host unavailableで新生成不可、別モデル・課金へ切替なし。
+
 2026-12-30・machine初稿受領：本人手動Geminiの `Gemini_Generated_Image_4f496c84455976a4.png` を元非変更で `machine-walk-gemini-source.png` へcopy・hash一致。SHA256 `87e8866e6f10c43cb4aa4e6ef5a5ae44ab69998c5942f6b93d1f165b31850cbb`、1408×2816／各352角、`walk-art-machine-6dbf4ab5` は静的指摘0・motion警告0。元参照／全32コマと原寸左右足元 `side-feet.png` を実見し、真鍮色・丸い頭／レンズ・胸パネル／黒い関節・後ろの巻き鍵を確認。ただしleftの1／2／4コマは足がほぼ同位置、rightも4コマ目が中立姿勢に戻り交互の反対足踏出しが不足。左右の足位置を明確な4段階へ修正依頼し、本編へ採用しない。最下端330～339pxの88%接地整列・自然な周期／最終採否・全renderer接続も未完。初稿と比較を保持しPLAYER_GUIDEへ掲載。実Gemini画面／会話ID・モデル／残枠は本人PNG受領のため今回未確認。
 
 2026-12-30・bird修正版受領：本人手動Geminiの `Gemini_Generated_Image_311b5052be28756c.png` を初稿／Downloads非変更で `bird-walk-gemini-revision-source.png` へcopy・hash一致。SHA256 `8ea2744a5c754123555ac598bbdc0310d23683e87ca2800822b72ed8219da726`、1408×2816／各352角。`walk-art-bird-00d6dea7` は静的指摘0・motion警告0。修正／初稿の32コマ・元参照と双方の原寸 `side-feet.png` を実見し、左右の足の踏出し・前後差・持上げが加わったこと、冠羽／羽模様・水色の体・橙のくちばし／足を確認。他6方向も比較。自然な周期再生・最下端333～343pxの88%接地整列／最終採否・全renderer接続は未完、本編採用0。初稿を保持しガイドへ修正版比較を追加、次はmachineを制作。今回ゲーム／工具JS変更なし、全回帰／本編renderer・実ブラウザー周期は未実行。本人提供PNGの受領であり実Gemini画面／会話ID・モデル／残枠は未確認。
@@ -70,7 +78,7 @@
 | beetle | 修正候補32コマで左右の横長・前傾を改善、初稿／元参照と全コマ比較済み。左右と斜めの識別・整列／周期・採否未完 |
 | balloon | 手動生成の候補32コマを受領・元参照と全コマ比較／静的検査済み。整列／周期・採否未完 |
 | bird | 修正候補で左右の踏出し・持上げを追加、初稿／元参照／全コマ・足元拡大比較済み。整列／自然な周期・採否未完 |
-| machine | 初稿32コマと元参照／足元拡大を比較済み。左右の交互踏出しが不足、歩行コマ修正が必要。未採用 |
+| machine | 初稿と修正版32コマ・元参照／足元拡大を比較済み。左右の踏出し改善、反対足の識別・自然な周期／最終承認は残件。未採用 |
 | dragon | 参照準備済み、未生成 |
 | adventurer | 参照準備済み、未生成 |
 | builder | 参照準備済み、未生成 |

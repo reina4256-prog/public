@@ -2,23 +2,19 @@
 
 ## 現行：地域天気・四季タイル・全人物8方向素材（2026-12-30）
 
-**最新地点：machine初稿の左右の交互踏出しを修正する。** 本人指定Downloads/Gemini_Generated_Image_4f496c84455976a4.pngを元非変更でverification-runs/machine-walk-gemini-source.pngへcopy・hash一致。SHA256 87e8866e6f10c43cb4aa4e6ef5a5ae44ab69998c5942f6b93d1f165b31850cbb、1408×2816／各352角、walk-art-machine-6dbf4ab5は静的／motion警告0。元参照と32コマ・side-feet.png原寸拡大で、頭／レンズ・胸パネル・関節／巻き鍵は維持、左1／2／4の足がほぼ同位置、右4も中立に戻り反対足の踏出しが不足と確認。本人へ同じGemini会話で左右行の4段階の足位置を修正依頼する。初稿・ガイド比較保持、本編採用0。最下端330～339px整列・実周期／採否・全rendererも未完。開始HEADdea1d7e／origin/main、Electronなし・起動停止なし。
+**最新地点：machine修正版受領、10姿の非破壊整列と独立preview検証まで。本編専用絵の採用0。** 本人離席中の自力継続依頼に従い実施。本人PNG `Gemini_Generated_Image_85ff799fa460eae7.png` を `machine-walk-gemini-revision-source.png` へcopy・hash一致。SHA256 `f323a37f13b32f5cd453fb9eab2ed5cc212d2d1c1d5b357000bcc65c41d0604e`、`walk-art-machine-7f5ca170` 静的／motion警告0。元参照／32コマ／原寸足元で左右の踏出し改善、2／4コマの反対足識別・自然な周期承認は残件。初稿も保持。比較画像は[PLAYER_GUIDE](PLAYER_GUIDE.md)、正本は[環境表示](../specs/core/native_environment_and_animation.md)。
 
-audit_walk_sheet.ps1に8方向別の可視コマ重複・隣接／下半身差分の参考値と警告を追加し、test_walk_sheet.ps1の模擬10ケースが通過（60249e08）。実5姿も再auditで静的／機械警告0だが、画素差は自然な足運びを証明せず、全人物本編採用0を保持。PS2構文・日記監査exit0・七言語16323成功はwalk-motion-validation-20261230/checks.json。ゲームJS変更なし、全回帰／本編rendererは再実行していない。文書整合後の関連commit／既存upstream通常push結果はCURRENTとGit履歴を確認する。対象外%SystemDrive%/とSteam等の全保留を維持。
+新工具 `prepare_walk_sheet.ps1` は共通倍率・NN縮小・α非0の最下端整列で原本非変更、既定128セル／下端111px。物理的な足と尾／杖は別なので `physicalFootAnchorVerified:false`／`approvedForGame:false`。全14ID・3～5コマ／薄いα16縁／破損4種拒否等18ケースが `walk-prepare-tests-a17433e8` で通過。実10姿を `walk-prepared-batch-ddfa7472/index.json` に出力、52,813,172→3,876,270 bytes、全32コマcontactと一覧を目視。人物間原参照縮尺／物理的接地は未確定。
 
-依頼は天気→季節chip→全人物8方向歩行、実装・模擬検証・文書・関連commit／既存upstream通常pushまで。Steam実機・権限／キー・配布公開を保留し、本人game起動停止・保存・声・画像・資格・全保留と対象外 `%SystemDrive%/` を保持。正本は[環境表示](../specs/core/native_environment_and_animation.md)、操作・四季／候補比較は[PLAYER_GUIDE](PLAYER_GUIDE.md)、実測・発行はCURRENT。
+`node scripts/experimental/smoke_walk_art.js --index <index.json>` は本編を読み込まない専用非表示Electron。模擬14シート440コマ位置（wiLUaK）、実10シート320コマ位置（nA4Vwd）、停止再開／動き軽減・errors0、外部通信／model／TTS／GPS0。CSSコマ位置の正しさを自然な足運びの承認と混同しない。初回GPU起動／CDP timeout／seek残留の検査失敗runも保持。PS2構文・JS構文・日記監査・七言語16323成功は `walk-preparation-validation-20261230/checks.json`。今回ゲームJS変更なし、本編rendererは再実行していない。未分類工具3本のため追加全回帰 `word-verification-9gNdir` を実行、163files／4291pass・27checks通過／未実行0。raw summaryは工具3本reviewRequiredのためincomplete・reading:not_recordedを保持。全新工具ソースの手動依存照合（不明0）は `walk-preparation-validation-20261230/dependency-review.json` に別記。
 
-専用歩行絵の本編採用0。全14姿中robot／seed／spirit／ghost／stone／magician／beetle／balloon／bird／machineの10姿に各32コマの初稿／候補がある。robot／seedは実Chromeの再生表示確認済み、robot／ghost横向きの動き・beetle左右と斜めの識別／自然な周期・machine左右の交互踏出し・全人物の接地整列／採否・本編接続は未完。bird左右の足運びは修正候補で改善。原本hash／全14姿一覧は正本。周期の実Chrome確認はspirit以降の8姿では未完。
+候補10姿はrobot／seed／spirit／ghost／stone／magician／beetle／balloon／bird／machine。未生成4姿はdragon／adventurer／builder／dealer。robot／ghost横向き、magicianの小さな歩幅、beetleの方向識別、全人物の自然な周期・接地・原参照縮尺／採否・全map renderer接続は残件。次の新規制作はdragon、参照は `walk-references-42195af7/dragon_walk_reference.png`。全14姿の定義・登場条件は保持し、一人だけの接続で完成扱いにしない。
 
-今は本人がGeminiを操作し、こちらが参照／生成文を提示→保存先PNGを受領・検査する流れ。次はmachine左右の足位置4段階の修正を同じ会話へ送り、4列×8行全体を出してもらう。その後dragon。前回のPC操作接続はnative pipe不在／browser host unavailable、今回は再試行せず復旧確認済みとしない。将来復旧時も古いwindowId2425326／座標を使わない。
+PC操作は今回もnative pipe不在／browser access host unavailable、一覧すら取得不可。Gemini追加生成／新モデル／課金／資格取り出しはしていない。復旧時も古いwindowId2425326／座標を再利用せず、新しい一覧から確認する。復旧しなければ本人手動Geminiへ参照／生成文を提示→PNG受領の流れを再開。実Gemini画面／現在モデル・残枠は未確認。
 
-未生成はdragon／adventurer／builder／dealerの4姿。machineは初稿の左右足運びを修正予定、bird／beetleは修正候補まで受領。prepare_walk_references.ps1は原PNG非破壊、builder/dealerの既存crop下端29px超はcanvas同様clipとしてmanifestへ記録。audit_walk_sheet.ps1はcontact/report/単体preview、approvedForGame:falseを保持。素材の静的検査を全人物／全map接続・歩行周期・停止／再移動・性能／七言語の完成にしない。
+天気は評価設定＋本人一回取得のみ、GPS0.1度丸め・15分制限／30分memory cache／2時間失効。拒否・通信失敗も継続、暦／裁定・保存・LLM・声を保持。森はGeminiの新広葉樹四季画像、実島・home・casinoの四季を過去実見。既存stride／斜めshearは完成歩行絵ではない。実GPS／API・Safari・商用条件、探索窓背景の季節・旧版全map／進化姿は未確認／未実装。前全回帰svLR6F 163files／4291pass・41checks、renderer E9s7vg 18checksを今回結果と区別する。
 
-天気は評価設定＋本人一回取得のみ、GPS0.1度丸め・15分制限／30分memory cache／2時間失効。拒否・通信失敗も継続し、暦／裁定・保存・LLM・声を変更しない。森はGeminiで新広葉樹の四季を生成・共通cropのforest四画像を導入、四季／実島・home・casinoを実見済み。既存仮stride／斜めshearは専用歩行絵の完成ではない。実GPS／API・Safari・商用条件、探索窓背景の季節・旧版全map／進化姿は未確認／未実装。
-
-前run全回帰svLR6Fは163files／4291pass・41checks通過、raw incomplete未分類16／reading未登録を保持し手動依存照合で補足。専用17pass／renderer E9s7vgの18checks・errors0、七言語16323・19JS構文・HTTP bundle関連hash一致はCURRENT。後の工具7pass／七言語・監査成功と今回結果を混同しない。今回ゲームJS変更なし、全回帰／本編rendererは再実行しない。
-
-試遊再discoveryで新セッションなし（193）。fa0856e9原11..12の「〇をつけた山へ」の入力・当時context／理解／返答を実読、12までhash 0e1ef9a2c88c429080b780b1e7dbb5f9601e4764d52ea41f788aaf1e51c181edでack。確認済み山IDへのwalk提案はあるが到着の証拠ではない。13..26・他pendingは未読、理解規則を追加しない。旧現行ブロックはローカルverification-runs/NEXT-before-spirit-20261230.mdへ保存し、下のSteam／無料API等の保留を保持する。
+試遊再discovery77pending／errors0、新原本の実読／ackなし。直前実読fa0856e9原11..12、ack12・hash `0e1ef9a2c88c429080b780b1e7dbb5f9601e4764d52ea41f788aaf1e51c181ed` を保持。「〇をつけた山へ」は対象ID確認のwalk提案があるが到着の証拠ではない。13..26／他pendingは未読。今回開始HEADfc76705／origin/main、無関係 `%SystemDrive%/`、本人保存・声・資格・画像・全保留を保持。本人ゲームの起動停止なし。Steam実機・権限／キー・配布公開は引き続き保留。関連commit／既存upstream通常push結果はCURRENT／Git履歴。
 
 ## 現行：Steam App6013530のWindows接続・固定版直接転送（2026-12-29）
 
