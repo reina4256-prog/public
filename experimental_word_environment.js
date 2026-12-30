@@ -17,6 +17,40 @@
                 }catch(error){return {ok:false,error:['denied','location','timeout','limit','unconfigured','response'].includes(error.message)?error.message:'connection'};}finally{if(ticket===epoch)busy=false;}
             }};
     }
+    // Display-only consent/cache, independent of world saves and LLM/peer payloads.
+    function automaticSettings(value){return {consent:value?.consent===1?1:0,enabled:value?.consent===1&&value?.enabled===true,effects:['full','light','off'].includes(value?.effects)?value.effects:'full'};}
+    function createAutomaticWeather({fetchWeather,locate,clock=()=>Date.now(),saved,onchange=()=>{}}){
+        let active=false,enabled=false,busy=false,epoch=0;
+        let value=null,nextAt=0,failures=0,error='',requested=false,lastAttempt=null;
+        const errors=['denied','location','timeout','limit','unconfigured','response','connection'];
+        if(saved&&typeof saved==='object'){
+            const c=saved.value,now=clock();
+            if(c&&['clear','cloud','fog','rain','snow','thunder'].includes(c.kind)&&Number.isFinite(c.at)&&c.at<=now+300000&&now-c.at<=MAX_AGE&&Number.isFinite(c.fetchedAt)&&c.fetchedAt<=now&&now-c.fetchedAt<=MAX_AGE&&Number.isFinite(c.temperature)&&c.temperature>=-100&&c.temperature<=65)value={kind:c.kind,at:c.at,fetchedAt:c.fetchedAt,temperature:c.temperature};
+            nextAt=Number.isFinite(saved.nextAt)?Math.max(0,Math.min(saved.nextAt,now+TTL)):0;
+            failures=Number.isInteger(saved.failures)?Math.max(0,Math.min(3,saved.failures)):0;
+            error=errors.includes(saved.error)?saved.error:'';
+            requested=saved.requested===true;
+            lastAttempt=Number.isFinite(saved.lastAttempt)?Math.min(saved.lastAttempt,now):null;
+        }
+        const snapshot=()=>({value:value&&clock()-value.at<=MAX_AGE?value:null,nextAt,failures,error,requested,lastAttempt});
+        const notify=()=>onchange(snapshot());
+        const peek=()=>value&&clock()-value.at<=MAX_AGE?{...value,stale:clock()-value.at>TTL}:null;
+        return {peek,snapshot,
+            configure(on,retry=false){enabled=!!on;if(!enabled||retry){epoch++;busy=false;}if(retry){failures=0;error='';requested=false;nextAt=0;}notify();},
+            setActive(on){on=!!on;if(active&&!on){epoch++;busy=false;}active=on;},
+            async tick(){
+                if(!active||!enabled||busy||failures>=3||error==='denied'||error==='unconfigured'||clock()<nextAt||lastAttempt!==null&&clock()-lastAttempt<INTERVAL)return;
+                busy=true;const ticket=++epoch,allowPrompt=!requested;requested=true;lastAttempt=clock();nextAt=clock()+TTL;notify();
+                try{
+                    const point=await locate({allowPrompt});if(ticket!==epoch||!active||!enabled)return;
+                    const [latitude,longitude]=grid(...point);
+                    const result=await fetchWeather({latitude,longitude});if(ticket!==epoch||!active||!enabled)return;
+                    value=observation(result,clock());failures=0;error='';nextAt=clock()+TTL;
+                }catch(e){if(ticket!==epoch)return;error=errors.includes(e.message)?e.message:'connection';failures++;nextAt=clock()+TTL;
+                }finally{if(ticket===epoch){busy=false;notify();}}
+            }
+        };
+    }
     const palettes={spring:'saturate(1.12) hue-rotate(343deg) brightness(1.07)',summer:'saturate(1.25) brightness(.98)',autumn:'sepia(.6) saturate(1.45) hue-rotate(337deg)',winter:'saturate(.22) brightness(1.32)'};
     function seasonal(type,key){return ['ground','road'].includes(type)&&!/water|sea|sand|bridge/i.test(key)||type==='nature'&&/palms|tree|grass|flower|forest|bush/i.test(key);}
     function direction(dx,dy,fallback='down'){if(Math.abs(dx)+Math.abs(dy)<.00001)return fallback;const x=dx<0?'left':'right',y=dy<0?'up':'down',ratio=Math.abs(dx)/(Math.abs(dy)||1e-10);return ratio>.4142&&ratio<2.4142?y+'_'+x:ratio>=2.4142?x:y;}
@@ -24,5 +58,5 @@
     function motion(){const actors=new Map();return {sample(id,map,x,y,time,reduced=false){let a=actors.get(id);if(!a||a.map!==map||time<a.time||time-a.time>1){a={map,x,y,time,dir:'down',distance:0,lastMove:-Infinity};actors.set(id,a);}
             const dx=x-a.x,dy=y-a.y,dist=Math.hypot(dx,dy);if(dist>.00001&&dist<200){a.dir=direction(dx,dy,a.dir);a.distance+=dist;a.lastMove=time;}a.x=x;a.y=y;a.time=time;
             return {direction:a.dir,frame:!reduced&&time-a.lastMove<.18?Math.floor(a.distance/5)%4:0,moving:time-a.lastMove<.18&&!reduced};},clear(){actors.clear();}};}
-    return {TTL,MAX_AGE,INTERVAL,regions,grid,kind,observation,settings,createWeather,palettes,seasonal,direction,motion};
+    return {TTL,MAX_AGE,INTERVAL,regions,grid,kind,observation,settings,createWeather,automaticSettings,createAutomaticWeather,palettes,seasonal,direction,motion};
 });

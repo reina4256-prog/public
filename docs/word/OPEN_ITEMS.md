@@ -1,5 +1,7 @@
 # 維持条件と保留の入口
 
+2026-12-31：[現在地の自動天気](../specs/core/native_environment_and_animation.md#現在地の自動天気とプライバシー2026-12-31)は初回同意・ゲーム表示中の更新／停止・cache／失敗上限を実装し、外部設定と実GPS／実天気は未確認。無料Open-Meteoは評価・非商用の範囲で、通常の商用配信は未準備。Nativeの位置service用キー／billingも未準備で、発行・課金有効化や契約をしていない。位置非対応でも通信なしで継続する。Steam実機／権限／キー／公開設定と他の保留は維持。
+
 2026-12-29：[Steam追加経路](../specs/core/word_memory_card_game.md#native-steam-pc)はApp6013530の認証済Sockets／relay・private lobby／rule-only直接転送／独立保存を実装し、模擬とrendererを検証。実SDK初期化・双方のApp利用権／失効・異App拒否・SDR・別Windows／別回線の対戦・SteamPipe登録は未確認。固定hostのため切断時待機で、host不在時の自動裁定引継ぎ／単独代行とSteam招待だけの自動入室は未実装。旧Firebase lease／代行は維持する。Workshopは未実装で最小試遊を止めない。管理画面のキー／権限・build／公開等は未操作、初回Appのキー申請3週間条件の本人適用も未確認。[具体手順](../../services/native-steam/README.md)とCURRENT／NEXT先頭を参照。
 
 2026-12-29：[無料Gemini APIの明示接続](../specs/core/word_windows_playtest_distribution.md#現在の実装仕様)を非公開実装。既定Pro・PC Native・本人資格／保存声と全保留は保持。外部配備先／HTTPS・永続volume／secret manager・停止中の厳密な24時間期限削除job、Linux／実API文脈・残数／実account通し・実Safariは未確認。URLなし、無料で全ゲーム完走を保証しない。設定・起動・GETのみ回収は[README](../../services/native-browser/README.md#無料apiを明示して使う設定)。

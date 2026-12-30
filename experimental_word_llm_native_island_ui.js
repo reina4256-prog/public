@@ -248,17 +248,20 @@
     $('locale').value=window.GameI18n.language;$('locale').onchange=async()=>{finishBattle();window.NativeVoiceUI.stop();const locale=$('locale').value;window.GameI18n.setLanguage(locale);if(screen==='play'&&state?.game){render();const owner=state;try{const r=await api.setLocale(locale);if(state===owner){if(r.ok)state=r.state;else status(errors[r.error]||errors.save);}}catch(_){status(errors.save);}}else if(!$('questions').hidden)showQuestion();else if(screen==='setup')window.NativeVoiceUI.mount($('setup-voice'),ExperimentalWordStartQuestions.resolve(answers).appearance,locale);};
     window.NativeScene.load();const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     $('bgm-volume').value=window.GameSettings.getBgmVolume();$('bgm-volume').oninput=()=>window.audioManager.setVolume($('bgm-volume').value);
+    $('game-settings-open').onclick=()=>window.GameSettings.open();
     async function frame(time){
         // Keep painting the last committed state while main validates/saves.
         // pulsing still allows only one IPC update; no speculative movement.
         requestAnimationFrame(frame);
         window.NativeMusic?.sync(screen,state?.game,window.NativeCasinoUI?.music);
+        window.EnvironmentUI?.setActive(screen==='play'&&!!state?.game);
+        const settingsOpen=!!document.getElementById('game-settings-overlay');
         const dt=lastFrame?Math.min(.1,(time-lastFrame)/1000):0;lastFrame=time;
-        passage.tick(dt,paused||blocked||document.hidden||screen!=='play'||$('chat-view').hidden||!!$('input').value.trim()||reference.opened||window.NativeSharedUI?.opened||window.NativeVoiceUI?.recording);
+        passage.tick(dt,paused||blocked||settingsOpen||document.hidden||screen!=='play'||$('chat-view').hidden||!!$('input').value.trim()||reference.opened||window.NativeSharedUI?.opened||window.NativeVoiceUI?.recording);
         if(screen==='logo'&&!document.hidden)drawLogo(time);
         if(screen==='play'&&state?.game&&!document.hidden){window.NativeScene.draw(state.game,time/1000,reduced.matches);
             if(window.NativeSharedUI?.opened)return;
-            const suspended=paused||blocked||document.hidden||$('chat-view').hidden||!!$('input').value.trim()||reference.opened||window.NativeSharedUI?.opened;
+            const suspended=paused||blocked||settingsOpen||document.hidden||$('chat-view').hidden||!!$('input').value.trim()||reference.opened||window.NativeSharedUI?.opened;
             const preparation=state.turns.at(-1)?.result;
             const stop=suspended||busy&&!indoorApproach||window.NativeVoiceUI?.recording||window.NativePracticeUI?.pending||!!((preparation?.furnitureChoice||preparation?.handlingChoice&&preparation.gather)&&window.NativeVoiceUI?.pending)||passage.active&&state.game.home?.exit?.phase!=='in';
             const idleReady=!idleHelp.offered&&!stop&&!resuming&&document.hasFocus()&&!window.NativeVoiceUI?.pending&&!window.NativeCasinoUI?.pending&&!window.NativeSealedUI?.pending&&!window.NativeSealedUI?.visible(state.game)&&!passage.active&&!document.querySelector('video:not([hidden]),dialog[open]')&&!NativeReference.occupied(state.game)&&reference.canOffer;

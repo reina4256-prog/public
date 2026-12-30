@@ -1,6 +1,41 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),env=require('../experimental_word_environment');
 const NOW=Date.UTC(2026,11,29,0),body=(at=NOW,code=63)=>({latitude:35.712345,longitude:139.712345,current:{time:at/1000,weather_code:code,temperature_2m:8}});
+
+test('automatic weather requires new consent; legacy GPS is never treated as automatic consent',()=>{
+    assert.deepEqual(env.automaticSettings({mode:'gps',latitude:35,effects:'light'}),{consent:0,enabled:false,effects:'light'});
+    assert.equal(env.automaticSettings({enabled:true}).enabled,false);
+    assert.deepEqual(env.automaticSettings({consent:1,enabled:true,effects:'off'}),{consent:1,enabled:true,effects:'off'});
+});
+function automaticFixture(saved){let now=NOW,locations=0,calls=0,failure=null,point,permission=[];const w=env.createAutomaticWeather({saved,clock:()=>now,locate:async options=>{locations++;permission.push(options.allowPrompt);if(['denied','location','timeout'].includes(failure))throw Error(failure);return [35.712345,139.712345];},fetchWeather:async p=>{calls++;point=p;if(failure)throw Error(failure);return body(now);}});return {w,advance(ms){now+=ms;},fail(e){failure=e;},stats:()=>({locations,calls,point,permission})};}
+test('automatic weather: title/login disabled, visible play starts once, cadence/cache and coarse-only state',async()=>{
+    const f=automaticFixture(),w=f.w;await w.tick();w.configure(true);await w.tick();assert.equal(f.stats().locations,0);
+    w.setActive(true);await w.tick();assert.equal(f.stats().locations,1);assert.deepEqual(f.stats().point,{latitude:35.7,longitude:139.7});
+    for(let i=0;i<10;i++)await w.tick();f.advance(env.TTL-1);await w.tick();assert.equal(f.stats().calls,1);f.advance(1);await w.tick();assert.equal(f.stats().calls,2);assert.deepEqual(f.stats().permission,[true,false]);
+    assert.ok(!/latitude|longitude|35\.712/.test(JSON.stringify(w.snapshot())));
+    w.setActive(false);f.advance(env.TTL*3);await w.tick();assert.equal(f.stats().calls,2);assert.equal(w.peek().stale,true);w.setActive(true);await w.tick();assert.equal(f.stats().calls,3);
+});
+for(const reason of ['denied','location','timeout','connection','limit','response','unconfigured'])test('automatic weather bounds '+reason+' and restores failure budget',async()=>{
+    const f=automaticFixture();f.w.configure(true);f.w.setActive(true);await f.w.tick();const original=f.w.peek();f.fail(reason);
+    for(let i=0;i<10;i++){f.advance(env.TTL);await f.w.tick();}
+    const attempts=['denied','unconfigured'].includes(reason)?1:3;
+    assert.equal(f.w.snapshot().failures,attempts);assert.equal(f.stats().locations,1+attempts);assert.equal(f.w.peek(),null);
+    const restored=automaticFixture(f.w.snapshot());restored.w.configure(true);restored.w.setActive(true);await restored.w.tick();assert.equal(restored.stats().calls,0);
+    f.fail(null);f.w.configure(true,true);await f.w.tick();assert.equal(f.w.snapshot().failures,0);assert.equal(f.w.peek().kind,original.kind);
+});
+test('automatic weather valid/stale/expired cache restored without coordinates; failed update keeps valid fallback',async()=>{
+    const f=automaticFixture();f.w.configure(true);f.w.setActive(true);await f.w.tick();const saved=f.w.snapshot();
+    const restored=automaticFixture(saved);restored.w.configure(true);restored.w.setActive(true);await restored.w.tick();assert.equal(restored.stats().locations,0);assert.equal(restored.w.peek().kind,'rain');
+    f.advance(env.TTL+1);f.fail('connection');await f.w.tick();assert.equal(f.w.peek().stale,true);f.advance(env.MAX_AGE);assert.equal(f.w.peek(),null);
+    const invalid=automaticFixture({...saved,value:{...saved.value,at:NOW+600000}});assert.equal(invalid.w.peek(),null);
+});
+test('automatic weather disable and background cancel pending GPS/API; repeated enable respects minimum interval',async()=>{
+    let resolve,now=NOW,calls=0;const w=env.createAutomaticWeather({clock:()=>now,locate:()=>new Promise(r=>resolve=r),fetchWeather:async()=>{calls++;return body(now);}});
+    w.configure(true);w.setActive(true);const pending=w.tick();w.setActive(false);resolve([35.7,139.7]);await pending;assert.equal(calls,0);
+    w.setActive(true);w.configure(true,true);await w.tick();assert.equal(calls,0);now+=env.INTERVAL;
+    const next=w.tick();resolve([35.7,139.7]);await next;assert.equal(calls,1);w.configure(false);now+=env.TTL;await w.tick();assert.equal(calls,1);
+    let finish;const api=env.createAutomaticWeather({clock:()=>now,locate:async()=>[35.7,139.7],fetchWeather:()=>new Promise(r=>finish=r)});api.configure(true);api.setActive(true);const result=api.tick();await Promise.resolve();api.configure(false);finish(body(now));await result;assert.equal(api.peek(),null);
+});
 test('weather consent boundary: no work on creation/restore, explicit manual and single coarse GPS only',async()=>{
     let calls=0,locations=0,point;const w=env.createWeather({clock:()=>NOW,locate:async()=>{locations++;return [35.712345,139.712345];},fetchWeather:async p=>{calls++;point=p;return body();}});
     assert.equal(calls,0);assert.equal(w.peek(),null);assert.deepEqual(env.settings({mode:'gps',region:'tokyo',effects:'light',latitude:123}),{mode:'gps',region:'tokyo',effects:'light'});assert.equal(locations,0);

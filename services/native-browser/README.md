@@ -85,6 +85,8 @@ iPhoneではHTTPS入口→本人のゲームaccount→新しい世界として�
 
 ## 検証
 
+天気表示の評価接続は既定無効。`BROWSER_WEATHER_EVALUATION=1` のhostでだけ、既存認証／CSRF付きの固定Open-Meteo中継口を使う。端末の初回同意とゲーム表示中の自動更新は[天気の所有仕様](../../docs/specs/core/native_environment_and_animation.md#現在地の自動天気とプライバシー2026-12-31)、操作・失敗時は[PLAYER_GUIDE](../../docs/word/PLAYER_GUIDE.md)。Browserは位置取得用のsecure context／OS許可が別条件で、評価flagを商用許諾や公開HTTPS／実Safariの検証済み表示にしない。新たな契約・課金有効化・キー同梱は行っていない。
+
 ```powershell
 node --test tests/experimental_word_native_browser.test.js tests/experimental_word_native_card_approval.test.js
 node --test tests/experimental_word_native_gemini.test.js

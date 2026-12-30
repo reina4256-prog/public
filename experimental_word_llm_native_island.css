@@ -380,13 +380,19 @@ body.play-active .reading>.paper,body.play-active .reading>.night{height:100%;ma
 #native-shared-cards .sealed-card h4{font-size:.7rem;color:#ffde91;margin:2px 0 4px}
 #native-shared-cards .sealed-card canvas{display:block;width:64px!important;height:51px!important;margin:3px auto}
 #terrarium{position:relative}
-#environment-settings{position:absolute;right:8px;top:8px;z-index:25;max-width:min(390px,92%);max-height:65%;overflow:auto;background:#10232ef5;color:#edf8ff;border:1px solid #82bdc8;border-radius:8px;padding:8px;font-size:.8rem;box-sizing:border-box}
-#environment-settings summary{cursor:pointer;font-weight:bold}
-#environment-settings p{line-height:1.5;overflow-wrap:anywhere;margin:.5em 0}
-#environment-settings label{display:flex;justify-content:space-between;gap:10px;margin:6px 0}
-#environment-settings select{max-width:65%;min-width:0}
-#environment-settings button{white-space:normal;max-width:100%}
-#environment-settings a{color:#b7e8fc}
+#environment-preferences{margin-top:18px;padding:16px;border:1px solid #44546a;border-radius:12px;font-size:.85rem}
+#environment-preferences p{line-height:1.6;overflow-wrap:anywhere}
+#environment-preferences label{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
+#environment-preferences button{white-space:normal;margin:4px;max-width:100%}
+#game-settings-overlay>div{width:min(620px,92vw);max-height:88vh;overflow:auto;padding:24px;box-sizing:border-box;border:2px solid #7cc8ff;border-radius:18px;background:#101b2a;color:#fff}
+#game-settings-overlay h2{margin:0 0 12px;color:#b9e2ff}
+#game-settings-overlay .game-settings-row{display:grid;grid-template-columns:1fr 1.3fr;align-items:center;gap:14px;margin-top:14px;padding:12px;border:1px solid #44546a;border-radius:10px}
+#game-settings-overlay .game-settings-row span{display:block;font-size:.8rem;margin-top:5px;color:#bac8da}
+#game-settings-overlay button{padding:9px;border:1px solid #7893b5;border-radius:8px;background:#263f5d;color:#fff;cursor:pointer}
+#game-settings-overlay select{max-width:100%;padding:8px;background:#171d27;color:#fff}
+#game-settings-overlay label{display:block;margin:12px 0}
+#game-settings-overlay [id^="game-settings-close"]{margin:12px 0}
+@media(max-width:540px){#game-settings-overlay .game-settings-row{grid-template-columns:1fr}#environment-preferences label{display:grid;gap:8px}}
 #native-shared-cards .sealed-card p{margin:3px 0}
 #native-shared-cards .sealed-card small{display:block;color:#8ce2e5}
 #native-shared-cards .sealed-card[data-mode=d],#native-shared-cards .sealed-card[data-mode=h]{flex-basis:138px;border-color:#73bfc7}

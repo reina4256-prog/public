@@ -17017,5 +17017,22 @@
   "environment.autumn": "Herbst",
   "秋": "Herbst",
   "environment.winter": "Winter",
-  "冬": "Winter"
+  "冬": "Winter",
+  "environment.automaticTitle": "Lokales Wetter",
+  "現在地の天気": "Lokales Wetter",
+  "environment.automaticHelp": "Lokales Wetter für die Außendarstellung. Nach Aktivierung wird pro Aktualisierung einmal ein ungenauer Standort ermittelt und auf 0,1 Grad gerundet an Open-Meteo gesendet, in der HTTP-Version über den Spielserver. Aktualisierung etwa alle 30 Minuten im sichtbaren Spiel, im Hintergrund pausiert. Genaue Koordinaten werden weder gespeichert noch an Chat, LLM oder Gegner gesendet. Einstellungen und Wetter ohne Koordinaten bleiben auf diesem Gerät; Wetterdaten über zwei Stunden werden nicht verwendet. Standortdienste von Betriebssystem/Browser werden ebenfalls genutzt. Bei Ablehnung oder Fehler kannst du weiterspielen. Nur Testverbindung verfügbar; normaler Start noch nicht eingerichtet.",
+  "屋外の見た目に現在地の天気を反映します。有効にすると低精度の位置を単発取得し、緯度経度を0.1度に丸めてOpen-Meteoへ送ります。HTTP版ではゲームのサーバーも中継します。ゲーム表示中だけ約30分ごとに自動更新し、非表示中は止めます。正確な座標は保存せず、会話・LLM・対戦相手へ送りません。この端末に設定と座標なしの天気を最長2時間保存します。OSやブラウザーの位置サービスも使われます。拒否・失敗でも遊べます。現在は評価用接続のみで、通常起動の接続は未準備です。": "Lokales Wetter für die Außendarstellung. Nach Aktivierung wird pro Aktualisierung einmal ein ungenauer Standort ermittelt und auf 0,1 Grad gerundet an Open-Meteo gesendet, in der HTTP-Version über den Spielserver. Aktualisierung etwa alle 30 Minuten im sichtbaren Spiel, im Hintergrund pausiert. Genaue Koordinaten werden weder gespeichert noch an Chat, LLM oder Gegner gesendet. Einstellungen und Wetter ohne Koordinaten bleiben auf diesem Gerät, Wetter bis zu zwei Stunden. Standortdienste von Betriebssystem/Browser werden ebenfalls genutzt. Bei Ablehnung oder Fehler kannst du weiterspielen. Nur Testverbindung verfügbar; normaler Start noch nicht eingerichtet.",
+  "environment.automaticEnable": "Zustimmen und aktivieren",
+  "説明に同意して自動反映を有効にする": "Zustimmen und aktivieren",
+  "environment.automaticDisable": "Ohne automatisches Wetter fortfahren / stoppen",
+  "自動反映を使わずに続ける・停止": "Ohne automatisches Wetter fortfahren / stoppen",
+  "environment.automaticOn": "Aktiv. Aktualisierung im sichtbaren Spiel.",
+  "自動反映は有効です。ゲーム表示中に更新します。": "Aktiv. Aktualisierung im sichtbaren Spiel.",
+  "environment.automaticPaused": "Nach wiederholten Fehlern pausiert. Weiterspielen und in Einstellungen erneut aktivieren.",
+  "繰り返す失敗のため更新を休止しました。ゲームは続けられます。設定から再び有効にできます。": "Nach wiederholten Fehlern pausiert. Weiterspielen und in Einstellungen erneut aktivieren.",
+  "environment.automaticDenied": "Standort nicht erlaubt. Automatische Anfragen gestoppt. Weiterspielen; für erneuten Versuch Gerätefreigabe prüfen und wieder aktivieren.",
+  "位置情報は許可されていません。自動要求を止めました。島の表示で続けられます。再利用する場合は端末の許可を確認し、設定で再び有効にしてください。": "Standort nicht erlaubt. Automatische Anfragen gestoppt. Weiterspielen; für erneuten Versuch Gerätefreigabe prüfen und wieder aktivieren.",
+  "environment.automaticLocation": "Standort nicht verfügbar. Gültiger Cache oder Inseldarstellung. Höchstens drei Versuche mit Abstand; in Einstellungen stoppen.",
+  "現在地を取得できませんでした。有効な前回の天気か島の表示で続けます。更新は間隔をあけて最大3回まで試し、設定から停止できます。": "Standort nicht verfügbar. Gültiger Cache oder Inseldarstellung. Höchstens drei Versuche mit Abstand; in Einstellungen stoppen.",
+  "屋外の見た目に現在地の天気を反映します。有効にすると低精度の位置を単発取得し、緯度経度を0.1度に丸めてOpen-Meteoへ送ります。HTTP版ではゲームのサーバーも中継します。ゲーム表示中だけ約30分ごとに自動更新し、非表示中は止めます。正確な座標は保存せず、会話・LLM・対戦相手へ送りません。設定と座標なしの天気を端末に保存し、2時間を超える天気は使いません。OSやブラウザーの位置サービスも使われます。拒否・失敗でも遊べます。現在は評価用接続のみで、通常起動の接続は未準備です。": "Lokales Wetter für die Außendarstellung. Nach Aktivierung wird pro Aktualisierung einmal ein ungenauer Standort ermittelt und auf 0,1 Grad gerundet an Open-Meteo gesendet, in der HTTP-Version über den Spielserver. Aktualisierung etwa alle 30 Minuten im sichtbaren Spiel, im Hintergrund pausiert. Genaue Koordinaten werden weder gespeichert noch an Chat, LLM oder Gegner gesendet. Einstellungen und Wetter ohne Koordinaten bleiben auf diesem Gerät; Wetterdaten über zwei Stunden werden nicht verwendet. Standortdienste von Betriebssystem/Browser werden ebenfalls genutzt. Bei Ablehnung oder Fehler kannst du weiterspielen. Nur Testverbindung verfügbar; normaler Start noch nicht eingerichtet."
 }

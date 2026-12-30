@@ -1,5 +1,17 @@
 # 次チャットの開始文
 
+## 現行：同意した現在地の天気を自動反映（2026-12-31）
+
+本人依頼は調査・実装・検証・文書・関連commit／既存upstream通常push。開始HEAD98aeaf8／origin/main差0/0、対象外 `%SystemDrive%/` 保持。本人gameはElectron0・node10656のみで、起動／停止・再起動なし。保存・声・画像・資格／証拠・Steam実機／権限／キー／公開保留を維持。
+
+右上「空と季節の表示」と地域／毎回取得を撤去。初回playだけ既存設定で説明し、肯定操作の後に低精度単発取得。v2同意を復元してもtitle／loginでは取得せず、game表示中30分更新・最短15分。拒否停止、他失敗は連続3回、非表示／無効化／titleでpending結果破棄。座標なし2時間有効cache・設定／budgetだけlocalStorageへ保存。季節／時刻／森・屋内歩行・全人物条件／裁定・世界save／LLM／peer・声は保持。[正本](../specs/core/native_environment_and_animation.md#現在地の自動天気とプライバシー2026-12-31)、[PLAYER_GUIDE](PLAYER_GUIDE.md)。
+
+無料Open-Meteoは非商用／評価・試作用。既存WORD_WEATHER_EVALUATION／BROWSER_WEATHER_EVALUATION限定で、通常起動／商用配信の接続は未準備。Electron公式の位置取得にはGoogleキー／API／billingが別途必要。新キー発行・課金／契約・配布／公開設定は行わず、実GPS／実天気・公開HTTPS／Safariは未確認。29／99ユーロは参考額で現行公式の埋込価格未再確認、確定見積にしない。
+
+今回の実読はCURRENT／旧NEXT現行先頭、routing／OWNERSと天気正本／VALIDATION／変更policy／共通通知／playtest・関連controller／UI・Native IPC／HTTP adapter／renderer／catalog工具。試遊196session／80pending／errors0、fa0856e9の14入力と15理解・reply／error nullを確認しprefix15 hash72341459e474a5b6bf543bcd37ec5638063a165b42f73d9b0929363497cbcb2fでack。16..26／他pending・無関係な巨大欄は未読。所在不明を返した資料で新理解規則にしない。
+
+最終全回帰word-verification-8zPn98は165files／4331pass・35実行check通過、pending／未実行・不通過0。原incompleteの静的分類8件／reading未記録を保持し、別のweather-auto-dependency-review-20261231.jsonで8件手動照合・remaining空。開始後のUI／cache／翻訳等14file差分は最終environment＋indoor40pass・JS9構文・七言語16331と最終rendererで補足し、単一snapshotとはしない。environment-OaHv57は22checks／全14姿448コマ・七言語231map経路、初回説明dismiss→復元／無効化・GPS成功／拒否／位置不明／timeout／通信・offline・非表示復帰／屋内降水なしerrors0。実GPS／API／モデル／TTS0、420／1160と全人物map比較を実見。GPU／初期旧render呼出・fixture競合の各失敗原本を保持。HTTP bundle Jkpaaaは414files／public358、最終source／七locale15file hash一致・秘密／保存／docs混入0、配備なし。文書9fileの新規リンク欠損0（root既存18anchor欠損は区別）・diff check成功。発行結果はCURRENTと実際のgit log／upstreamを参照する。
+
 ## 現行：生成14姿を屋内へ接続、島の表示を保持（2026-12-30）
 
 本人の最新指定：生成姿は家／カジノ室内と将来ダンジョン／城用。島の姿と、冒険家・建築士の30分巡回／コンパス招待の島内移動非表示を維持する。実所在・移動／到着・在室資格は保持。家とカジノは入口から実際に歩き、目的人物／卓／出口へ向かう。未来施設は未接続。[正本](../specs/core/native_environment_and_animation.md#屋内の8方向4コマ歩行2026-12-30)、[PLAYER_GUIDE](PLAYER_GUIDE.md)。

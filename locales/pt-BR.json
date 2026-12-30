@@ -17017,5 +17017,22 @@
   "environment.autumn": "Outono",
   "秋": "Outono",
   "environment.winter": "Inverno",
-  "冬": "Inverno"
+  "冬": "Inverno",
+  "environment.automaticTitle": "Clima local",
+  "現在地の天気": "Clima local",
+  "environment.automaticHelp": "Usa o clima local no visual externo. Ao ativar, cada atualização obtém uma localização de baixa precisão e envia coordenadas arredondadas a 0,1 grau ao Open-Meteo, pelo servidor do jogo na versão HTTP. Atualiza aproximadamente a cada 30 minutos durante o jogo e pausa quando oculto. Não salva coordenadas exatas nem as envia ao chat, LLM ou adversários. Este dispositivo salva configurações e clima sem coordenadas; dados com mais de duas horas não são usados. Também usa serviços de localização do sistema/navegador. Recusa ou falha não impedem jogar. Só há conexão de avaliação; o início normal não está configurado.",
+  "屋外の見た目に現在地の天気を反映します。有効にすると低精度の位置を単発取得し、緯度経度を0.1度に丸めてOpen-Meteoへ送ります。HTTP版ではゲームのサーバーも中継します。ゲーム表示中だけ約30分ごとに自動更新し、非表示中は止めます。正確な座標は保存せず、会話・LLM・対戦相手へ送りません。この端末に設定と座標なしの天気を最長2時間保存します。OSやブラウザーの位置サービスも使われます。拒否・失敗でも遊べます。現在は評価用接続のみで、通常起動の接続は未準備です。": "Usa o clima local no visual externo. Ao ativar, cada atualização obtém uma localização de baixa precisão e envia coordenadas arredondadas a 0,1 grau ao Open-Meteo, pelo servidor do jogo na versão HTTP. Atualiza aproximadamente a cada 30 minutos durante o jogo e pausa quando oculto. Não salva coordenadas exatas nem as envia ao chat, LLM ou adversários. Este dispositivo salva configurações e clima sem coordenadas; o clima por até duas horas. Também usa serviços de localização do sistema/navegador. Recusa ou falha não impedem jogar. Só há conexão de avaliação; o início normal não está configurado.",
+  "environment.automaticEnable": "Concordar e ativar",
+  "説明に同意して自動反映を有効にする": "Concordar e ativar",
+  "environment.automaticDisable": "Continuar sem clima automático / parar",
+  "自動反映を使わずに続ける・停止": "Continuar sem clima automático / parar",
+  "environment.automaticOn": "Ativado. Atualiza com o jogo visível.",
+  "自動反映は有効です。ゲーム表示中に更新します。": "Ativado. Atualiza com o jogo visível.",
+  "environment.automaticPaused": "Atualizações pausadas após falhas. Continue jogando e reative nas Configurações.",
+  "繰り返す失敗のため更新を休止しました。ゲームは続けられます。設定から再び有効にできます。": "Atualizações pausadas após falhas. Continue jogando e reative nas Configurações.",
+  "environment.automaticDenied": "Localização não permitida. Pedidos automáticos interrompidos. Continue jogando; confira a permissão e reative nas Configurações.",
+  "位置情報は許可されていません。自動要求を止めました。島の表示で続けられます。再利用する場合は端末の許可を確認し、設定で再び有効にしてください。": "Localização não permitida. Pedidos automáticos interrompidos. Continue jogando; confira a permissão e reative nas Configurações.",
+  "environment.automaticLocation": "Localização indisponível. Usando cache válido ou visual da ilha. Até três tentativas espaçadas; pare nas Configurações.",
+  "現在地を取得できませんでした。有効な前回の天気か島の表示で続けます。更新は間隔をあけて最大3回まで試し、設定から停止できます。": "Localização indisponível. Usando cache válido ou visual da ilha. Até três tentativas espaçadas; pare nas Configurações.",
+  "屋外の見た目に現在地の天気を反映します。有効にすると低精度の位置を単発取得し、緯度経度を0.1度に丸めてOpen-Meteoへ送ります。HTTP版ではゲームのサーバーも中継します。ゲーム表示中だけ約30分ごとに自動更新し、非表示中は止めます。正確な座標は保存せず、会話・LLM・対戦相手へ送りません。設定と座標なしの天気を端末に保存し、2時間を超える天気は使いません。OSやブラウザーの位置サービスも使われます。拒否・失敗でも遊べます。現在は評価用接続のみで、通常起動の接続は未準備です。": "Usa o clima local no visual externo. Ao ativar, cada atualização obtém uma localização de baixa precisão e envia coordenadas arredondadas a 0,1 grau ao Open-Meteo, pelo servidor do jogo na versão HTTP. Atualiza aproximadamente a cada 30 minutos durante o jogo e pausa quando oculto. Não salva coordenadas exatas nem as envia ao chat, LLM ou adversários. Este dispositivo salva configurações e clima sem coordenadas; dados com mais de duas horas não são usados. Também usa serviços de localização do sistema/navegador. Recusa ou falha não impedem jogar. Só há conexão de avaliação; o início normal não está configurado."
 }

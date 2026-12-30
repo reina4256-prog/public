@@ -6,20 +6,22 @@
 
 **同日の比較画像確認後の変更**：地面／道の加工は本人OK。ヤシの木の色替えは森の四季として不足との指示を受け、既存Geminiの画像生成で温帯広葉樹の春夏秋冬を新規制作した。`forest_spring.png`／`forest_summer.png`／`forest_autumn.png`／`forest_winter.png` を森の表示に使う。
 
-### 天気の選択とプライバシー
+### 現在地の自動天気とプライバシー（2026-12-31）
 
-- 島画面右上「空と季節の表示」で、島の表示／手動地域／現在地、演出の通常／少なめ／停止を選ぶ。既定は通信なし。HTTP版は既存認証／CSRFを通る専用天気口を使う。Nativeは検査付きIPCとmain取得。双方の接続は評価用設定を明示した場合のみ有効。
+- 島右上の「空と季節の表示」detailsは撤去。地域選択・毎回取得ボタンは使わない。ヘッダーの歯車から既存のゲーム設定を開き、自動反映の有効化／停止と演出の通常／少なめ／停止を選ぶ。初回のゲームplay表示でだけ同じ設定画面を一度開いて目的・送信先・更新・保存内容を説明し、肯定操作までは位置／天気を取得しない。説明済みversion（consent:1）と有効化（enabled:true）は別に扱い、初回表示は説明済み・無効として保存する。閉じる／Escapeは有効化への同意とせず、次回も自動説明を繰り返さない。明示した有効／無効を端末へ保存する。旧手動／GPS設定を新しい自動同意とみなさず、旧演出設定だけ継承する。
 - Native起動環境は `WORD_WEATHER_EVALUATION=1`、HTTP hostは `BROWSER_WEATHER_EVALUATION=1`。これはOpen-Meteoの評価／試作接続であり商用配信の許諾ではない。キーは不要で、同梱秘密や別API契約はない。現在稼働中の本人game／hostへ設定を適用・再起動しない。本人が後で起動する際に設定する。
-- 手動地域は東京・大阪・札幌・ロンドン・パリ・ベルリン・マドリード・モスクワ・サンパウロ・ニューヨーク・シドニー・シンガポールの12候補。選択だけでは通信せず、取得ボタンで一回要求する。任意地名検索／住所入力は未実装。
-- 現在地は目的と送信先の説明を表示し、現在地モードの取得ボタンを押したときだけ `getCurrentPosition`。`watchPosition`は使わない。閲覧・ログイン・起動／復元・地域選択だけでは位置取得も天気取得もしない。低精度設定、位置取得8秒／外側10秒timeout。Native geolocation権限は当該main frameの明示IPCから10秒だけ許可し、他窓／subframeを拒否。OSの対応／許可は別条件。
-- 座標はAPIの前に緯度経度とも0.1度へ丸める（緯度方向は約11km、経度方向は緯度で異なる）。正確な座標をlocalStorage／世界保存／私用試遊記録／通常LLM／対戦相手へ渡さない。丸めた点だけを固定Open-Meteo endpointへ渡す。HTTP方式では自分のhostも丸めた点を中継する。地域名選択・表示設定だけを独立localStorageへ保存し、GPS座標・観測値は保存しない。OS／位置プロバイダー自身のデータ処理まで禁止する保証ではない。
-- APIは `current=temperature_2m,weather_code`、UTC Unix時刻で検査。key／任意URL／redirect／認証cookieを付けず、8秒timeout、応答32KiB上限。WMO codeを晴／曇／霧／雨／雪／雷雨へ有限変換する。気温・時刻・未知codeを検査し、未来5分超／2時間超の値を採用しない。正確な観測所の実況ではなく地域の気象モデル値。
-- 操作・失敗を含む試行間隔は15分、clientの同地域cacheは30分。30分を超えた値は「前回の天気」、2時間超は描画に使わない。自動更新・追跡・自動再試行はしない。再起動時は設定だけ復元し、明示取得を待つ。取得拒否／位置不明／offline／timeout／429・不正応答でもゲームは継続し、有効な前回値か通信なしの表示を使う。設定変更は古いpending結果を無効にする。
-- Native側でも全試行15分制限、HTTP側は認証UID別15分制限（最大32UID）。残枠を消費するLLM／TTSを新設しない。weather設定はゲームの会話／入力ではなく表示用UIで、失敗理由と手動選択／継続方法を七言語の文字で示す。
+- 有効設定を復元した後は、ログイン／タイトル／作成画面だけでは取得せず、ゲームplay表示中に `getCurrentPosition` を単発使用する。`watchPosition`は使わない。低精度、位置取得8秒／外側10秒timeout、位置serviceのmaximumAge10分。Native geolocation権限は当該main frameの検査付きIPCから10秒だけ許可し、他窓／subframeを拒否。OSの対応／許可は別条件。
+- 座標はAPIの前に緯度経度とも0.1度へ丸める（緯度方向は約11km、経度方向は緯度で異なる）。正確な座標をlocalStorage／世界保存／私用試遊記録／通常LLM／対戦相手へ渡さない。丸めた点だけを固定Open-Meteo endpointへ渡す。HTTP方式では自分のhostも丸めた点を中継する。独立localStorageのv2同意／演出設定と、座標なしの気象種別・温度・時刻・試行期限／失敗回数／許可試行済みflagだけを保存する。気象cacheは2時間以内だけ有効。閉じている間の物理削除は保証せず、次の復元で期限検査する。OS／位置プロバイダー自身のデータ処理まで禁止する保証ではない。
+- APIは `current=temperature_2m,weather_code`、UTC Unix時刻で検査。key／任意URL／redirect／認証cookieを付けず、provider側8秒timeout、応答32KiB上限。client側も天気transport12秒・位置armと権限照会各2秒・設定照会8秒に制限する。WMO codeを晴／曇／霧／雨／雪／雷雨へ有限変換する。気温・時刻・未知codeを検査し、未来5分超／2時間超の値を採用しない。正確な観測所の実況ではなく地域の気象モデル値。
+- 正常更新／再試行は30分間隔（描画のminute tickまたは復帰時に期限確認）。有効化の連打でも最短15分。時刻と連続失敗budgetも復元する。30分超cacheは「前回の天気」、2時間超は描画不使用。document非表示／タイトルへ戻る／無効化で更新を止め、進行中の結果を破棄する。既に外へ出た短時間のHTTP要求の取消までは保証しない。復帰時は期限を再検査し、一度に追いつき要求を連発しない。
+- 拒否は再有効化まで自動要求停止。再取得時はPermissions APIがgrantedを示す場合だけ進め、再許可promptを繰り返さない。API未対応／再許可が必要な場合も停止し、設定から本人が明示再有効化する。位置不明／offline／timeout／429・不正応答等は連続3回まで（初回失敗＋再試行2回）、成功でbudgetを戻す。無効な外部設定は再有効化まで止める。有効cacheか元の通信なし表示へ戻し、失敗のため設定を自動で開いたり、通知／LLM／TTSを反復しない。理由と継続／再有効化方法は設定内の七言語文字だけに表示する。
+- HTTP版は既存認証／CSRF付き専用天気口、Nativeは検査付きIPCとmain取得を再利用。Native側でも全試行15分制限、HTTP側は認証UID別15分制限（最大32UID）。残枠を消費するLLM／TTSを新設しない。ゲーム設定のNative接続は旧rendererへの無引数renderを避け、CSP対応の外部CSS・背景inert／focus循環と復元を使用する。設定表示中は既存の移動／pulse停止境界へ接続し、元からの停止を解除しない。
 
 ### 天気の反映範囲
 
-- 折りたたみ見出しに季節と取得した天気、詳細にモデル値・気温・元時刻・古さと出所を表示する。雨は細い雨筋、雪は小さい雪片、曇／霧は薄い色膜。雷雨は文字で区別し、閃光は使わない。通常44粒、少なめ12粒、停止0。OSの動きを減らす設定では移動しない少数粒にする。
+2026-12-31検証：全回帰165files／4331pass・35実行check通過、最終差分は関連40件／JS9構文／七言語16331と専用renderer environment-OaHv57の22checksで補足。rendererは初回説明のdismiss／復元・許可／拒否／位置不明／timeout・通信失敗／offline・非表示復帰／無効化、全14姿448コマ・七言語231map経路・屋内降水なしを確認し、実GPS／API／モデル／TTS0。間隔／失敗budget／古いcache／API制限は模擬clockと依存関数でも検査する。全回帰開始後の14file差分があるため単一snapshotとはしない。自動分類外8件／reading未記録の原incompleteは変えず、補足手動レビューで静的未知0を別記。本人profile・実OSの許可／拒否・実位置／天気／公開HTTPS・Safariは未確認。詳細証拠と発行結果はCURRENT参照。
+
+- 既存設定画面内にモデル値・気温・元時刻・古さと出所を表示する。新しい常設パネルは作らない。雨は細い雨筋、雪は小さい雪片、曇／霧は薄い色膜。雷雨は文字で区別し、閃光は使わない。通常44粒、少なめ12粒、停止0。OSの動きを減らす設定では移動しない少数粒にする。
 - 屋外の島だけへ重ね、家／カジノ室内へ雨雪を降らせない。森山の探索窓の背景／室内窓へ独自の天気は追加していない。元の島を表す下地と取得元の現地天気は区別する。
 - **裁定・体力・採集・釣り・資源補充・災害・対戦・日記経験・LLM供給・オンライン同期・世界保存は変更しない。** 旧版 `ai_core.updateWeather` の季節別ランダム天気／悪天候体力等へ接続しない。現行Nativeには従前の屋外実天気取得がなく、通信なしでは元の表示へ戻る。旧 `ui_controller` の雨雪overlayを参考にcanvas内へ限定した。
 
@@ -150,7 +152,13 @@ magicianの操作経緯：参照は本人が添付し、再起動前にChromeで
 - 実際に更新された座標差分の角度から8方向を決め、移動距離5表示単位ごとにphaseを進める。描画フレーム数だけで歩かせない。180ms静止で中立、map変更／1秒以上間隔・大きなteleportでreset。render-onlyのMapへ保持し、world／saveの位置・経路・向き／collisionや停止条件を書き換えない。sleep／eatは既存アニメーションを保持。
 - 停止／待機するNPCはframe0。登場人物3人のmap上の所在変更は従来から期限・入室で離散的であり、その間を新しい経路で歩かせたり、森に未表示のNPCを出現させない。動き軽減・演出停止では静止pose。人物別の人格・声・資格・画像・保存を共用人物へ置換しない。
 
-### 外部サービス調査（2026-12-29）
+### 外部サービス調査（2026-12-31再確認）
+
+- 今回再読した[Open-Meteo規約](https://open-meteo.com/en/terms)・[料金](https://open-meteo.com/en/pricing)・[API資料](https://open-meteo.com/en/docs)は、HTTP APIによる定期取得を禁止しておらず、回数制限を守る自動取得として接続する（資料からの実装判断）。無料は非商用、評価・試作と商用subscriptionを区別する。上限は毎分600／毎時5000／1日10000未満、価格表の月30万回、CC BY 4.0帰属表示。商用は専用customer endpointとsecret keyが別途必要で、今回購入／新key・商用接続を実装した扱いにしない。Standard月100万／Professional月500万回は確認済み。現行公式の金額はStripe埋込みのためテキスト取得できず、browser access hostも利用不能。チャットで述べた29ユーロ（第三者の契約実例）／99ユーロ（運営者の2026年記事）は参考額、当日の確定見積ではない。
+- [W3C Geolocation](https://www.w3.org/TR/geolocation/)は位置の取得源をGPSに限定せず、secure context／利用者の許可とmaximumAge・timeoutを規定する。Browser版は既存HTTP hostがOpen-Meteoを中継するためAPIのBrowser CORSに依存せず、端末側のHTTPS・OS／browser対応と許可が必要。実Safari／公開HTTPS環境は未確認。
+- [Electron公式環境変数](https://www.electronjs.org/docs/latest/api/environment-variables/#google_api_key)はgeolocationにGoogle Cloudのキー・位置API有効化・billing accountが必要と明記する。今回その発行・課金有効化・secret同梱はしない。したがってNativeの実位置到達は未準備／未確認であり、評価flagだけで正常取得できると案内しない。OS位置service等へ置換する実装はしていない。[Google公式価格](https://developers.google.com/maps/billing-and-pricing/pricing)はGeolocation月1万回free／最初の有料帯は1000回5USD、次の帯は4USD。天気の料金とは別。通常起動は天気APIも既定無効のまま、通信なしの表示で継続できる。
+
+ここから下のWxTech／画像生成等は2026-12-29の保持資料で、今回再調査した扱いにしない。採用中のOpen-Meteo／位置serviceの今回確認は上の3項を優先する。
 
 - [WxTech公式API](https://wxtech.weathernews.com/products/data/api/operations/)はAPIキー必須。[実況天気](https://wxtech.weathernews.com/products/data/services/past-live/)は指定地点1km mesh／10分値、[世界予報](https://wxtech.weathernews.com/products/data/api/operations/get5kmMeshGlobalWeatherForecast/)は別5km商品。料金は回数別段階・見積もりで、今回公開の確定金額は取得できていない。[契約の流れ](https://wxtech.weathernews.com/products/data/flow/)は法人向け相談／見積もり／契約。ブラウザーのCORS／Native製品での再配信・cache許容・全対応地域の契約条件は未確認で、無料の一般向けAPIと扱わない。trial申請／キー発行・契約／scrapingなし。
 - [Open-Meteo価格](https://open-meteo.com/en/pricing)は評価・試作のfree tierと商用subscriptionを区別。[規約](https://open-meteo.com/en/terms)は無料を非商用、1日10000／毎時5000／毎分600未満とする。データCC BY 4.0の利用許諾と無料APIへの商用アクセス許諾を混同しない。[API](https://open-meteo.com/en/docs)は世界の緯度経度を受け、地域モデルを選ぶ。ブラウザーもNativeも今回は固定server/main経由、ブラウザーへkeyを配らない。商用料金は契約前の未決定であり購入しない。

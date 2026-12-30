@@ -4,6 +4,7 @@
     const STORAGE_KEY = 'ai_pet_game_settings_v1';
     const DEFAULTS = Object.freeze({ bgmVolume: 0.5, showOfflineExitNotice: true });
     let settings = loadSettings();
+    let settingsFocus = null;
 
     function clampVolume(value) {
         const number = Number(value);
@@ -135,20 +136,25 @@
     function closeGameSettings() {
         const overlay = document.getElementById('game-settings-overlay');
         if (overlay) overlay.remove();
+        if (overlay) for (const child of document.querySelectorAll('[data-game-settings-inert]')) { child.inert = false; child.removeAttribute('data-game-settings-inert'); }
         if (overlay) window.GameShell?.endExclusive(overlay);
-        if (typeof window.render === 'function') window.render();
+        if (overlay && settingsFocus?.isConnected) settingsFocus.focus();
+        if (!window.WordIslandMode && typeof window.render === 'function') window.render();
     }
 
     function openGameSettings() {
         closeGameSettings();
+        settingsFocus = document.activeElement;
         const overlay = document.createElement('div');
         overlay.id = 'game-settings-overlay';
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
         overlay.setAttribute('aria-label', 'ゲーム設定');
         overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;padding:18px;box-sizing:border-box;background:rgba(3,6,11,.86);backdrop-filter:blur(7px);';
-        overlay.innerHTML = settingsMarkup();
+        overlay.innerHTML = window.WordIslandMode ? settingsMarkup().replace(/<style>[\s\S]*?<\/style>/, '').replace(/ style="[^"]*"/g, '') : settingsMarkup();
         document.body.appendChild(overlay);
+        if (window.WordIslandMode) for (const child of document.body.children) if (child !== overlay && !['SCRIPT','STYLE','LINK'].includes(child.tagName) && !child.inert) { child.inert = true; child.setAttribute('data-game-settings-inert', ''); }
+        window.EnvironmentUI?.mount(overlay);
         window.GameShell?.beginExclusive(overlay, 'settings');
         const offlineNotice = overlay.querySelector('#game-settings-offline-notice');
         offlineNotice.checked = settings.showOfflineExitNotice;
@@ -159,7 +165,7 @@
         language.addEventListener('change', event => {
             window.GameI18n.setLanguage(event.target.value);
             event.target.value = window.GameI18n.language;
-            if (typeof window.render === 'function') window.render();
+            if (!window.WordIslandMode && typeof window.render === 'function') window.render();
         });
 
         const slider = overlay.querySelector('#game-settings-bgm');
@@ -173,8 +179,15 @@
         overlay.addEventListener('mousedown', event => {
             if (event.target === overlay) closeGameSettings();
         });
+        overlay.addEventListener('keydown', event => {
+            if (event.key !== 'Tab') return;
+            const controls = [...overlay.querySelectorAll('button,select,input,a[href]')].filter(node => !node.disabled && node.getClientRects().length);
+            const first = controls[0], last = controls.at(-1);
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+        });
         updateFullscreenButton();
-        setTimeout(() => language.focus(), 0);
+        setTimeout(() => (window.WordIslandMode ? overlay.querySelector('#game-settings-close-top') : language).focus(), 0);
     }
 
     document.addEventListener('fullscreenchange', updateFullscreenButton);
