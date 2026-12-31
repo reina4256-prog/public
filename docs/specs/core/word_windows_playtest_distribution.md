@@ -4,6 +4,14 @@
 
 ## 現在の実装仕様
 
+### Steam配布版の会話構成の裏側確認（2027-01-01）
+
+本人依頼によりゲーム中の確認文言を追加せず、Steam Native起動時・window作成前に `native_ai_setup.prepare` で会話用CLIの固定SHA512／専用認証ファイル存在を確認する。CLIは再配布せず不足時だけ既存公式installerで各PCの専用runtimeへ取得する。既存本人認証の本文は読まず、ログイン不在はゲーム外の明示 `Setup-AI.cmd` で準備する。起動検査からAI／音声生成・自動ログイン・別provider／課金変更をしない。状態限定reportと失敗consoleはゲーム外に置く。固定取得先／版／ハッシュ・timeout／上限、5つの共通会話経路、配布と本人操作は[Steam README](../../../services/native-steam/README.md#開発用起動と配布folder)が操作説明を担う。
+
+実機の本人報告はSteam起動成功まで。旧配布6d7IBZの原入力6／結果7は `missing`・返答なし、配布先のCLI実体欠落を確認した。修正後の実ログイン・実会話／カジノ入場・友人PC対戦は別途確認が必要。認証ファイルの存在は有効性／残数の証明ではない。Steam設定・鍵／利用権・配布公開と天気は今回保留。
+
+本人PCで公式CLI取得／固定SHA512・専用認証file存在のreadyを確認した。資格本文の読取・login／モデル／声／game起動停止は行わない。Electron同梱も固定runtimeとlocale pakだけのallowlistにし、開発環境のdebug.log／任意fileを配布へcopyしない。本人の原ログは保持する。試遊済みfolderは私用ログを含み得るため、新規buildをZIPにして渡す。
+
 ### 無料APIのゲーム会話接続（2026-12-29、非公開実装）
 
 本人の今回実装依頼でservices/native-browser/gemini.jsを追加。BROWSER_PROVIDER=gemini-free-apiの明示選択だけで固定Gemini 3.8 FlashのInteractions背景実行へ接続する。既定Pro／PC Native・検証工具は維持。旧unknownと成功済みprobeの再送なし。設定・正確なbuild／起動・GETのみ回収は[host README](../../../services/native-browser/README.md#無料apiを明示して使う設定)を参照。人物別会話／候補／裁定と通常世界・ルーム別保存は[カード正本](word_memory_card_game.md#native-shared-card-game)を参照する。

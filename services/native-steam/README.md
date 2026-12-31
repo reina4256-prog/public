@@ -17,6 +17,18 @@
 
 ## 開発用起動と配布folder
 
+2027-01-01：`--steam-p2p` はゲーム画面を作る前に会話用CLIの実体／固定SHA512と本人専用ログインファイルの存在を裏側で確認する。確認文・同意ボタンはゲーム内へ追加しない。CLI不足／不一致時は既存の公式固定URLから1回だけ取得し、最大300秒・400MiB・SHA512検証を通して `%APPDATA%/AIPetGame-WordLearning-Gemini/runtime/1.5.12/agy.exe` に置く。通常会話・師匠・実技・不在復帰・共有生成／判断の5経路はこの同じ実体を使う。起動の検査から会話／音声の試験生成・課金変更・自動ログインは行わない。
+
+未ログインなら起動前に止め、配布folderの **`Setup-AI.cmd`** を本人がゲーム外で実行して公式CLIへ接続する。これは各PC本人の認証で、作者のtokenを同梱／copyしない。既に専用ログインがあれば再設定不要。`Start-Steam.cmd` は失敗時だけconsoleを残す。検査結果は上記本人専用directoryの `startup-check.json`（固定状態・bool・時刻のみ）に残し、token本文は読取／記録しない。ファイル存在の確認は有効期限・利用枠・実サービス成功の確認ではない。`runtime_setup_failed` は通信／書込／検証等の失敗をまとめた分類で、再起動時に再確認する。無制限の自動再試行はしない。
+
+CLI本体はZIPへ再配布せず、端末で公式配布元から取得する。初回取得にはネット接続が必要。配布フォルダーを使い回さず、ビルドで新規作成したものを渡す。旧folder `native-browser-bundle-6d7IBZ` はこの修正前で、起動してもCLIを見つけられず `missing` になった。新しいfolderをビルドして差し替える。本人の既存保存・声・専用認証はOS側に保持する。
+
+Electron runtimeは実行ファイル・必要DLL／pak／dat／snapshot・license・既存default_app.asar／locale pakだけを許可してcopyし、開発環境の `debug.log` や任意file／symlinkを除外する。元の診断ログは削除しない。新規配布folderを起動すると私用試遊記録が生成され得るため、友人へ渡すZIPは自分が試遊したfolderから作らず、新しいbuildから作る。
+
+2027-01-01の本人PC構成確認は公式CLI取得・SHA512成功、既存専用認証file存在・readyまで。認証内容の読取／変更、CLI実行・新login、実会話／TTS、本人gameの起動停止は行っていない。修正後のカジノ入場と友人PCは未確認。
+
+公式資料：[CLI導入](https://antigravity.google/docs/getting-started/?tab=cli)、[公式runtimeと第三者UI／headlessの範囲](https://antigravity.google/docs/faq/)、[利用条件](https://antigravity.google/terms/)。公式interfaceの利用許可は商用ゲームでの利用枠保証や再配布許諾と同一視しない。友人の契約・対象地域／アカウント資格・現在の利用枠は本人が別途確認する。モデル／providerの自動変更はしない。
+
 Node／npmがある開発PCでは、repositoryの通常依存を導入済みの状態で次を使う。**現在の本人試遊を閉じる／起動し直す操作は本人が行う。** 同じNative userDataの多重起動は既存lockで拒否する。
 
 ```powershell

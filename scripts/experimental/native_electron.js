@@ -20,6 +20,12 @@ else {
     app.whenReady().then(async()=>{
         console.log('[word-native] Preparing the native window.');
         const steamP2P=process.argv.includes('--steam-p2p');
+        let aiOptions={};
+        if(steamP2P){
+            const readiness=await require('./native_ai_setup').prepare(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'));
+            if(!readiness.ok)throw Error('AI setup: '+readiness.status+'. Use Setup-AI.cmd outside the game.');
+            aiOptions=readiness.responderOptions;
+        }
         if(steamP2P)require('../../services/native-steam/sdk').getSDK();
         const steamMode=!steamP2P&&(process.argv.includes('--steam')||!!process.env.SteamAppId||!!process.env.WORD_STEAM_APP_ID||!!process.env.WORD_STEAM_AUTH_URL);
         const steamAppId=Number(process.env.WORD_STEAM_APP_ID||process.env.SteamAppId),steamOrigin=process.env.WORD_STEAM_AUTH_URL;
@@ -32,13 +38,13 @@ else {
         const suppliedVoiceKey=process.env.WORD_GEMINI_TTS_KEY;delete process.env.WORD_GEMINI_TTS_KEY;
         const voiceKey=suppliedVoiceKey||await require('./native_voice_key').loadKey(directory,{executable:process.execPath});
         // Reuse the existing CLI's dedicated login. Never copy/read its token or a game save.
-        const responder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{protocol:require('./native_sealed_chat').protocol(core.protocol),measure:true});
-        const mentorResponder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{protocol:require('./native_mentor').protocol});
-        const practiceResponder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{protocol:require('./native_practice').protocol});
-        const resumeResponder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{protocol:require('./native_resume').protocol});
+        const responder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{...aiOptions,protocol:require('./native_sealed_chat').protocol(core.protocol),measure:true});
+        const mentorResponder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{...aiOptions,protocol:require('./native_mentor').protocol});
+        const practiceResponder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{...aiOptions,protocol:require('./native_practice').protocol});
+        const resumeResponder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{...aiOptions,protocol:require('./native_resume').protocol});
         const recorder=require('./playtest_store').createRecorder({files:['scripts/experimental/native_account_window.js','scripts/experimental/native_account_preload.js','scripts/experimental/native_account_ui.js','scripts/experimental/native_account_vault.js','scripts/experimental/native_account.html','scripts/experimental/native_account.css','scripts/experimental/native_steam_account.js','scripts/experimental/native_shared_conversation.js','experimental_word_llm_native_shared_ui.js','scripts/experimental/native_shared_cards.js','scripts/experimental/native_shared_client.js','scripts/experimental/native_shared_room.js','scripts/experimental/native_shared_store.js','experimental_word_llm_native_authored.js','experimental_word_llm_native_sealed_labels.js','experimental_word_llm_native_sealed.js','experimental_word_llm_native_sealed_ui.js','experimental_word_llm_native_casino.js','experimental_word_llm_native_casino_ui.js','experimental_word_llm_native_casino_art.js','casino_map_core.js','experimental_word_llm_native_furniture.js','experimental_word_llm_native_ground.js','experimental_word_llm_native_storage.js','experimental_word_llm_native_home.js','myhome_map_core.js','dungeon_render.js','experimental_word_llm_native_absence.js','scripts/experimental/native_resume.js','experimental_word_llm_native.js','experimental_word_llm_native_ui.js',
             'experimental_word_llm_native_shared_labels.js','experimental_word_llm_native.html','experimental_word_llm_native.css','scripts/experimental/native_store.js','scripts/experimental/native_sealed_chat.js','scripts/experimental/native_sealed_presentation.js','scripts/experimental/native_sealed_companion.js',
-            'scripts/experimental/native_electron.js','scripts/experimental/native.js','scripts/experimental/native_preload.js','scripts/experimental/native_window.js','scripts/experimental/gemini_reply.js',
+            'scripts/experimental/native_electron.js','scripts/experimental/native_ai_setup.js','scripts/experimental/native.js','scripts/experimental/native_preload.js','scripts/experimental/native_window.js','scripts/experimental/gemini_reply.js',
             'scripts/experimental/native_shared_catalog.js','scripts/experimental/native_shared_journey_locales.js','scripts/experimental/native_shared_directory.js','scripts/experimental/native_shared_peer.js','scripts/experimental/native_shared_peer_rtc.js','scripts/experimental/native_shared_peer_preload.js','scripts/experimental/native_shared_peer_worker.js','scripts/experimental/native_shared_peer_worker.html',
             'scripts/experimental/native_shared_steam.js','services/native-steam/sdk.js','services/native-steam/wire.js',
             'scripts/experimental/antigravity_install.js','scripts/experimental/playtest_store.js','experimental_word_reply_awareness.js',
@@ -62,7 +68,7 @@ else {
         }});
         // The cloud voice key belongs to this main process, never the CLI or renderer.
         voice=require('./native_voice').createVoice({directory,session,key:()=>voiceKey});
-        const sharedResponder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{protocol:require('./native_shared_cards').protocol,measure:true});
+        const sharedResponder=require('./gemini_reply').createResponder(path.join(app.getPath('appData'),'AIPetGame-WordLearning-Gemini'),{...aiOptions,protocol:require('./native_shared_cards').protocol,measure:true});
         shared=require('./native_shared_client').createClient({getState:()=>session.load().state,getFile:()=>store.file,responder:sharedResponder,catalog:account,style:species=>voice.speechStyle(species),peerFactory:steamP2P?require('./native_shared_steam').createPeer:require('./native_shared_peer').createPeer,peerTransport:steamP2P?'steam':'firebase',copyText:text=>require('electron').clipboard.writeText(text),adoptRule:rule=>session.adoptSharedRule(rule)});
         session.sharedLine=id=>shared.line(id);session.sharedPlaybackLine=(id,index)=>shared.playbackLine(id,index);
         const phoneMic=require('./native_phone_mic').createPhoneMic(phoneConfig.load(directory,safeStorage,suppliedPhoneConfig));

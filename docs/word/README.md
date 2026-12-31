@@ -1,5 +1,7 @@
 # 新方式：普段読む入口
 
+2027-01-01：[Steam配布版の会話構成検査](../specs/core/word_windows_playtest_distribution.md#steam配布版の会話構成の裏側確認2027-01-01)。ゲーム画面前にCLI／認証存在を裏側確認し、不足CLIを公式取得。未設定の本人loginだけゲーム外Setup-AI.cmdを使う。ゲーム内確認文は追加しない。[手順](../../services/native-steam/README.md)、実検証と配布folderはCURRENT参照。
+
 2026-12-31：[現在地の自動天気](../specs/core/native_environment_and_animation.md#現在地の自動天気とプライバシー2026-12-31)。右上detailsを撤去、既存設定で初回同意・自動更新の停止／再有効化・演出軽減。ゲームplay表示中だけ取得。評価用接続のみで通常提供・Native実位置の準備／実GPS・天気は未完。[PLAYER_GUIDE](PLAYER_GUIDE.md)とCURRENTを参照。下の地域選択・明示取得は変更前。
 
 2026-12-29：[天気・季節タイル・8方向歩行の表示](../specs/core/native_environment_and_animation.md)。天気は評価設定＋利用者の明示取得だけ、通常は通信なし。四季は既存暦。歩行は既存画像を使う仮表現で、斜め専用絵の制作は未完。操作はPLAYER_GUIDE、検証／発行・実サービスと画像生成の残件はCURRENT／NEXT。

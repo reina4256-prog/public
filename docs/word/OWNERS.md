@@ -1,5 +1,7 @@
 # 日記部品の担当・参照索引
 
+2027-01-01：[Steam会話構成の裏側検査](../specs/core/word_windows_playtest_distribution.md#steam配布版の会話構成の裏側確認2027-01-01)はnative_ai_setupが固定runtime取得／検査・認証存在／限定reportとゲーム外setup、native_electronがwindow前の停止と全人物共通5responderへの同一binary供給、native-steam/buildが起動／setup CMD・allowlist配布を所有。既存antigravity_installの公式artifactとgemini_replyの応答直前再検査・本人専用認証／禁止tool設定は保持。CLI／Steam／既存shared・account／保存、全Node・工具／監査／七言語、Steam／shared全人物rendererと配布manifestを検証。実サービス接続・友人PC・Steam権限／公開・天気は別の保留。
+
 2026-12-31：[現在地の自動天気](../specs/core/native_environment_and_animation.md#現在地の自動天気とプライバシー2026-12-31)はenvironmentのautomaticSettings／createAutomaticWeatherが新同意・期限／失敗budget・cache、environment_uiが位置の単発取得・既存設定内表示／localStorage、game_settings_coreが設定modal・focus／Native CSS対応、island_uiがplay／非表示と既存停止境界を所有。固定provider／IPC・HTTP認証／CSRFは下記を再利用。calendar・全人物／屋内renderer・画像／保存／LLM／peer・声は維持。部品・全Node回帰／監査／工具／七言語・全14姿／全map rendererを検証し、外部未準備と実サービス未確認を別記する。
 
 2026-12-30：全14姿の屋内限定歩行と入退室経路は[所有仕様](../specs/core/native_environment_and_animation.md#屋内の8方向4コマ歩行2026-12-30)。environment_artのinterior引数・静止／軽減、myhome_map_core／casino_map_coreの各描画所有、native_homeの既存roomRoute、native_casinoのroom／BFS・原命令照合、native_practiceの到着待ち、native_storeの一時停止／原子的保存、island_uiの返答後歩行待ち／既存音声順序へ依存。島の所在／巡回・招待経路と非表示は変更しない。

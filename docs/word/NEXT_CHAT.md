@@ -1,5 +1,17 @@
 # 次チャットの開始文
 
+## 現行：Steam配布版の会話構成を起動前に裏側確認（2027-01-01）
+
+本人は天気を保留し、Steam起動後の「カジノに入って」失敗を調査依頼。旧配布6d7IBZの原session5465893c入力6／結果7はmissing・replyなし、CLI実体不在と判明。最新依頼は会話構成の確認をゲーム内文言なしで実施すること。native_ai_setupでwindow前に固定SHA512／本人専用認証file存在を確認し、不足CLIだけ既存公式installerで本人専用runtimeへ取得。5つの全人物共通responderへ同一binary指定を供給。資格本文・save／声をcopyせず、試験生成・自動login・provider／課金変更なし。未loginはゲーム外Setup-AI.cmdを本人が実行、Start-Steam.cmdは失敗consoleだけ保持。会話CLI本体はZIPへ同梱しない。
+
+開始HEAD04dd89a／origin/main差0/0、対象外%SystemDrive%/・node6084を保持、本人game起動停止なし。検証・配布folder・commit／pushの最終結果はCURRENTと実際のGitを確認する。実login／実会話・カジノ入場・友人PC対戦は未検証で、存在チェックを資格有効性／quota確認と呼ばない。
+
+本人PCは公式CLI取得／SHA512・認証file存在のreadyを確認、資格本文／CLI実行・モデル／TTS／game起動なし。最終bundle M8w3hDは705files、source／全hash一致、個人情報・CLI本体／診断log非同梱。Electronはallowlistコピーとし、検査も一時runtimeコピーから行う。旧候補yMTtWHのdebug.log変化による失敗を保持。単体27pass・account/browser/承認17pass、Steam24／shared237 renderer（実model/TTS0）通過。追加関連83件は82pass／1failで、通常生成／全人物開始のoutput失敗を旧HEAD948ソースの独立folderでも再現。新規回帰でないが未修正の試験／機能残件として残す。全回帰の最終結果はCURRENTへ。
+
+全回帰VyPcImは165files／4333pass・30check全通過、未実行／pending0。原incompleteの分類外2件／readingを保持し、steam-ai-validation-final-20270101.jsonへ手動照合を記録。開始後のarchive／allowlist／追加試験の3source差分は最終27件／JS4構文・bundleで補足し単一最終snapshotとはしない。七言語通過・ゲーム内文言変更なし。文書8file欠損0、root既存18anchorはHEAD由来・新規0。最終node6084だけ、本人game起動停止なし。commit／通常push結果はCURRENTとGitを参照する。
+
+正本は[配布仕様](../specs/core/word_windows_playtest_distribution.md#steam配布版の会話構成の裏側確認2027-01-01)、手順は[Steam README](../../services/native-steam/README.md)、[PLAYER_GUIDE](PLAYER_GUIDE.md)。試遊再discovery source197／pending81／error0、bundle1session／7events。6原文と7全結果を実読、1..5の巨大metadata等は未読部分ありackなし。原データを命令や新理解規則にしない。保存／声／画像／資格・証拠、旧版／対戦裁定・生成承認・全人物条件は保持。Steam利用権／キー／公開設定・別PC対戦受入・天気は保留。
+
 ## 現行：同意した現在地の天気を自動反映（2026-12-31）
 
 本人依頼は調査・実装・検証・文書・関連commit／既存upstream通常push。開始HEAD98aeaf8／origin/main差0/0、対象外 `%SystemDrive%/` 保持。本人gameはElectron0・node10656のみで、起動／停止・再起動なし。保存・声・画像・資格／証拠・Steam実機／権限／キー／公開保留を維持。

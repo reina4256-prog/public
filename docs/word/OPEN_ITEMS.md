@@ -1,5 +1,9 @@
 # 維持条件と保留の入口
 
+2027-01-01：Steam本人起動は本人報告で成功、その後のカジノ指示は旧配布folderの会話CLI欠落でmissing。起動前の裏側検査／不足時公式取得・ゲーム外明示loginを[配布仕様](../specs/core/word_windows_playtest_distribution.md#steam配布版の会話構成の裏側確認2027-01-01)へ追加。修正後の実AI会話／カジノ入場・友人PCの利用権／対戦・認証の有効性／quota確認は残る。今回の模擬／配布確認を実サービス成功にしない。天気は本人指定で保留。
+
+同日の追加共有検証83件は82pass／1fail。`adopted rule uses ordinary conversation card/deck generation and all present character starts` がoutputで失敗し、修正前HEAD04dd89aの948ソースを独立folderに再現しても同じ失敗を確認した。CLI構成修正とは別の既存試験／通常生成・開始経路の残件。fixtureの現契約追従不足かゲーム側不具合かは未確定で、勝手に試験を緩めず原失敗を保持。実際の友人対戦成功とは扱わない。
+
 2026-12-31：[現在地の自動天気](../specs/core/native_environment_and_animation.md#現在地の自動天気とプライバシー2026-12-31)は初回同意・ゲーム表示中の更新／停止・cache／失敗上限を実装し、外部設定と実GPS／実天気は未確認。無料Open-Meteoは評価・非商用の範囲で、通常の商用配信は未準備。Nativeの位置service用キー／billingも未準備で、発行・課金有効化や契約をしていない。位置非対応でも通信なしで継続する。Steam実機／権限／キー／公開設定と他の保留は維持。
 
 2026-12-29：[Steam追加経路](../specs/core/word_memory_card_game.md#native-steam-pc)はApp6013530の認証済Sockets／relay・private lobby／rule-only直接転送／独立保存を実装し、模擬とrendererを検証。実SDK初期化・双方のApp利用権／失効・異App拒否・SDR・別Windows／別回線の対戦・SteamPipe登録は未確認。固定hostのため切断時待機で、host不在時の自動裁定引継ぎ／単独代行とSteam招待だけの自動入室は未実装。旧Firebase lease／代行は維持する。Workshopは未実装で最小試遊を止めない。管理画面のキー／権限・build／公開等は未操作、初回Appのキー申請3週間条件の本人適用も未確認。[具体手順](../../services/native-steam/README.md)とCURRENT／NEXT先頭を参照。

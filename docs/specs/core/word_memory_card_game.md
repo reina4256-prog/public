@@ -10,6 +10,10 @@
 
 #### Steam Windows非公開試遊の追加経路（2026-12-29）
 
+2027-01-01：配布版の会話用CLI欠落を修正し、ゲーム画面作成前の裏側検査・端末別の公式取得とゲーム外の明示loginを接続。全人物の通常／師匠／実技／不在復帰／共有5経路で共通runtimeを使う。[配布所有仕様](word_windows_playtest_distribution.md#steam配布版の会話構成の裏側確認2027-01-01)と[手順](../../../services/native-steam/README.md)参照。本人報告のSteam起動成功と、修正後実会話／友人PC対戦未確認を区別する。対戦裁定・資格／保存・声・生成承認と旧版は変更しない。
+
+追加の共有試験で「採用ruleから通常のcard／deck生成と全人物開始」がoutput失敗。修正前HEAD04dd89aでも同一試験の同じ失敗を再現したため今回のCLI修正による回帰とは扱わないが、既存の試験fixture／通常生成・開始接続の残件として保持する。原因は未確定。今回の模擬Steam renderer成功だけでカード作成から友人対戦までの実通しを確認済みにしない。
+
 正式App IDは **6013530**（AIテラリウム -観測者の島-）。store item1577027とは別。`--steam-p2p` で明示選択するNative専用経路を追加した。既存Firebase／WebRTC（STUNのみ、TURNなし）とHTTP版・旧版 `electron_main.js` の480を保持し、通信失敗時の自動fallbackはしない。従来 `--steam`／`native_steam_account`／未配備のSteam→Firebase認証は公開catalog用の別経路で、新通信に必須ではない。
 
 `services/native-steam` の専用固定SDKはSteam Networking Socketsの認証済接続とValve relay、private 2席lobby／招待画面を使う。現在Appと本人の利用権をSDKで検査し、認証Current／接続Connected・SDK由来の相手Steam ID・lobby member／固定protocolを照合する。自己申告IDを本人確認にせず、IP接続／認証無効化／Publisher key配布はない。旧SDK0.4.0のticket発行だけを相手ticket検証済みと扱わない。今回の本人性はSocketsの認証であり、別個のBeginAuthSession／所有権再照会ではない。実利用権・失効／異App拒否・SDK初期化／SDR到達は未実機確認。
